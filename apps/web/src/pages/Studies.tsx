@@ -8,6 +8,7 @@ import { useContent } from '../lib/library';
 import { useMe } from '../lib/session';
 import { useRecord } from '../lib/sync';
 import { startUpload } from '../lib/uploads';
+import { TakedownBanner } from '../components/Notices';
 import { BackLink, DepthMeter, Empty, ErrorBox, Lines, Prose, ReviewBadge, Seg, toast, useTitle } from '../components/ui';
 
 export interface StudyProgress { done: number[]; last?: number }
@@ -85,8 +86,7 @@ function StudyCard({ s, progress, i }: { s: StudySummary; progress?: StudyProgre
           <span>{s.sessions} session{s.sessions === 1 ? '' : 's'}</span>
           <span>About {s.minutes} min each</span>
           {s.origin === 'user' && <span>By {s.author}</span>}
-          {s.visibility === 'pending' && <span className="badge">Waiting for approval</span>}
-          {s.origin === 'user' && s.visibility === 'private' && <span className="badge">Private</span>}
+          {s.origin === 'user' && s.visibility === 'private' && (s.takedown ? <span className="badge down">Taken down</span> : <span className="badge">Private</span>)}
         </div>
       </Link>
     </motion.div>
@@ -108,7 +108,6 @@ export function Studies() {
   const builtin = (list ?? []).filter((s) => s.origin === 'builtin').sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
   const shared = (list ?? []).filter((s) => s.origin === 'user' && s.ownerId !== me.user.id && s.visibility === 'public');
   const mine = (list ?? []).filter((s) => s.ownerId === me.user.id);
-  const pending = (list ?? []).filter((s) => s.visibility === 'pending' && s.ownerId !== me.user.id);
 
   async function importFile(file: File) {
     setImporting(true);
@@ -169,8 +168,8 @@ export function Studies() {
           <p className="quiet small">Nothing shared yet. When someone publishes a public study, it shows up here.</p>
         )}
       </section>
-      {me.user.role === 'admin' && pending.length > 0 && (
-        <p className="note-box mt">{pending.length} stud{pending.length === 1 ? 'y is' : 'ies are'} waiting for approval in <Link to="/admin?tab=approvals">Admin</Link>.</p>
+      {me.user.role === 'admin' && shared.some((s) => s.review !== 'reviewed') && (
+        <p className="note-box mt">Some shared studies have not been reviewed yet. Look them over on the <Link to="/admin?tab=board">review board</Link>.</p>
       )}
     </div>
   );
@@ -215,12 +214,13 @@ export function StudyPage() {
   return (
     <div className="page">
       <BackLink to="/studies">Studies</BackLink>
+      <TakedownBanner takedown={summary?.takedown} live={summary?.visibility !== 'private'} mine={!!canEdit} />
       <div className="hero">
         <div className="row wrap"><DepthMeter depth={study.depth} /><ReviewBadge status={review.status} by={review.by} at={review.at} /></div>
         <h1>{study.title}</h1>
         <p className="promise">{study.promise}</p>
         <p className="small quiet">
-          {study.sessions.length} sessions · about {study.minutes ?? 15} minutes each · by {summary?.author ?? study.author?.name ?? 'Study Buddy'}
+          {study.sessions.length} session{study.sessions.length === 1 ? '' : 's'} · about {study.minutes ?? 15} minutes each · by {summary?.author ?? study.author?.name ?? 'Study Buddy'}
           {study.credit && <><br />{study.credit}</>}
         </p>
         <div className="row wrap mt">

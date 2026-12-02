@@ -6,6 +6,7 @@ import { useMe } from '../lib/session';
 import { deleteRecord, patchRecord, putRecord, useCollection } from '../lib/sync';
 import { DepthMeter, Hint, toast, useTitle } from '../components/ui';
 import { dueMemory } from './MyStudy';
+import { Notices } from '../components/Notices';
 
 export function Home() {
   useTitle('');
@@ -40,6 +41,8 @@ export function Home() {
           <h1>{greet}, {me.user.displayName.split(' ')[0]}</h1>
         </div>
       </div>
+
+      <Notices />
 
       {firstTime ? (
         <Link to="/studies/meet-jesus" className="card link" style={{ borderColor: 'var(--accent)' }}>

@@ -35,11 +35,27 @@ After setup the setup screens are gone for good. Anyone else who opens the app s
 
 Admins see an **Admin** item in the menu, with these tabs.
 
-**People.** Make someone an admin, mark them trusted (their shared studies skip approval), disable an account, make a password reset link, or delete an account and its data.
+**People.** Everyone with an account, and anyone waiting to be let in.
+
+- **Waiting for you to let them in.** When new accounts need your approval, people who signed up show here. Choose **Let in** or **Decline**. They cannot sign in until you let them in.
+- **Add a person.** Enter a name and username (and an email if you like), choose Member or Admin, and Study Buddy makes a temporary password for you to give them privately. They choose their own the first time they sign in.
+- **Edit.** Change someone's name, username or email.
+- **Role** and **Can write answers.** Make someone an admin, or let a member add questions to Answers. Admins can always write answers.
+- **Account.** Set an account to Active or Disabled. A disabled account is signed out and cannot sign in.
+- **Reset password.** Gives the person a temporary password, signs them out on every device, and makes them choose a new password the next time they sign in. Nothing else in the app opens until they do. The People list shows "New password needed" until then.
+- **Reset link.** A link that works for 48 hours, where the person chooses a new password themselves. Use it when you would rather not handle a password at all.
+- **Delete.** Removes the account and everything it holds. This cannot be undone.
 
 **Invites.** Joining is by invite only by default. Create an invite link, choose how long it works and how many times it can be used, and send it however you like. Delete a link to stop it working.
 
-**Approvals.** People waiting to join, when joining is set to "Ask, then approve", and shared studies waiting for approval.
+**Review board.** Everything people have shared with the server: studies shared with everyone, and questions added to Answers. Shared teaching goes up right away, and the board is where you check it afterwards.
+
+- **Needs a look** lists what is live and not yet marked reviewed, newest first. **Everything shared** lists all of it. **Taken down** lists what you have pulled.
+- **Mark reviewed** labels it Reviewed once you or someone you trust has read it.
+- **Take down** asks for a reason, then makes a study private again (or hides an answer) and sends the author a note with your reason. The author sees the note on their Home page and on the study itself, so they can fix it.
+- **Put back** shares it again and tells the author.
+
+When an author changes and shares a study again, it goes back up and returns to **Needs a look**. The board keeps the earlier reason so you can see what happened before. When an author edits a question that was taken down, it goes back up the same way.
 
 **AI.** Choose one of three modes:
 
@@ -53,15 +69,23 @@ The usage list shows how many questions each person asked, never what they asked
 
 OpenRouter's one-button sign-in returns to the address the browser used, so it works without extra settings. Behind a reverse proxy, set `PUBLIC_URL`.
 
-**Server.** Server name, welcome message, who can join (by invite, ask then approve, or anyone), whether shared studies need approval (on by default), the largest upload (25 MB by default) and storage per person (500 MB by default).
+**Server.** Server name, welcome message, the largest upload (25 MB by default), storage per person (500 MB by default), and **New accounts**:
+
+| Choice | What happens |
+|---|---|
+| Anyone, right away | People sign up on the sign-in page and can use the app at once. Best for a private network you trust. |
+| Anyone, after I approve | People sign up and wait on the People tab until you let them in. |
+| Invite link only (the default) | Only people with an invite link can make an account. |
+
+An invite link always works, whichever you choose, and you can add a person yourself under People.
 
 **Storage and backups.** Space used, the list of backups, a button to make one now and links to download each.
 
-**Activity.** A log of sign-ins, setting changes, approvals and backups.
+**Activity.** A log of sign-ins, setting changes, approvals, password resets, take-downs and backups.
 
 ### Marking content as reviewed
 
-Every built-in study and answer starts as **Draft**. An admin can open one and choose **Mark as reviewed** once someone has read it. The label then reads Reviewed, with who marked it and when. You can set it back to Draft at any time. Studies people write start as Draft too.
+Every built-in study and answer starts as **Draft**. An admin can open one and choose **Mark as reviewed** once someone has read it. The label then reads Reviewed, with who marked it and when. You can set it back to Draft at any time. Studies people write start as Draft too, and shared ones also show on the Review board.
 
 ## Environment variables
 
@@ -131,7 +155,7 @@ There is no email on the server, so a locked-out admin gets a reset link from th
 docker compose exec study-buddy node apps/server/dist/server.mjs reset-admin
 ```
 
-It prints a link that works for two hours. Open it and choose a new password. For anyone else, an admin can make a reset link under **Admin, People**.
+It prints a link that works for two hours. Open it and choose a new password. For anyone else, an admin can reset their password or make a reset link under **Admin, People**.
 
 ## Update
 

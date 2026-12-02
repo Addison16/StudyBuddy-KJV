@@ -10,9 +10,9 @@ import { config } from '../config';
 import { createProvider, aiStatusFor } from '../ai/providers';
 import { HttpError, audit, bad, getSettings, now, parse, saveSettings, sha256, userCount } from '../util';
 
-const username = z.string().trim().min(3).max(32).regex(/^[A-Za-z0-9._-]+$/, 'use letters, numbers, dots, dashes or underscores');
-const displayName = z.string().trim().min(1).max(60);
-const email = z.string().trim().email().max(200).optional().or(z.literal('').transform(() => undefined));
+export const username = z.string().trim().min(3).max(32).regex(/^[A-Za-z0-9._-]+$/, 'use letters, numbers, dots, dashes or underscores');
+export const displayName = z.string().trim().min(1).max(60);
+export const email = z.string().trim().email().max(200).optional().or(z.literal('').transform(() => undefined));
 
 const loginLimit = { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } };
 
@@ -61,7 +61,7 @@ export async function accountRoutes(app: FastifyInstance) {
       });
     });
     const sid = startSession(req, reply, id);
-    req.user = { id, username: body.admin.username, displayName: body.admin.displayName, email: body.admin.email ?? null, role: 'admin', trusted: true, status: 'active', avatarFileId: null, sessionId: sid };
+    req.user = { id, username: body.admin.username, displayName: body.admin.displayName, email: body.admin.email ?? null, role: 'admin', trusted: true, status: 'active', avatarFileId: null, mustChangePassword: false, sessionId: sid };
     if (body.ai && body.ai.mode !== 'off') {
       let sharedProviderId: string | null = null;
       let aiWarning: string | undefined;
@@ -154,7 +154,7 @@ export async function accountRoutes(app: FastifyInstance) {
     if (!r) throw new HttpError(400, 'bad_reset', 'That reset link has expired or was already used.');
     const hashStr = await hashPassword(body.password);
     tx(() => {
-      run('UPDATE users SET password_hash = ? WHERE id = ?', hashStr, r.user_id);
+      run('UPDATE users SET password_hash = ?, must_change_password = 0 WHERE id = ?', hashStr, r.user_id);
       run('UPDATE password_resets SET used_at = ? WHERE token_hash = ?', now(), sha256(body.token));
       run('DELETE FROM sessions WHERE user_id = ?', r.user_id);
     });
@@ -188,12 +188,15 @@ export async function accountRoutes(app: FastifyInstance) {
 
   app.post('/api/v1/me/password', loginLimit, async (req) => {
     const u = requireUser(req);
-    const body = parse(z.object({ current: z.string(), next: z.string() }), req.body);
+    // After an admin reset, the person has just signed in with the temporary password, so it is not asked for again.
+    const body = parse(z.object({ current: z.string().optional(), next: z.string() }), req.body);
     validatePassword(body.next);
     const row = one<{ password_hash: string }>('SELECT password_hash FROM users WHERE id = ?', u.id)!;
-    if (!(await checkPassword(row.password_hash, body.current))) throw new HttpError(400, 'bad_password', 'Your current password is not right.');
-    run('UPDATE users SET password_hash = ? WHERE id = ?', await hashPassword(body.next), u.id);
+    if (!u.mustChangePassword && !(await checkPassword(row.password_hash, body.current ?? ''))) throw new HttpError(400, 'bad_password', 'Your current password is not right.');
+    if (u.mustChangePassword && (await checkPassword(row.password_hash, body.next))) throw bad('Choose a new password, not the temporary one.');
+    run('UPDATE users SET password_hash = ?, must_change_password = 0 WHERE id = ?', await hashPassword(body.next), u.id);
     run('DELETE FROM sessions WHERE user_id = ? AND id != ?', u.id, u.sessionId);
+    if (u.mustChangePassword) audit(req, 'user.password_changed', { id: u.id, name: u.displayName });
     return { ok: true };
   });
 

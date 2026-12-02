@@ -34,7 +34,6 @@ export interface ServerSettings {
   serverName: string;
   welcome: string;
   joinMode: 'invite' | 'open' | 'approval';
-  publishApproval: boolean;
   uploadLimitMb: number;
   storageMb: number;
   ai: {
@@ -50,7 +49,6 @@ export const DEFAULT_SETTINGS: ServerSettings = {
   serverName: 'Study Buddy',
   welcome: 'Welcome. Open the Bible, mark what speaks to you, and study at your own pace.',
   joinMode: 'invite',
-  publishApproval: true,
   uploadLimitMb: 25,
   storageMb: 500,
   ai: { mode: 'off', dailyLimit: 30, sharedProviderId: null, defaultModel: null },

@@ -116,7 +116,7 @@ export default function Builder() {
     try {
       const r = await post<{ visibility: string; version: number }>(`/studies/${target}/publish`, { visibility });
       setMeta({ ...meta, visibility: r.visibility, status: 'published', version: r.version });
-      toast(r.visibility === 'pending' ? 'Published. It will show for everyone once the admin approves it.' : r.visibility === 'public' ? 'Published for everyone on this server.' : 'Published for you only.');
+      toast(r.visibility === 'public' ? 'Published for everyone on this server.' : 'Published for you only.');
     } catch (e) {
       setError(e);
     }

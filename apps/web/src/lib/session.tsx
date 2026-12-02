@@ -5,13 +5,19 @@ import { adoptPrefs } from './prefs';
 import { startSync, stopSync, getRecord } from './sync';
 import { clearUploads, restoreUploads } from './uploads';
 
-export interface User { id: string; username: string; displayName: string; email: string | null; role: 'admin' | 'member'; trusted: boolean; avatarFileId: string | null }
+export interface User { id: string; username: string; displayName: string; email: string | null; role: 'admin' | 'member'; trusted: boolean; avatarFileId: string | null; mustChangePassword?: boolean }
 export interface ServerInfo { serverName: string; welcome: string; joinMode: 'invite' | 'open' | 'approval'; version: string }
 export interface AiStatus { mode: 'off' | 'byok' | 'shared'; enabled: boolean; canAddOwn: boolean; providers: AiProvider[]; dailyLimit: number; usedToday: number }
 export interface AiProvider { id: string; scope: 'user' | 'server'; kind: string; label: string; baseUrl: string | null; keyLast4: string | null; defaultModel: string | null; createdAt: number; shared?: boolean }
 export interface Me { user: User; server: ServerInfo; ai: AiStatus }
 
-type Phase = { kind: 'loading' } | { kind: 'setup'; server: ServerInfo } | { kind: 'signed-out'; server: ServerInfo } | { kind: 'ready'; me: Me; offline?: boolean };
+type Phase =
+  | { kind: 'loading' }
+  | { kind: 'setup'; server: ServerInfo }
+  | { kind: 'signed-out'; server: ServerInfo }
+  // An admin set this person's password, so they choose their own before the app opens.
+  | { kind: 'new-password'; me: Me }
+  | { kind: 'ready'; me: Me; offline?: boolean };
 
 interface Ctx {
   phase: Phase;
@@ -32,6 +38,7 @@ export const useMe = () => {
 async function begin(me: Me) {
   openUserDb(me.user.id);
   localStorage.setItem('sb-me', JSON.stringify(me));
+  localStorage.removeItem('sb-answers'); // the shared copy older versions kept; answers are now kept per account
   const first = startSync();
   void restoreUploads();
   // On a new device, wait briefly for saved preferences so the welcome cards are not shown twice.
@@ -50,6 +57,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       if (status.needsSetup) return setPhase({ kind: 'setup', server: status });
       try {
         const me = await get<Me>('/auth/me');
+        if (me.user.mustChangePassword) return setPhase({ kind: 'new-password', me });
         await begin(me);
         setPhase({ kind: 'ready', me });
       } catch (e) {
@@ -61,7 +69,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     } catch (e) {
       // Offline: carry on with the last account used on this device.
       const cached = localStorage.getItem('sb-me');
-      if (cached) {
+      if (cached && !(JSON.parse(cached) as Me).user.mustChangePassword) {
         const me = JSON.parse(cached) as Me;
         await begin(me);
         setPhase({ kind: 'ready', me, offline: true });
@@ -95,6 +103,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setPhase({ kind: 'ready', me });
     },
     signedIn: (me) => {
+      if (me.user.mustChangePassword) return setPhase({ kind: 'new-password', me });
       void begin(me).then(() => setPhase({ kind: 'ready', me }));
     },
     signOut: async () => {
@@ -102,7 +111,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       stopSync();
       clearUploads();
       localStorage.removeItem('sb-me');
-      for (const k of Object.keys(localStorage)) if (k.startsWith('sb-study-')) localStorage.removeItem(k);
+      for (const k of Object.keys(localStorage)) if (k.startsWith('sb-study-') || k.startsWith('sb-answers')) localStorage.removeItem(k);
       await load();
     },
   };

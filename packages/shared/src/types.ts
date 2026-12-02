@@ -142,13 +142,21 @@ export interface StudySummary {
   origin: 'builtin' | 'user';
   author: string;
   ownerId?: string;
-  visibility: 'private' | 'public' | 'pending';
+  visibility: 'private' | 'public';
   status: 'draft' | 'published';
   review: 'draft' | 'reviewed';
   version: number;
   updatedAt?: string;
   order?: number;
   refs?: string[];
+  /** Why an admin took it down. Only its author and admins see this. */
+  takedown?: Takedown | null;
+}
+
+export interface Takedown {
+  reason: string;
+  by: string;
+  at: number;
 }
 
 export interface TemplateDoc {
@@ -181,6 +189,10 @@ export interface AnswerDoc {
   reviewedAt?: string;
   origin?: 'builtin' | 'user';
   author?: string;
+  authorId?: string | null;
+  /** False when an admin took it down. Only its author and admins see it then. */
+  live?: boolean;
+  takedown?: Takedown | null;
 }
 
 // ---------- Personal data that syncs ----------

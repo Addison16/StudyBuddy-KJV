@@ -4,7 +4,7 @@ import { SessionProvider, useSession } from './lib/session';
 import { setPrefs, usePrefs } from './lib/prefs';
 import { Shell } from './components/Shell';
 import { Lines, toast } from './components/ui';
-import { Join, Reset, Setup, SignIn, Welcome } from './pages/Auth';
+import { Join, NewPassword, Reset, Setup, SignIn, Welcome } from './pages/Auth';
 import { Home } from './pages/Home';
 import { Reader } from './pages/Reader';
 import { Search } from './pages/Search';
@@ -43,6 +43,7 @@ function Gate() {
       </div>
     );
   if (phase.kind === 'setup') return <Setup server={phase.server} />;
+  if (phase.kind === 'new-password') return <NewPassword me={phase.me} />;
   if (phase.kind === 'signed-out')
     return (
       <Routes>

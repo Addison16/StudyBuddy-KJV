@@ -1,4 +1,5 @@
 import { hash, verify } from '@node-rs/argon2';
+import { randomInt } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { newId } from '@sb/shared';
 import { one, run } from './db';
@@ -13,6 +14,8 @@ export interface SessionUser {
   trusted: boolean;
   status: string;
   avatarFileId: string | null;
+  /** An admin set this password, so it must be changed before anything else. */
+  mustChangePassword: boolean;
   sessionId: string;
 }
 
@@ -57,6 +60,7 @@ export function userRowToSession(r: Record<string, unknown>, sessionId: string):
     trusted: !!r.trusted,
     status: r.status as string,
     avatarFileId: (r.avatar_file_id as string) ?? null,
+    mustChangePassword: !!r.must_change_password,
     sessionId,
   };
 }
@@ -71,6 +75,7 @@ export function publicUser(u: SessionUser | Record<string, unknown>) {
     role: s.role,
     trusted: s.trusted || s.role === 'admin',
     avatarFileId: s.avatarFileId,
+    mustChangePassword: !!s.mustChangePassword,
   };
 }
 
@@ -101,6 +106,15 @@ export function endSession(req: FastifyRequest, reply: FastifyReply) {
   reply.clearCookie(COOKIE, { path: '/' });
 }
 
+const ALLOWED_BEFORE_NEW_PASSWORD = new Set(['/api/v1/auth/me', '/api/v1/auth/logout', '/api/v1/me/password', '/api/v1/setup/status']);
+
+/** A temporary password that is easy to read out or type: four short words and a number. */
+export function temporaryPassword(): string {
+  const words = ['amber', 'anchor', 'apple', 'birch', 'bread', 'brook', 'candle', 'cedar', 'clay', 'cloud', 'coral', 'dove', 'ember', 'fern', 'field', 'flint', 'garden', 'grain', 'harbor', 'hill', 'honey', 'lamp', 'linen', 'maple', 'meadow', 'olive', 'orchard', 'pebble', 'pine', 'river', 'robin', 'salt', 'shore', 'stone', 'sparrow', 'spring', 'thistle', 'valley', 'willow', 'wren'];
+  const pick = () => words[randomInt(words.length)];
+  return `${pick()}-${pick()}-${pick()}-${pick()}-${randomInt(10, 100)}`;
+}
+
 export function registerAuth(app: FastifyInstance) {
   app.decorateRequest('user', null);
   app.addHook('onRequest', async (req) => {
@@ -117,6 +131,13 @@ export function registerAuth(app: FastifyInstance) {
       run('UPDATE sessions SET last_seen_at = ? WHERE id = ?', now(), row.sid);
       run('UPDATE users SET last_seen_at = ? WHERE id = ?', now(), row.id);
     }
+  });
+
+  // Someone signed in with a password an admin set may only choose a new one (or sign out) until they do.
+  app.addHook('onRequest', async (req) => {
+    if (!req.user?.mustChangePassword || !req.url.startsWith('/api/')) return;
+    if (ALLOWED_BEFORE_NEW_PASSWORD.has(req.url.split('?')[0])) return;
+    throw new HttpError(403, 'password_change_required', 'Please choose a new password first.');
   });
 
   // Forged-request protection: every change must carry our header and, when the browser sends one, a same-site Origin.
