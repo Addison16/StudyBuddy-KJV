@@ -261,7 +261,12 @@ if (existsSync(join(contentDir, 'glossary.md'))) {
   for (const line of readFileSync(join(contentDir, 'glossary.md'), 'utf8').split('\n')) {
     const m = line.match(/^-\s+(.+?)\s*\|\s*(.+?)(?:\s*\|\s*(.+))?$/);
     if (!m) continue;
-    if (m[3]) checkRef(m[3], `glossary ${m[1]}`);
+    if (m[3]) {
+      // The example verse must actually contain the word.
+      let hay = '';
+      for (const p of checkRef(m[3], `glossary ${m[1]}`)) for (const [id, t] of plain) if (id >= p.start && id <= p.end) hay += ` ${t}`;
+      if (hay && !` ${norm(hay)} `.includes(` ${norm(m[1])} `)) problems.push(`glossary: "${m[1]}" does not appear in ${m[3]}`);
+    }
     glossary.push({ word: m[1].toLowerCase(), meaning: m[2], ...(m[3] ? { ref: m[3] } : {}) });
   }
 }
@@ -280,7 +285,11 @@ if (existsSync(join(contentDir, 'intros.md'))) {
     const kv = line.match(/^(author|date|purpose|key|christ):\s*(.*)$/);
     if (cur && kv) (intros[cur] as Record<string, string>)[kv[1]] = kv[2].trim();
   }
-  for (const [b, i] of Object.entries(intros)) if (i.key) checkRef(i.key, `intro ${b}`);
+  for (const [b, i] of Object.entries(intros)) {
+    if (i.key) checkRef(i.key, `intro ${b}`);
+    for (const t of [i.purpose, i.christ ?? '']) checkQuotes(t, `intro ${b}`);
+  }
+  for (const b of BOOKS) if (!intros[b.id]) problems.push(`intros: ${b.name} has no introduction`);
 }
 
 // ---------------------------------------------------------------- reading plans and memory sets
