@@ -249,7 +249,7 @@ for (const f of readdirSync(join(contentDir, 'answers')).filter((x) => x.endsWit
   for (const [k, v] of Object.entries({ sentence: a.sentence, say: a.say, differ: a.differ ?? '', thinking: a.thinking.join(' '), replies: pushbacks.map((p) => p.reply).join(' '), notes: bible.map((b) => b.note).join(' ') })) {
     checkQuotes(v, `${f} ${k}`);
   }
-  if (a.sentence.split(/\s+/).length > 40) problems.push(`${f}: "In a sentence" should be under 30 words`);
+  if (a.sentence.split(/\s+/).length > 40) problems.push(`${f}: "In a sentence" should be 40 words or fewer`);
   if (a.deeper.study && !studies.some((s) => s.id === a.deeper.study)) problems.push(`${f}: go-deeper study "${a.deeper.study}" does not exist`);
   answers.push(a);
 }
