@@ -194,7 +194,15 @@ Corrections, new studies and bug reports are welcome.
 - **Writing content.** Studies, answers and helpers are plain Markdown in `content/`. The build checks every quotation word for word against the KJV and fails if a quote or reference is wrong. Use `pnpm verse "Ref"` to copy quotes exactly. See the [content guide](docs/content-guide.md).
 - **Changing code.** Fork, make a branch, and run `pnpm typecheck` and `pnpm test` before opening a pull request. The [design decisions](docs/decisions/) explain why things are the way they are.
 
-By contributing, you agree that your contribution is shared under the same [license](LICENSE) as the rest of the project.
+### Contributor License Agreement
+
+Study Buddy is licensed under the PolyForm Noncommercial License 1.0.0. So that the project can keep that license, grant commercial licenses, or move to a different license later, every contributor agrees to the [CLA](CLA.md) by adding this line to each commit:
+
+```
+Signed-off-by: Your Name <you@example.com>
+```
+
+`git commit -s` adds it for you. Commits without it will not be merged.
 
 ## Sources and credits
 
@@ -210,6 +218,6 @@ Study Buddy is **free for noncommercial use** under the [PolyForm Noncommercial 
 
 - **You can** run it, change it and share it for personal study, a family, a church, a Bible study group, a school, a charity or any other noncommercial purpose.
 - **You can't** sell it, charge for hosting it, or use it to make money without the author's permission.
-- When you share a copy, include the license and its `Required Notice:` line.
+- When you share a copy, include the [license](LICENSE) and the `Required Notice:` line from [NOTICE](NOTICE).
 
 This is a *source-available* license, not an OSI-approved open source license. Versions released before 0.2.0 (tag `v0.1.0`) were published under AGPL-3.0 and stay under it. For a commercial license, [open an issue](https://github.com/Addison16/StudyBuddy-KJV/issues).
