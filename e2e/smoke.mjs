@@ -69,7 +69,9 @@ try {
     await page.waitForSelector('.pinned');
     await page.click('.ProseMirror');
     await page.keyboard.type('Smoke test note.');
-    await page.click('.sheet >> text=Done');
+    await page.locator('.sheet').getByRole('button', { name: 'Done', exact: true }).click();
+    // The sheet closes once the note is saved on this device.
+    await page.waitForSelector('.pinned', { state: 'detached' });
   });
 
   await step('note shows in My Study', async () => {
