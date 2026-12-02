@@ -11,4 +11,4 @@ The build plan left six choices to the owner and suggested a default for each. T
 | Built-in content | The 15 studies and 20 questions listed in the plan. | `content/studies/`, `content/answers/` |
 | Joining | By invite link only. Admins can switch to "Anyone, after I approve" or "Anyone, right away", and can add people themselves ([0003](0003-review-board-and-accounts.md)). | Admin, Server and Admin, People |
 | Shared AI key | Allowed, but AI is off by default. A shared key has a daily limit per person (30). | Admin, AI |
-| License | AGPL-3.0, so changed versions that others use stay open. | `LICENSE` |
+| License | PolyForm Noncommercial 1.0.0 (changed from AGPL-3.0 at the owner's request on 2026-12-02): free for personal, church, charity, school and other noncommercial use; no commercial use. | `LICENSE` |

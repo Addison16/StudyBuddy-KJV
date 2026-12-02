@@ -3,7 +3,7 @@
   "version": "0.2.0",
   "private": true,
   "type": "module",
-  "license": "AGPL-3.0-only",
+  "license": "PolyForm-Noncommercial-1.0.0",
   "scripts": {
     "dev": "DATA_DIR=../../data NODE_OPTIONS=--disable-warning=ExperimentalWarning tsx watch src/index.ts",
     "build": "node build.mjs",
