@@ -107,6 +107,10 @@ export async function syncRoutes(app: FastifyInstance) {
     const q = req.query as { since?: string; limit?: string };
     const since = Number(q.since ?? 0) || 0;
     const limit = Math.min(Number(q.limit ?? 1000) || 1000, 2000);
+    const head = one<{ seq: number }>('SELECT seq FROM user_seq WHERE user_id = ?', u.id)?.seq ?? 0;
+    // A device that has seen more than the server holds was synced before a backup was restored.
+    // It must start again from the beginning, and send back anything newer that it still has.
+    if (since > head) return { changes: [], seq: 0, more: false, reset: true };
     const rows = all<{ collection: string; id: string; data: string | null; deleted: number; version: number; updated_at: number; seq: number }>(
       'SELECT collection, id, data, deleted, version, updated_at, seq FROM records WHERE user_id = ? AND seq > ? ORDER BY seq LIMIT ?',
       u.id, since, limit + 1,
@@ -122,7 +126,6 @@ export async function syncRoutes(app: FastifyInstance) {
       updatedAt: r.updated_at,
       seq: r.seq,
     }));
-    const head = one<{ seq: number }>('SELECT seq FROM user_seq WHERE user_id = ?', u.id)?.seq ?? 0;
     return { changes, seq: more ? page[page.length - 1].seq : head, more };
   });
 

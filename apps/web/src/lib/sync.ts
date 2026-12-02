@@ -130,7 +130,12 @@ export async function syncNow(): Promise<void> {
     // Bring in what other devices changed.
     let since = ((await db.meta.get('seq'))?.value as number) ?? 0;
     for (;;) {
-      const res = await api<{ changes: SyncRecord[]; seq: number; more: boolean }>(`/sync/pull?since=${since}`);
+      const res = await api<{ changes: SyncRecord[]; seq: number; more: boolean; reset?: boolean }>(`/sync/pull?since=${since}`);
+      if (res.reset) {
+        await resyncAfterRestore();
+        again = true;
+        break;
+      }
       await db.transaction('rw', db.records, db.outbox, db.meta, async () => {
         for (const c of res.changes) {
           if (await db.outbox.get(key(c.collection, c.id))) continue;
@@ -159,6 +164,53 @@ export async function syncNow(): Promise<void> {
       void syncNow();
     }
   }
+}
+
+/**
+ * The server was restored from a backup, so it knows less than this device.
+ * Take everything the server has, then queue whatever this device holds that is newer
+ * or missing there. Deletions are not sent again, so a restore can bring back something deleted.
+ */
+async function resyncAfterRestore() {
+  const db = userDb();
+  const server = new Map<string, SyncRecord>();
+  let since = 0;
+  let seq = 0;
+  for (;;) {
+    const res = await api<{ changes: SyncRecord[]; seq: number; more: boolean }>(`/sync/pull?since=${since}`);
+    for (const c of res.changes) server.set(key(c.collection, c.id), c);
+    seq = since = res.seq;
+    if (!res.more) break;
+  }
+  await db.transaction('rw', db.records, db.outbox, db.meta, async () => {
+    const queue = (r: LocalRecord, baseVersion: number) =>
+      db.outbox.put({ key: key(r.collection, r.id), collection: r.collection, id: r.id, data: r.data, deleted: false, baseVersion, updatedAt: r.updatedAt, changeId: newId() });
+    for (const local of await db.records.toArray()) {
+      const k = key(local.collection, local.id);
+      if (await db.outbox.get(k)) continue;
+      const s = server.get(k);
+      if (!s) {
+        if (local.deleted) await db.records.delete([local.collection, local.id]);
+        else {
+          await db.records.update([local.collection, local.id], { version: 0 });
+          await queue(local, 0);
+        }
+      } else if (!local.deleted && local.updatedAt > s.updatedAt) {
+        await db.records.update([local.collection, local.id], { version: s.version });
+        await queue(local, s.version);
+      }
+    }
+    for (const [k, c] of server) {
+      const pending = await db.outbox.get(k);
+      if (pending && pending.baseVersion === c.version) continue;
+      if (pending) {
+        await db.outbox.update(k, { baseVersion: c.version });
+        continue;
+      }
+      await db.records.put({ collection: c.collection, id: c.id, data: c.data, deleted: c.deleted ? 1 : 0, version: c.version, updatedAt: c.updatedAt });
+    }
+    await db.meta.put({ key: 'seq', value: seq });
+  });
 }
 
 export function startSync(): Promise<void> {

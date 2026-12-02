@@ -117,6 +117,11 @@ describe.skipIf(!existsSync(library))('sync', () => {
     expect(rec.updatedAt).toBeLessThanOrEqual(Date.now());
   });
 
+  it('tells a device to start over when it has seen more than the server holds, as after a restore', async () => {
+    const res = await call('GET', '/api/v1/sync/pull?since=999999');
+    expect(res.body).toMatchObject({ reset: true, seq: 0, changes: [] });
+  });
+
   it('lets the AI read a person\'s notes on a passage only when they allow it', async () => {
     const { runTool } = await import('../src/ai/tools');
     const me = await call('GET', '/api/v1/auth/me');
