@@ -32,7 +32,7 @@ COPY --from=build /out/node_modules apps/server/node_modules
 COPY --from=build /src/apps/server/dist apps/server/dist
 COPY --from=build /src/apps/server/library apps/server/library
 COPY --from=build /src/apps/web/dist apps/web/dist
-COPY --from=build /src/LICENSE LICENSE
+COPY --from=build /src/LICENSE /src/NOTICE ./
 RUN mkdir -p /data && chown node:node /data
 USER node
 VOLUME /data
