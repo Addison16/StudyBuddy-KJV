@@ -135,11 +135,15 @@ export function parseRef(input: string, defaultBook?: Book): Passage | null {
 export function parseRefList(input: string): Passage[] {
   const out: Passage[] = [];
   let lastBook: Book | undefined;
-  for (const piece of input.split(/\s*(?:;|,(?=\s*(?:[1-3]\s*)?[A-Za-z]|\s*\d+\s*:)|\band\b)\s*/i)) {
+  let lastChapter: number | undefined;
+  for (const piece of input.split(/\s*(?:;|,|\band\b)\s*/i)) {
     if (!piece.trim()) continue;
-    const p = parseRef(piece, lastBook);
+    // "Romans 1:24, 26" and "Daniel 7:18 and 27": after a verse, a bare number is another verse in the same chapter.
+    const bare = lastBook && lastChapter !== undefined && /^\d{1,3}(?:\s*-\s*\d{1,3})?$/.test(piece.trim());
+    const p = parseRef(bare ? `${lastChapter}:${piece.trim()}` : piece, lastBook);
     if (!p) return [];
     lastBook = bookByNumber(vBook(p.start));
+    lastChapter = /:\s*\d|\d\s+\d/.test(piece) || bare ? vChapter(p.end) : undefined;
     out.push(p);
   }
   return out;
