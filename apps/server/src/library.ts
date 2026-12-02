@@ -61,7 +61,7 @@ export function loadLibrary() {
   manifest.packs.push({
     id: 'content', name: 'Studies and answers', required: true,
     description: 'The built-in studies, answers, templates, word helper and reading plans.',
-    bytes: contentBytes, raw: contentBytes, sha256: '', license: 'Original writing, AGPL-3.0', credit: 'Study Buddy contributors',
+    bytes: contentBytes, raw: contentBytes, sha256: '', license: 'Original writing, PolyForm Noncommercial 1.0.0', credit: 'Study Buddy contributors',
   });
 }
 
