@@ -206,7 +206,7 @@ export function SignIn({ server }: { server: ServerInfo }) {
         <ErrorBox error={error} />
         <button className="btn primary block" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
       </form>
-      <p className="small quiet mt">Forgot your password? Ask the person who runs this server for a reset link.</p>
+      <p className="small quiet mt">Forgot your password? Ask the person who runs this server for a temporary password or a reset link.</p>
       <hr />
       {server.joinMode === 'invite' ? (
         <form
@@ -223,6 +223,45 @@ export function SignIn({ server }: { server: ServerInfo }) {
       ) : (
         <Link to="/join" className="btn block">Create an account</Link>
       )}
+    </AuthFrame>
+  );
+}
+
+// ---------------------------------------------------------------- a new password after an admin set a temporary one
+
+export function NewPassword({ me }: { me: Me }) {
+  useTitle('Choose a new password');
+  const { signedIn, signOut } = useSession();
+  const [next, setNext] = useState('');
+  const [again, setAgain] = useState('');
+  const [error, setError] = useState<unknown>();
+  const [busy, setBusy] = useState(false);
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (next !== again) return setError(new Error('The two passwords are not the same.'));
+    setBusy(true);
+    setError(undefined);
+    try {
+      await post('/me/password', { next });
+      await finish(signedIn);
+    } catch (err) {
+      setError(err);
+      setBusy(false);
+    }
+  }
+  return (
+    <AuthFrame>
+      <Logo />
+      <h1>Choose a new password</h1>
+      <p className="lead">Welcome, {me.user.displayName}. You signed in with a temporary password from your admin. Choose your own to carry on.</p>
+      <form className="stack" onSubmit={submit}>
+        <input type="text" autoComplete="username" value={me.user.username} readOnly hidden />
+        <Field label="New password" type="password" value={next} onChange={(e) => setNext(e.target.value)} autoComplete="new-password" required minLength={8} autoFocus hint="At least 8 characters. A short sentence works well." />
+        <Field label="Type it again" type="password" value={again} onChange={(e) => setAgain(e.target.value)} autoComplete="new-password" required minLength={8} />
+        <ErrorBox error={error} />
+        <button className="btn primary block" disabled={busy}>{busy ? 'Saving…' : 'Save and continue'}</button>
+      </form>
+      <button className="btn ghost block mt" onClick={() => void signOut()}>Sign out</button>
     </AuthFrame>
   );
 }

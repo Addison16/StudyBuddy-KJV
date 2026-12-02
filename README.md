@@ -19,7 +19,7 @@ A King James Bible study app you host yourself, for a family, a small group or a
 
 **Write and share**
 - A study builder with 12 templates (book, verse by verse, topical, character, word study, small group and more).
-- Studies are private until you share them. Shared studies can need admin approval first.
+- Studies are private until you share them. Shared studies go up right away, and an admin can review them on a board and take one down with a reason. The author gets a note saying why.
 - Export a study as a `.sbstudy` file and import it on any Study Buddy server. Pictures and PDFs travel with it, and uploads show their progress.
 
 **Answer hard questions**
@@ -31,7 +31,8 @@ A King James Bible study app you host yourself, for a family, a small group or a
 - The assistant looks verses up in the KJV on your server rather than quoting from memory, and can read a person's own notes when they allow it.
 
 **Run it**
-- Accounts for many people. The first person to open the app sets it up and becomes the admin. Others join by invite link (the default), by asking for approval, or freely.
+- Accounts for many people. The first person to open the app sets it up and becomes the admin. Others join by invite link (the default), by signing up and waiting for an admin to approve them, or by signing up freely.
+- Admins can add, edit, disable and delete accounts, and reset a password. A reset gives a temporary password, and the person must choose a new one the next time they sign in.
 - Notes, highlights and progress sync between a person's devices and keep working offline. If the same note is edited in two places, both versions are kept.
 - Nightly database backups, downloadable from the Admin page.
 - Everyone can download all their data, or delete their account.

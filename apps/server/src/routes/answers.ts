@@ -1,10 +1,10 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { newId, parseRef, type AnswerDoc } from '@sb/shared';
-import { requireUser } from '../auth';
+import { requireUser, type SessionUser } from '../auth';
 import { all, one, run } from '../db';
 import { library } from '../library';
-import { HttpError, bad, forbidden, notFound, now, parse } from '../util';
+import { HttpError, bad, forbidden, getSettings, notFound, now, parse, saveSettings } from '../util';
 import { reviews } from './studies';
 
 const s = (max: number) => z.string().trim().max(max);
@@ -29,22 +29,39 @@ function builtins(): AnswerDoc[] {
   });
 }
 
-function custom(): AnswerDoc[] {
-  return all<{ id: string; data: string; author: string | null; author_id: string | null }>(
-    'SELECT a.id, a.data, a.author_id, u.display_name AS author FROM answers a LEFT JOIN users u ON u.id = a.author_id WHERE a.published = 1 ORDER BY a.created_at',
-  ).map((r) => ({ ...(JSON.parse(r.data) as AnswerDoc), id: r.id, origin: 'user', author: r.author ?? 'A member', authorId: r.author_id }));
+/** Answers members wrote. A taken-down answer is shown only to its author and admins, with the reason. */
+function custom(viewer: SessionUser): AnswerDoc[] {
+  const rv = reviews();
+  return all<{ id: string; data: string; author: string | null; author_id: string | null; published: number; takedown: string | null }>(
+    'SELECT a.id, a.data, a.author_id, a.published, a.takedown, u.display_name AS author FROM answers a LEFT JOIN users u ON u.id = a.author_id ORDER BY a.created_at',
+  )
+    .filter((r) => r.published || r.author_id === viewer.id || viewer.role === 'admin')
+    .map((r) => {
+      const review = rv[`answer:${r.id}`];
+      const own = r.author_id === viewer.id || viewer.role === 'admin';
+      return {
+        ...(JSON.parse(r.data) as AnswerDoc),
+        id: r.id,
+        origin: 'user' as const,
+        author: r.author ?? 'A member',
+        authorId: r.author_id,
+        live: !!r.published,
+        takedown: own && r.takedown ? JSON.parse(r.takedown) : null,
+        ...(review ? { status: review.status, reviewedBy: review.by, reviewedAt: review.at } : {}),
+      };
+    });
 }
 
 export async function answerRoutes(app: FastifyInstance) {
   app.get('/api/v1/answers', async (req) => {
     requireUser(req);
-    return { answers: [...builtins(), ...custom()] };
+    return { answers: [...builtins(), ...custom(requireUser(req))] };
   });
 
   app.get('/api/v1/answers/:id', async (req) => {
-    requireUser(req);
+    const u = requireUser(req);
     const { id } = req.params as { id: string };
-    const a = [...builtins(), ...custom()].find((x) => x.id === id);
+    const a = [...builtins(), ...custom(u)].find((x) => x.id === id);
     if (!a) throw notFound('That answer');
     return { answer: a };
   });
@@ -70,7 +87,14 @@ export async function answerRoutes(app: FastifyInstance) {
     if (row.author_id !== u.id && u.role !== 'admin') throw forbidden();
     const body = parse(answerSchema, (req.body as { answer?: unknown })?.answer);
     if (body.bible.some((b) => !parseRef(b.ref))) throw bad('Every Bible reference must exist in the KJV.');
-    run('UPDATE answers SET data = ?, updated_at = ? WHERE id = ?', JSON.stringify({ ...body, status: 'draft' }), now(), id);
+    // Answers go up straight away, so saving a taken-down answer shares it again. The board still shows its history.
+    run('UPDATE answers SET data = ?, published = 1, updated_at = ? WHERE id = ?', JSON.stringify({ ...body, status: 'draft' }), now(), id);
+    const settings = getSettings() as unknown as { reviews?: Record<string, unknown> };
+    if (settings.reviews?.[`answer:${id}`]) {
+      const { [`answer:${id}`]: _old, ...rest } = settings.reviews;
+      void _old;
+      saveSettings({ reviews: rest } as never);
+    }
     return { ok: true };
   });
 

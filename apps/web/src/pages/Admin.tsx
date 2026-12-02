@@ -1,13 +1,13 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { Copy, Download, Link2, Plus, Trash2, Check, X } from 'lucide-react';
-import { AI_PROVIDER_KINDS, type AiProviderKind } from '@sb/shared';
+import { Copy, Download, EyeOff, KeyRound, Link2, Pencil, Plus, Trash2, Check, Undo2, UserPlus, X } from 'lucide-react';
+import { AI_PROVIDER_KINDS, type AiProviderKind, type Takedown } from '@sb/shared';
 import { del, fmtBytes, fmtDate, get, patch, post } from '../lib/api';
 import { useMe, useSession, type AiProvider } from '../lib/session';
-import { ErrorBox, Lines, Seg, Tabs, toast, useTitle } from '../components/ui';
+import { ErrorBox, Lines, ReviewBadge, Seg, Tabs, toast, useTitle } from '../components/ui';
 import { ProviderRow } from './Settings';
 
-type Tab = 'people' | 'invites' | 'approvals' | 'ai' | 'server' | 'storage' | 'activity';
+type Tab = 'people' | 'invites' | 'board' | 'ai' | 'server' | 'storage' | 'activity';
 
 export default function Admin() {
   useTitle('Admin');
@@ -21,14 +21,14 @@ export default function Admin() {
   if (me.user.role !== 'admin') return <div className="page"><h1>Admin</h1><p className="quiet">Only admins can open this page.</p></div>;
   return (
     <div className="page wide">
-      <div className="page-head"><div><h1>Admin</h1><p>Look after {me.server.serverName}: people, invites, AI, backups.</p></div></div>
+      <div className="page-head"><div><h1>Admin</h1><p>Look after {me.server.serverName}: people, shared teaching, AI and backups.</p></div></div>
       <Tabs<Tab> label="Admin" value={tab} onChange={(v) => setParams({ tab: v }, { replace: true })} items={[
-        { id: 'people', label: 'People' }, { id: 'invites', label: 'Invites' }, { id: 'approvals', label: 'Approvals' }, { id: 'ai', label: 'AI' },
+        { id: 'people', label: 'People' }, { id: 'invites', label: 'Invites' }, { id: 'board', label: 'Review board' }, { id: 'ai', label: 'AI' },
         { id: 'server', label: 'Server' }, { id: 'storage', label: 'Storage and backups' }, { id: 'activity', label: 'Activity' },
       ]} />
       {tab === 'people' && <People />}
       {tab === 'invites' && <Invites />}
-      {tab === 'approvals' && <Approvals />}
+      {tab === 'board' && <Board />}
       {tab === 'ai' && <AiAdmin />}
       {tab === 'server' && <ServerSettings />}
       {tab === 'storage' && <Storage />}
@@ -37,66 +37,183 @@ export default function Admin() {
   );
 }
 
-interface UserRow { id: string; username: string; email: string | null; displayName: string; role: 'admin' | 'member'; trusted: boolean; status: string; createdAt: number; lastSeenAt: number | null; storage: number; items: number }
+interface UserRow { id: string; username: string; email: string | null; displayName: string; role: 'admin' | 'member'; trusted: boolean; status: string; mustChangePassword: boolean; createdAt: number; lastSeenAt: number | null; storage: number; items: number }
+interface Waiting { id: string; username: string; displayName: string; email: string | null; createdAt: number }
+
+function CopyBox({ children, value }: { children: ReactNode; value: string }) {
+  return (
+    <div className="note-box mb">
+      {children}
+      <div className="row mt"><input className="input grow" readOnly value={value} onFocus={(e) => e.target.select()} /><button className="btn small" onClick={() => { void navigator.clipboard?.writeText(value); toast('Copied.'); }}><Copy /> Copy</button></div>
+    </div>
+  );
+}
 
 function People() {
   const me = useMe();
   const [users, setUsers] = useState<UserRow[] | null>(null);
+  const [waiting, setWaiting] = useState<Waiting[]>([]);
   const [error, setError] = useState<unknown>();
-  const [link, setLink] = useState<{ name: string; url: string } | null>(null);
-  const load = () => get<{ users: UserRow[] }>('/admin/users').then((r) => setUsers(r.users), setError);
-  useEffect(() => void load(), []);
-  async function change(u: UserRow, body: Partial<UserRow>) {
+  const [shown, setShown] = useState<{ kind: 'link' | 'password'; name: string; value: string } | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState<string | null>(null);
+  const load = () => {
+    void get<{ users: UserRow[] }>('/admin/users').then((r) => setUsers(r.users), setError);
+    void get<{ people: Waiting[] }>('/admin/approvals').then((r) => setWaiting(r.people), setError);
+  };
+  useEffect(load, []);
+  async function run(f: () => Promise<unknown>) {
+    setError(undefined);
     try {
-      await patch(`/admin/users/${u.id}`, body);
-      await load();
+      await f();
+      load();
     } catch (e) {
       setError(e);
     }
   }
+  const change = (u: UserRow, body: Record<string, unknown>) => run(() => patch(`/admin/users/${u.id}`, body));
+  async function resetPassword(u: UserRow) {
+    if (!confirm(`Give ${u.displayName} a temporary password? They will be signed out everywhere and choose a new password when they next sign in.`)) return;
+    await run(async () => {
+      const r = await post<{ password: string }>(`/admin/users/${u.id}/password`, {});
+      setShown({ kind: 'password', name: u.displayName, value: r.password });
+    });
+  }
   if (!users) return <Lines />;
   return (
-    <div>
+    <div className="stack">
       <ErrorBox error={error} />
-      {link && (
-        <div className="note-box mb">
-          Reset link for {link.name}, valid for 48 hours. Send it to them privately.
-          <div className="row mt"><input className="input grow" readOnly value={link.url} onFocus={(e) => e.target.select()} /><button className="btn small" onClick={() => { void navigator.clipboard?.writeText(link.url); toast('Copied.'); }}><Copy /> Copy</button></div>
+      {waiting.length > 0 && (
+        <div className="card stack">
+          <h2>Waiting for you to let them in</h2>
+          <p className="small quiet" style={{ margin: 0 }}>They made an account and cannot sign in until you approve it.</p>
+          <ul className="list">
+            {waiting.map((p) => (
+              <li key={p.id} className="row" style={{ minHeight: 56 }}>
+                <span className="grow"><strong>{p.displayName}</strong><br /><span className="tiny quiet">{p.username}{p.email ? ` · ${p.email}` : ''} · asked {fmtDate(p.createdAt)}</span></span>
+                <button className="btn small primary" onClick={() => void run(() => post(`/admin/approvals/people/${p.id}`, { approve: true }))}><Check /> Let in</button>
+                <button className="btn small ghost" onClick={() => void run(() => post(`/admin/approvals/people/${p.id}`, { approve: false }))}><X /> Decline</button>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
+      <div className="row between">
+        <h2>People</h2>
+        {!adding && <button className="btn" onClick={() => setAdding(true)}><UserPlus /> Add a person</button>}
+      </div>
+      {adding && (
+        <AddPerson
+          onCancel={() => setAdding(false)}
+          onAdded={(name, password) => {
+            setAdding(false);
+            setShown({ kind: 'password', name, value: password });
+            load();
+          }}
+        />
+      )}
+      {shown?.kind === 'password' && (
+        <CopyBox value={shown.value}>
+          Temporary password for {shown.name}. Give it to them privately. They will choose their own the first time they sign in with it.
+        </CopyBox>
+      )}
+      {shown?.kind === 'link' && <CopyBox value={shown.value}>Reset link for {shown.name}, valid for 48 hours. Send it to them privately.</CopyBox>}
       <div className="table-wrap">
         <table className="table">
-          <thead><tr><th>Person</th><th>Role</th><th>Can publish without approval</th><th>Status</th><th>Uses</th><th /></tr></thead>
+          <thead><tr><th>Person</th><th>Role</th><th>Can write answers</th><th>Account</th><th>Uses</th><th /></tr></thead>
           <tbody>
             {users.map((u) => (
-              <tr key={u.id}>
-                <td><strong>{u.displayName}</strong><br /><span className="tiny quiet">{u.username}{u.email ? ` · ${u.email}` : ''} · joined {fmtDate(u.createdAt)}{u.lastSeenAt ? ` · seen ${fmtDate(u.lastSeenAt)}` : ''}</span></td>
-                <td><select className="select" value={u.role} onChange={(e) => void change(u, { role: e.target.value as UserRow['role'] })} aria-label={`Role for ${u.displayName}`}><option value="member">Member</option><option value="admin">Admin</option></select></td>
-                <td><input type="checkbox" className="switch" checked={u.trusted || u.role === 'admin'} disabled={u.role === 'admin'} onChange={(e) => void change(u, { trusted: e.target.checked })} aria-label={`${u.displayName} can publish without approval`} /></td>
-                <td>
-                  <select className="select" value={u.status} disabled={u.id === me.user.id} onChange={(e) => void change(u, { status: e.target.value })} aria-label={`Status for ${u.displayName}`}>
-                    <option value="active">Active</option><option value="disabled">Switched off</option><option value="pending">Waiting</option>
-                  </select>
-                </td>
-                <td className="small">{u.items} items<br /><span className="tiny quiet">{fmtBytes(u.storage)}</span></td>
-                <td>
-                  <div className="row">
-                    <button className="btn small ghost" onClick={async () => { const r = await post<{ url: string }>(`/admin/users/${u.id}/reset-link`); setLink({ name: u.displayName, url: r.url }); }}><Link2 /> Reset link</button>
-                    {u.id !== me.user.id && (
-                      <button className="icon-btn" aria-label={`Delete ${u.displayName}`} onClick={async () => {
-                        if (!confirm(`Delete ${u.displayName} and everything they made? This cannot be undone.`)) return;
-                        try { await del(`/admin/users/${u.id}`); await load(); } catch (e) { setError(e); }
-                      }}><Trash2 /></button>
-                    )}
-                  </div>
-                </td>
-              </tr>
+              <Fragment key={u.id}>
+                <tr>
+                  <td>
+                    <strong>{u.displayName}</strong>
+                    {u.mustChangePassword && <span className="badge" style={{ marginLeft: 8 }}>New password needed</span>}
+                    <br /><span className="tiny quiet">{u.username}{u.email ? ` · ${u.email}` : ''} · joined {fmtDate(u.createdAt)}{u.lastSeenAt ? ` · seen ${fmtDate(u.lastSeenAt)}` : ''}</span>
+                  </td>
+                  <td><select className="select" value={u.role} onChange={(e) => void change(u, { role: e.target.value })} aria-label={`Role for ${u.displayName}`}><option value="member">Member</option><option value="admin">Admin</option></select></td>
+                  <td><input type="checkbox" className="switch" checked={u.trusted || u.role === 'admin'} disabled={u.role === 'admin'} onChange={(e) => void change(u, { trusted: e.target.checked })} aria-label={`${u.displayName} can write answers`} /></td>
+                  <td>
+                    <select className="select" value={u.status} disabled={u.id === me.user.id} onChange={(e) => void change(u, { status: e.target.value })} aria-label={`Account for ${u.displayName}`}>
+                      <option value="active">Active</option><option value="disabled">Switched off</option><option value="pending">Waiting for approval</option>
+                    </select>
+                  </td>
+                  <td className="small" style={{ whiteSpace: 'nowrap' }}>{u.items} item{u.items === 1 ? '' : 's'}<br /><span className="tiny quiet">{fmtBytes(u.storage)}</span></td>
+                  <td>
+                    <div className="row wrap" style={{ justifyContent: 'flex-end' }}>
+                      <button className="btn small ghost" onClick={() => setEditing(editing === u.id ? null : u.id)}><Pencil /> Edit</button>
+                      {u.id !== me.user.id && <button className="btn small ghost" onClick={() => void resetPassword(u)}><KeyRound /> Reset password</button>}
+                      <button className="btn small ghost" onClick={() => void run(async () => { const r = await post<{ url: string }>(`/admin/users/${u.id}/reset-link`); setShown({ kind: 'link', name: u.displayName, value: r.url }); })}><Link2 /> Reset link</button>
+                      {u.id !== me.user.id && (
+                        <button className="icon-btn" aria-label={`Delete ${u.displayName}`} onClick={() => {
+                          if (!confirm(`Delete ${u.displayName} and everything they made? This cannot be undone.`)) return;
+                          void run(() => del(`/admin/users/${u.id}`));
+                        }}><Trash2 /></button>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+                {editing === u.id && (
+                  <tr>
+                    <td colSpan={6}>
+                      <EditPerson user={u} onCancel={() => setEditing(null)} onSave={(body) => void run(async () => { await patch(`/admin/users/${u.id}`, body); setEditing(null); toast('Saved.'); })} />
+                    </td>
+                  </tr>
+                )}
+              </Fragment>
             ))}
           </tbody>
         </table>
       </div>
-      <p className="tiny quiet mt">A locked-out admin can run <code>reset-admin</code> on the server for a reset link. The admin guide shows how.</p>
+      <p className="tiny quiet">Reset password gives a temporary password that must be changed at the next sign-in. Reset link sends them to a page where they choose one. A locked-out admin can run <code>reset-admin</code> on the server; the admin guide shows how.</p>
     </div>
+  );
+}
+
+function AddPerson({ onCancel, onAdded }: { onCancel: () => void; onAdded: (name: string, password: string) => void }) {
+  const [f, setF] = useState({ displayName: '', username: '', email: '', role: 'member' });
+  const [error, setError] = useState<unknown>();
+  const [busy, setBusy] = useState(false);
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(undefined);
+    try {
+      const r = await post<{ password: string }>('/admin/users', f);
+      onAdded(f.displayName, r.password);
+    } catch (err) {
+      setError(err);
+      setBusy(false);
+    }
+  }
+  return (
+    <form className="card stack" onSubmit={submit}>
+      <h3>Add a person</h3>
+      <p className="small quiet" style={{ margin: 0 }}>They get a temporary password to sign in with, then choose their own.</p>
+      <div className="row wrap">
+        <label className="field grow"><span>Name</span><input className="input" required maxLength={60} value={f.displayName} onChange={(e) => setF({ ...f, displayName: e.target.value })} autoFocus /></label>
+        <label className="field grow"><span>Username</span><input className="input" required minLength={3} maxLength={32} pattern="[A-Za-z0-9._\-]+" value={f.username} onChange={(e) => setF({ ...f, username: e.target.value.trim() })} /></label>
+      </div>
+      <div className="row wrap">
+        <label className="field grow"><span>Email (optional)</span><input className="input" type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></label>
+        <label className="field"><span>Role</span><select className="select" value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })}><option value="member">Member</option><option value="admin">Admin</option></select></label>
+      </div>
+      <ErrorBox error={error} />
+      <div className="row"><button className="btn primary" disabled={busy}><UserPlus /> Add</button><button type="button" className="btn ghost" onClick={onCancel}>Cancel</button></div>
+    </form>
+  );
+}
+
+function EditPerson({ user, onCancel, onSave }: { user: UserRow; onCancel: () => void; onSave: (body: { displayName: string; username: string; email: string | null }) => void }) {
+  const [f, setF] = useState({ displayName: user.displayName, username: user.username, email: user.email ?? '' });
+  return (
+    <form className="stack" onSubmit={(e) => { e.preventDefault(); onSave({ ...f, email: f.email.trim() || null }); }}>
+      <div className="row wrap">
+        <label className="field grow"><span>Name</span><input className="input" required maxLength={60} value={f.displayName} onChange={(e) => setF({ ...f, displayName: e.target.value })} /></label>
+        <label className="field grow"><span>Username</span><input className="input" required minLength={3} maxLength={32} pattern="[A-Za-z0-9._\-]+" value={f.username} onChange={(e) => setF({ ...f, username: e.target.value.trim() })} /></label>
+        <label className="field grow"><span>Email</span><input className="input" type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></label>
+      </div>
+      <div className="row"><button className="btn small primary">Save</button><button type="button" className="btn small ghost" onClick={onCancel}>Cancel</button></div>
+    </form>
   );
 }
 
@@ -153,36 +270,96 @@ function Invites() {
   );
 }
 
-function Approvals() {
-  const [data, setData] = useState<{ studies: { id: string; title: string; author: string; depth: number; updatedAt: number }[]; people: { id: string; username: string; displayName: string; email: string | null; createdAt: number }[] } | null>(null);
-  const load = () => get<typeof data>('/admin/approvals').then(setData);
+interface BoardItem { kind: 'study' | 'answer'; id: string; title: string; author: string; live: boolean; review: 'draft' | 'reviewed'; version: number | null; updatedAt: number; takedown: Takedown | null }
+type BoardView = 'new' | 'live' | 'down';
+
+/** Teaching people shared goes up straight away. Here an admin looks it over, marks it reviewed, or takes it down with a reason. */
+function Board() {
+  const [items, setItems] = useState<BoardItem[] | null>(null);
+  const [view, setView] = useState<BoardView>('new');
+  const [error, setError] = useState<unknown>();
+  const load = () => get<{ items: BoardItem[] }>('/admin/board').then((r) => setItems(r.items), setError);
   useEffect(() => void load(), []);
-  if (!data) return <Lines />;
+  if (!items) return <Lines />;
+  const groups: Record<BoardView, BoardItem[]> = {
+    new: items.filter((i) => i.live && i.review !== 'reviewed'),
+    live: items.filter((i) => i.live),
+    down: items.filter((i) => !i.live),
+  };
+  const shown = groups[view];
   return (
     <div className="stack">
-      <h2>People waiting to join</h2>
-      {!data.people.length && <p className="quiet small">Nobody is waiting.</p>}
-      <ul className="list">
-        {data.people.map((p) => (
-          <li key={p.id} className="row" style={{ minHeight: 56 }}>
-            <span className="grow"><strong>{p.displayName}</strong><br /><span className="tiny quiet">{p.username}{p.email ? ` · ${p.email}` : ''} · asked {fmtDate(p.createdAt)}</span></span>
-            <button className="btn small primary" onClick={async () => { await post(`/admin/approvals/people/${p.id}`, { approve: true }); void load(); }}><Check /> Let in</button>
-            <button className="btn small ghost" onClick={async () => { await post(`/admin/approvals/people/${p.id}`, { approve: false }); void load(); }}><X /> Decline</button>
-          </li>
-        ))}
-      </ul>
-      <h2 className="mt">Studies waiting to be shared</h2>
-      {!data.studies.length && <p className="quiet small">No studies are waiting.</p>}
-      <ul className="list">
-        {data.studies.map((s) => (
-          <li key={s.id} className="row" style={{ minHeight: 56 }}>
-            <span className="grow"><Link to={`/studies/${s.id}`}><strong>{s.title}</strong></Link><br /><span className="tiny quiet">By {s.author} · {fmtDate(s.updatedAt)}</span></span>
-            <button className="btn small primary" onClick={async () => { await post(`/admin/approvals/studies/${s.id}`, { approve: true }); void load(); }}><Check /> Share it</button>
-            <button className="btn small ghost" onClick={async () => { await post(`/admin/approvals/studies/${s.id}`, { approve: false }); void load(); }}><X /> Keep private</button>
-          </li>
-        ))}
+      <p className="quiet" style={{ margin: 0 }}>Studies and answers people share go up straight away. Look them over here. Mark one reviewed when it is sound, or take it down: it becomes private again, and its author gets a note with your reason.</p>
+      <Seg<BoardView> label="Show" value={view} onChange={setView} items={[
+        { id: 'new', label: `Needs a look (${groups.new.length})` },
+        { id: 'live', label: `Everything shared (${groups.live.length})` },
+        { id: 'down', label: `Taken down (${groups.down.length})` },
+      ]} />
+      <ErrorBox error={error} />
+      {!shown.length && (
+        <p className="quiet small">
+          {view === 'new' ? 'Nothing new to look at. Everything shared has been reviewed.' : view === 'live' ? 'Nobody has shared a study or answer yet.' : 'Nothing has been taken down.'}
+        </p>
+      )}
+      <ul className="stack" style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+        {shown.map((i) => <BoardCard key={`${i.kind}:${i.id}`} item={i} onChanged={() => void load()} onError={setError} />)}
       </ul>
     </div>
+  );
+}
+
+function BoardCard({ item: i, onChanged, onError }: { item: BoardItem; onChanged: () => void; onError: (e: unknown) => void }) {
+  const [reason, setReason] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const href = i.kind === 'study' ? `/studies/${i.id}` : `/answers/${i.id}`;
+  async function act(f: () => Promise<unknown>, done: string) {
+    setBusy(true);
+    try {
+      await f();
+      toast(done);
+      onChanged();
+    } catch (e) {
+      onError(e);
+      setBusy(false);
+    }
+  }
+  return (
+    <li className="card stack">
+      <div className="row between wrap">
+        <span className="row" style={{ gap: 8 }}>
+          <span className="badge">{i.kind === 'study' ? 'Study' : 'Answer'}</span>
+          {i.live ? <ReviewBadge status={i.review} /> : <span className="badge down">Taken down</span>}
+        </span>
+        <span className="tiny quiet">By {i.author} · {i.live ? 'shared' : 'changed'} {fmtDate(i.updatedAt)}{i.version && i.version > 1 ? ` · version ${i.version}` : ''}</span>
+      </div>
+      <Link to={href}><strong>{i.title}</strong></Link>
+      {i.takedown && (
+        <p className="small" style={{ margin: 0 }}>
+          {i.live ? 'Taken down before, then shared again. ' : ''}{i.takedown.by} took it down on {fmtDate(i.takedown.at)}: <em>{i.takedown.reason}</em>
+        </p>
+      )}
+      {reason === null ? (
+        <div className="row wrap">
+          <Link className="btn small" to={href}>Open</Link>
+          {i.live && i.review !== 'reviewed' && (
+            <button className="btn small" disabled={busy} onClick={() => void act(() => post(`/review/${i.kind}/${i.id}`, { status: 'reviewed' }), 'Marked as reviewed.')}><Check /> Mark reviewed</button>
+          )}
+          {i.live && <button className="btn small ghost" disabled={busy} onClick={() => setReason('')}><EyeOff /> Take down</button>}
+          {!i.live && <button className="btn small" disabled={busy} onClick={() => void act(() => post(`/admin/board/${i.kind}/${i.id}/restore`), 'Shared again. The author has a note.')}><Undo2 /> Put back</button>}
+        </div>
+      ) : (
+        <form className="stack" onSubmit={(e) => { e.preventDefault(); void act(() => post(`/admin/board/${i.kind}/${i.id}/takedown`, { reason }), 'Taken down. The author has a note with your reason.'); }}>
+          <label className="field">
+            <span>Why are you taking it down? {i.author} will see this.</span>
+            <textarea className="textarea" rows={3} required minLength={3} maxLength={1000} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="For example: Session 2 says we are saved by our works. Please look again at Ephesians 2:8-9." autoFocus />
+          </label>
+          <div className="row">
+            <button className="btn small primary" disabled={busy || reason.trim().length < 3}><EyeOff /> Take down and tell {i.author}</button>
+            <button type="button" className="btn small ghost" onClick={() => setReason(null)}>Cancel</button>
+          </div>
+        </form>
+      )}
+    </li>
   );
 }
 
@@ -270,7 +447,7 @@ function AiAdmin() {
 
 function ServerSettings() {
   const { refresh } = useSession();
-  const [s, setS] = useState<{ serverName: string; welcome: string; joinMode: 'invite' | 'open' | 'approval'; publishApproval: boolean; uploadLimitMb: number; storageMb: number } | null>(null);
+  const [s, setS] = useState<{ serverName: string; welcome: string; joinMode: 'invite' | 'open' | 'approval'; uploadLimitMb: number; storageMb: number } | null>(null);
   const [info, setInfo] = useState<{ secure: boolean; publicUrl: string | null } | null>(null);
   const [error, setError] = useState<unknown>();
   useEffect(() => {
@@ -292,8 +469,14 @@ function ServerSettings() {
       <div className="card stack">
         <label className="field"><span>Server name</span><input className="input" value={s.serverName} maxLength={60} onChange={(e) => setS({ ...s, serverName: e.target.value })} /></label>
         <label className="field"><span>Welcome message</span><textarea className="textarea" maxLength={400} value={s.welcome} onChange={(e) => setS({ ...s, welcome: e.target.value })} /></label>
-        <div className="field"><span>Who can join</span><Seg label="Who can join" value={s.joinMode} onChange={(joinMode) => setS({ ...s, joinMode })} items={[{ id: 'invite', label: 'By invite' }, { id: 'approval', label: 'Ask, then approve' }, { id: 'open', label: 'Anyone' }]} /></div>
-        <label className="setting"><span><span className="label">Check public studies first</span><br /><span className="hint">A member's public study waits for your approval. Trusted members skip this.</span></span><input type="checkbox" className="switch" checked={s.publishApproval} onChange={(e) => setS({ ...s, publishApproval: e.target.checked })} /></label>
+        <div className="field">
+          <span>New accounts</span>
+          <Seg label="New accounts" value={s.joinMode} onChange={(joinMode) => setS({ ...s, joinMode })} items={[{ id: 'open', label: 'Anyone, right away' }, { id: 'approval', label: 'Anyone, after I approve' }, { id: 'invite', label: 'Invite link only' }]} />
+          <span className="hint">
+            {s.joinMode === 'open' ? 'Anyone who can reach this server can make an account and use it at once.' : s.joinMode === 'approval' ? 'Anyone can ask for an account. It works once you let them in under People.' : 'Only people with an invite link can make an account.'}
+            {' '}People with an invite link, and people you add under People, can always sign in straight away.
+          </span>
+        </div>
         <div className="row wrap">
           <label className="field grow"><span>Largest upload (MB)</span><input className="input" type="number" min={1} max={2048} value={s.uploadLimitMb} onChange={(e) => setS({ ...s, uploadLimitMb: Number(e.target.value) })} /></label>
           <label className="field grow"><span>Storage per person (MB)</span><input className="input" type="number" min={10} value={s.storageMb} onChange={(e) => setS({ ...s, storageMb: Number(e.target.value) })} /></label>

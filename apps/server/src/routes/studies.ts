@@ -94,6 +94,7 @@ interface StudyRow {
   draft: string;
   copied_from: string | null;
   review: 'draft' | 'reviewed';
+  takedown: string | null;
   created_at: number;
   updated_at: number;
   owner_name?: string;
@@ -130,7 +131,8 @@ function builtinSummaries(): StudySummary[] {
   }));
 }
 
-function rowSummary(r: StudyRow, doc: StudyDoc): StudySummary {
+function rowSummary(r: StudyRow, doc: StudyDoc, viewer: SessionUser): StudySummary {
+  const seesTakedown = r.takedown && (viewer.id === r.owner_id || viewer.role === 'admin');
   return {
     id: r.id,
     title: doc.title,
@@ -149,6 +151,7 @@ function rowSummary(r: StudyRow, doc: StudyDoc): StudySummary {
     version: r.current_version,
     updatedAt: new Date(r.updated_at).toISOString(),
     refs: refsOf(doc),
+    takedown: seesTakedown ? JSON.parse(r.takedown!) : null,
   };
 }
 
@@ -180,7 +183,7 @@ export function loadStudy(u: SessionUser, id: string, wantDraft = false) {
   const doc = draft ? (JSON.parse(r.draft) as StudyDoc) : publishedDoc(r) ?? (JSON.parse(r.draft) as StudyDoc);
   doc.id = r.id;
   doc.author = { name: r.owner_name ?? 'A member', id: r.owner_id };
-  return { doc, summary: rowSummary(r, doc), canEdit: mine, draft };
+  return { doc, summary: rowSummary(r, doc, u), canEdit: mine, draft };
 }
 
 function ownRow(u: SessionUser, id: string) {
@@ -201,7 +204,7 @@ export async function studyRoutes(app: FastifyInstance) {
     );
     const user = rows.map((r) => {
       const doc = (r.owner_id === u.id ? JSON.parse(r.draft) : publishedDoc(r) ?? JSON.parse(r.draft)) as StudyDoc;
-      return rowSummary(r, doc);
+      return rowSummary(r, doc, u);
     });
     return { studies: [...builtinSummaries(), ...user] };
   });
@@ -243,14 +246,15 @@ export async function studyRoutes(app: FastifyInstance) {
     const problems = checkStudyRefs(doc);
     if (problems.length) throw new HttpError(400, 'bad_refs', 'Fix the Bible references first.', problems);
     if (!doc.sessions.length) throw bad('Add at least one session before publishing.');
-    const needsApproval = visibility === 'public' && getSettings().publishApproval && u.role !== 'admin' && !u.trusted;
-    const vis = visibility === 'public' ? (needsApproval ? 'pending' : 'public') : 'private';
+    // Shared studies go up straight away. Admins look them over on the review board and can take one down.
+    const vis = visibility;
     const version = r.current_version + 1;
     tx(() => {
       run('INSERT INTO study_versions(study_id, version, data, published_at) VALUES(?, ?, ?, ?)', id, version, JSON.stringify(doc), now());
-      run("UPDATE studies SET status = 'published', current_version = ?, visibility = ?, updated_at = ? WHERE id = ?", version, vis, now(), id);
+      // A new version needs a fresh look, so it shows as not yet reviewed.
+      run("UPDATE studies SET status = 'published', current_version = ?, visibility = ?, review = 'draft', title = ?, updated_at = ? WHERE id = ?", version, vis, doc.title, now(), id);
     });
-    if (vis !== 'private') audit(req, vis === 'pending' ? 'study.submitted' : 'study.published', { id, title: doc.title });
+    if (vis === 'public') audit(req, 'study.published', { id, title: doc.title });
     return { version, visibility: vis };
   });
 
@@ -260,8 +264,7 @@ export async function studyRoutes(app: FastifyInstance) {
     const { visibility } = parse(z.object({ visibility: z.enum(['private', 'public']) }), req.body);
     const r = ownRow(u, id);
     if (!r.current_version) throw bad('Publish the study first.');
-    const needsApproval = visibility === 'public' && getSettings().publishApproval && u.role !== 'admin' && !u.trusted;
-    const vis = visibility === 'public' ? (needsApproval ? 'pending' : 'public') : 'private';
+    const vis = visibility;
     run('UPDATE studies SET visibility = ?, updated_at = ? WHERE id = ?', vis, now(), id);
     return { visibility: vis };
   });

@@ -11,6 +11,7 @@ import { accountRoutes } from './routes/account';
 import { adminRoutes } from './routes/admin';
 import { aiRoutes } from './routes/ai';
 import { answerRoutes } from './routes/answers';
+import { noticeRoutes } from './notices';
 import { bibleRoutes } from './routes/bible';
 import { studyRoutes } from './routes/studies';
 import { syncRoutes, pruneTombstones } from './routes/sync';
@@ -73,6 +74,7 @@ export async function buildApp(opts: { logger?: boolean } = {}) {
   await app.register(adminRoutes);
   await app.register(aiRoutes);
   await app.register(answerRoutes);
+  await app.register(noticeRoutes);
   await app.register(bibleRoutes);
   await app.register(studyRoutes);
   await app.register(syncRoutes);

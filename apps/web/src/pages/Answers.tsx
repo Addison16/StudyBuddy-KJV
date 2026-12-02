@@ -7,6 +7,7 @@ import { passageVerses, useBible, useContent } from '../lib/library';
 import { useMe } from '../lib/session';
 import { putRecord, useRecord } from '../lib/sync';
 import { BackLink, ErrorBox, Lines, Prose, RefText, ReviewBadge, Sheet, toast, useTitle } from '../components/ui';
+import { TakedownBanner } from '../components/Notices';
 import { useAsk } from './Ask';
 
 function useAnswers() {
@@ -55,6 +56,7 @@ export function Answers() {
                     <br />
                     <span className="small quiet">{a.sentence}</span>
                   </span>
+                  {a.live === false && <span className="badge down">Taken down</span>}
                   {a.status === 'reviewed' && <ReviewBadge status="reviewed" />}
                 </Link>
               </li>
@@ -84,11 +86,12 @@ export function AnswerPage() {
   if (!list) return <div className="page"><Lines /></div>;
   if (!a) return <div className="page"><p>That answer was not found.</p><Link to="/answers">All answers</Link></div>;
   const study = a.deeper.study ? content?.studies.find((s) => s.id === a.deeper.study) : undefined;
-  const mine = a.origin === 'user' && (me.user.role === 'admin' || (a as AnswerDoc & { authorId?: string }).authorId === me.user.id);
+  const mine = a.origin === 'user' && (me.user.role === 'admin' || a.authorId === me.user.id);
 
   return (
     <div className="page">
       <BackLink to="/answers">Answers</BackLink>
+      <TakedownBanner takedown={a.takedown} live={a.live !== false} mine={a.authorId === me.user.id} />
       <div className="hero">
         <div className="row wrap"><span className="badge">{a.group}</span><ReviewBadge status={a.status} by={a.reviewedBy} at={a.reviewedAt} /></div>
         <h1>{a.question}</h1>

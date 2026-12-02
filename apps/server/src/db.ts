@@ -180,6 +180,23 @@ const MIGRATIONS: string[] = [
   `,
   // 2: the newest deletion record each person has had pruned, so a device that was away longer can be told to start over.
   `ALTER TABLE user_seq ADD COLUMN pruned_seq INTEGER NOT NULL DEFAULT 0;`,
+  // 3: passwords an admin set that must be changed at next sign-in, taking teaching down with a reason, and notes to people
+  `
+  ALTER TABLE users ADD COLUMN must_change_password INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE studies ADD COLUMN takedown TEXT;
+  ALTER TABLE answers ADD COLUMN takedown TEXT;
+  CREATE TABLE notices (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL,
+    title TEXT NOT NULL,
+    body TEXT NOT NULL,
+    link TEXT,
+    created_at INTEGER NOT NULL,
+    read_at INTEGER
+  );
+  CREATE INDEX notices_user ON notices(user_id, created_at);
+  `,
 ];
 
 export function openDb(file = paths.db): DatabaseSync {

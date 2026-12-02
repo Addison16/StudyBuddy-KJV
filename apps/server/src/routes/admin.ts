@@ -2,12 +2,14 @@ import { createReadStream, existsSync, readdirSync, statSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { requireAdmin } from '../auth';
+import { newId } from '@sb/shared';
+import { createResetToken, hashPassword, requireAdmin, temporaryPassword, validatePassword } from '../auth';
 import { paths } from '../config';
-import { all, one, run } from '../db';
+import { all, one, run, tx } from '../db';
 import { createBackup, listBackups } from '../backup';
-import { createResetToken } from '../auth';
+import { notify } from '../notices';
 import { audit, bad, getSettings, notFound, now, parse, publicOrigin, saveSettings, token } from '../util';
+import { displayName, email, username } from './account';
 
 function dirSize(dir: string): number {
   if (!existsSync(dir)) return 0;
@@ -17,6 +19,25 @@ function dirSize(dir: string): number {
     total += e.isDirectory() ? dirSize(p) : statSync(p).size;
   }
   return total;
+}
+
+function reviewsOf(): Record<string, { status: 'draft' | 'reviewed' }> {
+  return ((getSettings() as unknown as Record<string, unknown>).reviews as Record<string, { status: 'draft' | 'reviewed' }>) ?? {};
+}
+
+/** A study or answer that a member wrote, with its author. Built-in content cannot be taken down. */
+function boardItem(kind: string, id: string): { title: string; ownerId: string | null } {
+  if (kind === 'study') {
+    const s = one<{ title: string; owner_id: string | null }>("SELECT title, owner_id FROM studies WHERE id = ? AND status = 'published'", id);
+    if (!s) throw notFound('That study');
+    return { title: s.title, ownerId: s.owner_id };
+  }
+  if (kind === 'answer') {
+    const a = one<{ data: string; author_id: string | null }>('SELECT data, author_id FROM answers WHERE id = ?', id);
+    if (!a) throw notFound('That answer');
+    return { title: (JSON.parse(a.data) as { question: string }).question, ownerId: a.author_id };
+  }
+  throw bad('Unknown kind');
 }
 
 export async function adminRoutes(app: FastifyInstance) {
@@ -33,7 +54,6 @@ export async function adminRoutes(app: FastifyInstance) {
         serverName: z.string().trim().min(1).max(60).optional(),
         welcome: z.string().trim().max(400).optional(),
         joinMode: z.enum(['invite', 'open', 'approval']).optional(),
-        publishApproval: z.boolean().optional(),
         uploadLimitMb: z.number().int().min(1).max(2048).optional(),
         storageMb: z.number().int().min(10).max(1_000_000).optional(),
         ai: z
@@ -57,27 +77,40 @@ export async function adminRoutes(app: FastifyInstance) {
   app.get('/api/v1/admin/users', async (req) => {
     requireAdmin(req);
     const users = all<Record<string, unknown>>(
-      `SELECT u.id, u.username, u.email, u.display_name AS displayName, u.role, u.trusted, u.status, u.created_at AS createdAt, u.last_seen_at AS lastSeenAt,
+      `SELECT u.id, u.username, u.email, u.display_name AS displayName, u.role, u.trusted, u.status, u.must_change_password AS mustChangePassword,
+              u.created_at AS createdAt, u.last_seen_at AS lastSeenAt,
               (SELECT COALESCE(SUM(size), 0) FROM files f WHERE f.owner_id = u.id) AS storage,
               (SELECT COUNT(*) FROM records r WHERE r.user_id = u.id AND r.deleted = 0) AS items
        FROM users u ORDER BY u.created_at`,
     );
-    return { users: users.map((u) => ({ ...u, trusted: !!u.trusted })) };
+    return { users: users.map((u) => ({ ...u, trusted: !!u.trusted, mustChangePassword: !!u.mustChangePassword })) };
   });
 
   app.patch('/api/v1/admin/users/:id', async (req) => {
     const me = requireAdmin(req);
     const { id } = req.params as { id: string };
     const body = parse(
-      z.object({ role: z.enum(['admin', 'member']).optional(), trusted: z.boolean().optional(), status: z.enum(['active', 'disabled', 'pending']).optional() }),
+      z.object({
+        role: z.enum(['admin', 'member']).optional(),
+        trusted: z.boolean().optional(),
+        status: z.enum(['active', 'disabled', 'pending']).optional(),
+        displayName: displayName.optional(),
+        username: username.optional(),
+        email: email.nullable(),
+      }),
       req.body,
     );
     const target = one<{ role: string; status: string; display_name: string }>('SELECT role, status, display_name FROM users WHERE id = ?', id);
     if (!target) throw notFound('That person');
+    if (body.username && one('SELECT 1 FROM users WHERE username = ? AND id != ?', body.username, id)) throw bad('That username is taken. Try another.');
+    if (body.email && one('SELECT 1 FROM users WHERE email = ? AND id != ?', body.email, id)) throw bad('That email is already used by another account.');
     const admins = one<{ n: number }>("SELECT COUNT(*) AS n FROM users WHERE role = 'admin' AND status = 'active'")?.n ?? 0;
     const losingAdmin = target.role === 'admin' && ((body.role && body.role !== 'admin') || (body.status && body.status !== 'active'));
     if (losingAdmin && admins <= 1) throw bad('This server needs at least one admin.');
     if (id === me.id && body.status && body.status !== 'active') throw bad('You cannot switch off your own account.');
+    if (body.displayName) run('UPDATE users SET display_name = ? WHERE id = ?', body.displayName, id);
+    if (body.username) run('UPDATE users SET username = ? WHERE id = ?', body.username, id);
+    if (body.email !== undefined) run('UPDATE users SET email = ? WHERE id = ?', body.email ?? null, id);
     if (body.role) run('UPDATE users SET role = ? WHERE id = ?', body.role, id);
     if (body.trusted !== undefined) run('UPDATE users SET trusted = ? WHERE id = ?', body.trusted ? 1 : 0, id);
     if (body.status) {
@@ -86,6 +119,41 @@ export async function adminRoutes(app: FastifyInstance) {
     }
     audit(req, 'user.changed', { id, name: target.display_name, ...body });
     return { ok: true };
+  });
+
+  // An admin adds a person directly. They sign in with a temporary password and choose their own.
+  app.post('/api/v1/admin/users', async (req) => {
+    requireAdmin(req);
+    const body = parse(z.object({ displayName, username, email: email.nullable(), role: z.enum(['admin', 'member']).optional() }), req.body);
+    if (one('SELECT 1 FROM users WHERE username = ?', body.username)) throw bad('That username is taken. Try another.');
+    if (body.email && one('SELECT 1 FROM users WHERE email = ?', body.email)) throw bad('That email is already used by another account.');
+    const password = temporaryPassword();
+    const id = newId();
+    run(
+      "INSERT INTO users(id, username, email, display_name, password_hash, role, status, must_change_password, created_at) VALUES(?, ?, ?, ?, ?, ?, 'active', 1, ?)",
+      id, body.username, body.email ?? null, body.displayName, await hashPassword(password), body.role ?? 'member', now(),
+    );
+    audit(req, 'user.created', { id, name: body.displayName, role: body.role ?? 'member' });
+    return { id, password };
+  });
+
+  // Set a temporary password. The person is signed out everywhere and must choose a new one when they next sign in.
+  app.post('/api/v1/admin/users/:id/password', async (req) => {
+    const me = requireAdmin(req);
+    const { id } = req.params as { id: string };
+    if (id === me.id) throw bad('Change your own password in Settings instead.');
+    const body = parse(z.object({ password: z.string().optional() }), req.body ?? {});
+    const target = one<{ display_name: string }>('SELECT display_name FROM users WHERE id = ?', id);
+    if (!target) throw notFound('That person');
+    const password = body.password?.trim() || temporaryPassword();
+    validatePassword(password);
+    const hashStr = await hashPassword(password);
+    tx(() => {
+      run('UPDATE users SET password_hash = ?, must_change_password = 1 WHERE id = ?', hashStr, id);
+      run('DELETE FROM sessions WHERE user_id = ?', id);
+    });
+    audit(req, 'user.password_reset', { id, name: target.display_name });
+    return { password };
   });
 
   app.post('/api/v1/admin/users/:id/reset-link', async (req) => {
@@ -152,21 +220,76 @@ export async function adminRoutes(app: FastifyInstance) {
 
   app.get('/api/v1/admin/approvals', async (req) => {
     requireAdmin(req);
-    const studies = all<Record<string, unknown>>(
-      `SELECT s.id, s.title, s.depth, s.updated_at AS updatedAt, u.display_name AS author FROM studies s JOIN users u ON u.id = s.owner_id WHERE s.visibility = 'pending' ORDER BY s.updated_at`,
-    );
     const people = all<Record<string, unknown>>("SELECT id, username, display_name AS displayName, email, created_at AS createdAt FROM users WHERE status = 'pending' ORDER BY created_at");
-    return { studies, people };
+    return { people };
   });
 
-  app.post('/api/v1/admin/approvals/studies/:id', async (req) => {
+  // ---------------------------------------------------------------- review board: teaching people have shared
+
+  app.get('/api/v1/admin/board', async (req) => {
     requireAdmin(req);
-    const { id } = req.params as { id: string };
-    const { approve } = parse(z.object({ approve: z.boolean() }), req.body);
-    const s = one<{ title: string }>("SELECT title FROM studies WHERE id = ? AND visibility = 'pending'", id);
-    if (!s) throw notFound('That study');
-    run('UPDATE studies SET visibility = ?, updated_at = ? WHERE id = ?', approve ? 'public' : 'private', now(), id);
-    audit(req, approve ? 'study.approved' : 'study.declined', { id, title: s.title });
+    const studies = all<{ id: string; title: string; depth: number; visibility: string; review: string; takedown: string | null; updated_at: number; current_version: number; owner_id: string; author: string | null }>(
+      `SELECT s.id, s.title, s.depth, s.visibility, s.review, s.takedown, s.updated_at, s.current_version, s.owner_id, u.display_name AS author
+       FROM studies s LEFT JOIN users u ON u.id = s.owner_id
+       WHERE s.status = 'published' AND (s.visibility IN ('public', 'pending') OR s.takedown IS NOT NULL)`,
+    );
+    const rv = reviewsOf();
+    const answers = all<{ id: string; data: string; published: number; takedown: string | null; updated_at: number; author_id: string | null; author: string | null }>(
+      'SELECT a.id, a.data, a.published, a.takedown, a.updated_at, a.author_id, u.display_name AS author FROM answers a LEFT JOIN users u ON u.id = a.author_id',
+    );
+    const items = [
+      ...studies.map((s) => ({
+        kind: 'study' as const, id: s.id, title: s.title, author: s.author ?? 'A member', authorId: s.owner_id,
+        live: s.visibility === 'public' || s.visibility === 'pending', review: s.review, version: s.current_version,
+        updatedAt: s.updated_at, takedown: s.takedown ? JSON.parse(s.takedown) : null,
+      })),
+      ...answers.map((a) => ({
+        kind: 'answer' as const, id: a.id, title: (JSON.parse(a.data) as { question: string }).question, author: a.author ?? 'A member', authorId: a.author_id,
+        live: !!a.published, review: rv[`answer:${a.id}`]?.status ?? 'draft', version: null,
+        updatedAt: a.updated_at, takedown: a.takedown ? JSON.parse(a.takedown) : null,
+      })),
+    ];
+    // Live and not yet looked at first, then live and reviewed, then what was taken down. Newest first within each.
+    const rank = (i: (typeof items)[number]) => (i.live ? (i.review === 'reviewed' ? 1 : 0) : 2);
+    items.sort((a, b) => rank(a) - rank(b) || b.updatedAt - a.updatedAt);
+    return { items };
+  });
+
+  app.post('/api/v1/admin/board/:kind/:id/takedown', async (req) => {
+    const me = requireAdmin(req);
+    const { kind, id } = req.params as { kind: string; id: string };
+    const { reason } = parse(z.object({ reason: z.string().trim().min(3, 'Give the author a short reason.').max(1000) }), req.body);
+    const item = boardItem(kind, id);
+    const takedown = JSON.stringify({ reason, by: me.displayName, at: now() });
+    if (kind === 'study') run("UPDATE studies SET visibility = 'private', takedown = ? WHERE id = ?", takedown, id);
+    else run('UPDATE answers SET published = 0, takedown = ? WHERE id = ?', takedown, id);
+    if (item.ownerId && item.ownerId !== me.id) {
+      notify(item.ownerId, {
+        kind: 'takedown',
+        title: `${kind === 'study' ? 'Your study' : 'Your answer'} "${item.title}" was taken down`,
+        body: `${me.displayName} made it private, so only you can see it now. Their reason: ${reason}\n\nYou can change it and share it again.`,
+        link: kind === 'study' ? `/studies/${id}` : `/answers/${id}`,
+      });
+    }
+    audit(req, `${kind}.taken_down`, { id, title: item.title, reason });
+    return { ok: true };
+  });
+
+  app.post('/api/v1/admin/board/:kind/:id/restore', async (req) => {
+    const me = requireAdmin(req);
+    const { kind, id } = req.params as { kind: string; id: string };
+    const item = boardItem(kind, id);
+    if (kind === 'study') run("UPDATE studies SET visibility = 'public', takedown = NULL WHERE id = ?", id);
+    else run('UPDATE answers SET published = 1, takedown = NULL WHERE id = ?', id);
+    if (item.ownerId && item.ownerId !== me.id) {
+      notify(item.ownerId, {
+        kind: 'restored',
+        title: `${kind === 'study' ? 'Your study' : 'Your answer'} "${item.title}" is back up`,
+        body: `${me.displayName} put it back, so everyone on the server can see it again.`,
+        link: kind === 'study' ? `/studies/${id}` : `/answers/${id}`,
+      });
+    }
+    audit(req, `${kind}.restored`, { id, title: item.title });
     return { ok: true };
   });
 
