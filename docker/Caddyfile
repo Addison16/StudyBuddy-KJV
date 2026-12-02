@@ -1,0 +1,6 @@
+# HTTPS in two lines. Phones only keep the app offline and add it to the Home Screen over HTTPS.
+# Point a domain at this machine, put it below, and run Caddy beside Study Buddy.
+# In compose.yaml set PUBLIC_URL to https://study.example.org and TRUST_PROXY to "true".
+study.example.org {
+	reverse_proxy study-buddy:8080
+}

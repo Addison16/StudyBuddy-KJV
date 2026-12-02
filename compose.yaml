@@ -1,0 +1,23 @@
+# Study Buddy. Start it with:  docker compose up -d
+# Then open http://this-computer:8080 and create the admin account.
+services:
+  study-buddy:
+    image: ghcr.io/addison16/studybuddy-kjv:latest
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    container_name: study-buddy
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    volumes:
+      - study-buddy-data:/data
+    environment:
+      # The address people use to reach the app. Needed for invite and reset links behind a proxy.
+      PUBLIC_URL: ""
+      # Set to true when a reverse proxy such as Caddy sits in front.
+      TRUST_PROXY: "false"
+      TZ: America/Chicago
+
+volumes:
+  study-buddy-data:

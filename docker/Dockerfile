@@ -1,0 +1,42 @@
+# Study Buddy: one small image with the server, the web app and the Bible library.
+# Build from the repository root:  docker build -f docker/Dockerfile -t study-buddy .
+ARG NODE_IMAGE=node:22-bookworm-slim
+
+# ---------------------------------------------------------------- build
+FROM ${NODE_IMAGE} AS build
+WORKDIR /src
+ENV CI=true
+RUN corepack enable
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY apps/server/package.json apps/server/
+COPY apps/web/package.json apps/web/
+COPY packages/shared/package.json packages/shared/
+RUN pnpm install --frozen-lockfile
+COPY . .
+# The KJV, Strong's and related verses are downloaded and checked here, unless they are already in the build context.
+RUN if [ ! -f apps/server/library/kjv.json.gz ]; then pnpm data:fetch && pnpm data:bible; fi \
+ && pnpm data:content \
+ && pnpm build \
+ && pnpm --filter @sb/server deploy --prod --legacy /out
+
+# ---------------------------------------------------------------- run
+FROM ${NODE_IMAGE}
+ARG APP_VERSION=0.1.0
+ENV NODE_ENV=production \
+    DATA_DIR=/data \
+    PORT=8080 \
+    APP_VERSION=${APP_VERSION} \
+    NODE_OPTIONS=--disable-warning=ExperimentalWarning
+WORKDIR /app
+COPY --from=build /out/node_modules apps/server/node_modules
+COPY --from=build /src/apps/server/dist apps/server/dist
+COPY --from=build /src/apps/server/library apps/server/library
+COPY --from=build /src/apps/web/dist apps/web/dist
+COPY --from=build /src/LICENSE LICENSE
+RUN mkdir -p /data && chown node:node /data
+USER node
+VOLUME /data
+EXPOSE 8080
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||8080)+'/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+CMD ["node", "apps/server/dist/server.mjs"]

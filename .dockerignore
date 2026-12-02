@@ -1,0 +1,10 @@
+**/node_modules
+**/dist
+.git
+data
+packages/bible-data/.cache
+coverage
+test-results
+playwright-report
+*.log
+.env
