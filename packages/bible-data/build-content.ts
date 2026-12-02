@@ -222,7 +222,8 @@ for (const f of readdirSync(join(contentDir, 'answers')).filter((x) => x.endsWit
   for (const line of sections['common pushbacks'] ?? []) {
     const h = line.match(/^###\s+(.+)$/);
     if (h) { pb = { objection: h[1].trim(), reply: '' }; pushbacks.push(pb); continue; }
-    if (pb && line.trim()) pb.reply += (pb.reply ? ' ' : '') + line.trim();
+    // As in teaching, each line of a reply is its own paragraph.
+    if (pb && line.trim()) pb.reply += (pb.reply ? '\n\n' : '') + line.trim();
   }
   const deeperLines = sections['go deeper'] ?? [];
   const readLine = deeperLines.find((l) => l.startsWith('read:'));

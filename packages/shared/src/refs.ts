@@ -102,6 +102,8 @@ export function parseRef(input: string, defaultBook?: Book): Passage | null {
     const last = chapterCount(book.n);
     return { start: vid(book.n, 1, 1), end: vid(book.n, last, verseCount(book.n, last)) };
   }
+  // In a one-chapter book, "Jude 3" and "Philemon 15-16" name verses.
+  if (chapterCount(book.n) === 1 && !/[:.\s]/.test(rest.replace(RANGE_SEP, '-'))) rest = rest.split(RANGE_SEP).map((x) => `1:${x}`).join('-');
   const parts = rest.split(RANGE_SEP);
   if (parts.length > 2) return null;
   const a = parsePoint(parts[0]);
