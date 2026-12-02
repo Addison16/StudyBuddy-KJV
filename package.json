@@ -14,6 +14,7 @@
     "data:fetch": "tsx packages/bible-data/fetch.ts",
     "data:bible": "tsx packages/bible-data/build-bible.ts",
     "data:content": "tsx packages/bible-data/build-content.ts",
+    "verse": "tsx packages/bible-data/verse.ts",
     "dev:server": "pnpm --filter @sb/server dev",
     "dev:web": "pnpm --filter @sb/web dev",
     "build": "pnpm --filter @sb/web build && pnpm --filter @sb/server build",
