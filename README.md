@@ -1,62 +1,154 @@
+<div align="center">
+
 # Study Buddy KJV
 
-A King James Bible study app you host yourself, for a family, a small group or a church. Read the KJV, mark it up, keep notes, work through guided studies, write your own studies and share them, and get help with hard questions. It runs as one Docker container, works offline once it has loaded, and installs on a phone like an app.
+**A King James Bible study app you host yourself, for a family, a small group or a church.**
 
-> **Status: first build.** Every study and answer is labeled **Draft** until someone on your server reads it and marks it **Reviewed**. Please read the content before you lean on it.
+Read the KJV, mark it up, keep notes, work through guided studies, write your own and share them, and get help with the hard questions people ask about the faith. One Docker container. Works offline. Installs on a phone like an app.
 
-## What it does
+[![Checks](https://github.com/Addison16/StudyBuddy-KJV/actions/workflows/ci.yml/badge.svg)](https://github.com/Addison16/StudyBuddy-KJV/actions/workflows/ci.yml)
+[![Image](https://github.com/Addison16/StudyBuddy-KJV/actions/workflows/image.yml/badge.svg)](https://github.com/Addison16/StudyBuddy-KJV/pkgs/container/studybuddy-kjv)
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-8a2c22)](LICENSE)
+![Docker: amd64 and arm64](https://img.shields.io/badge/docker-amd64%20%7C%20arm64-2496ED?logo=docker&logoColor=white)
+![Works offline](https://img.shields.io/badge/PWA-works%20offline-5a3e2b)
 
-**Read**
-- The full KJV (1769 text), with paragraph or verse-by-verse layout, a book font or a plain one, Parchment, Sepia and Night themes, text size, and words of Christ in red.
-- Tap a verse for highlighters, underlines, bookmarks, notes, copying and sharing. A note always keeps its verse pinned on top while you write.
-- A study panel beside the text: plain meanings of old KJV words, Strong's Hebrew and Greek, related verses, translators' notes and a short introduction to every book.
+[Features](#features) · [Screenshots](#screenshots) · [Quick start](#quick-start) · [Settings](#settings) · [AI help](#ai-help-optional) · [Development](#development) · [Contributing](#contributing)
+
+<img src="docs/screenshots/desktop-verse-tools.jpg" alt="The reader on a computer, with John 3:16 highlighted and the verse tools open" width="860">
+
+</div>
+
+> **Status: early release.** Every built-in study and answer is labeled **Draft** until someone on your server reads it and marks it **Reviewed**. Please read the content before you lean on it.
+
+## Features
+
+### Read
+- The full **King James Version** (1769 standard text), with paragraph or verse-by-verse layout, a book font or a plain one, Parchment, Sepia and Night themes, adjustable text size, and the words of Christ in red.
+- Tap a verse for **highlighters in six colors, underlines, bookmarks, notes, copy and share**. A note keeps its verse pinned on top while you write.
+- A **study panel** beside the text: plain meanings of old KJV words, **Strong's Hebrew and Greek**, related verses (cross references), translators' notes and a short introduction to every book.
 - Search the whole Bible.
 
-**Study**
-- 15 guided studies on three shelves (First Steps, Growing and Deep Waters), 177 sessions in all. Each study is marked with a depth from Ankle deep to Waters to swim in, so people can pick one that fits. Each session mixes reading, teaching, questions with explained answers, memory verses, prayer and a step to take.
-- "Where Christians differ" sections where Bible-believing churches disagree, such as baptism, spiritual gifts and the millennium.
-- 6 reading plans, 5 memory verse sets with spaced review, and follow-up reminders.
+### Study
+- **15 guided studies, 177 sessions**, on three shelves: First Steps, Growing and Deep Waters. Each study shows its depth, from *Ankle deep* to *Waters to swim in*, so people can pick one that fits.
+- Each session mixes reading, teaching, questions with explained answers, memory verses, prayer and a step to take.
+- **"Where Christians differ"** sections where Bible-believing churches disagree, such as baptism, spiritual gifts and the millennium.
+- **6 reading plans**, **5 memory verse sets** with spaced review, and **follow-up reminders** for questions you park while reading.
 
-**Write and share**
-- A study builder with 12 templates (book, verse by verse, topical, character, word study, small group and more).
-- Studies are private until you share them. Shared studies go up right away, and an admin can review them on a board and take one down with a reason. The author gets a note saying why.
-- Export a study as a `.sbstudy` file and import it on any Study Buddy server. Pictures and PDFs travel with it, and uploads show their progress.
+### Write and share
+- A **study builder with 12 templates**: book study, verse by verse, topical, character, word study, small group and more.
+- Studies are **private until you share them** with your server. Shared studies go up right away; an admin can check them on a **review board** and take one down with a reason, which the author sees.
+- **Export and import** a study as a `.sbstudy` file to move it between Study Buddy servers. Pictures and PDFs travel with it, and every upload shows its progress so nobody closes the app mid-upload.
 
-**Answer hard questions**
-- The 20 questions people most often ask about the faith, each with what the Bible says, the reasoning step by step, sourced evidence labeled Established, Majority view or Debated, common pushbacks, and a short way to say it. A practice mode helps you say it in your own words.
+### Answer hard questions
+- The **20 questions people most often ask** about the Christian faith. Each answer gives what the Bible says, the reasoning step by step, sourced evidence (including science and history where it applies) labeled *Established*, *Majority view* or *Debated*, common pushbacks, and a short way to say it.
+- A **practice mode** helps you put the answer in your own words.
 
-**Ask (optional AI help)**
-- Off until an admin turns it on. People can sign in with OpenRouter in one step, or paste a key for Anthropic, OpenAI, Google, xAI, Mistral or DeepSeek, or point at a local Ollama or LM Studio.
-- An admin can share one key with everyone, with a daily limit per person. This is off by default.
-- The assistant looks verses up in the KJV on your server rather than quoting from memory, and can read a person's own notes when they allow it.
+### Ask (optional AI help)
+- Off until an admin turns it on. Works with **OpenRouter, Anthropic, OpenAI, Google, xAI, Mistral, DeepSeek**, or a local **Ollama** or **LM Studio**. See [AI help](#ai-help-optional).
+- The assistant looks verses up in the KJV on your own server rather than quoting from memory, and can read a person's own notes only when they allow it.
 
-**Run it**
-- Accounts for many people. The first person to open the app sets it up and becomes the admin. Others join by invite link (the default), by signing up and waiting for an admin to approve them, or by signing up freely.
-- Admins can add, edit, disable and delete accounts, and reset a password. A reset gives a temporary password, and the person must choose a new one the next time they sign in.
-- Notes, highlights and progress sync between a person's devices and keep working offline. If the same note is edited in two places, both versions are kept.
-- Nightly database backups, downloadable from the Admin page.
-- Everyone can download all their data, or delete their account.
+### Run it for your people
+- **Accounts for many people.** The first person to open the app sets it up and becomes the admin. Others join by invite link (the default), by signing up and waiting for approval, or by signing up freely.
+- Admins can add, edit, disable and delete accounts, and reset passwords.
+- Notes, highlights and progress **sync between devices and keep working offline**. If the same note is edited in two places, both versions are kept.
+- **Nightly database backups**, downloadable from the Admin page.
+- Everyone can **download all their data** or delete their account.
+
+## Screenshots
+
+<table>
+  <tr>
+    <td width="20%"><img src="docs/screenshots/phone-home.jpg" alt="Home on a phone"><br><sub>Home</sub></td>
+    <td width="20%"><img src="docs/screenshots/phone-reader.jpg" alt="Reading the KJV on a phone"><br><sub>Reader</sub></td>
+    <td width="20%"><img src="docs/screenshots/phone-study.jpg" alt="A guided study on a phone"><br><sub>Guided study</sub></td>
+    <td width="20%"><img src="docs/screenshots/phone-answer.jpg" alt="An answer to a hard question on a phone"><br><sub>Answers</sub></td>
+    <td width="20%"><img src="docs/screenshots/phone-night.jpg" alt="The reader in the Night theme"><br><sub>Night theme</sub></td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/desktop-reader.jpg" alt="The reader on a computer"><br><sub>Reader with the study panel</sub></td>
+    <td width="50%"><img src="docs/screenshots/desktop-studies.jpg" alt="The studies shelves on a computer"><br><sub>Studies, sorted by depth</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/desktop-answer.jpg" alt="A hard question answered on a computer"><br><sub>Hard questions, with evidence labels</sub></td>
+    <td width="50%"><img src="docs/screenshots/desktop-study-builder.jpg" alt="The study builder"><br><sub>Study builder with templates</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/desktop-review-board.jpg" alt="The admin review board"><br><sub>Admin review board</sub></td>
+    <td width="50%"><img src="docs/screenshots/phone-setup.jpg" alt="First-run setup on a phone" width="45%"><br><sub>First-run setup creates the admin</sub></td>
+  </tr>
+</table>
 
 ## Quick start
 
-You need Docker with Compose.
+You need [Docker](https://docs.docker.com/get-started/get-docker/) with Compose. A prebuilt image for Intel/AMD and ARM (Raspberry Pi, most NAS boxes) is published at `ghcr.io/addison16/studybuddy-kjv`.
 
 ```sh
 git clone https://github.com/Addison16/StudyBuddy-KJV.git
 cd StudyBuddy-KJV
-docker compose up -d --build
+docker compose up -d
 ```
 
-Open `http://<this-computer>:8080` and create the admin account. The first build downloads the Bible data and takes a few minutes.
+Open `http://<this-computer>:8080` and create the admin account. That's it.
 
-Phones only keep the app offline and let you add it to the Home Screen over HTTPS. For a server on the internet, put Caddy in front with the included file:
+To build the image yourself instead of pulling it, run `docker compose up -d --build`. The first build downloads the Bible data (about 20 MB) and takes a few minutes.
+
+### Phones and HTTPS
+
+Phones only keep the app offline and let you add it to the Home Screen over HTTPS. For a server on the internet, put Caddy in front with the included file, which gets a certificate for you:
 
 ```sh
 # Put your domain in docker/Caddyfile, then:
-docker compose -f compose.yaml -f docker/compose.caddy.yaml up -d --build
+docker compose -f compose.yaml -f docker/compose.caddy.yaml up -d
 ```
 
-The [admin guide](docs/admin-guide.md) covers settings, invites, AI, backups, restoring, updates and a forgotten admin password.
+### Update
+
+```sh
+docker compose pull && docker compose up -d
+```
+
+The database is upgraded in place when the new version starts. Making a backup first (Admin, Storage and backups) is a good habit.
+
+The [admin guide](docs/admin-guide.md) covers first-time setup, invites, the review board, AI, backups, restoring, updates and a forgotten admin password.
+
+## Settings
+
+Set these in `compose.yaml` under `environment:`. Everything else is set in the app on the **Admin** page.
+
+| Variable | Default | What it does |
+|---|---|---|
+| `PUBLIC_URL` | empty | The address people use, such as `https://study.example.org`. Used in invite and reset links. Set it when a proxy sits in front. |
+| `TRUST_PROXY` | `false` | Set to `true` behind Caddy or another reverse proxy. |
+| `TZ` | `America/Chicago` | The time zone for nightly backups. |
+| `BACKUP_HOUR` | `3` | The hour (0 to 23) for the nightly backup. |
+| `BACKUP_KEEP_DAYS` | `14` | How many days of nightly backups to keep. |
+| `PORT` | `8080` | The port inside the container. |
+| `LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error`. |
+| `DATA_DIR` | `/data` | Where the database and uploads live. |
+
+All data lives in one Docker volume mounted at `/data`: the database, uploads, backups and the key that encrypts saved AI keys. Back up that volume and you have everything.
+
+## AI help (optional)
+
+AI help is **off by default**. An admin picks one of three modes under **Admin, AI**:
+
+| Mode | What happens |
+|---|---|
+| Off | No AI features appear. |
+| People bring their own key | Each person connects their own account in Settings and is billed for their own use. |
+| One shared key | Everyone uses a connection the admin sets up, with a daily limit per person (30 by default). |
+
+| Provider | How to connect |
+|---|---|
+| [OpenRouter](https://openrouter.ai/) | One-button sign-in, no key to copy. Reaches most major models. |
+| [Anthropic](https://console.anthropic.com/), [OpenAI](https://platform.openai.com/), [Google Gemini](https://aistudio.google.com/), [xAI](https://console.x.ai/), [Mistral](https://console.mistral.ai/), [DeepSeek](https://platform.deepseek.com/) | Paste an API key. |
+| [Ollama](https://ollama.com/), [LM Studio](https://lmstudio.ai/) | Point at the local server's address. Nothing leaves your network. |
+| Any OpenAI-compatible service | Enter its address, and a key if it needs one. |
+
+Keys are stored encrypted and are never sent back to the browser. The usage list shows how many questions each person asked, never what they asked.
 
 ## Development
 
@@ -80,21 +172,27 @@ pnpm dev:web       # web app on http://localhost:5173, talking to the API
 | `pnpm start` | Runs the built server |
 | `node e2e/smoke.mjs` | Clicks through a running server in a real browser (needs Playwright) |
 
-Layout:
+### Built with
+
+React, Dexie (offline storage) and a service worker on the front end; Fastify and SQLite (`node:sqlite`) on the server; TypeScript throughout.
 
 ```
-apps/server        Fastify API, SQLite (node:sqlite), sync, uploads, AI gateway, backups
-apps/web           React app, offline storage (Dexie), service worker
-packages/shared    Verse references, book list and shared types
+apps/server          Fastify API, SQLite, sync, uploads, AI gateway, backups
+apps/web             React app, offline storage, service worker
+packages/shared      Verse references, book list and shared types
 packages/bible-data  Downloads and builds the Bible library, and compiles content/
-content/           Studies, templates, answers, word helper and book introductions, in Markdown
-docker/            Dockerfile, Caddy files
-docs/              Admin guide, content guide and design decisions
+content/             Studies, templates, answers, word helper and book introductions, in Markdown
+docker/              Dockerfile, Caddy files
+docs/                Admin guide, content guide and design decisions
 ```
 
-## Writing content
+## Contributing
 
-Studies, answers and helpers are plain Markdown files in `content/`. The build checks every quotation word for word against the KJV and fails if a quote or reference is wrong. See the [content guide](docs/content-guide.md).
+Corrections, new studies and bug reports are welcome.
+
+- **Found a problem?** [Open an issue](https://github.com/Addison16/StudyBuddy-KJV/issues) with what you did, what you expected and what happened. A screenshot helps.
+- **Writing content.** Studies, answers and helpers are plain Markdown in `content/`. The build checks every quotation word for word against the KJV and fails if a quote or reference is wrong. Use `pnpm verse "Ref"` to copy quotes exactly. See the [content guide](docs/content-guide.md).
+- **Changing code.** Fork, make a branch, and run `pnpm typecheck` and `pnpm test` before opening a pull request. The [design decisions](docs/decisions/) explain why things are the way they are.
 
 ## Sources and credits
 

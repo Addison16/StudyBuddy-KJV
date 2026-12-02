@@ -166,7 +166,7 @@ docker compose up -d --build
 
 The database is upgraded in place when the new version starts. A backup before updating is a good habit.
 
-Once a release image is published, you can instead run `docker compose pull && docker compose up -d` to use `ghcr.io/addison16/studybuddy-kjv`.
+You can instead run `docker compose pull && docker compose up -d` to use the prebuilt image, `ghcr.io/addison16/studybuddy-kjv`, which is published for every change to `main` and every release.
 
 ## Health check
 
