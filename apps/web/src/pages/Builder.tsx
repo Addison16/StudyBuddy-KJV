@@ -131,7 +131,7 @@ export default function Builder() {
               </button>
             ))}
           </div>
-          <small>{DEPTHS[doc.depth - 1].suits}. Sessions of {DEPTHS[doc.depth - 1].minutes}. {suggested !== doc.depth && `From the session length and blocks, ${DEPTHS[suggested - 1].name.toLowerCase()} may fit. You decide.`}</small>
+          <small>{DEPTHS[doc.depth - 1].suits.replace(/\.$/, '')}. Sessions of {DEPTHS[doc.depth - 1].minutes}. {suggested !== doc.depth && `From the session length and blocks, ${DEPTHS[suggested - 1].name.toLowerCase()} may fit. You decide.`}</small>
         </div>
         <div className="row wrap">
           <label className="field grow"><span>Minutes per session</span><input className="input" type="number" min={1} max={240} value={doc.minutes ?? 15} onChange={(e) => change((d) => ({ ...d, minutes: Number(e.target.value) || 15 }))} /></label>
