@@ -1,0 +1,32 @@
+{
+  "name": "studybuddy-kjv",
+  "private": true,
+  "version": "0.1.0",
+  "description": "A self-hosted KJV study Bible: reader, notes, highlights, studies, answers and optional AI help.",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "data": "pnpm data:fetch && pnpm data:bible && pnpm data:content",
+    "data:fetch": "tsx packages/bible-data/fetch.ts",
+    "data:bible": "tsx packages/bible-data/build-bible.ts",
+    "data:content": "tsx packages/bible-data/build-content.ts",
+    "verse": "tsx packages/bible-data/verse.ts",
+    "dev:server": "pnpm --filter @sb/server dev",
+    "dev:web": "pnpm --filter @sb/web dev",
+    "build": "pnpm --filter @sb/web build && pnpm --filter @sb/server build",
+    "start": "node apps/server/dist/server.mjs",
+    "test": "vitest run",
+    "typecheck": "pnpm -r typecheck"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "fflate": "^0.8.2",
+    "tsx": "^4.19.0",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.4"
+  }
+}

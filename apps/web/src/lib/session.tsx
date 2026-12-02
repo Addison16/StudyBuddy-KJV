@@ -1,0 +1,110 @@
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { get, post, ApiError } from './api';
+import { openUserDb } from './db';
+import { adoptPrefs } from './prefs';
+import { startSync, stopSync, getRecord } from './sync';
+import { clearUploads, restoreUploads } from './uploads';
+
+export interface User { id: string; username: string; displayName: string; email: string | null; role: 'admin' | 'member'; trusted: boolean; avatarFileId: string | null }
+export interface ServerInfo { serverName: string; welcome: string; joinMode: 'invite' | 'open' | 'approval'; version: string }
+export interface AiStatus { mode: 'off' | 'byok' | 'shared'; enabled: boolean; canAddOwn: boolean; providers: AiProvider[]; dailyLimit: number; usedToday: number }
+export interface AiProvider { id: string; scope: 'user' | 'server'; kind: string; label: string; baseUrl: string | null; keyLast4: string | null; defaultModel: string | null; createdAt: number; shared?: boolean }
+export interface Me { user: User; server: ServerInfo; ai: AiStatus }
+
+type Phase = { kind: 'loading' } | { kind: 'setup'; server: ServerInfo } | { kind: 'signed-out'; server: ServerInfo } | { kind: 'ready'; me: Me; offline?: boolean };
+
+interface Ctx {
+  phase: Phase;
+  me: Me | null;
+  refresh: () => Promise<void>;
+  signedIn: (me: Me) => void;
+  signOut: () => Promise<void>;
+}
+
+const SessionContext = createContext<Ctx>(null as unknown as Ctx);
+export const useSession = () => useContext(SessionContext);
+export const useMe = () => {
+  const me = useContext(SessionContext).me;
+  if (!me) throw new Error('Not signed in');
+  return me;
+};
+
+async function begin(me: Me) {
+  openUserDb(me.user.id);
+  localStorage.setItem('sb-me', JSON.stringify(me));
+  const first = startSync();
+  void restoreUploads();
+  // On a new device, wait briefly for saved preferences so the welcome cards are not shown twice.
+  const local = await getRecord('prefs', 'reading');
+  if (!local) await Promise.race([first, new Promise((r) => setTimeout(r, 2500))]);
+  adoptPrefs(await getRecord('prefs', 'reading'));
+}
+
+export function SessionProvider({ children }: { children: ReactNode }) {
+  const [phase, setPhase] = useState<Phase>({ kind: 'loading' });
+
+  const load = useCallback(async () => {
+    try {
+      const status = await get<ServerInfo & { needsSetup: boolean }>('/setup/status');
+      localStorage.setItem('sb-server', JSON.stringify(status));
+      if (status.needsSetup) return setPhase({ kind: 'setup', server: status });
+      try {
+        const me = await get<Me>('/auth/me');
+        await begin(me);
+        setPhase({ kind: 'ready', me });
+      } catch (e) {
+        if (e instanceof ApiError && e.status === 401) {
+          localStorage.removeItem('sb-me');
+          setPhase({ kind: 'signed-out', server: status });
+        } else throw e;
+      }
+    } catch (e) {
+      // Offline: carry on with the last account used on this device.
+      const cached = localStorage.getItem('sb-me');
+      if (cached) {
+        const me = JSON.parse(cached) as Me;
+        await begin(me);
+        setPhase({ kind: 'ready', me, offline: true });
+      } else {
+        const server = JSON.parse(localStorage.getItem('sb-server') ?? 'null') ?? { serverName: 'Study Buddy', welcome: '', joinMode: 'invite', version: '' };
+        setPhase({ kind: 'signed-out', server });
+      }
+      void e;
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+    const onOut = () => {
+      if (localStorage.getItem('sb-me')) {
+        localStorage.removeItem('sb-me');
+        stopSync();
+        void load();
+      }
+    };
+    window.addEventListener('sb:signed-out', onOut);
+    return () => window.removeEventListener('sb:signed-out', onOut);
+  }, [load]);
+
+  const value: Ctx = {
+    phase,
+    me: phase.kind === 'ready' ? phase.me : null,
+    refresh: async () => {
+      const me = await get<Me>('/auth/me');
+      localStorage.setItem('sb-me', JSON.stringify(me));
+      setPhase({ kind: 'ready', me });
+    },
+    signedIn: (me) => {
+      void begin(me).then(() => setPhase({ kind: 'ready', me }));
+    },
+    signOut: async () => {
+      await post('/auth/logout').catch(() => undefined);
+      stopSync();
+      clearUploads();
+      localStorage.removeItem('sb-me');
+      for (const k of Object.keys(localStorage)) if (k.startsWith('sb-study-')) localStorage.removeItem(k);
+      await load();
+    },
+  };
+  return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
+}

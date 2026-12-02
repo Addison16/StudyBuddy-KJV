@@ -1,0 +1,278 @@
+import { useMemo, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router';
+import { Bookmark, Check, Flag, RotateCcw, Trash2 } from 'lucide-react';
+import { HIGHLIGHT_COLORS, formatPassage, formatVerse, parseRef, readerPath } from '@sb/shared';
+import { passageVerses, useBible, useContent, verseTextOf } from '../lib/library';
+import { deleteRecord, patchRecord, putRecord, useCollection } from '../lib/sync';
+import { Empty, Lines, Tabs, toast, useTitle } from '../components/ui';
+import type { Note } from './ReaderTools';
+
+type Tab = 'notes' | 'highlights' | 'bookmarks' | 'followups' | 'plans' | 'memory';
+const DAY = 86_400_000;
+const BOXES = [0, 1, 3, 7, 14, 30, 60];
+
+export interface MemoryCard { ref: string; box: number; due: number; added?: number }
+export function dueMemory<T extends MemoryCard>(list: T[]) {
+  return list.filter((m) => m.due <= Date.now());
+}
+
+export function MyStudy() {
+  const { tab: t } = useParams();
+  const navigate = useNavigate();
+  const tab = (t as Tab) || 'notes';
+  useTitle('My Study');
+  return (
+    <div className="page">
+      <div className="page-head"><div><h1>My Study</h1><p>Everything you have made, in one place.</p></div></div>
+      <Tabs<Tab> label="My Study" value={tab} onChange={(v) => navigate(`/me/${v}`, { replace: true })} items={[
+        { id: 'notes', label: 'Notes' }, { id: 'highlights', label: 'Highlights' }, { id: 'bookmarks', label: 'Bookmarks' },
+        { id: 'followups', label: 'Follow-ups' }, { id: 'plans', label: 'Reading plans' }, { id: 'memory', label: 'Memory verses' },
+      ]} />
+      {tab === 'notes' && <Notes />}
+      {tab === 'highlights' && <Highlights />}
+      {tab === 'bookmarks' && <Bookmarks />}
+      {tab === 'followups' && <Followups />}
+      {tab === 'plans' && <Plans />}
+      {tab === 'memory' && <Memory />}
+    </div>
+  );
+}
+
+function Notes() {
+  const notes = useCollection<Note>('notes');
+  const [tag, setTag] = useState('');
+  const tags = useMemo(() => [...new Set((notes ?? []).flatMap((n) => n.tags ?? []))].sort(), [notes]);
+  if (!notes) return <Lines />;
+  if (!notes.length) return <Empty title="No notes yet" action={<Link className="btn primary" to="/read">Open the reader</Link>}>To make your first note, tap a verse in the reader, then choose Note.</Empty>;
+  const shown = notes.filter((n) => !tag || n.tags?.includes(tag)).sort((a, b) => b.updatedAt - a.updatedAt);
+  return (
+    <>
+      {tags.length > 0 && (
+        <div className="row wrap mb">
+          <button className={`chip ${!tag ? 'on' : ''}`} onClick={() => setTag('')}>All</button>
+          {tags.map((t) => <button key={t} className={`chip ${tag === t ? 'on' : ''}`} onClick={() => setTag(t)}>{t}</button>)}
+        </div>
+      )}
+      <ul className="list">
+        {shown.map((n) => (
+          <li key={n.id}>
+            <Link className="list-item" to={readerPath(n.v)}>
+              <span className="stack tight grow">
+                <strong className="small">{formatPassage({ start: n.v, end: n.end ?? n.v })}{n._conflict && <span className="badge" style={{ marginLeft: 8 }}>Two versions</span>}</strong>
+                <span className="small" style={{ whiteSpace: 'pre-line' }}>{n.text.slice(0, 280)}{n.text.length > 280 ? '…' : ''}</span>
+                <span className="tiny quiet">{new Date(n.updatedAt).toLocaleDateString()}{n.tags?.length ? ` · ${n.tags.join(', ')}` : ''}</span>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+function Highlights() {
+  const hl = useCollection<{ v: number; color?: string; underline?: boolean }>('highlights');
+  const { bible } = useBible();
+  const [color, setColor] = useState('');
+  if (!hl) return <Lines />;
+  if (!hl.length) return <Empty title="No highlights yet" action={<Link className="btn primary" to="/read">Open the reader</Link>}>Tap a verse in the reader and choose a color.</Empty>;
+  const shown = hl.filter((h) => !color || h.color === color).sort((a, b) => a.v - b.v);
+  return (
+    <>
+      <div className="row wrap mb" role="group" aria-label="Filter by color">
+        <button className={`chip ${!color ? 'on' : ''}`} onClick={() => setColor('')}>All colors</button>
+        {HIGHLIGHT_COLORS.map((c) => (
+          <button key={c} className={`chip ${color === c ? 'on' : ''}`} onClick={() => setColor(c)}>
+            <span style={{ width: 14, height: 14, borderRadius: '50%', background: `var(--hl-${c})`, display: 'inline-block' }} aria-hidden /> {c[0].toUpperCase() + c.slice(1)}
+          </button>
+        ))}
+      </div>
+      <div className="verse-list">
+        {shown.map((h) => (
+          <div key={h.id} className="item row" style={{ alignItems: 'flex-start' }}>
+            <span style={{ width: 6, alignSelf: 'stretch', borderRadius: 3, background: h.color ? `var(--hl-${h.color})` : 'transparent', borderBottom: h.underline ? '2px solid var(--accent)' : undefined }} aria-hidden />
+            <div className="grow">
+              <Link className="ref" to={readerPath(h.v)}>{formatVerse(h.v)}</Link>
+              <div className="text">{bible ? verseTextOf(bible, h.v) : ''}</div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
+function Bookmarks() {
+  const bm = useCollection<{ v?: number; answer?: string; title?: string; createdAt: number }>('bookmarks');
+  const { bible } = useBible();
+  if (!bm) return <Lines />;
+  if (!bm.length) return <Empty title="No bookmarks yet">Tap a verse in the reader and choose Bookmark. Answers you save show here too.</Empty>;
+  return (
+    <ul className="list">
+      {bm.sort((a, b) => b.createdAt - a.createdAt).map((b) => (
+        <li key={b.id} className="row">
+          <Bookmark size={18} aria-hidden style={{ color: 'var(--accent)', flex: 'none' }} />
+          {b.v ? (
+            <Link className="list-item grow" to={readerPath(b.v)}>
+              <span className="grow"><strong className="small">{formatVerse(b.v)}</strong><br /><span className="small quiet">{bible ? verseTextOf(bible, b.v) : ''}</span></span>
+            </Link>
+          ) : (
+            <Link className="list-item grow" to={`/answers/${b.answer}`}><span className="grow"><strong className="small">Answer</strong><br /><span className="small">{b.title}</span></span></Link>
+          )}
+          <button className="icon-btn" aria-label="Remove bookmark" onClick={() => { void deleteRecord('bookmarks', b.id); toast('Bookmark removed.', { label: 'Undo', run: () => void putRecord('bookmarks', b.id, b) }); }}><Trash2 /></button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Followups() {
+  const list = useCollection<{ text: string; ref?: string; done: boolean; createdAt: number }>('followups');
+  const [showDone, setShowDone] = useState(false);
+  if (!list) return <Lines />;
+  if (!list.length) return <Empty title="Nothing to follow up">When a question comes up while you read or study, park it with Later. It waits here and on Home.</Empty>;
+  const shown = list.filter((f) => showDone || !f.done).sort((a, b) => b.createdAt - a.createdAt);
+  return (
+    <>
+      <label className="check"><input type="checkbox" checked={showDone} onChange={(e) => setShowDone(e.target.checked)} /> Show finished ones</label>
+      <ul className="list">
+        {shown.map((f) => {
+          const p = f.ref ? parseRef(f.ref) : null;
+          return (
+            <li key={f.id} className="row" style={{ minHeight: 56 }}>
+              <Flag size={18} aria-hidden style={{ color: f.done ? 'var(--quiet)' : 'var(--accent)', flex: 'none' }} />
+              <span className="grow" style={{ textDecoration: f.done ? 'line-through' : undefined }}>{p ? <Link to={readerPath(p.start)}>{f.text}</Link> : f.text}</span>
+              <button className="icon-btn" aria-label={f.done ? 'Mark not done' : 'Mark done'} onClick={() => void patchRecord('followups', f.id, { done: !f.done })}>{f.done ? <RotateCcw /> : <Check />}</button>
+              <button className="icon-btn" aria-label="Delete" onClick={() => { void deleteRecord('followups', f.id); toast('Deleted.', { label: 'Undo', run: () => void putRecord('followups', f.id, f) }); }}><Trash2 /></button>
+            </li>
+          );
+        })}
+      </ul>
+    </>
+  );
+}
+
+function Plans() {
+  const content = useContent();
+  const mine = useCollection<{ start: string; done: number[] }>('plans');
+  const [open, setOpen] = useState<string | null>(null);
+  if (!content || !mine) return <Lines />;
+  return (
+    <div className="stack">
+      {content.plans.map((plan) => {
+        const p = mine.find((m) => m.id === plan.id);
+        const next = p ? plan.days.findIndex((_, i) => !p.done.includes(i)) : 0;
+        return (
+          <div key={plan.id} className="card">
+            <div className="row between wrap">
+              <div className="grow">
+                <h3>{plan.name}</h3>
+                <p className="small quiet" style={{ margin: 0 }}>{plan.description} {plan.days.length} days.</p>
+              </div>
+              {p ? (
+                <button className="btn small ghost" onClick={() => setOpen(open === plan.id ? null : plan.id)}>{open === plan.id ? 'Hide days' : 'Show days'}</button>
+              ) : (
+                <button className="btn small primary" onClick={() => { void putRecord('plans', plan.id, { start: new Date().toISOString().slice(0, 10), done: [] }); toast(`Started ${plan.name}. Today's reading is on Home.`); }}>Start</button>
+              )}
+            </div>
+            {p && (
+              <>
+                <div className="progress mt"><i style={{ width: `${(p.done.length / plan.days.length) * 100}%` }} /></div>
+                <p className="tiny quiet">{p.done.length} of {plan.days.length} days{next >= 0 ? `. Next: day ${next + 1}, ${plan.days[next].join(', ')}` : '. Finished.'}</p>
+              </>
+            )}
+            {p && open === plan.id && (
+              <div className="mt" style={{ maxHeight: 360, overflowY: 'auto' }}>
+                {plan.days.map((d, i) => (
+                  <label key={i} className="check" style={{ minHeight: 40, padding: '4px 0' }}>
+                    <input type="checkbox" checked={p.done.includes(i)} onChange={(e) => void patchRecord('plans', plan.id, { done: e.target.checked ? [...p.done, i] : p.done.filter((x) => x !== i) })} />
+                    <span className="small">Day {i + 1}: {d.join(', ')}</span>
+                  </label>
+                ))}
+                <button className="btn small ghost danger mt" onClick={() => { void deleteRecord('plans', plan.id); toast('Plan stopped.', { label: 'Undo', run: () => void putRecord('plans', plan.id, p) }); }}>Stop this plan</button>
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function Memory() {
+  const cards = useCollection<MemoryCard>('memory');
+  const content = useContent();
+  const { bible } = useBible();
+  const [reveal, setReveal] = useState(false);
+  if (!cards || !content) return <Lines />;
+  const due = dueMemory(cards).sort((a, b) => a.due - b.due);
+  const current = due[0];
+  const textOf = (ref: string) => {
+    const p = parseRef(ref);
+    return bible && p ? passageVerses(bible, p).map((v) => v.text).join(' ') : '';
+  };
+  function grade(ok: boolean) {
+    if (!current) return;
+    const box = ok ? Math.min(current.box + 1, BOXES.length - 1) : 0;
+    void patchRecord('memory', current.id, { box, due: Date.now() + (ok ? BOXES[box] * DAY : 10 * 60 * 1000) });
+    setReveal(false);
+  }
+  function addSet(refs: string[]) {
+    for (const r of refs) {
+      const id = r.toLowerCase().replace(/\s+/g, '-');
+      if (!cards!.some((c) => c.id === id)) void putRecord('memory', id, { ref: r, box: 0, due: Date.now(), added: Date.now() });
+    }
+    toast('Added to your memory verses.');
+  }
+  return (
+    <div className="stack">
+      {current ? (
+        <div className="card">
+          <p className="eyebrow">Review · {due.length} ready</p>
+          <h2>{current.ref}</h2>
+          {reveal ? (
+            <>
+              <p className="passage mt">{textOf(current.ref)}</p>
+              <div className="row mt">
+                <button className="btn" onClick={() => grade(false)}>Not yet</button>
+                <button className="btn primary" onClick={() => grade(true)}>I knew it</button>
+              </div>
+            </>
+          ) : (
+            <>
+              <p className="quiet small mt">Say the verse from memory, then check.</p>
+              <button className="btn primary mt" onClick={() => setReveal(true)}>Show the verse</button>
+            </>
+          )}
+        </div>
+      ) : (
+        <div className="note-box">{cards.length ? 'Nothing to review right now. Verses come back on a widening schedule: tomorrow, then in three days, a week, two weeks and a month.' : 'No memory verses yet. Add a set below, or add verses from a study session.'}</div>
+      )}
+      {cards.length > 0 && (
+        <section className="section">
+          <h2>Your verses</h2>
+          <ul className="list">
+            {cards.sort((a, b) => (a.added ?? 0) - (b.added ?? 0)).map((c) => (
+              <li key={c.id} className="row" style={{ minHeight: 52 }}>
+                <span className="grow"><strong className="small">{c.ref}</strong><br /><span className="tiny quiet">{c.due <= Date.now() ? 'Ready to review' : `Next review ${new Date(c.due).toLocaleDateString()}`}</span></span>
+                <button className="icon-btn" aria-label={`Remove ${c.ref}`} onClick={() => { void deleteRecord('memory', c.id); toast('Removed.', { label: 'Undo', run: () => void putRecord('memory', c.id, c) }); }}><Trash2 /></button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <section className="section">
+        <h2>Memory sets</h2>
+        <div className="cards">
+          {content.memorySets.map((s) => (
+            <div key={s.id} className="card">
+              <h3>{s.name}</h3>
+              <p className="small quiet">{s.refs.join(', ')}</p>
+              <button className="btn small" onClick={() => addSet(s.refs)}>Add these</button>
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}

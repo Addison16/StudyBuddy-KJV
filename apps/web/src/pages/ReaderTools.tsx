@@ -1,0 +1,444 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router';
+import { motion, useReducedMotion } from 'motion/react';
+import { useEditor, EditorContent } from '@tiptap/react';
+import StarterKit from '@tiptap/starter-kit';
+import Placeholder from '@tiptap/extension-placeholder';
+import {
+  Bold, Bookmark, Copy, Flag, Italic, Link2, List, ListOrdered, NotebookPen, Quote, Share2, Sparkles, Trash2, Underline, X, Network, Languages,
+} from 'lucide-react';
+import { HIGHLIGHT_COLORS, formatPassage, formatVerse, newId, readerPath, vBook, vChapter, vVerse, type Book, type StrongsEntry } from '@sb/shared';
+import { bibleNow, passageVerses, relatedVerses, strongsEntry, useContent, verseTextOf } from '../lib/library';
+import { deleteRecord, getRecord, putRecord, useCollection, useRecord } from '../lib/sync';
+import { usePrefs } from '../lib/prefs';
+import { Lines, RefText, Tabs, toast, useMedia } from '../components/ui';
+import { useAsk } from './Ask';
+import type { Highlight } from './Reader';
+
+export interface Note { v: number; end?: number; html: string; text: string; tags?: string[]; followup?: string | null; createdAt: number; _conflict?: { data: Note; updatedAt: number } }
+
+const COLOR_NAMES: Record<string, string> = { sun: 'Sun', leaf: 'Leaf', sky: 'Sky', rose: 'Rose', plum: 'Plum', clay: 'Clay' };
+
+// ---------------------------------------------------------------- the verse tool bar
+
+export function VerseTools(props: {
+  verses: number[]; hl: Map<number, Highlight>; bookmarked: boolean; aiEnabled: boolean;
+  onClose: () => void; onNote: () => void; onRelated: () => void; onWords: () => void;
+}) {
+  const { verses, hl } = props;
+  const reduce = useReducedMotion();
+  const wide = useMedia('(min-width: 1024px)');
+  const ask = useAsk();
+  const ref = formatPassage({ start: verses[0], end: verses[verses.length - 1] });
+  const all = verses.map((v) => hl.get(v));
+  const color = all.every((h) => h?.color && h.color === all[0]?.color) ? all[0]?.color : null;
+  const underlined = all.every((h) => h?.underline);
+  const [left, setLeft] = useState<number | undefined>();
+  useEffect(() => {
+    if (!wide) return setLeft(undefined);
+    const r = document.querySelector('.reader')?.getBoundingClientRect();
+    if (r) setLeft(r.left + r.width / 2);
+  }, [wide, verses]);
+
+  async function setHighlight(patch: Partial<Highlight>) {
+    const before = verses.map((v) => [v, hl.get(v)] as const);
+    for (const v of verses) {
+      const cur = hl.get(v) ?? { v };
+      const next = { ...cur, ...patch, v };
+      if (!next.color && !next.underline) await deleteRecord('highlights', String(v));
+      else await putRecord('highlights', String(v), next);
+    }
+    if (patch.color === null || patch.underline === false) {
+      toast('Mark removed.', {
+        label: 'Undo',
+        run: () => before.forEach(([v, h]) => (h ? void putRecord('highlights', String(v), h) : undefined)),
+      });
+    }
+  }
+  async function toggleBookmark() {
+    for (const v of verses) {
+      if (props.bookmarked) await deleteRecord('bookmarks', String(v));
+      else await putRecord('bookmarks', String(v), { v, createdAt: Date.now() });
+    }
+    toast(props.bookmarked ? 'Bookmark removed.' : `Bookmarked ${ref}.`);
+  }
+  function text() {
+    const b = bibleNow();
+    if (!b) return '';
+    return `${passageVerses(b, { start: verses[0], end: verses[verses.length - 1] }).map((v) => v.text).join(' ')}\n${ref} KJV`;
+  }
+  async function copy() {
+    await navigator.clipboard?.writeText(text()).catch(() => undefined);
+    toast('Copied.');
+    props.onClose();
+  }
+  async function share() {
+    const url = `${location.origin}${readerPath(verses[0])}`;
+    if (navigator.share) await navigator.share({ title: ref, text: text(), url }).catch(() => undefined);
+    else {
+      await navigator.clipboard?.writeText(`${text()}\n${url}`).catch(() => undefined);
+      toast('Copied with a link.');
+    }
+  }
+  async function followUp() {
+    const id = newId();
+    await putRecord('followups', id, { text: `Look into ${ref}`, ref, done: false, createdAt: Date.now() });
+    toast('Saved for later on Home.', { label: 'Undo', run: () => void deleteRecord('followups', id) });
+  }
+
+  return (
+    <motion.div
+      className="tools"
+      role="toolbar"
+      aria-label={`Tools for ${ref}`}
+      style={left !== undefined ? { left } : undefined}
+      initial={reduce ? { opacity: 0 } : { opacity: 0, y: 24 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={reduce ? { opacity: 0 } : { opacity: 0, y: 24 }}
+      transition={reduce ? { duration: 0.1 } : { type: 'spring', stiffness: 520, damping: 40, duration: 0.16 }}
+    >
+      <div className="row between">
+        <span className="ref">{ref}</span>
+        <button className="icon-btn" style={{ width: 36, height: 36 }} onClick={props.onClose} aria-label="Close tools">
+          <X size={18} />
+        </button>
+      </div>
+      <div className="tools-row" role="group" aria-label="Highlighters">
+        {HIGHLIGHT_COLORS.map((c) => (
+          <button
+            key={c}
+            className={`swatch ${color === c ? 'on' : ''}`}
+            style={{ background: `var(--hl-${c})` }}
+            aria-label={`${COLOR_NAMES[c]} highlighter${color === c ? ', on. Tap to remove' : ''}`}
+            aria-pressed={color === c}
+            onClick={() => void setHighlight({ color: color === c ? null : c })}
+          />
+        ))}
+        <button className={`tool ${underlined ? 'on' : ''}`} aria-pressed={underlined} onClick={() => void setHighlight({ underline: !underlined })}>
+          <Underline aria-hidden />Underline
+        </button>
+      </div>
+      <div className="tools-row wrap" role="group" aria-label="Markers">
+        <button className="tool" onClick={props.onNote}><NotebookPen aria-hidden />Note</button>
+        <button className={`tool ${props.bookmarked ? 'on' : ''}`} aria-pressed={props.bookmarked} onClick={() => void toggleBookmark()}><Bookmark aria-hidden />Bookmark</button>
+        <button className="tool" onClick={props.onRelated}><Network aria-hidden />Related</button>
+        <button className="tool" onClick={props.onWords}><Languages aria-hidden />Words</button>
+        <button className="tool" onClick={() => void copy()}><Copy aria-hidden />Copy</button>
+        <button className="tool" onClick={() => void share()}><Share2 aria-hidden />Share</button>
+        <button className="tool" onClick={() => void followUp()}><Flag aria-hidden />Later</button>
+        {props.aiEnabled && (
+          <button className="tool" onClick={() => ask.open({ ref, mode: 'explain' })}><Sparkles aria-hidden />Ask</button>
+        )}
+      </div>
+    </motion.div>
+  );
+}
+
+// ---------------------------------------------------------------- the note editor, with its verse pinned on top
+
+export function NoteEditor({ target, onClose, inline }: { target: { v: number; end: number; id?: string }; onClose: () => void; inline?: boolean }) {
+  const [id] = useState(() => target.id ?? newId());
+  const existing = useRecord<Note>('notes', id);
+  const [tags, setTags] = useState('');
+  const [followup, setFollowup] = useState(false);
+  const loaded = useRef(false);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const ref = formatPassage({ start: target.v, end: target.end });
+  const b = bibleNow();
+  const verses = b ? passageVerses(b, { start: target.v, end: target.end }, 12) : [];
+
+  const editor = useEditor({
+    extensions: [StarterKit.configure({ heading: { levels: [3] }, link: { openOnClick: false } }), Placeholder.configure({ placeholder: 'Write what you see, what it means, or what you will do.' })],
+    content: '',
+    immediatelyRender: true,
+    editorProps: { attributes: { 'aria-label': `Note on ${ref}` } },
+    onUpdate: () => schedule(),
+  });
+
+  useEffect(() => {
+    if (loaded.current || existing === undefined || !editor) return;
+    loaded.current = true;
+    if (existing) {
+      editor.commands.setContent(existing.html || '');
+      setTags((existing.tags ?? []).join(', '));
+      setFollowup(!!existing.followup);
+    }
+    setTimeout(() => editor.commands.focus('end'), 50);
+  }, [existing, editor]);
+
+  function schedule() {
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => void save(), 600);
+  }
+  async function save(extra: Partial<Note> = {}) {
+    if (!editor) return;
+    const text = editor.getText().trim();
+    const cur = await getRecord<Note>('notes', id);
+    if (!text && !cur) return;
+    const tagList = tags.split(',').map((t) => t.trim()).filter(Boolean);
+    const { _conflict, ...rest } = cur ?? ({} as Note);
+    void _conflict;
+    await putRecord('notes', id, { ...rest, v: target.v, end: target.end, html: editor.getHTML(), text, tags: tagList, followup: cur?.followup ?? null, createdAt: cur?.createdAt ?? Date.now(), ...extra, ...(existing?._conflict && !extra._conflict ? { _conflict: existing._conflict } : {}) });
+  }
+  useEffect(() => () => {
+    clearTimeout(timer.current);
+  }, []);
+
+  async function close() {
+    clearTimeout(timer.current);
+    await save();
+    onClose();
+  }
+  async function remove() {
+    clearTimeout(timer.current);
+    const cur = await getRecord<Note>('notes', id);
+    await deleteRecord('notes', id);
+    onClose();
+    if (cur) toast('Note deleted.', { label: 'Undo', run: () => void putRecord('notes', id, cur) });
+  }
+  async function toggleFollowup(on: boolean) {
+    setFollowup(on);
+    const cur = await getRecord<Note>('notes', id);
+    if (on) {
+      const fid = newId();
+      await putRecord('followups', fid, { text: `Come back to my note on ${ref}`, ref, noteId: id, done: false, createdAt: Date.now() });
+      await save({ followup: fid });
+    } else if (cur?.followup) {
+      await deleteRecord('followups', cur.followup);
+      await save({ followup: null });
+    }
+  }
+
+  const btn = (label: string, Icon: typeof Bold, active: boolean, run: () => void) => (
+    <button type="button" className={`icon-btn ${active ? 'active' : ''}`} aria-label={label} aria-pressed={active} onMouseDown={(e) => e.preventDefault()} onClick={run}>
+      <Icon />
+    </button>
+  );
+
+  return (
+    <div className={inline ? 'sheet-body' : ''} style={inline ? { paddingTop: 16 } : undefined}>
+      {inline && (
+        <div className="row between mb">
+          <h2>Note</h2>
+          <button className="btn small" onClick={() => void close()}>Done</button>
+        </div>
+      )}
+      <blockquote className="pinned" aria-label={`The verse: ${ref}`}>
+        <span className="ref">{ref}</span>
+        {verses.map((v) => (
+          <span key={v.id}>{verses.length > 1 && <sup className="vnum">{vVerse(v.id)}</sup>}{v.text} </span>
+        ))}
+      </blockquote>
+      {existing?._conflict && (
+        <div className="note-box mb">
+          <strong>Two versions.</strong> This note was changed on two devices at once. The other version is kept here:
+          <div className="prose mt" dangerouslySetInnerHTML={{ __html: existing._conflict.data.html }} />
+          <div className="row mt">
+            <button className="btn small" onClick={() => { editor?.commands.setContent(existing._conflict!.data.html); void save({ _conflict: undefined }); }}>Use that one</button>
+            <button className="btn small ghost" onClick={() => void save({ _conflict: undefined })}>Keep this one</button>
+          </div>
+        </div>
+      )}
+      <div className="editor">
+        <div className="editor-bar" role="toolbar" aria-label="Formatting">
+          {editor && (
+            <>
+              {btn('Bold', Bold, editor.isActive('bold'), () => editor.chain().focus().toggleBold().run())}
+              {btn('Italic', Italic, editor.isActive('italic'), () => editor.chain().focus().toggleItalic().run())}
+              {btn('Bulleted list', List, editor.isActive('bulletList'), () => editor.chain().focus().toggleBulletList().run())}
+              {btn('Numbered list', ListOrdered, editor.isActive('orderedList'), () => editor.chain().focus().toggleOrderedList().run())}
+              {btn('Quote', Quote, editor.isActive('blockquote'), () => editor.chain().focus().toggleBlockquote().run())}
+              {btn('Link', Link2, editor.isActive('link'), () => {
+                const url = prompt('Link address');
+                if (url) editor.chain().focus().setLink({ href: url }).run();
+              })}
+            </>
+          )}
+        </div>
+        <EditorContent editor={editor} />
+      </div>
+      <label className="field mt">
+        <span>Tags</span>
+        <input className="input" value={tags} onChange={(e) => { setTags(e.target.value); schedule(); }} placeholder="prayer, promises" />
+        <small>Separate tags with commas. Find tagged notes in My Study.</small>
+      </label>
+      <label className="setting">
+        <span><span className="label">Follow up later</span><br /><span className="hint">Shows this note on Home until you mark it done.</span></span>
+        <input type="checkbox" className="switch" checked={followup} onChange={(e) => void toggleFollowup(e.target.checked)} />
+      </label>
+      <div className="row between mt">
+        <button className="btn ghost danger" onClick={() => void remove()}><Trash2 /> Delete</button>
+        {!inline && <button className="btn primary" onClick={() => void close()}>Done</button>}
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- word card
+
+export function WordCard({ word }: { word: { text: string; strongs?: string; verse: number } }) {
+  const content = useContent();
+  const ask = useAsk();
+  const [data, setData] = useState<{ entry: StrongsEntry; count?: number; sample?: { id: number; ref: string; text: string }[] } | null | undefined>(undefined);
+  const [error, setError] = useState<string>();
+  const ids = (word.strongs ?? '').split(/\s+/).filter((s) => /^[HG]\d+/i.test(s));
+  const sid = ids[0]?.replace(/[a-z]$/i, '');
+  useEffect(() => {
+    if (!sid) return setData(null);
+    strongsEntry(sid).then(setData, (e) => setError((e as Error).message));
+  }, [sid]);
+  const helper = content?.glossary.filter((g) => word.text.toLowerCase().split(/\W+/).includes(g.word));
+  return (
+    <div className="stack">
+      <p className="quiet small">In {formatVerse(word.verse)}</p>
+      {!!helper?.length && helper.map((g) => (
+        <div key={g.word} className="note-box">
+          <strong>{g.word}</strong> in KJV English means <em>{g.meaning}</em>.{g.ref && <> See <RefText text={g.ref} />.</>}
+        </div>
+      ))}
+      {!sid && <p className="quiet">This word has no original-language tag.</p>}
+      {sid && data === undefined && !error && <Lines n={4} />}
+      {error && <p className="quiet">Word meanings need a connection, or download them in Settings, Offline. ({error})</p>}
+      {data && (
+        <>
+          <div>
+            <div className="lemma" lang={sid.startsWith('H') ? 'he' : 'el'} dir={sid.startsWith('H') ? 'rtl' : 'ltr'}>{data.entry.l}</div>
+            <div className="quiet small">{[data.entry.x, data.entry.p && `(${data.entry.p})`, `Strong's ${sid}`].filter(Boolean).join(' ')}</div>
+          </div>
+          {data.entry.d && <p><strong>Meaning.</strong> {data.entry.d.trim()}</p>}
+          {data.entry.k && <p><strong>How the KJV translates it.</strong> {data.entry.k}</p>}
+          {data.entry.r && <p className="small quiet"><strong>Comes from.</strong> {data.entry.r}</p>}
+          {!!data.sample?.length && (
+            <div>
+              <h3 className="mb">Other verses with this word{data.count ? ` (${data.count}${data.count >= 50 ? '+' : ''})` : ''}</h3>
+              <div className="verse-list">
+                {data.sample.slice(0, 25).map((s) => (
+                  <div key={s.id} className="item">
+                    <Link className="ref" to={readerPath(s.id)}>{s.ref}</Link>
+                    <div className="text">{s.text}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+          <p className="tiny quiet">From Strong's Exhaustive Concordance (1890), public domain.</p>
+        </>
+      )}
+      {useAskButton() && <button className="btn" onClick={() => ask.open({ ref: formatVerse(word.verse), word: { text: word.text, strongs: sid }, mode: 'word' })}><Sparkles /> Ask about this word</button>}
+    </div>
+  );
+}
+function useAskButton() {
+  const prefsOk = usePrefs();
+  void prefsOk;
+  return !!JSON.parse(localStorage.getItem('sb-me') ?? 'null')?.ai?.enabled;
+}
+
+// ---------------------------------------------------------------- study panel: related verses, notes, intro, words
+
+export function StudyPanel({ book, ch, verse, initial = 'related', onWord, onOpenNote }: {
+  book: Book; ch: number; verse: number; initial?: 'related' | 'notes' | 'intro' | 'words';
+  onWord: (text: string, strongs: string | undefined, verse: number) => void; onOpenNote: (n: Note & { id: string }) => void;
+}) {
+  const [tab, setTab] = useState(initial);
+  useEffect(() => setTab(initial), [initial]);
+  const content = useContent();
+  const notes = useCollection<Note>('notes');
+  const navigate = useNavigate();
+  const [related, setRelated] = useState<{ start: number; end: number; ref: string; text: string }[] | null>(null);
+  const [relErr, setRelErr] = useState<string>();
+  useEffect(() => {
+    if (tab !== 'related') return;
+    setRelated(null);
+    setRelErr(undefined);
+    relatedVerses(verse).then(setRelated, (e) => setRelErr((e as Error).message));
+  }, [verse, tab]);
+  const chNotes = (notes ?? []).filter((n) => vBook(n.v) === book.n && vChapter(n.v) === ch).sort((a, b) => a.v - b.v);
+  const intro = content?.intros[book.id];
+  const b = bibleNow();
+  const words = useMemo(() => {
+    if (!b || !content) return [];
+    const v = b.text[book.id]?.[ch - 1]?.v[vVerse(verse) - 1];
+    if (!v) return [];
+    const text = verseTextOf(b, verse).toLowerCase();
+    const gl = content.glossary.filter((g) => new RegExp(`\\b${g.word.replace(/[^a-z' ]/g, '')}\\b`).test(text));
+    const tagged = v.t.filter((t): t is [string, string, number] => typeof t !== 'string' && !!t[1] && /[A-Za-z]/.test(t[0]));
+    return [gl, tagged] as const;
+  }, [b, content, book, ch, verse]);
+
+  return (
+    <div className="sheet-body" style={{ paddingTop: 12 }}>
+      <Tabs label="Study panel" value={tab} onChange={setTab} items={[
+        { id: 'related', label: 'Related' },
+        { id: 'words', label: 'Words' },
+        { id: 'notes', label: `Notes${chNotes.length ? ` (${chNotes.length})` : ''}` },
+        { id: 'intro', label: 'Book' },
+      ]} />
+      {tab === 'related' && (
+        <div>
+          <p className="small quiet mb">Verses that speak to {formatVerse(verse)}, strongest first.</p>
+          {relErr && <p className="quiet">Related verses need a connection, or download them in Settings, Offline.</p>}
+          {!related && !relErr && <Lines n={5} />}
+          {related && !related.length && <p className="quiet">No related verses are listed for this verse.</p>}
+          <div className="verse-list">
+            {related?.map((r) => (
+              <div key={r.ref} className="item">
+                <Link className="ref" to={readerPath(r.start)}>{r.ref}</Link>
+                <div className="text">{r.text}</div>
+              </div>
+            ))}
+          </div>
+          {related && related.length > 0 && <p className="tiny quiet mt">From OpenBible.info, drawn mainly from the Treasury of Scripture Knowledge.</p>}
+        </div>
+      )}
+      {tab === 'words' && words && (
+        <div className="stack">
+          <p className="small quiet">Words in {formatVerse(verse)}. Tap one to see what it means in Hebrew or Greek.</p>
+          {words[0]?.length ? (
+            <div className="stack tight">
+              {words[0].map((g) => <div key={g.word} className="note-box small"><strong>{g.word}</strong>: {g.meaning}</div>)}
+            </div>
+          ) : null}
+          <div className="word-list">
+            {words[1]?.map((t, i) => (
+              <button key={i} className="chip" onClick={() => onWord(t[0], t[1], verse)}>{t[0]}</button>
+            ))}
+          </div>
+        </div>
+      )}
+      {tab === 'notes' && (
+        <div>
+          {!chNotes.length && <p className="quiet">No notes in {book.name} {ch} yet. Tap a verse, then Note.</p>}
+          <ul className="list">
+            {chNotes.map((n) => (
+              <li key={n.id}>
+                <button className="list-item btn ghost block" style={{ justifyContent: 'flex-start', textAlign: 'left', borderRadius: 0, height: 'auto', whiteSpace: 'normal' }} onClick={() => onOpenNote(n)}>
+                  <span className="stack tight grow">
+                    <strong className="small">{formatPassage({ start: n.v, end: n.end ?? n.v })}</strong>
+                    <span className="small quiet">{n.text.slice(0, 160)}</span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {tab === 'intro' && (
+        <div className="stack">
+          <h3>{book.name}</h3>
+          {!intro && <p className="quiet">An introduction to this book is not written yet.</p>}
+          {intro && (
+            <>
+              <p><strong>Who wrote it.</strong> {intro.author}</p>
+              <p><strong>When.</strong> {intro.date}</p>
+              <p><strong>Why.</strong> <RefText text={intro.purpose} /></p>
+              {intro.key && <p><strong>Key verses.</strong> <button className="reflink" onClick={() => navigate(`/search?q=${encodeURIComponent(intro.key)}`)}>{intro.key}</button></p>}
+              {intro.christ && <p><strong>Where it points to Christ.</strong> <RefText text={intro.christ} /></p>}
+              <p className="tiny quiet">Draft. Written for Study Buddy and waiting for review.</p>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

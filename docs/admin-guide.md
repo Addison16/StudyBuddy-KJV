@@ -1,0 +1,149 @@
+# Admin guide
+
+This guide is for the person who runs a Study Buddy server. Commands assume you are in the folder you cloned and are using Docker Compose with the included `compose.yaml`, where the service is called `study-buddy`.
+
+## Install
+
+```sh
+git clone https://github.com/Addison16/StudyBuddy-KJV.git
+cd StudyBuddy-KJV
+docker compose up -d --build
+```
+
+The first build downloads the KJV, Strong's dictionaries and cross references (about 20 MB) and checks every study and answer against the KJV. Then open `http://<this-computer>:8080`.
+
+Everything the server keeps lives in one Docker volume mounted at `/data`:
+
+| Path | What it is |
+|---|---|
+| `/data/app.db` | The database: accounts, notes, highlights, studies, settings |
+| `/data/secret.key` | The key that encrypts saved AI keys. Without it, saved AI keys cannot be read. |
+| `/data/uploads/` | Pictures, PDFs and imported study files |
+| `/data/backups/` | Nightly copies of the database |
+
+## First-time setup
+
+The first person to open the app sees the setup screens:
+
+1. **Your account.** This person becomes the admin.
+2. **Your server.** A name, such as "Grace Church Study", and who can join.
+3. **AI help.** Leave it off, or choose a service now. You can change this later in Admin.
+
+After setup the setup screens are gone for good. Anyone else who opens the app sees the sign-in page.
+
+## Settings
+
+Admins see an **Admin** item in the menu, with these tabs.
+
+**People.** Make someone an admin, mark them trusted (their shared studies skip approval), disable an account, make a password reset link, or delete an account and its data.
+
+**Invites.** Joining is by invite only by default. Create an invite link, choose how long it works and how many times it can be used, and send it however you like. Delete a link to stop it working.
+
+**Approvals.** People waiting to join, when joining is set to "Ask, then approve", and shared studies waiting for approval.
+
+**AI.** Choose one of three modes:
+
+| Mode | What happens |
+|---|---|
+| Off (the default) | No AI features appear. |
+| People bring their own key | Each person connects their own account in Settings. OpenRouter connects with one button; other services take a pasted key. Usage is billed to them. |
+| One shared key | Everyone uses a connection you set up, up to the daily limit per person (30 by default). Usage is billed to you. |
+
+The usage list shows how many questions each person asked, never what they asked. Keys are stored encrypted with `/data/secret.key` and are never sent back to the browser.
+
+OpenRouter's one-button sign-in returns to the address the browser used, so it works without extra settings. Behind a reverse proxy, set `PUBLIC_URL`.
+
+**Server.** Server name, welcome message, who can join (by invite, ask then approve, or anyone), whether shared studies need approval (on by default), the largest upload (25 MB by default) and storage per person (500 MB by default).
+
+**Storage and backups.** Space used, the list of backups, a button to make one now and links to download each.
+
+**Activity.** A log of sign-ins, setting changes, approvals and backups.
+
+### Marking content as reviewed
+
+Every built-in study and answer starts as **Draft**. An admin can open one and choose **Mark as reviewed** once someone has read it. The label then reads Reviewed, with who marked it and when. You can set it back to Draft at any time. Studies people write start as Draft too.
+
+## Environment variables
+
+Set these in `compose.yaml` under `environment:`.
+
+| Variable | Default | What it does |
+|---|---|---|
+| `PUBLIC_URL` | empty | The address people use, such as `https://study.example.org`. Used in invite and reset links. Set it when a proxy sits in front. |
+| `TRUST_PROXY` | `false` | Set to `true` behind Caddy or another reverse proxy, so sign-in limits see real addresses and cookies are marked secure. |
+| `TZ` | `America/Chicago` in compose | The time zone for nightly backups. |
+| `BACKUP_HOUR` | `3` | The hour (0 to 23, server time) for the nightly backup. |
+| `BACKUP_KEEP_DAYS` | `14` | How many days of nightly backups to keep. Backups made by hand are kept until you delete them. |
+| `PORT` | `8080` | The port inside the container. |
+| `LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error`. |
+| `DATA_DIR` | `/data` | Where the database and uploads live. |
+
+## HTTPS
+
+Phones only keep the app offline and add it to the Home Screen when it is served over HTTPS (or from `localhost`). For a server on the internet, use the included Caddy setup, which gets a certificate automatically:
+
+1. Point a domain at the machine and open ports 80 and 443.
+2. Put the domain in `docker/Caddyfile` in place of `study.example.org`.
+3. In `compose.yaml`, set `PUBLIC_URL` to `https://your-domain`.
+4. Start both:
+
+   ```sh
+   docker compose -f compose.yaml -f docker/compose.caddy.yaml up -d --build
+   ```
+
+The Caddy file sets `TRUST_PROXY` to `true` and stops publishing port 8080, so the app is only reached through Caddy.
+
+For a home network without a domain, the app works in any browser at `http://<this-computer>:8080`. Offline use and installing to the Home Screen need HTTPS.
+
+## Backups
+
+A copy of the database is written to `/data/backups/` every night at `BACKUP_HOUR` and kept for `BACKUP_KEEP_DAYS` days. You can make one any time, and download any of them, from **Admin, Storage and backups**.
+
+The database backup does not include uploads or `secret.key`. To keep everything, also back up the whole volume now and then:
+
+```sh
+docker run --rm -v studybuddy-kjv_study-buddy-data:/data -v "$PWD":/out busybox \
+  tar czf /out/study-buddy-data.tgz -C /data .
+```
+
+(`docker volume ls` shows the exact volume name. It starts with the name of the folder you cloned into.)
+
+## Restore a backup
+
+1. Stop the app: `docker compose stop study-buddy`
+2. If the backup was downloaded, copy it in: `docker compose cp ./app-manual-2026-12-02T03-00-00.db study-buddy:/data/backups/`
+3. Put it in place, keeping the current database aside:
+
+   ```sh
+   docker compose run --rm --no-deps --entrypoint sh study-buddy -c \
+     'cd /data && mv app.db app.db.before-restore && rm -f app.db-wal app.db-shm && cp backups/NAME.db app.db'
+   ```
+
+4. Start the app: `docker compose start study-buddy`
+
+When people's devices reconnect, they notice the restore, take the restored data, and send back anything newer that they still hold, such as a note written after the backup was made. Something deleted after the backup comes back.
+
+## Forgotten admin password
+
+There is no email on the server, so a locked-out admin gets a reset link from the command line:
+
+```sh
+docker compose exec study-buddy node apps/server/dist/server.mjs reset-admin
+```
+
+It prints a link that works for two hours. Open it and choose a new password. For anyone else, an admin can make a reset link under **Admin, People**.
+
+## Update
+
+```sh
+git pull
+docker compose up -d --build
+```
+
+The database is upgraded in place when the new version starts. A backup before updating is a good habit.
+
+Once a release image is published, you can instead run `docker compose pull && docker compose up -d` to use `ghcr.io/addison16/studybuddy-kjv`.
+
+## Health check
+
+`GET /healthz` returns `{"ok":true,"version":"..."}`. The Docker image uses it to report health.
