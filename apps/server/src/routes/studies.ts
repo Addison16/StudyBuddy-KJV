@@ -88,7 +88,7 @@ interface StudyRow {
   owner_id: string;
   title: string;
   depth: number;
-  visibility: 'private' | 'public' | 'pending';
+  visibility: 'private' | 'public';
   status: 'draft' | 'published';
   current_version: number;
   draft: string;
@@ -198,7 +198,7 @@ export async function studyRoutes(app: FastifyInstance) {
     const u = requireUser(req);
     const rows = all<StudyRow>(
       `SELECT s.*, u.display_name AS owner_name FROM studies s LEFT JOIN users u ON u.id = s.owner_id
-       WHERE s.owner_id = ? OR (s.visibility = 'public' AND s.status = 'published') ${u.role === 'admin' ? "OR s.visibility = 'pending'" : ''}
+       WHERE s.owner_id = ? OR (s.visibility = 'public' AND s.status = 'published')
        ORDER BY s.updated_at DESC`,
       u.id,
     );

@@ -320,6 +320,7 @@ function BoardCard({ item: i, onChanged, onError }: { item: BoardItem; onChanged
       onChanged();
     } catch (e) {
       onError(e);
+    } finally {
       setBusy(false);
     }
   }

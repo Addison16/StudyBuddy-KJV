@@ -231,7 +231,7 @@ export async function adminRoutes(app: FastifyInstance) {
     const studies = all<{ id: string; title: string; depth: number; visibility: string; review: string; takedown: string | null; updated_at: number; current_version: number; owner_id: string; author: string | null }>(
       `SELECT s.id, s.title, s.depth, s.visibility, s.review, s.takedown, s.updated_at, s.current_version, s.owner_id, u.display_name AS author
        FROM studies s LEFT JOIN users u ON u.id = s.owner_id
-       WHERE s.status = 'published' AND (s.visibility IN ('public', 'pending') OR s.takedown IS NOT NULL)`,
+       WHERE s.status = 'published' AND (s.visibility = 'public' OR s.takedown IS NOT NULL)`,
     );
     const rv = reviewsOf();
     const answers = all<{ id: string; data: string; published: number; takedown: string | null; updated_at: number; author_id: string | null; author: string | null }>(
@@ -240,7 +240,7 @@ export async function adminRoutes(app: FastifyInstance) {
     const items = [
       ...studies.map((s) => ({
         kind: 'study' as const, id: s.id, title: s.title, author: s.author ?? 'A member', authorId: s.owner_id,
-        live: s.visibility === 'public' || s.visibility === 'pending', review: s.review, version: s.current_version,
+        live: s.visibility === 'public', review: s.review, version: s.current_version,
         updatedAt: s.updated_at, takedown: s.takedown ? JSON.parse(s.takedown) : null,
       })),
       ...answers.map((a) => ({

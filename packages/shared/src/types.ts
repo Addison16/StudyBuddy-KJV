@@ -142,7 +142,7 @@ export interface StudySummary {
   origin: 'builtin' | 'user';
   author: string;
   ownerId?: string;
-  visibility: 'private' | 'public' | 'pending';
+  visibility: 'private' | 'public';
   status: 'draft' | 'published';
   review: 'draft' | 'reviewed';
   version: number;

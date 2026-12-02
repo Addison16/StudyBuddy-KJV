@@ -12,14 +12,16 @@ import { useAsk } from './Ask';
 
 function useAnswers() {
   const content = useContent();
-  const [list, setList] = useState<AnswerDoc[] | null>(() => JSON.parse(localStorage.getItem('sb-answers') ?? 'null'));
+  // Authors and admins also get answers that were taken down, with the reason, so the copy kept for offline use is per account.
+  const key = `sb-answers-${useMe().user.id}`;
+  const [list, setList] = useState<AnswerDoc[] | null>(() => JSON.parse(localStorage.getItem(key) ?? 'null'));
   const [tick, setTick] = useState(0);
   useEffect(() => {
     get<{ answers: AnswerDoc[] }>('/answers').then((r) => {
       setList(r.answers);
-      localStorage.setItem('sb-answers', JSON.stringify(r.answers));
+      localStorage.setItem(key, JSON.stringify(r.answers));
     }, () => undefined);
-  }, [tick]);
+  }, [tick, key]);
   return { list: list ?? content?.answers ?? null, reload: () => setTick((t) => t + 1) };
 }
 

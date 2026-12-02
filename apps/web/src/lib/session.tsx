@@ -38,6 +38,7 @@ export const useMe = () => {
 async function begin(me: Me) {
   openUserDb(me.user.id);
   localStorage.setItem('sb-me', JSON.stringify(me));
+  localStorage.removeItem('sb-answers'); // the shared copy older versions kept; answers are now kept per account
   const first = startSync();
   void restoreUploads();
   // On a new device, wait briefly for saved preferences so the welcome cards are not shown twice.
@@ -110,7 +111,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       stopSync();
       clearUploads();
       localStorage.removeItem('sb-me');
-      for (const k of Object.keys(localStorage)) if (k.startsWith('sb-study-')) localStorage.removeItem(k);
+      for (const k of Object.keys(localStorage)) if (k.startsWith('sb-study-') || k.startsWith('sb-answers')) localStorage.removeItem(k);
       await load();
     },
   };
