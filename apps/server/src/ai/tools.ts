@@ -125,11 +125,11 @@ export const TOOLS: ToolDef[] = [
       if (!p) return `No such reference: ${input.reference}`;
       const rows = all<{ data: string }>("SELECT data FROM records WHERE user_id = ? AND collection = 'notes' AND deleted = 0", ctx.userId);
       const notes = rows
-        .map((r) => JSON.parse(r.data) as { ref?: number; end?: number; text?: string })
-        .filter((n) => n.ref && n.ref <= p.end && (n.end ?? n.ref) >= p.start)
+        .map((r) => JSON.parse(r.data) as { v?: number; end?: number; text?: string })
+        .filter((n) => n.v && n.v <= p.end && (n.end ?? n.v) >= p.start)
         .slice(0, 20);
       if (!notes.length) return 'No notes on that passage.';
-      return notes.map((n) => `${formatVerse(n.ref!)}: ${(n.text ?? '').slice(0, 1500)}`).join('\n\n');
+      return notes.map((n) => `${formatVerse(n.v!)}: ${(n.text ?? '').slice(0, 1500)}`).join('\n\n');
     },
   },
 ];

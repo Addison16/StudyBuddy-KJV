@@ -117,6 +117,16 @@ describe.skipIf(!existsSync(library))('sync', () => {
     expect(rec.updatedAt).toBeLessThanOrEqual(Date.now());
   });
 
+  it('lets the AI read a person\'s notes on a passage only when they allow it', async () => {
+    const { runTool } = await import('../src/ai/tools');
+    const me = await call('GET', '/api/v1/auth/me');
+    await push(change({ id: 'note-ai', data: { v: 43003016, end: 43003016, text: 'God so loved the world' } }));
+    const ctx = { userId: me.body.user.id, allowNotes: true };
+    expect(runTool('get_my_notes', { reference: 'John 3' }, ctx).text).toContain('God so loved the world');
+    expect(runTool('get_my_notes', { reference: 'John 4' }, ctx).text).toBe('No notes on that passage.');
+    expect(runTool('get_my_notes', { reference: 'John 3' }, { ...ctx, allowNotes: false }).text).not.toContain('loved');
+  });
+
   it('keeps one person\'s records away from another', async () => {
     const mine = cookie;
     cookie = '';
