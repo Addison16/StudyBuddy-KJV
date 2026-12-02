@@ -1,0 +1,260 @@
+import { DatabaseSync, type SQLInputValue, type StatementSync } from 'node:sqlite';
+import { existsSync, mkdirSync } from 'node:fs';
+import { config, paths } from './config';
+
+export type Row = Record<string, unknown>;
+
+let db: DatabaseSync;
+const cache = new Map<string, StatementSync>();
+
+const MIGRATIONS: string[] = [
+  // 1: the first schema
+  `
+  CREATE TABLE users (
+    id TEXT PRIMARY KEY,
+    username TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    email TEXT UNIQUE COLLATE NOCASE,
+    display_name TEXT NOT NULL,
+    password_hash TEXT NOT NULL,
+    role TEXT NOT NULL DEFAULT 'member',
+    trusted INTEGER NOT NULL DEFAULT 0,
+    status TEXT NOT NULL DEFAULT 'active',
+    avatar_file_id TEXT,
+    storage_limit_mb INTEGER,
+    created_at INTEGER NOT NULL,
+    last_seen_at INTEGER
+  );
+  CREATE TABLE sessions (
+    id TEXT PRIMARY KEY,
+    token_hash TEXT NOT NULL UNIQUE,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at INTEGER NOT NULL,
+    last_seen_at INTEGER NOT NULL,
+    user_agent TEXT,
+    ip TEXT
+  );
+  CREATE INDEX sessions_user ON sessions(user_id);
+  CREATE TABLE invites (
+    code TEXT PRIMARY KEY,
+    created_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+    created_at INTEGER NOT NULL,
+    expires_at INTEGER,
+    max_uses INTEGER,
+    uses INTEGER NOT NULL DEFAULT 0,
+    note TEXT,
+    revoked INTEGER NOT NULL DEFAULT 0
+  );
+  CREATE TABLE password_resets (
+    token_hash TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at INTEGER NOT NULL,
+    expires_at INTEGER NOT NULL,
+    used_at INTEGER
+  );
+  CREATE TABLE settings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+  );
+  CREATE TABLE records (
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    collection TEXT NOT NULL,
+    id TEXT NOT NULL,
+    data TEXT,
+    deleted INTEGER NOT NULL DEFAULT 0,
+    version INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    seq INTEGER NOT NULL,
+    last_change_id TEXT,
+    PRIMARY KEY (user_id, collection, id)
+  );
+  CREATE INDEX records_seq ON records(user_id, seq);
+  CREATE TABLE user_seq (
+    user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    seq INTEGER NOT NULL
+  );
+  CREATE TABLE studies (
+    id TEXT PRIMARY KEY,
+    owner_id TEXT REFERENCES users(id) ON DELETE CASCADE,
+    title TEXT NOT NULL,
+    depth INTEGER NOT NULL,
+    visibility TEXT NOT NULL DEFAULT 'private',
+    status TEXT NOT NULL DEFAULT 'draft',
+    current_version INTEGER NOT NULL DEFAULT 0,
+    draft TEXT NOT NULL,
+    copied_from TEXT,
+    review TEXT NOT NULL DEFAULT 'draft',
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+  CREATE INDEX studies_owner ON studies(owner_id);
+  CREATE TABLE study_versions (
+    study_id TEXT NOT NULL REFERENCES studies(id) ON DELETE CASCADE,
+    version INTEGER NOT NULL,
+    data TEXT NOT NULL,
+    published_at INTEGER NOT NULL,
+    PRIMARY KEY (study_id, version)
+  );
+  CREATE TABLE answers (
+    id TEXT PRIMARY KEY,
+    author_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+    data TEXT NOT NULL,
+    published INTEGER NOT NULL DEFAULT 1,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+  CREATE TABLE files (
+    id TEXT PRIMARY KEY,
+    owner_id TEXT REFERENCES users(id) ON DELETE CASCADE,
+    upload_id TEXT UNIQUE,
+    purpose TEXT NOT NULL,
+    mime TEXT NOT NULL,
+    size INTEGER NOT NULL,
+    name TEXT,
+    path TEXT NOT NULL,
+    visibility TEXT NOT NULL DEFAULT 'owner',
+    created_at INTEGER NOT NULL
+  );
+  CREATE TABLE uploads (
+    id TEXT PRIMARY KEY,
+    owner_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    length INTEGER NOT NULL,
+    offset INTEGER NOT NULL DEFAULT 0,
+    metadata TEXT,
+    created_at INTEGER NOT NULL,
+    finished_at INTEGER,
+    file_id TEXT,
+    error TEXT
+  );
+  CREATE TABLE ai_providers (
+    id TEXT PRIMARY KEY,
+    scope TEXT NOT NULL,
+    user_id TEXT REFERENCES users(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL,
+    label TEXT NOT NULL,
+    base_url TEXT,
+    key_enc TEXT,
+    key_last4 TEXT,
+    default_model TEXT,
+    created_at INTEGER NOT NULL
+  );
+  CREATE TABLE ai_chats (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    title TEXT NOT NULL,
+    context TEXT,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+  CREATE TABLE ai_messages (
+    id TEXT PRIMARY KEY,
+    chat_id TEXT NOT NULL REFERENCES ai_chats(id) ON DELETE CASCADE,
+    role TEXT NOT NULL,
+    content TEXT NOT NULL,
+    meta TEXT,
+    created_at INTEGER NOT NULL
+  );
+  CREATE TABLE ai_usage (
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    day TEXT NOT NULL,
+    requests INTEGER NOT NULL DEFAULT 0,
+    tokens_in INTEGER NOT NULL DEFAULT 0,
+    tokens_out INTEGER NOT NULL DEFAULT 0,
+    shared INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (user_id, day)
+  );
+  CREATE TABLE oauth_states (
+    state TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    verifier TEXT NOT NULL,
+    scope TEXT NOT NULL,
+    created_at INTEGER NOT NULL
+  );
+  CREATE TABLE audit_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    at INTEGER NOT NULL,
+    actor_id TEXT,
+    actor_name TEXT,
+    action TEXT NOT NULL,
+    detail TEXT
+  );
+  `,
+];
+
+export function openDb(file = paths.db): DatabaseSync {
+  mkdirSync(config.dataDir, { recursive: true });
+  const fresh = !existsSync(file);
+  db = new DatabaseSync(file);
+  db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000; PRAGMA synchronous = NORMAL;');
+  const current = (db.prepare('PRAGMA user_version').get() as { user_version: number }).user_version;
+  if (current < MIGRATIONS.length) {
+    if (!fresh && current > 0) backupBeforeMigrate(current);
+    for (let v = current; v < MIGRATIONS.length; v++) {
+      db.exec('BEGIN');
+      try {
+        db.exec(MIGRATIONS[v]);
+        db.exec(`PRAGMA user_version = ${v + 1}`);
+        db.exec('COMMIT');
+      } catch (e) {
+        db.exec('ROLLBACK');
+        throw e;
+      }
+    }
+  }
+  return db;
+}
+
+function backupBeforeMigrate(fromVersion: number) {
+  mkdirSync(paths.backups, { recursive: true });
+  const name = `app-before-v${fromVersion + 1}-${new Date().toISOString().replace(/[:.]/g, '-')}.db`;
+  db.exec(`VACUUM INTO '${paths.backups}/${name}'`);
+}
+
+export function getDb(): DatabaseSync {
+  return db;
+}
+
+function stmt(sql: string): StatementSync {
+  let s = cache.get(sql);
+  if (!s) {
+    s = db.prepare(sql);
+    cache.set(sql, s);
+  }
+  return s;
+}
+
+const clean = (params: unknown[]): SQLInputValue[] =>
+  params.map((p) => (p === undefined ? null : typeof p === 'boolean' ? (p ? 1 : 0) : (p as SQLInputValue)));
+
+export function all<T = Row>(sql: string, ...params: unknown[]): T[] {
+  return stmt(sql).all(...clean(params)) as T[];
+}
+
+export function one<T = Row>(sql: string, ...params: unknown[]): T | undefined {
+  return stmt(sql).get(...clean(params)) as T | undefined;
+}
+
+export function run(sql: string, ...params: unknown[]): { changes: number; lastInsertRowid: number | bigint } {
+  return stmt(sql).run(...clean(params)) as { changes: number; lastInsertRowid: number | bigint };
+}
+
+let depth = 0;
+export function tx<T>(fn: () => T): T {
+  if (depth > 0) return fn();
+  depth++;
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    const out = fn();
+    db.exec('COMMIT');
+    return out;
+  } catch (e) {
+    db.exec('ROLLBACK');
+    throw e;
+  } finally {
+    depth--;
+  }
+}
+
+export function closeDb() {
+  cache.clear();
+  db?.close();
+}

@@ -1,0 +1,243 @@
+// ---------- Bible pack ----------
+
+/** A token is plain text, or [text, strongs, flags]. Flags: 1 = supplied word (italic), 2 = words of Christ, 4 = divine name. */
+export type Token = string | [string, string, number];
+
+export interface Verse {
+  t: Token[];
+  /** A paragraph starts at this verse. */
+  p?: 1;
+  /** Translators' margin notes: [token index after which the mark sits, note text]. */
+  f?: [number, string][];
+  /** A heading printed before this verse (Psalm 119 letters). */
+  h?: string;
+}
+
+export interface Chapter {
+  /** Psalm title. */
+  d?: Token[];
+  v: Verse[];
+  /** A closing note printed after the last verse (the subscriptions of Paul's letters). */
+  post?: Token[];
+}
+
+export interface BiblePack {
+  format: 1;
+  source: string;
+  /** Book id → chapters. */
+  text: Record<string, Chapter[]>;
+}
+
+export const FLAG_ADD = 1;
+export const FLAG_WJ = 2;
+export const FLAG_ND = 4;
+
+export function tokenText(t: Token): string {
+  return typeof t === 'string' ? t : t[0];
+}
+
+export function verseText(v: Verse): string {
+  return v.t.map(tokenText).join('').replace(/\s+/g, ' ').trim();
+}
+
+export interface StrongsEntry {
+  /** lemma in the original script */
+  l: string;
+  /** transliteration */
+  x?: string;
+  /** pronunciation */
+  p?: string;
+  /** derivation */
+  r?: string;
+  /** Strong's definition */
+  d?: string;
+  /** how the KJV translates it */
+  k?: string;
+}
+
+// ---------- Depth ----------
+
+export const DEPTHS = [
+  { n: 1, name: 'Ankle deep', suits: 'New to the Bible. Nothing is assumed.', minutes: '10 to 15 minutes', shelf: 'first-steps' },
+  { n: 2, name: 'Knee deep', suits: 'Knows the gospel and the main Bible story', minutes: '15 to 25 minutes', shelf: 'growing' },
+  { n: 3, name: 'Waist deep', suits: 'Reads the Bible regularly', minutes: '25 to 40 minutes', shelf: 'deep-waters' },
+  { n: 4, name: 'Waters to swim in', suits: 'Ready for hard passages and long arguments', minutes: '40 to 60 minutes', shelf: 'deep-waters' },
+] as const;
+
+export const SHELVES = [
+  { id: 'first-steps', name: 'First Steps', blurb: 'For the first weeks of faith. Short sessions, nothing assumed.' },
+  { id: 'growing', name: 'Growing', blurb: 'Doctrine, the words of Jesus, the Spirit and the start of the story.' },
+  { id: 'deep-waters', name: 'Deep Waters', blurb: 'Long arguments and the whole Bible open at once.' },
+] as const;
+
+export function shelfForDepth(depth: number): string {
+  return depth <= 1 ? 'first-steps' : depth === 2 ? 'growing' : 'deep-waters';
+}
+
+/** Suggest a depth from session length and the tools a study uses. The author has the final say. */
+export function suggestDepth(minutesPerSession: number, blockTypes: string[]): number {
+  let d = minutesPerSession <= 15 ? 1 : minutesPerSession <= 25 ? 2 : minutesPerSession <= 40 ? 3 : 4;
+  const checks = blockTypes.filter((t) => t === 'reflect').length;
+  if (d < 4 && checks > 6) d += 1;
+  return d;
+}
+
+// ---------- Studies ----------
+
+export type Block =
+  | { type: 'read'; ref: string; focus?: string }
+  | { type: 'teach'; text: string; media?: { fileId: string; name: string; kind: 'image' | 'pdf' }[] }
+  | { type: 'reflect'; prompt: string }
+  | { type: 'check'; prompt: string; options: string[]; answer: number; explain?: string }
+  | { type: 'memorize'; ref: string }
+  | { type: 'pray'; prompt: string }
+  | { type: 'act'; prompt: string }
+  | { type: 'followup'; prompt: string };
+
+export type BlockType = Block['type'];
+
+export const BLOCK_INFO: Record<BlockType, { label: string; hint: string }> = {
+  read: { label: 'Read', hint: 'A passage shown from the KJV with every reader tool' },
+  teach: { label: 'Teach', hint: 'Short teaching in plain words' },
+  reflect: { label: 'Reflect', hint: 'An open question with room to write' },
+  check: { label: 'Check', hint: 'A quick question with choices, explained after answering' },
+  memorize: { label: 'Memorize', hint: 'A verse to learn, added to the memory list in one tap' },
+  pray: { label: 'Pray', hint: 'A short prompt for prayer' },
+  act: { label: 'Act', hint: 'One concrete step to take before the next session' },
+  followup: { label: 'Follow up', hint: 'A place to park a question for later' },
+};
+
+export interface Session {
+  title: string;
+  minutes?: number;
+  blocks: Block[];
+}
+
+export interface StudyDoc {
+  format: 1;
+  id?: string;
+  title: string;
+  promise: string;
+  summary?: string;
+  depth: number;
+  tags?: string[];
+  learn?: string[];
+  before?: string[];
+  minutes?: number;
+  sessions: Session[];
+  author?: { name: string; id?: string };
+  credit?: string;
+  review?: { status: 'draft' | 'reviewed'; by?: string; at?: string };
+}
+
+export interface StudySummary {
+  id: string;
+  title: string;
+  promise: string;
+  depth: number;
+  shelf: string;
+  sessions: number;
+  minutes: number;
+  tags: string[];
+  origin: 'builtin' | 'user';
+  author: string;
+  ownerId?: string;
+  visibility: 'private' | 'public' | 'pending';
+  status: 'draft' | 'published';
+  review: 'draft' | 'reviewed';
+  version: number;
+  updatedAt?: string;
+  order?: number;
+  refs?: string[];
+}
+
+export interface TemplateDoc {
+  id: string;
+  name: string;
+  bestFor: string;
+  shape: string;
+  depth: number;
+  minutes: number;
+  session: Session;
+}
+
+// ---------- Answers ----------
+
+export interface AnswerDoc {
+  id: string;
+  number?: number;
+  group: string;
+  question: string;
+  sentence: string;
+  bible: { ref: string; note: string }[];
+  thinking: string[];
+  evidence: { label: 'Established' | 'Majority view' | 'Debated'; claim: string; source: string; url?: string }[];
+  pushbacks: { objection: string; reply: string }[];
+  differ?: string;
+  say: string;
+  deeper: { study?: string; read?: string[]; further?: string[] };
+  status: 'draft' | 'reviewed';
+  reviewedBy?: string;
+  reviewedAt?: string;
+  origin?: 'builtin' | 'user';
+  author?: string;
+}
+
+// ---------- Personal data that syncs ----------
+
+export const COLLECTIONS = [
+  'highlights',
+  'notes',
+  'bookmarks',
+  'followups',
+  'progress',
+  'responses',
+  'reading',
+  'plans',
+  'memory',
+  'practice',
+  'prefs',
+] as const;
+export type Collection = (typeof COLLECTIONS)[number];
+
+/** Collections where two edits are both kept instead of the later one winning. */
+export const KEEP_BOTH: Collection[] = ['notes', 'responses'];
+
+export interface SyncChange {
+  collection: Collection;
+  id: string;
+  data: Record<string, unknown> | null;
+  deleted?: boolean;
+  baseVersion: number;
+  updatedAt: number;
+  changeId: string;
+}
+
+export interface SyncRecord {
+  collection: Collection;
+  id: string;
+  data: Record<string, unknown> | null;
+  deleted: boolean;
+  version: number;
+  updatedAt: number;
+  seq: number;
+}
+
+export const HIGHLIGHT_COLORS = ['sun', 'leaf', 'sky', 'rose', 'plum', 'clay'] as const;
+export type HighlightColor = (typeof HIGHLIGHT_COLORS)[number];
+
+// ---------- AI ----------
+
+export const AI_PROVIDER_KINDS = {
+  openrouter: { label: 'OpenRouter', baseUrl: 'https://openrouter.ai/api/v1', api: 'openai', needsKey: true, note: 'Sign in with one button. One account reaches models from many companies.' },
+  anthropic: { label: 'Anthropic (Claude)', baseUrl: 'https://api.anthropic.com', api: 'anthropic', needsKey: true, note: 'Paste an API key from console.anthropic.com. Billed by Anthropic by use.' },
+  openai: { label: 'OpenAI (GPT)', baseUrl: 'https://api.openai.com/v1', api: 'openai', needsKey: true, note: 'Paste an API key from platform.openai.com. Billed by OpenAI by use.' },
+  google: { label: 'Google (Gemini)', baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', api: 'openai', needsKey: true, note: 'Keys come from Google AI Studio.' },
+  xai: { label: 'xAI (Grok)', baseUrl: 'https://api.x.ai/v1', api: 'openai', needsKey: true, note: 'Paste an API key from console.x.ai.' },
+  mistral: { label: 'Mistral', baseUrl: 'https://api.mistral.ai/v1', api: 'openai', needsKey: true, note: 'Paste an API key from console.mistral.ai.' },
+  deepseek: { label: 'DeepSeek', baseUrl: 'https://api.deepseek.com/v1', api: 'openai', needsKey: true, note: 'Paste an API key from platform.deepseek.com.' },
+  ollama: { label: 'Ollama (local)', baseUrl: 'http://localhost:11434/v1', api: 'openai', needsKey: false, note: 'Enter the address of the machine running Ollama. Nothing leaves your network.' },
+  lmstudio: { label: 'LM Studio (local)', baseUrl: 'http://localhost:1234/v1', api: 'openai', needsKey: false, note: 'Enter the address of the machine running LM Studio.' },
+  custom: { label: 'Other OpenAI-compatible service', baseUrl: '', api: 'openai', needsKey: false, note: 'Any service that speaks the OpenAI format works.' },
+} as const;
+export type AiProviderKind = keyof typeof AI_PROVIDER_KINDS;

@@ -1,0 +1,29 @@
+{
+  "name": "@sb/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "scripts": {
+    "dev": "DATA_DIR=../../data NODE_OPTIONS=--disable-warning=ExperimentalWarning tsx watch src/index.ts",
+    "build": "node build.mjs",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.16.0",
+    "@fastify/cookie": "^11.1.5",
+    "@fastify/rate-limit": "^11.3.0",
+    "@fastify/static": "^11.0.0",
+    "@node-rs/argon2": "^2.2.2",
+    "fastify": "^5.12.8",
+    "fflate": "^0.8.2",
+    "openai": "^7.68.0",
+    "sharp": "^0.35.6",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@sb/shared": "workspace:*",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.19.0"
+  }
+}

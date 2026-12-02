@@ -1,0 +1,358 @@
+import { readFileSync, rmSync } from 'node:fs';
+import type { FastifyInstance } from 'fastify';
+import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
+import { z } from 'zod';
+import { newId, parseRef, shelfForDepth, type StudyDoc, type StudySummary } from '@sb/shared';
+import { requireAdmin, requireUser, type SessionUser } from '../auth';
+import { all, one, run, tx } from '../db';
+import { library } from '../library';
+import { HttpError, audit, bad, forbidden, getSettings, notFound, now, parse, saveSettings, type ServerSettings } from '../util';
+import { storeFileFromBuffer } from './uploads';
+
+const text = (max: number) => z.string().max(max);
+const blockSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('read'), ref: text(120), focus: text(400).optional() }),
+  z.object({ type: z.literal('teach'), text: text(20000), media: z.array(z.object({ fileId: z.string().max(40), name: text(200), kind: z.enum(['image', 'pdf']) })).max(12).optional() }),
+  z.object({ type: z.literal('reflect'), prompt: text(2000) }),
+  z.object({ type: z.literal('check'), prompt: text(2000), options: z.array(text(400)).min(2).max(6), answer: z.number().int().min(0).max(5), explain: text(2000).optional() }),
+  z.object({ type: z.literal('memorize'), ref: text(120) }),
+  z.object({ type: z.literal('pray'), prompt: text(2000) }),
+  z.object({ type: z.literal('act'), prompt: text(2000) }),
+  z.object({ type: z.literal('followup'), prompt: text(2000) }),
+]);
+
+export const studySchema = z.object({
+  format: z.literal(1).default(1),
+  title: z.string().trim().min(1).max(120),
+  promise: text(240).default(''),
+  summary: text(4000).optional(),
+  depth: z.number().int().min(1).max(4),
+  tags: z.array(text(40)).max(12).optional(),
+  learn: z.array(text(300)).max(12).optional(),
+  before: z.array(text(300)).max(12).optional(),
+  minutes: z.number().int().min(1).max(240).optional(),
+  sessions: z.array(z.object({ title: z.string().trim().min(1).max(160), minutes: z.number().int().min(1).max(240).optional(), blocks: z.array(blockSchema).max(60) })).max(120),
+  author: z.object({ name: text(80), id: text(40).optional() }).optional(),
+  credit: text(300).optional(),
+  review: z.object({ status: z.enum(['draft', 'reviewed']), by: text(80).optional(), at: text(40).optional() }).optional(),
+});
+
+/** Every Bible reference in a study must exist in the KJV. */
+export function checkStudyRefs(doc: StudyDoc): string[] {
+  const problems: string[] = [];
+  doc.sessions.forEach((s, si) =>
+    s.blocks.forEach((b, bi) => {
+      if ((b.type === 'read' || b.type === 'memorize') && !parseRef(b.ref)) {
+        problems.push(`Session ${si + 1}, step ${bi + 1}: "${b.ref}" is not a KJV reference.`);
+      }
+    }),
+  );
+  return problems;
+}
+
+interface StudyRow {
+  id: string;
+  owner_id: string;
+  title: string;
+  depth: number;
+  visibility: 'private' | 'public' | 'pending';
+  status: 'draft' | 'published';
+  current_version: number;
+  draft: string;
+  copied_from: string | null;
+  review: 'draft' | 'reviewed';
+  created_at: number;
+  updated_at: number;
+  owner_name?: string;
+}
+
+export function reviews(): Record<string, { status: 'draft' | 'reviewed'; by?: string; at?: string }> {
+  return ((getSettings() as unknown as Record<string, unknown>).reviews as Record<string, { status: 'draft' | 'reviewed'; by?: string; at?: string }>) ?? {};
+}
+
+const minutesOf = (d: StudyDoc) =>
+  d.minutes ?? (d.sessions.length ? Math.round(d.sessions.reduce((a, s) => a + (s.minutes ?? 15), 0) / d.sessions.length) : 15);
+
+const refsOf = (d: StudyDoc) => [...new Set(d.sessions.flatMap((s) => s.blocks.filter((b) => b.type === 'read').map((b) => (b as { ref: string }).ref)))].slice(0, 40);
+
+function builtinSummaries(): StudySummary[] {
+  const rv = reviews();
+  return library.content().studies.map((s) => ({
+    id: s.id,
+    title: s.title,
+    promise: s.promise,
+    depth: s.depth,
+    shelf: shelfForDepth(s.depth),
+    sessions: s.sessions.length,
+    minutes: minutesOf(s),
+    tags: s.tags ?? [],
+    origin: 'builtin',
+    author: s.author?.name ?? 'Study Buddy',
+    visibility: 'public',
+    status: 'published',
+    review: rv[`study:${s.id}`]?.status ?? s.review?.status ?? 'draft',
+    version: 1,
+    order: s.order,
+    refs: refsOf(s),
+  }));
+}
+
+function rowSummary(r: StudyRow, doc: StudyDoc): StudySummary {
+  return {
+    id: r.id,
+    title: doc.title,
+    promise: doc.promise,
+    depth: doc.depth,
+    shelf: shelfForDepth(doc.depth),
+    sessions: doc.sessions.length,
+    minutes: minutesOf(doc),
+    tags: doc.tags ?? [],
+    origin: 'user',
+    author: r.owner_name ?? doc.author?.name ?? 'A member',
+    ownerId: r.owner_id,
+    visibility: r.visibility,
+    status: r.status,
+    review: r.review,
+    version: r.current_version,
+    updatedAt: new Date(r.updated_at).toISOString(),
+    refs: refsOf(doc),
+  };
+}
+
+function publishedDoc(r: StudyRow): StudyDoc | null {
+  if (!r.current_version) return null;
+  const v = one<{ data: string }>('SELECT data FROM study_versions WHERE study_id = ? AND version = ?', r.id, r.current_version);
+  return v ? JSON.parse(v.data) : null;
+}
+
+function getRow(id: string) {
+  return one<StudyRow>('SELECT s.*, u.display_name AS owner_name FROM studies s LEFT JOIN users u ON u.id = s.owner_id WHERE s.id = ?', id);
+}
+
+function canSee(u: SessionUser, r: StudyRow) {
+  return r.owner_id === u.id || u.role === 'admin' || (r.visibility === 'public' && r.status === 'published');
+}
+
+/** A study the person may open: built-in, their own, or public on this server. */
+export function loadStudy(u: SessionUser, id: string, wantDraft = false) {
+  const builtin = library.content().studies.find((s) => s.id === id);
+  if (builtin) {
+    const rv = reviews()[`study:${id}`];
+    return { doc: { ...builtin, review: rv ?? builtin.review }, summary: builtinSummaries().find((s) => s.id === id)!, canEdit: false, draft: false };
+  }
+  const r = getRow(id);
+  if (!r || !canSee(u, r)) throw notFound('That study');
+  const mine = r.owner_id === u.id;
+  const draft = mine && (wantDraft || !r.current_version);
+  const doc = draft ? (JSON.parse(r.draft) as StudyDoc) : publishedDoc(r) ?? (JSON.parse(r.draft) as StudyDoc);
+  doc.id = r.id;
+  doc.author = { name: r.owner_name ?? 'A member', id: r.owner_id };
+  return { doc, summary: rowSummary(r, doc), canEdit: mine, draft };
+}
+
+function ownRow(u: SessionUser, id: string) {
+  const r = getRow(id);
+  if (!r) throw notFound('That study');
+  if (r.owner_id !== u.id) throw forbidden('Only the author can change this study.');
+  return r;
+}
+
+export async function studyRoutes(app: FastifyInstance) {
+  app.get('/api/v1/studies', async (req) => {
+    const u = requireUser(req);
+    const rows = all<StudyRow>(
+      `SELECT s.*, u.display_name AS owner_name FROM studies s LEFT JOIN users u ON u.id = s.owner_id
+       WHERE s.owner_id = ? OR (s.visibility = 'public' AND s.status = 'published') ${u.role === 'admin' ? "OR s.visibility = 'pending'" : ''}
+       ORDER BY s.updated_at DESC`,
+      u.id,
+    );
+    const user = rows.map((r) => {
+      const doc = (r.owner_id === u.id ? JSON.parse(r.draft) : publishedDoc(r) ?? JSON.parse(r.draft)) as StudyDoc;
+      return rowSummary(r, doc);
+    });
+    return { studies: [...builtinSummaries(), ...user] };
+  });
+
+  app.get('/api/v1/studies/:id', async (req) => {
+    const u = requireUser(req);
+    const { id } = req.params as { id: string };
+    const { draft } = req.query as { draft?: string };
+    const s = loadStudy(u, id, draft === '1');
+    return { study: s.doc, summary: s.summary, canEdit: s.canEdit, isDraft: s.draft, problems: checkStudyRefs(s.doc) };
+  });
+
+  app.post('/api/v1/studies', async (req) => {
+    const u = requireUser(req);
+    const doc = parse(studySchema, (req.body as { study?: unknown })?.study) as StudyDoc;
+    const id = newId();
+    run(
+      'INSERT INTO studies(id, owner_id, title, depth, draft, created_at, updated_at) VALUES(?, ?, ?, ?, ?, ?, ?)',
+      id, u.id, doc.title, doc.depth, JSON.stringify(doc), now(), now(),
+    );
+    return { id };
+  });
+
+  app.put('/api/v1/studies/:id', { bodyLimit: 4 * 1024 * 1024 }, async (req) => {
+    const u = requireUser(req);
+    const { id } = req.params as { id: string };
+    ownRow(u, id);
+    const doc = parse(studySchema, (req.body as { study?: unknown })?.study) as StudyDoc;
+    run('UPDATE studies SET title = ?, depth = ?, draft = ?, updated_at = ? WHERE id = ?', doc.title, doc.depth, JSON.stringify(doc), now(), id);
+    return { ok: true, problems: checkStudyRefs(doc) };
+  });
+
+  app.post('/api/v1/studies/:id/publish', async (req) => {
+    const u = requireUser(req);
+    const { id } = req.params as { id: string };
+    const { visibility } = parse(z.object({ visibility: z.enum(['private', 'public']) }), req.body);
+    const r = ownRow(u, id);
+    const doc = JSON.parse(r.draft) as StudyDoc;
+    const problems = checkStudyRefs(doc);
+    if (problems.length) throw new HttpError(400, 'bad_refs', 'Fix the Bible references first.', problems);
+    if (!doc.sessions.length) throw bad('Add at least one session before publishing.');
+    const needsApproval = visibility === 'public' && getSettings().publishApproval && u.role !== 'admin' && !u.trusted;
+    const vis = visibility === 'public' ? (needsApproval ? 'pending' : 'public') : 'private';
+    const version = r.current_version + 1;
+    tx(() => {
+      run('INSERT INTO study_versions(study_id, version, data, published_at) VALUES(?, ?, ?, ?)', id, version, JSON.stringify(doc), now());
+      run("UPDATE studies SET status = 'published', current_version = ?, visibility = ?, updated_at = ? WHERE id = ?", version, vis, now(), id);
+    });
+    if (vis !== 'private') audit(req, vis === 'pending' ? 'study.submitted' : 'study.published', { id, title: doc.title });
+    return { version, visibility: vis };
+  });
+
+  app.post('/api/v1/studies/:id/visibility', async (req) => {
+    const u = requireUser(req);
+    const { id } = req.params as { id: string };
+    const { visibility } = parse(z.object({ visibility: z.enum(['private', 'public']) }), req.body);
+    const r = ownRow(u, id);
+    if (!r.current_version) throw bad('Publish the study first.');
+    const needsApproval = visibility === 'public' && getSettings().publishApproval && u.role !== 'admin' && !u.trusted;
+    const vis = visibility === 'public' ? (needsApproval ? 'pending' : 'public') : 'private';
+    run('UPDATE studies SET visibility = ?, updated_at = ? WHERE id = ?', vis, now(), id);
+    return { visibility: vis };
+  });
+
+  app.delete('/api/v1/studies/:id', async (req) => {
+    const u = requireUser(req);
+    const { id } = req.params as { id: string };
+    const r = getRow(id);
+    if (!r) throw notFound('That study');
+    if (r.owner_id !== u.id && u.role !== 'admin') throw forbidden();
+    run('DELETE FROM studies WHERE id = ?', id);
+    if (r.owner_id !== u.id) audit(req, 'study.removed', { id, title: r.title });
+    return { ok: true };
+  });
+
+  app.post('/api/v1/studies/:id/copy', async (req) => {
+    const u = requireUser(req);
+    const { id } = req.params as { id: string };
+    const s = loadStudy(u, id);
+    const doc: StudyDoc = structuredClone(s.doc);
+    const original = s.summary.author;
+    doc.credit = `Adapted from "${s.doc.title}" by ${original}`;
+    doc.title = `${doc.title} (my copy)`;
+    delete doc.id;
+    delete doc.review;
+    doc.author = { name: u.displayName, id: u.id };
+    const newIdv = newId();
+    run(
+      'INSERT INTO studies(id, owner_id, title, depth, draft, copied_from, created_at, updated_at) VALUES(?, ?, ?, ?, ?, ?, ?, ?)',
+      newIdv, u.id, doc.title, doc.depth, JSON.stringify(doc), id, now(), now(),
+    );
+    return { id: newIdv };
+  });
+
+  app.get('/api/v1/studies/:id/export', async (req, reply) => {
+    const u = requireUser(req);
+    const { id } = req.params as { id: string };
+    const s = loadStudy(u, id, (req.query as { draft?: string }).draft === '1');
+    const doc: StudyDoc = structuredClone(s.doc);
+    const files: Record<string, Uint8Array> = {};
+    for (const sess of doc.sessions) {
+      for (const b of sess.blocks) {
+        if (b.type !== 'teach' || !b.media) continue;
+        for (const m of b.media) {
+          const f = one<{ path: string; mime: string }>('SELECT path, mime FROM files WHERE id = ?', m.fileId);
+          if (!f) continue;
+          const ext = m.kind === 'pdf' ? 'pdf' : f.mime.split('/')[1] ?? 'bin';
+          const name = `files/${m.fileId}.${ext}`;
+          files[name] = readFileSync(f.path);
+        }
+      }
+    }
+    const manifest = { format: 1, kind: 'study-buddy-study', exportedAt: new Date().toISOString(), study: { ...doc, author: { name: s.summary.author } } };
+    const zip = zipSync({ 'study.json': strToU8(JSON.stringify(manifest, null, 2)), ...files }, { level: 6 });
+    const safe = doc.title.replace(/[^A-Za-z0-9 _-]+/g, '').trim().replace(/\s+/g, '-').slice(0, 60) || 'study';
+    reply.header('content-type', 'application/zip');
+    reply.header('content-disposition', `attachment; filename="${safe}.sbstudy"`);
+    return reply.send(Buffer.from(zip));
+  });
+
+  app.post('/api/v1/studies/import', async (req) => {
+    const u = requireUser(req);
+    const { fileId } = parse(z.object({ fileId: z.string() }), req.body);
+    const f = one<{ path: string; owner_id: string; purpose: string }>('SELECT path, owner_id, purpose FROM files WHERE id = ?', fileId);
+    if (!f || f.owner_id !== u.id || f.purpose !== 'import') throw notFound('That study file');
+    let entries: Record<string, Uint8Array>;
+    try {
+      entries = unzipSync(readFileSync(f.path));
+    } catch {
+      throw bad('That file is not a study file.');
+    }
+    if (!entries['study.json']) throw bad('That file has no study inside it.');
+    let manifest: { study?: unknown };
+    try {
+      manifest = JSON.parse(strFromU8(entries['study.json']));
+    } catch {
+      throw bad('The study inside that file is damaged.');
+    }
+    const doc = parse(studySchema, manifest.study) as StudyDoc;
+    const problems = checkStudyRefs(doc);
+    // Pictures and handouts come along, re-checked and re-encoded like any upload.
+    for (const sess of doc.sessions) {
+      for (const b of sess.blocks) {
+        if (b.type !== 'teach' || !b.media) continue;
+        const kept = [];
+        for (const m of b.media) {
+          const entry = Object.keys(entries).find((k) => k.startsWith(`files/${m.fileId}.`));
+          if (!entry) continue;
+          try {
+            const stored = await storeFileFromBuffer(u.id, Buffer.from(entries[entry]), m.name, 'study');
+            kept.push({ ...m, fileId: stored.id });
+          } catch {
+            /* a file that fails the checks is left out */
+          }
+        }
+        b.media = kept;
+      }
+    }
+    const original = (doc.author?.name ?? 'someone').slice(0, 80);
+    doc.credit = doc.credit ?? `Imported from a study file by ${original}`;
+    doc.author = { name: u.displayName, id: u.id };
+    delete doc.review;
+    const id = newId();
+    run('INSERT INTO studies(id, owner_id, title, depth, draft, created_at, updated_at) VALUES(?, ?, ?, ?, ?, ?, ?)', id, u.id, doc.title, doc.depth, JSON.stringify(doc), now(), now());
+    run('DELETE FROM files WHERE id = ?', fileId);
+    rmSync(f.path, { force: true });
+    return { id, problems };
+  });
+
+  // ---------------------------------------------------------------- review badges (Draft or Reviewed)
+
+  app.post('/api/v1/review/:kind/:id', async (req) => {
+    const u = requireAdmin(req);
+    const { kind, id } = req.params as { kind: 'study' | 'answer'; id: string };
+    const { status } = parse(z.object({ status: z.enum(['draft', 'reviewed']) }), req.body);
+    if (kind !== 'study' && kind !== 'answer') throw bad('Unknown kind');
+    const row = kind === 'study' ? getRow(id) : null;
+    if (row) {
+      run('UPDATE studies SET review = ? WHERE id = ?', status, id);
+    } else {
+      const all = { ...reviews(), [`${kind}:${id}`]: { status, by: u.displayName, at: new Date().toISOString().slice(0, 10) } };
+      saveSettings({ reviews: all } as Partial<ServerSettings>);
+    }
+    audit(req, `${kind}.review`, { id, status });
+    return { ok: true };
+  });
+}

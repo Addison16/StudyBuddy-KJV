@@ -1,0 +1,63 @@
+import { createReadStream, statSync } from 'node:fs';
+import type { FastifyInstance } from 'fastify';
+import { formatPassage, formatVerse, parseRef } from '@sb/shared';
+import { requireUser } from '../auth';
+import { library } from '../library';
+import { bad, notFound } from '../util';
+
+export async function bibleRoutes(app: FastifyInstance) {
+  app.get('/api/v1/bible/passage', async (req) => {
+    requireUser(req);
+    const { ref } = req.query as { ref?: string };
+    const p = ref ? parseRef(ref) : null;
+    if (!p) throw bad('That is not a Bible reference the KJV holds.');
+    return { ref: formatPassage(p), passage: p, verses: library.passage(p, 500) };
+  });
+
+  app.get('/api/v1/bible/search', async (req) => {
+    requireUser(req);
+    const q = req.query as { q?: string; book?: string; testament?: 'OT' | 'NT' };
+    return library.search(q.q ?? '', { book: q.book ? Number(q.book) : undefined, testament: q.testament, limit: 200 });
+  });
+
+  app.get('/api/v1/bible/strongs/:id', async (req) => {
+    requireUser(req);
+    const { id } = req.params as { id: string };
+    const e = library.strongs(id);
+    if (!e) throw notFound(`Strong's ${id}`);
+    const uses = library.strongsUsage(id);
+    return { id: id.toUpperCase(), entry: e, count: uses.length, sample: uses.slice(0, 50).map((v) => ({ id: v, ref: formatVerse(v), text: library.verse(v) })) };
+  });
+
+  app.get('/api/v1/bible/related', async (req) => {
+    requireUser(req);
+    const { ref } = req.query as { ref?: string };
+    const p = ref ? parseRef(ref) : null;
+    if (!p) throw bad('That is not a Bible reference the KJV holds.');
+    return {
+      related: library.related(p.start).map(([s, e]) => ({ start: s, end: e ?? s, ref: formatPassage({ start: s, end: e ?? s }), text: library.verse(s) })),
+    };
+  });
+
+  // ---------------------------------------------------------------- offline packs
+
+  app.get('/api/v1/packs', async (req) => {
+    requireUser(req);
+    return { packs: library.packs() };
+  });
+
+  app.get('/api/v1/packs/:id', async (req, reply) => {
+    requireUser(req);
+    const { id } = req.params as { id: string };
+    const pack = library.packs().find((p) => p.id === id);
+    if (!pack) throw notFound('That download');
+    const file = library.packFile(id);
+    const size = statSync(file).size;
+    // Sent as raw bytes (not transfer-compressed) so the app can show true download progress and unzip it itself.
+    reply.header('content-type', 'application/octet-stream');
+    reply.header('content-length', String(size));
+    reply.header('cache-control', 'private, max-age=0, must-revalidate');
+    reply.header('x-pack-gzip', id === 'content' ? '0' : '1');
+    return reply.send(createReadStream(file));
+  });
+}

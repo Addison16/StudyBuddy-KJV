@@ -1,0 +1,37 @@
+{
+  "note": "Every source is public domain or openly licensed. Files are downloaded by script and never edited by hand. A checksum mismatch is reported as a warning (publishers re-generate files from time to time); the count checks in build-bible.ts are the hard gate.",
+  "files": [
+    {
+      "id": "kjv",
+      "file": "eng-kjv2006_usfm.zip",
+      "url": "https://ebible.org/Scriptures/eng-kjv2006_usfm.zip",
+      "sha256": "b6faa67117ccaba49df9e7df224a553f11758ae7c5d58f0f7979e2b73ac4480b",
+      "license": "Public domain",
+      "credit": "King James Version (1769 standard text) with Strong's numbers, from eBible.org"
+    },
+    {
+      "id": "strongs-hebrew",
+      "file": "strongs-hebrew-dictionary.js",
+      "url": "https://raw.githubusercontent.com/openscriptures/strongs/master/hebrew/strongs-hebrew-dictionary.js",
+      "sha256": "5ce6aeed551c709f49bcfa341cadf2f34bc7599b85d9de9e6ac2ecbf60fc3739",
+      "license": "CC BY-SA (data files); the original text is public domain",
+      "credit": "Strong's Hebrew dictionary, Open Scriptures (github.com/openscriptures/strongs)"
+    },
+    {
+      "id": "strongs-greek",
+      "file": "strongs-greek-dictionary.js",
+      "url": "https://raw.githubusercontent.com/openscriptures/strongs/master/greek/strongs-greek-dictionary.js",
+      "sha256": "7624ee738ae47e80f1a352223e28a26d011c9cd4898822cee52f47a010c04efd",
+      "license": "CC BY-SA (data files); the original text is public domain",
+      "credit": "Strong's Greek dictionary, Open Scriptures (github.com/openscriptures/strongs)"
+    },
+    {
+      "id": "cross-references",
+      "file": "cross-references.zip",
+      "url": "https://a.openbible.info/data/cross-references.zip",
+      "sha256": "bae14b4b409c00551173115e44c0376611739849a74f3837517a7792ec7141d9",
+      "license": "CC BY 4.0",
+      "credit": "Cross references from OpenBible.info, drawn mainly from the Treasury of Scripture Knowledge"
+    }
+  ]
+}
