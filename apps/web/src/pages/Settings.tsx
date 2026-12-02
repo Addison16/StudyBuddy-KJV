@@ -1,0 +1,307 @@
+import { useEffect, useState, type ReactNode } from 'react';
+import { useSearchParams } from 'react-router';
+import { Download, Trash2, Smartphone, LogOut } from 'lucide-react';
+import { AI_PROVIDER_KINDS, type AiProviderKind } from '@sb/shared';
+import { api, del, fmtBytes, fmtDate, get, patch, post } from '../lib/api';
+import { downloadPack, refreshPackStates, removePack, usePackState, type PackInfo } from '../lib/library';
+import { setPrefs, usePrefs } from '../lib/prefs';
+import { useSession, useMe, type AiProvider } from '../lib/session';
+import { ErrorBox, Seg, Tabs, toast, useTitle } from '../components/ui';
+
+type Tab = 'reading' | 'offline' | 'ai' | 'account';
+
+function Row({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+  return (
+    <div className="setting">
+      <div className="grow"><div className="label">{label}</div>{hint && <div className="hint">{hint}</div>}</div>
+      {children}
+    </div>
+  );
+}
+
+export function Settings() {
+  useTitle('Settings');
+  const [params, setParams] = useSearchParams();
+  const tab = (params.get('tab') as Tab) || 'reading';
+  const me = useMe();
+  useEffect(() => {
+    const r = params.get('openrouter');
+    if (r) toast(r === 'ok' ? 'OpenRouter is connected.' : 'OpenRouter sign-in did not finish. Please try again.');
+  }, [params]);
+  return (
+    <div className="page">
+      <div className="page-head"><h1>Settings</h1></div>
+      <Tabs<Tab> label="Settings" value={tab} onChange={(v) => setParams({ tab: v }, { replace: true })} items={[
+        { id: 'reading', label: 'Reading' }, { id: 'offline', label: 'Offline' },
+        ...(me.ai.canAddOwn || me.ai.enabled ? [{ id: 'ai' as Tab, label: 'AI help' }] : []),
+        { id: 'account', label: 'Account' },
+      ]} />
+      {tab === 'reading' && <Reading />}
+      {tab === 'offline' && <Offline />}
+      {tab === 'ai' && <AiSettings />}
+      {tab === 'account' && <Account />}
+    </div>
+  );
+}
+
+function Reading() {
+  const p = usePrefs();
+  return (
+    <div>
+      <Row label="Theme"><Seg label="Theme" value={p.theme} onChange={(theme) => setPrefs({ theme })} items={[{ id: 'parchment', label: 'Parchment' }, { id: 'sepia', label: 'Sepia' }, { id: 'night', label: 'Night' }]} /></Row>
+      <Row label="Text size" hint={`${p.textSize} px`}>
+        <div className="row">
+          <button className="btn small" aria-label="Smaller text" onClick={() => setPrefs({ textSize: Math.max(14, p.textSize - 1) })}>A−</button>
+          <input type="range" min={14} max={32} value={p.textSize} onChange={(e) => setPrefs({ textSize: Number(e.target.value) })} aria-label="Text size" style={{ accentColor: 'var(--accent)' }} />
+          <button className="btn small" aria-label="Larger text" onClick={() => setPrefs({ textSize: Math.min(32, p.textSize + 1) })}>A+</button>
+        </div>
+      </Row>
+      <Row label="Typeface" hint="Atkinson Hyperlegible is drawn for low vision, with wider spacing.">
+        <Seg label="Typeface" value={p.font} onChange={(font) => setPrefs({ font })} items={[{ id: 'literata', label: 'Literata' }, { id: 'atkinson', label: 'Easier reading' }, { id: 'garamond', label: 'Classic' }]} />
+      </Row>
+      <Row label="Layout"><Seg label="Layout" value={p.layout} onChange={(layout) => setPrefs({ layout })} items={[{ id: 'paragraph', label: 'Paragraphs' }, { id: 'verse', label: 'Verse by verse' }]} /></Row>
+      <Row label="Words of Christ in red"><input type="checkbox" className="switch" checked={p.redLetters} onChange={(e) => setPrefs({ redLetters: e.target.checked })} aria-label="Words of Christ in red" /></Row>
+      <Row label="Study tools" hint="Simple: highlights, notes, bookmarks and the word helper. Full adds tappable Hebrew and Greek words and the study panel beside the text on a wide screen.">
+        <Seg label="Study tools" value={p.tools} onChange={(tools) => setPrefs({ tools })} items={[{ id: 'simple', label: 'Simple' }, { id: 'full', label: 'Full' }]} />
+      </Row>
+      <Row label="Hints" hint="One short tip the first time a tool appears.">
+        <input type="checkbox" className="switch" checked={p.hints} onChange={(e) => setPrefs({ hints: e.target.checked, ...(e.target.checked ? { seenHints: [] } : {}) })} aria-label="Hints" />
+      </Row>
+      <div className="card mt">
+        <p className="scripture" style={{ margin: 0 }}>
+          <sup className="vnum">1</sup>The <span className="nd">Lord</span> is my shepherd; I shall not want. <sup className="vnum">2</sup>He maketh me to lie down in green pastures: he leadeth me beside the still waters.
+        </p>
+        <p className="tiny quiet" style={{ margin: '8px 0 0' }}>Psalm 23:1-2, as it will look.</p>
+      </div>
+    </div>
+  );
+}
+
+function isIos() {
+  return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
+
+function Offline() {
+  const state = usePackState();
+  const [packs, setPacks] = useState<PackInfo[]>([]);
+  const [persisted, setPersisted] = useState<boolean | null>(null);
+  const [usage, setUsage] = useState<{ usage?: number; quota?: number }>({});
+  useEffect(() => {
+    void refreshPackStates().then(setPacks).catch(() => undefined);
+    void navigator.storage?.persisted?.().then(setPersisted);
+    void navigator.storage?.estimate?.().then(setUsage);
+  }, []);
+  const standalone = matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone;
+  return (
+    <div className="stack">
+      {!window.isSecureContext && (
+        <div className="error-box">This server is not using HTTPS, so the browser will not keep the app for offline use or let you add it to your Home Screen. Ask your admin to put it behind HTTPS. The admin guide shows how.</div>
+      )}
+      {!standalone && (
+        <div className="note-box row" style={{ alignItems: 'flex-start' }}>
+          <Smartphone size={20} aria-hidden style={{ flex: 'none' }} />
+          <div>
+            <strong>Add to Home Screen.</strong>{' '}
+            {isIos() ? 'In Safari, tap the Share button, then Add to Home Screen.' : 'In your browser menu, choose Install app or Add to Home Screen.'} The app then opens like any other, even offline.
+          </div>
+        </div>
+      )}
+      <p className="quiet small">These downloads let the app work with no connection. The Bible and the studies download by themselves the first time you open them.</p>
+      {packs.map((p) => {
+        const s = state[p.id];
+        const pct = s?.progress ? Math.round((s.progress.loaded / s.progress.total) * 100) : 0;
+        return (
+          <div key={p.id} className="card">
+            <div className="row between wrap">
+              <div className="grow">
+                <h3>{p.name}</h3>
+                <p className="small quiet" style={{ margin: 0 }}>{p.description} {fmtBytes(p.bytes)} download.</p>
+              </div>
+              {s?.status === 'ready' ? (
+                <div className="row">
+                  <span className="badge reviewed">On this device{s.stale ? ', update ready' : ''}</span>
+                  {s.stale && <button className="btn small" onClick={() => void downloadPack(p.id)}>Update</button>}
+                  {!p.required && <button className="icon-btn" aria-label={`Remove ${p.name}`} onClick={() => void removePack(p.id)}><Trash2 /></button>}
+                </div>
+              ) : s?.status === 'downloading' ? (
+                <span className="small quiet">{pct}%</span>
+              ) : (
+                <button className="btn small primary" onClick={() => void downloadPack(p.id)}><Download /> Download</button>
+              )}
+            </div>
+            {s?.status === 'downloading' && (
+              <>
+                <div className="progress mt" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`${p.name} download`}><i style={{ width: `${pct}%` }} /></div>
+                <p className="tiny quiet">{fmtBytes(s.progress!.loaded)} of {fmtBytes(s.progress!.total)}</p>
+              </>
+            )}
+            {s?.status === 'error' && <p className="small" style={{ color: '#b42318' }}>{s.error}</p>}
+            <p className="tiny quiet" style={{ margin: '8px 0 0' }}>{p.credit}. {p.license}.</p>
+          </div>
+        );
+      })}
+      <p className="tiny quiet">
+        {usage.usage !== undefined && `This app uses ${fmtBytes(usage.usage)} on this device. `}
+        {persisted === true ? 'The browser will keep it even when space runs low.' : persisted === false ? 'The browser may clear it if space runs low; your notes are safe on the server.' : ''}
+      </p>
+    </div>
+  );
+}
+
+function AiSettings() {
+  const me = useMe();
+  const { refresh } = useSession();
+  const [own, setOwn] = useState<AiProvider[]>([]);
+  const [kind, setKind] = useState<AiProviderKind>('anthropic');
+  const [key, setKey] = useState('');
+  const [base, setBase] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>();
+  const load = () => get<{ own: AiProvider[] }>('/ai/providers').then((r) => setOwn(r.own), () => undefined);
+  useEffect(() => void load(), []);
+  const k = AI_PROVIDER_KINDS[kind];
+  async function add() {
+    setBusy(true);
+    setError(undefined);
+    try {
+      await post('/ai/providers', { scope: 'user', kind, apiKey: key || undefined, baseUrl: base || undefined });
+      setKey('');
+      setBase('');
+      await load();
+      await refresh();
+      toast('Connected. The Ask button is ready.');
+    } catch (e) {
+      setError(e);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="stack">
+      <p className="quiet small">
+        AI help explains passages, words and questions. It always shows the verses it uses so you can check them.
+        {me.ai.mode === 'shared' && ` This server shares one connection with everyone, up to ${me.ai.dailyLimit} questions a day each. You can add your own below for no limit.`}
+      </p>
+      {own.length > 0 && (
+        <div>
+          <h2 className="mb">Your connections</h2>
+          {own.map((p) => <ProviderRow key={p.id} p={p} onChange={() => { void load(); void refresh(); }} />)}
+        </div>
+      )}
+      <div className="card stack">
+        <h2>Connect an AI service</h2>
+        <a className="btn primary" href="/api/v1/ai/openrouter/start?scope=user">Sign in with OpenRouter</a>
+        <p className="tiny quiet" style={{ margin: 0 }}>{AI_PROVIDER_KINDS.openrouter.note}</p>
+        <hr style={{ margin: '8px 0' }} />
+        <label className="field">
+          <span>Or use a key from</span>
+          <select className="select" value={kind} onChange={(e) => setKind(e.target.value as AiProviderKind)}>
+            {Object.entries(AI_PROVIDER_KINDS).filter(([id]) => id !== 'openrouter').map(([id, v]) => <option key={id} value={id}>{v.label}</option>)}
+          </select>
+          <small>{k.note}</small>
+        </label>
+        {k.needsKey && <label className="field"><span>API key</span><input className="input" type="password" autoComplete="off" value={key} onChange={(e) => setKey(e.target.value)} /><small>Kept encrypted on your server. Only the last four characters are ever shown.</small></label>}
+        {(!k.needsKey || !k.baseUrl) && <label className="field"><span>Address</span><input className="input" placeholder={k.baseUrl || 'https://'} value={base} onChange={(e) => setBase(e.target.value)} /></label>}
+        <ErrorBox error={error} />
+        <button className="btn" onClick={() => void add()} disabled={busy || (k.needsKey && !key)}>{busy ? 'Checking the key…' : 'Connect'}</button>
+      </div>
+    </div>
+  );
+}
+
+export function ProviderRow({ p, onChange }: { p: AiProvider; onChange: () => void }) {
+  const [models, setModels] = useState<{ id: string; name?: string }[] | null>(null);
+  const [error, setError] = useState<string>();
+  async function loadModels() {
+    try {
+      const r = await get<{ models: { id: string; name?: string }[] }>(`/ai/models?provider=${p.id}`);
+      setModels(r.models);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+  return (
+    <div className="card mb">
+      <div className="row between wrap">
+        <div className="grow">
+          <strong>{p.label}</strong>
+          <div className="small quiet">{p.keyLast4 ? `Key ending ${p.keyLast4}` : p.baseUrl}{p.defaultModel ? ` · ${p.defaultModel}` : ''}</div>
+        </div>
+        <button className="btn small ghost" onClick={() => void loadModels()}>Change model</button>
+        <button className="icon-btn" aria-label={`Remove ${p.label}`} onClick={async () => { await del(`/ai/providers/${p.id}`); onChange(); }}><Trash2 /></button>
+      </div>
+      {error && <p className="small" style={{ color: '#b42318' }}>{error}</p>}
+      {models && (
+        <select className="select mt" value={p.defaultModel ?? ''} onChange={async (e) => { await patch(`/ai/providers/${p.id}`, { model: e.target.value }); setModels(null); onChange(); }} aria-label="Model">
+          <option value="" disabled>Choose a model</option>
+          {models.map((m) => <option key={m.id} value={m.id}>{m.name ?? m.id}</option>)}
+        </select>
+      )}
+    </div>
+  );
+}
+
+interface MeInfo { devices: { id: string; createdAt: number; lastSeenAt: number; userAgent: string | null; current: boolean }[]; storage: { used: number; limitMb: number } }
+
+function deviceName(ua: string | null) {
+  if (!ua) return 'Unknown device';
+  const os = /iphone|ipad/i.test(ua) ? 'iPhone or iPad' : /android/i.test(ua) ? 'Android' : /mac os/i.test(ua) ? 'Mac' : /windows/i.test(ua) ? 'Windows' : /linux/i.test(ua) ? 'Linux' : 'Device';
+  const br = /edg\//i.test(ua) ? 'Edge' : /chrome\//i.test(ua) ? 'Chrome' : /firefox\//i.test(ua) ? 'Firefox' : /safari\//i.test(ua) ? 'Safari' : 'Browser';
+  return `${br} on ${os}`;
+}
+
+function Account() {
+  const me = useMe();
+  const { refresh, signOut } = useSession();
+  const [info, setInfo] = useState<MeInfo | null>(null);
+  const [name, setName] = useState(me.user.displayName);
+  const [email, setEmail] = useState(me.user.email ?? '');
+  const [pw, setPw] = useState({ current: '', next: '' });
+  const [error, setError] = useState<unknown>();
+  const [delPw, setDelPw] = useState('');
+  const load = () => get<MeInfo>('/me').then(setInfo, () => undefined);
+  useEffect(() => void load(), []);
+  return (
+    <div className="stack">
+      <section className="card stack">
+        <h2>Profile</h2>
+        <label className="field"><span>Your name</span><input className="input" value={name} onChange={(e) => setName(e.target.value)} /></label>
+        <label className="field"><span>Email</span><input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
+        <p className="tiny quiet" style={{ margin: 0 }}>Username: {me.user.username}</p>
+        <button className="btn" onClick={async () => { try { await patch('/me', { displayName: name, email }); await refresh(); toast('Saved.'); } catch (e) { setError(e); } }}>Save profile</button>
+      </section>
+      <section className="card stack">
+        <h2>Password</h2>
+        <label className="field"><span>Current password</span><input className="input" type="password" autoComplete="current-password" value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} /></label>
+        <label className="field"><span>New password</span><input className="input" type="password" autoComplete="new-password" value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} /><small>At least 8 characters. Other devices are signed out.</small></label>
+        <button className="btn" disabled={!pw.current || pw.next.length < 8} onClick={async () => { try { await post('/me/password', pw); setPw({ current: '', next: '' }); toast('Password changed.'); void load(); } catch (e) { setError(e); } }}>Change password</button>
+      </section>
+      <ErrorBox error={error} />
+      <section className="card">
+        <h2 className="mb">Signed-in devices</h2>
+        <ul className="list">
+          {info?.devices.map((d) => (
+            <li key={d.id} className="row" style={{ minHeight: 52 }}>
+              <span className="grow"><strong className="small">{deviceName(d.userAgent)}</strong>{d.current && <span className="badge accent" style={{ marginLeft: 8 }}>This device</span>}<br /><span className="tiny quiet">Last used {fmtDate(d.lastSeenAt)}</span></span>
+              {!d.current && <button className="btn small ghost" onClick={async () => { await del(`/me/sessions/${d.id}`); void load(); }}><LogOut /> Sign out</button>}
+            </li>
+          ))}
+        </ul>
+        {info && <p className="tiny quiet">Your uploads use {fmtBytes(info.storage.used)} of {info.storage.limitMb} MB.</p>}
+      </section>
+      <section className="card stack">
+        <h2>Your data</h2>
+        <p className="small quiet" style={{ margin: 0 }}>Download everything you have made on this server: notes, highlights, progress, answers and studies.</p>
+        <a className="btn" href="/api/v1/me/export" download><Download /> Download my data</a>
+        <hr style={{ margin: '8px 0' }} />
+        <h3>Delete my account</h3>
+        <p className="small quiet" style={{ margin: 0 }}>This removes your account and everything you made, for good.</p>
+        <input className="input" type="password" placeholder="Your password" value={delPw} onChange={(e) => setDelPw(e.target.value)} aria-label="Password to confirm" />
+        <button className="btn danger" disabled={!delPw} onClick={async () => {
+          if (!confirm('Delete your account and everything in it? This cannot be undone.')) return;
+          try { await api('/me', { method: 'DELETE', body: { password: delPw } }); await signOut(); } catch (e) { setError(e); }
+        }}><Trash2 /> Delete my account</button>
+      </section>
+    </div>
+  );
+}

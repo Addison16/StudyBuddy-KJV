@@ -1,0 +1,80 @@
+// Reading preferences apply at once on this device and follow the person to their other devices.
+import { useSyncExternalStore } from 'react';
+import { hasUserDb } from './db';
+import { putRecord } from './sync';
+
+export interface Prefs {
+  theme: 'parchment' | 'sepia' | 'night';
+  textSize: number;
+  font: 'literata' | 'atkinson' | 'garamond';
+  layout: 'paragraph' | 'verse';
+  redLetters: boolean;
+  tools: 'simple' | 'full';
+  hints: boolean;
+  welcomed: boolean;
+  seenHints: string[];
+  panel: boolean;
+}
+
+const DEFAULTS: Prefs = {
+  theme: typeof matchMedia !== 'undefined' && matchMedia('(prefers-color-scheme: dark)').matches ? 'night' : 'parchment',
+  textSize: 19,
+  font: 'literata',
+  layout: 'paragraph',
+  redLetters: true,
+  tools: 'simple',
+  hints: true,
+  welcomed: false,
+  seenHints: [],
+  panel: true,
+};
+
+let prefs: Prefs = { ...DEFAULTS, ...safeParse(localStorage.getItem('sb-prefs')) };
+const subs = new Set<() => void>();
+
+function safeParse(s: string | null) {
+  try {
+    return s ? JSON.parse(s) : {};
+  } catch {
+    return {};
+  }
+}
+
+export function applyPrefs(p: Prefs = prefs) {
+  const root = document.documentElement;
+  root.dataset.theme = p.theme;
+  if (p.font === 'literata') delete root.dataset.font;
+  else root.dataset.font = p.font;
+  root.style.setProperty('--text-size', `${p.textSize}px`);
+  const meta = document.querySelector('meta[name="theme-color"]');
+  meta?.setAttribute('content', p.theme === 'night' ? '#12151B' : p.theme === 'sepia' ? '#F0E6CF' : '#FAF6EE');
+}
+
+export function getPrefs() {
+  return prefs;
+}
+
+export function setPrefs(patch: Partial<Prefs>, opts: { sync?: boolean } = {}) {
+  prefs = { ...prefs, ...patch };
+  localStorage.setItem('sb-prefs', JSON.stringify(prefs));
+  applyPrefs();
+  subs.forEach((f) => f());
+  if (opts.sync !== false && hasUserDb()) void putRecord('prefs', 'reading', prefs as unknown as Record<string, unknown>);
+}
+
+/** Preferences saved on another device arrive here. */
+export function adoptPrefs(remote: Partial<Prefs> | undefined) {
+  if (!remote) return;
+  setPrefs(remote, { sync: false });
+}
+
+export function usePrefs(): Prefs {
+  return useSyncExternalStore(
+    (f) => (subs.add(f), () => subs.delete(f)),
+    () => prefs,
+  );
+}
+
+export function markHint(id: string) {
+  if (!prefs.seenHints.includes(id)) setPrefs({ seenHints: [...prefs.seenHints, id] });
+}

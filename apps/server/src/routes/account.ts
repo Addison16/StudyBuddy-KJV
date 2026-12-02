@@ -64,11 +64,21 @@ export async function accountRoutes(app: FastifyInstance) {
     req.user = { id, username: body.admin.username, displayName: body.admin.displayName, email: body.admin.email ?? null, role: 'admin', trusted: true, status: 'active', avatarFileId: null, sessionId: sid };
     if (body.ai && body.ai.mode !== 'off') {
       let sharedProviderId: string | null = null;
+      let aiWarning: string | undefined;
       if (body.ai.provider?.kind) {
-        const p = await createProvider({ scope: 'server', userId: null, ...body.ai.provider });
-        sharedProviderId = p.id;
+        // The account is already made, so a key problem is reported but does not undo the setup.
+        try {
+          const p = await createProvider({ scope: 'server', userId: null, ...body.ai.provider });
+          sharedProviderId = p.id;
+        } catch (e) {
+          aiWarning = `The AI key could not be saved: ${(e as Error).message} You can add it later under Admin, AI.`;
+        }
       }
       saveSettings({ ai: { mode: body.ai.mode, dailyLimit: body.ai.dailyLimit ?? 30, sharedProviderId, defaultModel: body.ai.provider?.model ?? null } });
+      if (aiWarning) {
+        audit(req, 'setup.completed', { serverName: body.serverName, joinMode: body.joinMode });
+        return { user: publicUser(req.user), warning: aiWarning };
+      }
     }
     audit(req, 'setup.completed', { serverName: body.serverName, joinMode: body.joinMode });
     return { user: publicUser(req.user) };

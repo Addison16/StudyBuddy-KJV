@@ -149,7 +149,7 @@ export function runTool(name: string, input: unknown, ctx: ToolCtx): { ok: boole
 /** Check every reference in a reply against the KJV and attach the verse text. */
 export function checkReferences(text: string) {
   const seen = new Set<string>();
-  const out: { text: string; ref: string | null; valid: boolean; verse?: string }[] = [];
+  const out: { text: string; ref: string | null; valid: boolean; start?: number; verse?: string }[] = [];
   for (const m of findRefs(text)) {
     const key = m.text.replace(/\s+/g, ' ');
     if (seen.has(key)) continue;
@@ -163,6 +163,7 @@ export function checkReferences(text: string) {
       text: key,
       ref: formatPassage(m.passage),
       valid: true,
+      start: m.passage.start,
       verse: verses.map((v) => v.text).join(' ') + (m.passage.end > verses[verses.length - 1].id ? ' …' : ''),
     });
   }

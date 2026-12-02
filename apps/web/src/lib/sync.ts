@@ -1,0 +1,191 @@
+// Saving: every change is written on this device first, then sent to the server in the background.
+// Changes from other devices arrive through a small event stream and a pull.
+import { useLiveQuery } from 'dexie-react-hooks';
+import { useSyncExternalStore } from 'react';
+import { newId, type Collection, type SyncRecord } from '@sb/shared';
+import { api, ApiError } from './api';
+import { userDb, type LocalRecord } from './db';
+
+export type SaveState = 'saved' | 'saving' | 'offline' | 'error';
+let state: { status: SaveState; pending: number; message?: string } = { status: 'saved', pending: 0 };
+const subs = new Set<() => void>();
+function setState(s: Partial<typeof state>) {
+  state = { ...state, ...s };
+  subs.forEach((f) => f());
+}
+export function useSaveState() {
+  return useSyncExternalStore(
+    (f) => (subs.add(f), () => subs.delete(f)),
+    () => state,
+  );
+}
+
+const key = (c: string, id: string) => `${c}/${id}`;
+
+/** Write a record on this device and queue it for the server. */
+export async function putRecord(collection: Collection, id: string, data: Record<string, any>) {
+  const db = userDb();
+  const now = Date.now();
+  await db.transaction('rw', db.records, db.outbox, async () => {
+    const existing = await db.records.get([collection, id]);
+    const pending = await db.outbox.get(key(collection, id));
+    await db.records.put({ collection, id, data, deleted: 0, version: existing?.version ?? 0, updatedAt: now });
+    await db.outbox.put({
+      key: key(collection, id), collection, id, data, deleted: false,
+      baseVersion: pending?.baseVersion ?? existing?.version ?? 0, updatedAt: now, changeId: newId(),
+    });
+  });
+  schedulePush();
+}
+
+export async function patchRecord(collection: Collection, id: string, patch: Record<string, any>) {
+  const existing = await userDb().records.get([collection, id]);
+  await putRecord(collection, id, { ...(existing && !existing.deleted ? existing.data : {}), ...patch });
+}
+
+export async function deleteRecord(collection: Collection, id: string) {
+  const db = userDb();
+  const now = Date.now();
+  await db.transaction('rw', db.records, db.outbox, async () => {
+    const existing = await db.records.get([collection, id]);
+    if (!existing) return;
+    const pending = await db.outbox.get(key(collection, id));
+    await db.records.put({ ...existing, deleted: 1, updatedAt: now });
+    await db.outbox.put({
+      key: key(collection, id), collection, id, data: null, deleted: true,
+      baseVersion: pending?.baseVersion ?? existing.version, updatedAt: now, changeId: newId(),
+    });
+  });
+  schedulePush();
+}
+
+export async function getRecord<T = Record<string, any>>(collection: Collection, id: string): Promise<T | undefined> {
+  const r = await userDb().records.get([collection, id]);
+  return r && !r.deleted ? (r.data as T) : undefined;
+}
+
+/** All live records of one collection, kept current as they change. */
+export function useCollection<T = Record<string, any>>(collection: Collection): (T & { id: string; updatedAt: number })[] | undefined {
+  return useLiveQuery(
+    async () =>
+      (await userDb().records.where('collection').equals(collection).toArray())
+        .filter((r) => !r.deleted && r.data)
+        .map((r) => ({ ...(r.data as T), id: r.id, updatedAt: r.updatedAt })),
+    [collection],
+  );
+}
+
+export function useRecord<T = Record<string, any>>(collection: Collection, id: string | undefined): T | null | undefined {
+  return useLiveQuery(async () => {
+    if (!id) return null;
+    const r = await userDb().records.get([collection, id]);
+    return r && !r.deleted ? (r.data as T) : null;
+  }, [collection, id]);
+}
+
+// ---------------------------------------------------------------- the engine
+
+let pushTimer: ReturnType<typeof setTimeout> | undefined;
+let running = false;
+let again = false;
+let events: EventSource | null = null;
+let backoff = 2000;
+
+function schedulePush(delay = 400) {
+  clearTimeout(pushTimer);
+  pushTimer = setTimeout(() => void syncNow(), delay);
+  void userDb().outbox.count().then((n) => setState({ pending: n, status: navigator.onLine ? 'saving' : 'offline' }));
+}
+
+export async function syncNow(): Promise<void> {
+  if (running) {
+    again = true;
+    return;
+  }
+  running = true;
+  const db = userDb();
+  try {
+    // Send what this device changed.
+    for (;;) {
+      const batch = await db.outbox.orderBy('updatedAt').limit(200).toArray();
+      if (!batch.length) break;
+      setState({ status: 'saving', pending: await db.outbox.count() });
+      const res = await api<{ results: { id: string; collection: Collection; version?: number; error?: string }[] }>('/sync/push', {
+        body: { changes: batch.map(({ collection, id, data, deleted, baseVersion, updatedAt, changeId }) => ({ collection, id, data, deleted, baseVersion, updatedAt, changeId })) },
+      });
+      await db.transaction('rw', db.records, db.outbox, async () => {
+        for (const sent of batch) {
+          const r = res.results.find((x) => x.id === sent.id && x.collection === sent.collection);
+          const now = await db.outbox.get(sent.key);
+          // Only clear the queue entry if nothing new was typed while it was on its way.
+          if (now && now.changeId === sent.changeId) await db.outbox.delete(sent.key);
+          else if (now && r?.version) await db.outbox.update(sent.key, { baseVersion: r.version });
+          if (r?.version) {
+            const rec = await db.records.get([sent.collection, sent.id]);
+            if (rec) await db.records.update([sent.collection, sent.id], { version: r.version });
+          }
+        }
+      });
+    }
+    // Bring in what other devices changed.
+    let since = ((await db.meta.get('seq'))?.value as number) ?? 0;
+    for (;;) {
+      const res = await api<{ changes: SyncRecord[]; seq: number; more: boolean }>(`/sync/pull?since=${since}`);
+      await db.transaction('rw', db.records, db.outbox, db.meta, async () => {
+        for (const c of res.changes) {
+          if (await db.outbox.get(key(c.collection, c.id))) continue;
+          const rec: LocalRecord = { collection: c.collection, id: c.id, data: c.data, deleted: c.deleted ? 1 : 0, version: c.version, updatedAt: c.updatedAt };
+          await db.records.put(rec);
+        }
+        await db.meta.put({ key: 'seq', value: res.seq });
+      });
+      since = res.seq;
+      if (!res.more) break;
+    }
+    backoff = 2000;
+    setState({ status: 'saved', pending: await db.outbox.count(), message: undefined });
+  } catch (e) {
+    const offline = e instanceof ApiError && e.status === 0;
+    setState({ status: offline ? 'offline' : 'error', message: (e as Error).message, pending: await db.outbox.count().catch(() => 0) });
+    if (!(e instanceof ApiError && e.status === 401)) {
+      clearTimeout(pushTimer);
+      pushTimer = setTimeout(() => void syncNow(), backoff);
+      backoff = Math.min(backoff * 2, 60_000);
+    }
+  } finally {
+    running = false;
+    if (again) {
+      again = false;
+      void syncNow();
+    }
+  }
+}
+
+export function startSync(): Promise<void> {
+  const first = syncNow();
+  events?.close();
+  events = new EventSource('/api/v1/sync/events');
+  events.addEventListener('change', () => void syncNow());
+  events.addEventListener('hello', () => void syncNow());
+  window.addEventListener('online', onOnline);
+  window.addEventListener('offline', onOffline);
+  document.addEventListener('visibilitychange', onVisible);
+  return first;
+}
+export function stopSync() {
+  events?.close();
+  events = null;
+  clearTimeout(pushTimer);
+  window.removeEventListener('online', onOnline);
+  window.removeEventListener('offline', onOffline);
+  document.removeEventListener('visibilitychange', onVisible);
+}
+const onOnline = () => void syncNow();
+const onOffline = () => setState({ status: 'offline' });
+const onVisible = () => {
+  if (document.visibilityState === 'visible') void syncNow();
+};
+
+export async function pendingCount() {
+  return userDb().outbox.count();
+}
