@@ -9,6 +9,39 @@ import { library } from '../library';
 import { HttpError, audit, bad, forbidden, getSettings, notFound, now, parse, saveSettings, type ServerSettings } from '../util';
 import { storeFileFromBuffer } from './uploads';
 
+// Limits for unpacking an imported study file.
+const IMPORT_MAX_ENTRIES = 500;
+const IMPORT_MAX_BYTES = 200 * 1024 * 1024;
+const IMPORT_MAX_JSON = 4 * 1024 * 1024;
+
+/**
+ * Unpacks a .sbstudy file. Only study.json and files/ are read, and their unpacked size is
+ * checked against the limits before anything is unpacked, so a small file cannot expand into gigabytes.
+ */
+export function unpackStudyFile(data: Uint8Array): Record<string, Uint8Array> {
+  let count = 0;
+  let total = 0;
+  let tooBig = false;
+  try {
+    return unzipSync(data, {
+      filter: (e) => {
+        const wanted = e.name === 'study.json' || /^files\/[\w-]+\.\w{1,8}$/.test(e.name);
+        if (!wanted) return false;
+        count++;
+        total += e.originalSize;
+        if (count > IMPORT_MAX_ENTRIES || total > IMPORT_MAX_BYTES || (e.name === 'study.json' && e.originalSize > IMPORT_MAX_JSON)) {
+          tooBig = true;
+          throw new Error('too large');
+        }
+        return true;
+      },
+    });
+  } catch {
+    if (tooBig) throw bad('That study file is too large to import.');
+    throw bad('That file is not a study file.');
+  }
+}
+
 const text = (max: number) => z.string().max(max);
 const blockSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('read'), ref: text(120), focus: text(400).optional() }),
@@ -273,8 +306,9 @@ export async function studyRoutes(app: FastifyInstance) {
       for (const b of sess.blocks) {
         if (b.type !== 'teach' || !b.media) continue;
         for (const m of b.media) {
-          const f = one<{ path: string; mime: string }>('SELECT path, mime FROM files WHERE id = ?', m.fileId);
-          if (!f) continue;
+          const f = one<{ path: string; mime: string; owner_id: string; visibility: string }>('SELECT path, mime, owner_id, visibility FROM files WHERE id = ?', m.fileId);
+          // The same rule as downloading the file: someone else's private file never goes into an export.
+          if (!f || (f.visibility === 'owner' && f.owner_id !== u.id)) continue;
           const ext = m.kind === 'pdf' ? 'pdf' : f.mime.split('/')[1] ?? 'bin';
           const name = `files/${m.fileId}.${ext}`;
           files[name] = readFileSync(f.path);
@@ -294,12 +328,7 @@ export async function studyRoutes(app: FastifyInstance) {
     const { fileId } = parse(z.object({ fileId: z.string() }), req.body);
     const f = one<{ path: string; owner_id: string; purpose: string }>('SELECT path, owner_id, purpose FROM files WHERE id = ?', fileId);
     if (!f || f.owner_id !== u.id || f.purpose !== 'import') throw notFound('That study file');
-    let entries: Record<string, Uint8Array>;
-    try {
-      entries = unzipSync(readFileSync(f.path));
-    } catch {
-      throw bad('That file is not a study file.');
-    }
+    const entries = unpackStudyFile(readFileSync(f.path));
     if (!entries['study.json']) throw bad('That file has no study inside it.');
     let manifest: { study?: unknown };
     try {

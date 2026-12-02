@@ -178,6 +178,8 @@ const MIGRATIONS: string[] = [
     detail TEXT
   );
   `,
+  // 2: the newest deletion record each person has had pruned, so a device that was away longer can be told to start over.
+  `ALTER TABLE user_seq ADD COLUMN pruned_seq INTEGER NOT NULL DEFAULT 0;`,
 ];
 
 export function openDb(file = paths.db): DatabaseSync {

@@ -20,6 +20,8 @@ export interface OutboxEntry {
   baseVersion: number;
   updatedAt: number;
   changeId: string;
+  /** Set when the server refused this change, such as a note too large to store. Editing the record again clears it. */
+  failed?: string;
 }
 
 export interface PackRow {

@@ -36,10 +36,17 @@ export default function Builder() {
   const [preview, setPreview] = useState<number | null>(null);
   const [picker, setPicker] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  // Each edit bumps the revision. A save only counts as done if no edit came in while it was on its way.
+  const rev = useRef(0);
+  const docRef = useRef(doc);
+  docRef.current = doc;
+  const sidRef = useRef(sid);
+  const inFlight = useRef<Promise<void> | null>(null);
   useTitle(doc?.title ? `Edit ${doc.title}` : 'Write a study');
 
   useEffect(() => {
     if (!id) return;
+    sidRef.current = id;
     get<{ study: StudyDoc; summary: { visibility: string; status: string; version: number }; canEdit: boolean; problems: string[] }>(`/studies/${id}?draft=1`).then(
       (r) => {
         if (!r.canEdit) return setError(new Error('Only the author can edit this study. Use Copy and adapt to make your own version.'));
@@ -53,6 +60,7 @@ export default function Builder() {
 
   function change(f: (d: StudyDoc) => StudyDoc) {
     setDoc((d) => (d ? f(structuredClone(d)) : d));
+    rev.current++;
     setDirty(true);
   }
   useEffect(() => {
@@ -62,32 +70,51 @@ export default function Builder() {
     return () => clearTimeout(timer.current);
   }, [doc, dirty]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  /** Saves run one at a time, always send the latest text, and never create the study twice. */
   async function save() {
-    if (!doc) return;
+    while (inFlight.current) await inFlight.current;
+    const run = saveNow();
+    inFlight.current = run;
+    try {
+      await run;
+    } finally {
+      if (inFlight.current === run) inFlight.current = null;
+    }
+  }
+  async function saveNow() {
+    const d = docRef.current;
+    if (!d) return;
+    const submitted = rev.current;
     setSaving('saving');
     setError(undefined);
     try {
-      const clean = { ...doc, sessions: doc.sessions.map((s) => ({ ...s, blocks: s.blocks.map((b) => (b.type === 'check' ? { ...b, options: b.options.filter((o) => o.trim()) } : b)) })) };
-      if (!sid) {
+      const clean = { ...d, sessions: d.sessions.map((s) => ({ ...s, blocks: s.blocks.map((b) => (b.type === 'check' ? { ...b, options: b.options.filter((o) => o.trim()) } : b)) })) };
+      if (!sidRef.current) {
         const r = await post<{ id: string }>('/studies', { study: clean });
+        sidRef.current = r.id;
         setSid(r.id);
         navigate(`/studies/${r.id}/edit`, { replace: true });
       } else {
-        const r = await put<{ problems: string[] }>(`/studies/${sid}`, { study: clean });
+        const r = await put<{ problems: string[] }>(`/studies/${sidRef.current}`, { study: clean });
         setProblems(r.problems ?? []);
       }
-      setDirty(false);
-      setSaving('saved');
+      // Edits typed while this save was on its way stay unsaved, and their own save is already scheduled.
+      if (rev.current === submitted) {
+        setDirty(false);
+        setSaving('saved');
+      }
     } catch (e) {
       setError(e);
       setSaving('');
     }
   }
   async function publish(visibility: 'private' | 'public') {
+    clearTimeout(timer.current);
     await save();
-    if (!sid) return;
+    const target = sidRef.current;
+    if (!target) return;
     try {
-      const r = await post<{ visibility: string; version: number }>(`/studies/${sid}/publish`, { visibility });
+      const r = await post<{ visibility: string; version: number }>(`/studies/${target}/publish`, { visibility });
       setMeta({ ...meta, visibility: r.visibility, status: 'published', version: r.version });
       toast(r.visibility === 'pending' ? 'Published. It will show for everyone once the admin approves it.' : r.visibility === 'public' ? 'Published for everyone on this server.' : 'Published for you only.');
     } catch (e) {

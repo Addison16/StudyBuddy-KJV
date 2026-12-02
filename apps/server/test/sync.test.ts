@@ -119,7 +119,7 @@ describe.skipIf(!existsSync(library))('sync', () => {
 
   it('tells a device to start over when it has seen more than the server holds, as after a restore', async () => {
     const res = await call('GET', '/api/v1/sync/pull?since=999999');
-    expect(res.body).toMatchObject({ reset: true, seq: 0, changes: [] });
+    expect(res.body).toMatchObject({ reset: 'restore', seq: 0, changes: [] });
   });
 
   it('lets the AI read a person\'s notes on a passage only when they allow it', async () => {
@@ -130,6 +130,20 @@ describe.skipIf(!existsSync(library))('sync', () => {
     expect(runTool('get_my_notes', { reference: 'John 3' }, ctx).text).toContain('God so loved the world');
     expect(runTool('get_my_notes', { reference: 'John 4' }, ctx).text).toBe('No notes on that passage.');
     expect(runTool('get_my_notes', { reference: 'John 3' }, { ...ctx, allowNotes: false }).text).not.toContain('loved');
+  });
+
+  it('tells a device to start over when deletions it never saw have been pruned', async () => {
+    const { pruneTombstones } = await import('../src/routes/sync');
+    const before = (await call('GET', '/api/v1/sync/pull?since=0')).body.seq;
+    await push(change({ id: 'note-gone' }));
+    await push(change({ id: 'note-gone', data: null, deleted: true, baseVersion: 1 }));
+    pruneTombstones(-60_000);
+    const stale = await call('GET', `/api/v1/sync/pull?since=${before}`);
+    expect(stale.body).toMatchObject({ reset: 'expired', seq: 0 });
+    const head = (await call('GET', '/api/v1/sync/pull?since=0')).body;
+    expect(head.changes.some((c: any) => c.id === 'note-gone')).toBe(false);
+    const current = await call('GET', `/api/v1/sync/pull?since=${head.seq}`);
+    expect(current.body.reset).toBeUndefined();
   });
 
   it('keeps one person\'s records away from another', async () => {

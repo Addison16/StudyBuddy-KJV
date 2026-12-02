@@ -107,10 +107,14 @@ export async function syncRoutes(app: FastifyInstance) {
     const q = req.query as { since?: string; limit?: string };
     const since = Number(q.since ?? 0) || 0;
     const limit = Math.min(Number(q.limit ?? 1000) || 1000, 2000);
-    const head = one<{ seq: number }>('SELECT seq FROM user_seq WHERE user_id = ?', u.id)?.seq ?? 0;
+    const st = one<{ seq: number; pruned_seq: number }>('SELECT seq, pruned_seq FROM user_seq WHERE user_id = ?', u.id);
+    const head = st?.seq ?? 0;
     // A device that has seen more than the server holds was synced before a backup was restored.
     // It must start again from the beginning, and send back anything newer that it still has.
-    if (since > head) return { changes: [], seq: 0, more: false, reset: true };
+    if (since > head) return { changes: [], seq: 0, more: false, reset: 'restore' as const };
+    // A device that was away so long that deletions it never saw have since been pruned
+    // must also start again, and drop what the server no longer has.
+    if (since > 0 && since < (st?.pruned_seq ?? 0)) return { changes: [], seq: 0, more: false, reset: 'expired' as const };
     const rows = all<{ collection: string; id: string; data: string | null; deleted: number; version: number; updated_at: number; seq: number }>(
       'SELECT collection, id, data, deleted, version, updated_at, seq FROM records WHERE user_id = ? AND seq > ? ORDER BY seq LIMIT ?',
       u.id, since, limit + 1,
@@ -154,6 +158,12 @@ export async function syncRoutes(app: FastifyInstance) {
 }
 
 /** Deleted-record markers older than 90 days are cleared; a device away longer does a full refresh. */
-export function pruneTombstones() {
-  run('DELETE FROM records WHERE deleted = 1 AND updated_at < ?', now() - 90 * 24 * 60 * 60 * 1000);
+/** Deletion records are kept 90 days, then pruned. The newest pruned one is remembered per person. */
+export function pruneTombstones(maxAgeMs = 90 * 24 * 60 * 60 * 1000) {
+  const cutoff = now() - maxAgeMs;
+  tx(() => {
+    const pruned = all<{ user_id: string; seq: number }>('SELECT user_id, MAX(seq) AS seq FROM records WHERE deleted = 1 AND updated_at < ? GROUP BY user_id', cutoff);
+    for (const p of pruned) run('UPDATE user_seq SET pruned_seq = MAX(pruned_seq, ?) WHERE user_id = ?', p.seq, p.user_id);
+    run('DELETE FROM records WHERE deleted = 1 AND updated_at < ?', cutoff);
+  });
 }

@@ -102,6 +102,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       stopSync();
       clearUploads();
       localStorage.removeItem('sb-me');
+      for (const k of Object.keys(localStorage)) if (k.startsWith('sb-study-')) localStorage.removeItem(k);
       await load();
     },
   };

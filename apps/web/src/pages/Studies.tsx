@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router';
 import { motion, useReducedMotion } from 'motion/react';
 import { Check, Copy, Download, FileUp, Pencil, Plus, Trash2 } from 'lucide-react';
 import { DEPTHS, SHELVES, shelfForDepth, type StudyDoc, type StudySummary } from '@sb/shared';
-import { del, get, post } from '../lib/api';
+import { del, get, isOffline, post } from '../lib/api';
 import { useContent } from '../lib/library';
 import { useMe } from '../lib/session';
 import { useRecord } from '../lib/sync';
@@ -39,6 +39,9 @@ export function useStudyList() {
 
 export function useStudy(id: string | undefined, draft = false) {
   const content = useContent();
+  const me = useMe();
+  // Kept per account, and used only when the server cannot be reached.
+  const cacheKey = `sb-study-${me.user.id}-${id}${draft ? '-draft' : ''}`;
   const [state, setState] = useState<{ study: StudyDoc; summary?: StudySummary; canEdit: boolean; isDraft: boolean } | null>(null);
   const [error, setError] = useState<unknown>();
   useEffect(() => {
@@ -48,10 +51,19 @@ export function useStudy(id: string | undefined, draft = false) {
     get<{ study: StudyDoc; summary: StudySummary; canEdit: boolean; isDraft: boolean }>(`/studies/${id}${draft ? '?draft=1' : ''}`).then(
       (r) => {
         setState(r);
-        localStorage.setItem(`sb-study-${id}`, JSON.stringify(r));
+        try {
+          localStorage.setItem(cacheKey, JSON.stringify(r));
+        } catch {
+          /* storage full or blocked: the study still shows */
+        }
       },
       (e) => {
-        const cached = localStorage.getItem(`sb-study-${id}`);
+        let cached: string | null = null;
+        try {
+          if (isOffline(e)) cached = localStorage.getItem(cacheKey);
+        } catch {
+          /* storage blocked */
+        }
         if (cached) setState(JSON.parse(cached));
         else if (!builtin && content) setError(e);
       },

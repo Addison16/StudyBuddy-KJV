@@ -107,7 +107,7 @@ export async function syncNow(): Promise<void> {
   try {
     // Send what this device changed.
     for (;;) {
-      const batch = await db.outbox.orderBy('updatedAt').limit(200).toArray();
+      const batch = await db.outbox.orderBy('updatedAt').filter((e) => !e.failed).limit(200).toArray();
       if (!batch.length) break;
       setState({ status: 'saving', pending: await db.outbox.count() });
       const res = await api<{ results: { id: string; collection: Collection; version?: number; error?: string }[] }>('/sync/push', {
@@ -117,6 +117,11 @@ export async function syncNow(): Promise<void> {
         for (const sent of batch) {
           const r = res.results.find((x) => x.id === sent.id && x.collection === sent.collection);
           const now = await db.outbox.get(sent.key);
+          // A refused change stays queued and marked, so it is neither lost nor overwritten by a pull.
+          if (r?.error) {
+            if (now && now.changeId === sent.changeId) await db.outbox.update(sent.key, { failed: r.error });
+            continue;
+          }
           // Only clear the queue entry if nothing new was typed while it was on its way.
           if (now && now.changeId === sent.changeId) await db.outbox.delete(sent.key);
           else if (now && r?.version) await db.outbox.update(sent.key, { baseVersion: r.version });
@@ -130,9 +135,9 @@ export async function syncNow(): Promise<void> {
     // Bring in what other devices changed.
     let since = ((await db.meta.get('seq'))?.value as number) ?? 0;
     for (;;) {
-      const res = await api<{ changes: SyncRecord[]; seq: number; more: boolean; reset?: boolean }>(`/sync/pull?since=${since}`);
+      const res = await api<{ changes: SyncRecord[]; seq: number; more: boolean; reset?: 'restore' | 'expired' }>(`/sync/pull?since=${since}`);
       if (res.reset) {
-        await resyncAfterRestore();
+        await startOver(res.reset);
         again = true;
         break;
       }
@@ -148,7 +153,16 @@ export async function syncNow(): Promise<void> {
       if (!res.more) break;
     }
     backoff = 2000;
-    setState({ status: 'saved', pending: await db.outbox.count(), message: undefined });
+    const refused = await db.outbox.filter((e) => !!e.failed).count();
+    if (refused) {
+      setState({
+        status: 'error',
+        pending: await db.outbox.count(),
+        message: refused === 1
+          ? 'One change is too large for the server and is kept only on this device. Shorten it to save it.'
+          : `${refused} changes are too large for the server and are kept only on this device. Shorten them to save them.`,
+      });
+    } else setState({ status: 'saved', pending: await db.outbox.count(), message: undefined });
   } catch (e) {
     const offline = e instanceof ApiError && e.status === 0;
     setState({ status: offline ? 'offline' : 'error', message: (e as Error).message, pending: await db.outbox.count().catch(() => 0) });
@@ -167,11 +181,17 @@ export async function syncNow(): Promise<void> {
 }
 
 /**
- * The server was restored from a backup, so it knows less than this device.
- * Take everything the server has, then queue whatever this device holds that is newer
- * or missing there. Deletions are not sent again, so a restore can bring back something deleted.
+ * Load everything the server has again. Changes still waiting to be sent are always kept.
+ *
+ * 'restore': the server was restored from a backup, so it knows less than this device.
+ * Whatever this device holds that is newer or missing there is queued to be sent back.
+ * Deletions are not sent again, so a restore can bring back something deleted.
+ *
+ * 'expired': this device was away so long that the server has pruned deletions it never saw.
+ * Anything the server no longer has was deleted elsewhere, so it is removed here too.
  */
-async function resyncAfterRestore() {
+async function startOver(reason: 'restore' | 'expired') {
+  const sendBack = reason === 'restore';
   const db = userDb();
   const server = new Map<string, SyncRecord>();
   let since = 0;
@@ -190,12 +210,12 @@ async function resyncAfterRestore() {
       if (await db.outbox.get(k)) continue;
       const s = server.get(k);
       if (!s) {
-        if (local.deleted) await db.records.delete([local.collection, local.id]);
+        if (local.deleted || !sendBack) await db.records.delete([local.collection, local.id]);
         else {
           await db.records.update([local.collection, local.id], { version: 0 });
           await queue(local, 0);
         }
-      } else if (!local.deleted && local.updatedAt > s.updatedAt) {
+      } else if (sendBack && !local.deleted && local.updatedAt > s.updatedAt) {
         await db.records.update([local.collection, local.id], { version: s.version });
         await queue(local, s.version);
       }
