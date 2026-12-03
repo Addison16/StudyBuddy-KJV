@@ -56,6 +56,7 @@ A round counts when its fifth answer is given. Up to 20 rounds a day are logged,
 - **No ranking.** The list is sorted by name.
 - **One goal**, a number of chapters with a start day and an optional end day. Every chapter a joined person reads or hears in the app counts once a day. Chapters marked by hand do not.
 - **The total never drops.** When someone leaves or clears their history, what they added stays in the total without their name. One number is kept for a person who leaves, so leaving and joining again adds nothing.
+- **Turning levels Off leaves the group page.** The app says so before it switches. What the person added stays in the total without their name. If the switch was made offline or on another device, the server takes them off the list as soon as the setting reaches it.
 - **Credit.** When the goal is reached, everyone joined at that moment with at least one chapter counted earns With one accord.
 - The admin sees the total and how many joined, never a name.
 

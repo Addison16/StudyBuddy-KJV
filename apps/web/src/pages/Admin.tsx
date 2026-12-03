@@ -612,6 +612,9 @@ function GroupAdmin() {
               <label className="field grow"><span>End day (optional)</span><input className="input" type="date" value={form.end} min={form.start} onChange={(e) => setForm({ ...form, end: e.target.value })} /></label>
             </div>
             {editing === 'new' && goal && <p className="tiny quiet" style={{ margin: 0 }}>The current goal closes and every count starts again. Credit already given for a reached goal is kept.</p>}
+            {editing === 'change' && goal && form.start !== toField(goal.startDay) && (
+              <p className="tiny quiet" style={{ margin: 0 }}>A new start day starts the count again from that day, so the bar goes back to what was read since then.</p>
+            )}
             <ErrorBox error={error} />
             <div className="row">
               <button className="btn primary" type="submit">Save</button>

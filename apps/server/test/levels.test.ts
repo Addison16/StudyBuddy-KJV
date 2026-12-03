@@ -170,6 +170,17 @@ describe.skipIf(!existsSync(library))('levels and the group page', () => {
     expect(JSON.stringify(res.body)).not.toMatch(/Sarah|Tom/);
   });
 
+  it('takes a person off the list when they turn the game off, and keeps what they added', async () => {
+    const before = (await phone('GET', `/api/v1/group?day=${DAY}`)).body.goal.total;
+    // Tom turns levels and achievements Off on a device that syncs the setting but never calls leave.
+    await push(tom, { collection: 'prefs', id: 'game', deleted: false, baseVersion: 0, updatedAt: Date.now(), changeId: `off${++n}`, data: { mode: 'off', asked: true, goal: 1, joined: true } });
+    const page = await phone('GET', `/api/v1/group?day=${DAY}`);
+    expect(page.body.members.map((m: any) => m.name)).toEqual(['Sarah']);
+    expect(page.body.people).toBe(1);
+    expect(page.body.goal.total).toBe(before);
+    expect((await tom('GET', `/api/v1/group?day=${DAY}`)).body).toMatchObject({ joined: false });
+  });
+
   it('closes the group page again when levels are turned off for the server', async () => {
     await pastor('PATCH', '/api/v1/admin/settings', { levels: { enabled: false } });
     expect((await phone('GET', `/api/v1/group?day=${DAY}`)).status).toBe(404);

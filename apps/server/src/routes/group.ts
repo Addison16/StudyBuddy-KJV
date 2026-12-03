@@ -84,7 +84,25 @@ function dayParam(req: FastifyRequest): string {
   return isGroupDay(d) ? d : String(dayOf(now()));
 }
 
-/** Count everyone for the open goal, mark it reached if the total has met the target, and save. */
+/**
+ * Turning the game Off also takes a person off the group page. Their device leaves when it is next online, and the
+ * server does the same as soon as their setting reaches it, so the list never shows someone who turned it off.
+ * Only a setting changed after they joined counts, so joining just after turning it back on is not undone by a slow sync.
+ */
+function turnedOff(userId: string): boolean {
+  const r = one<{ data: string; updated_at: number; joined_at: number }>(
+    "SELECT r.data, r.updated_at, m.joined_at FROM records r JOIN group_members m ON m.user_id = r.user_id WHERE r.user_id = ? AND r.collection = 'prefs' AND r.id = 'game' AND r.deleted = 0",
+    userId,
+  );
+  if (!r || r.updated_at < r.joined_at) return false;
+  try {
+    return (JSON.parse(r.data) as { mode?: string }).mode === 'off';
+  } catch {
+    return false;
+  }
+}
+
+/** Count everyone for the open goal, take off anyone who turned the game Off, mark the goal reached if the total has met the target, and save. */
 function bringUpToDate(today: string) {
   const goal = openGoal();
   const members = loadMembers();
@@ -92,9 +110,12 @@ function bringUpToDate(today: string) {
     if (goal) recount(goal, m, chaptersIn(m.userId, goal.startDay, goal.endDay));
     refreshPoints(m, Number(today));
   }
+  const off = members.filter((m) => turnedOff(m.userId)).map((m) => m.userId);
+  for (const id of off) leaveGroup(goal, members, id);
   if (goal) settleGoal(goal, members, today);
   tx(() => {
-    if (goal) saveGoal(goal);
+    if (goal) saveGoal(goal, off.length > 0);
+    for (const id of off) run('DELETE FROM group_members WHERE user_id = ?', id);
     for (const m of members) run('UPDATE group_members SET counted = ?, points = ?, points_seq = ? WHERE user_id = ?', m.counted, m.points, m.pointsSeq, m.userId);
   });
   return { goal, members };

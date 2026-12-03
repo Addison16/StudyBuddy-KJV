@@ -8,7 +8,7 @@ import { FAMILIES, SEAL, dayOf, fold, type GameContent, type GameView, type Seal
 import { useContent } from '../lib/library';
 import { useMe } from '../lib/session';
 import { allRecords, getRecord, whenSyncedOrOffline } from '../lib/sync';
-import { clearGroup, loadGroup, loadGroupSoon, useGroup } from '../lib/group';
+import { clearGroup, leaveGroup, loadGroup, loadGroupSoon, useGroup } from '../lib/group';
 import {
   backfill, dismissCard, gameContentOf, gamePrefsOf, onLogged, reconcile, resetGame, setServerLevels, useCards,
   type Card, type GameMode, type GamePrefs,
@@ -89,6 +89,19 @@ export function GameProvider({ children }: { children: ReactNode }) {
       if (e.ids.some((id) => id.startsWith('c:'))) loadGroupSoon();
     });
   }, [groupOn, joined]);
+  // Turning the game Off also takes a person off the group page. The switch may have been made offline or on another
+  // device, so any device that finds the game Off while still joined leaves, now or when it is next online.
+  const turnedOff = value?.prefs.mode === 'off';
+  const [online, setOnline] = useState(0);
+  useEffect(() => {
+    const on = () => setOnline((n) => n + 1);
+    addEventListener('online', on);
+    return () => removeEventListener('online', on);
+  }, []);
+  useEffect(() => {
+    if (!groupOn || !joined || !turnedOff) return;
+    void leaveGroup().catch(() => undefined);
+  }, [groupOn, joined, turnedOff, online]);
   // Records that arrive from another device: give their seals quietly, and the daily goal if it is now met.
   useEffect(() => {
     if (!data || !gc) return;

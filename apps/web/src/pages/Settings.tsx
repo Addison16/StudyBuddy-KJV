@@ -89,15 +89,31 @@ function Levels() {
   const me = useMe();
   const [typed, setTyped] = useState('');
   const [clearing, setClearing] = useState(false);
+  const [askOff, setAskOff] = useState(false);
   if (!game) return null;
   const p = game.prefs;
+  const inGroup = !!(p.joined && me.server.together);
   return (
     <div>
       {!game.serverOn && <div className="note-box mb">Levels and achievements are turned off on this server. Your reading still marks chapters read and ticks plan days.</div>}
       <Row label="Levels and achievements" hint="On shows everything. Quiet keeps your tree and the Progress tab, with no cards and no line after a chapter. Off hides points, levels, the tree and seals. Chapters are still marked read either way.">
-        <Seg<GameMode> label="Levels and achievements" value={p.mode} onChange={(mode) => void setGamePrefs({ mode, asked: true })}
+        <Seg<GameMode> label="Levels and achievements" value={p.mode}
+          onChange={(mode) => {
+            if (mode === 'off' && inGroup) return setAskOff(true);
+            setAskOff(false);
+            void setGamePrefs({ mode, asked: true });
+          }}
           items={[{ id: 'on', label: 'On' }, { id: 'quiet', label: 'Quiet' }, { id: 'off', label: 'Off' }]} />
       </Row>
+      {askOff && (
+        <div className="note-box stack tight" role="alertdialog" aria-label="Turn levels and achievements off">
+          <p className="small" style={{ margin: 0 }}>Turning this off also takes you off the group page. What you added stays in the bar without your name.</p>
+          <div className="row">
+            <button className="btn small primary" onClick={() => { setAskOff(false); void setGamePrefs({ mode: 'off', asked: true }); }}>Turn off</button>
+            <button className="btn small ghost" onClick={() => setAskOff(false)}>Cancel</button>
+          </div>
+        </div>
+      )}
       <Row label="Daily goal" hint="Chapters a day. Meeting it adds 10 points, once a day.">
         <Seg<number> label="Daily goal" value={p.goal} onChange={(goal) => void setGamePrefs({ goal })}
           items={[{ id: 0, label: 'None' }, { id: 1, label: '1' }, { id: 2, label: '2' }, { id: 3, label: '3' }, { id: 4, label: '4' }]} />

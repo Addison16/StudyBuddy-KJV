@@ -61,6 +61,7 @@ When an author changes and shares a study again, it goes back up and returns to 
 
 - **Group page.** When it is on, each person chooses whether to join. People who joined see each other's name, level, stage and chapters read this week, sorted by name, with no ranking. Everyone else sees the goal and how many have joined. You see the total and how many have joined, never a name.
 - **Shared goal.** A number of chapters, with a start day and an optional end day. The tab suggests round numbers for the size of your group, such as the four Gospels once each. Every chapter a joined person reads or hears in the app counts once a day; chapters marked by hand do not. The total never drops when someone leaves or clears their reading history, and leaving and joining again adds nothing.
+- A person who turns their own levels and achievements Off leaves the group page; the app tells them first.
 - **Change** edits the open goal. Changing its start day starts the count again from that day. **Start a new goal** closes the open one and starts every count from nothing. **End this goal now** closes it and keeps the list of who joined.
 - When the total meets the goal, everyone joined at that moment with a chapter counted earns the **With one accord** seal.
 

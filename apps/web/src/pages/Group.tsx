@@ -77,7 +77,11 @@ export function GroupPage() {
             Your chapters since the goal began are added to the bar. You can leave at any time, and your row goes at once.
           </p>
           <ErrorBox error={err} />
-          <button className="btn primary" disabled={busy} onClick={() => void act(joinGroup)}>Join</button>
+          {game.prefs.mode === 'off' ? (
+            <p className="small">Levels and achievements are off for you. <Link to="/settings?tab=levels">Turn them on in Settings</Link> to join.</p>
+          ) : (
+            <button className="btn primary" disabled={busy} onClick={() => void act(joinGroup)}>Join</button>
+          )}
         </section>
       ) : (
         <section className="section" aria-labelledby="who-h">

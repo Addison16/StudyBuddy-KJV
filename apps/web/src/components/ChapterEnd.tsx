@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { activityId, chapterName, chapterWords, dayOf, readingFloor, type Book, type Chapter } from '@sb/shared';
 import { chapterAct, holdCards, logActs, onLogged, setGamePrefs, type GameEvent } from '../lib/game';
 import { LevelBar, useGame } from './Game';
+import { useMe } from '../lib/session';
 
 export function ChapterEnd({ book, ch, chapter }: { book: Book; ch: number; chapter: Chapter }) {
   const game = useGame();
@@ -110,6 +111,9 @@ export function ChapterEnd({ book, ch, chapter }: { book: Book; ch: number; chap
 
 /** After the first chapter, the app asks once whether to keep track. */
 function FirstQuestion() {
+  const game = useGame();
+  const me = useMe();
+  const inGroup = !!(game?.prefs.joined && me.server.together);
   const [answered, setAnswered] = useState<string | null>(null);
   const pick = (mode: 'on' | 'quiet' | 'off', said: string) => {
     void setGamePrefs({ mode, asked: true });
@@ -127,6 +131,7 @@ function FirstQuestion() {
         <button className="btn small" onClick={() => pick('quiet', 'Kept quietly. Your tree is on Home and in My Study, Progress.')}>Quietly</button>
         <button className="btn small ghost" onClick={() => pick('off', 'No levels or achievements. Chapters are still marked read. You can change this in Settings.')}>No thanks</button>
       </div>
+      {inGroup && <p className="tiny quiet" style={{ margin: '10px 0 0' }}>No thanks also takes you off the group page. What you added stays in the bar without your name.</p>}
     </div>
   );
 }
