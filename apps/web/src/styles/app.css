@@ -214,17 +214,23 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 20px 0; }
 .switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--raised); box-shadow: 0 1px 3px rgba(0,0,0,0.25); transition: transform 160ms var(--ease); }
 .switch:checked { background: var(--accent); }
 .switch:checked::after { transform: translateX(18px); }
-.setting { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.setting { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.setting > .grow { flex: 1 1 6rem; }
 .setting:last-child { border-bottom: 0; }
 .setting .label { font-weight: 550; }
 .setting .hint { color: var(--quiet); font-size: 14px; }
 
-.seg { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--tint); gap: 2px; flex-wrap: wrap; }
-.seg button { min-height: 38px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; cursor: pointer; font-weight: 550; font-size: 14px; color: var(--quiet); }
+.seg { display: inline-flex; max-width: 100%; padding: 3px; border-radius: 22px; background: var(--tint); gap: 2px; flex-wrap: wrap; }
+.seg button { min-height: 38px; padding: 0 14px; border: 0; border-radius: 19px; background: transparent; cursor: pointer; font-weight: 550; font-size: 14px; color: var(--quiet); }
 .seg button[aria-pressed='true'] { background: var(--raised); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,0.12); }
+/* In night, --raised is darker than the gold-tinted track, so the picked option looked sunk in. */
+[data-theme='night'] .seg button[aria-pressed='true'] { background: #343a46; box-shadow: 0 1px 3px rgba(0,0,0,0.4); }
 
 .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 20px; overflow-x: auto; scrollbar-width: none; }
 .tabs::-webkit-scrollbar { display: none; }
+.tabs.more-end { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); }
+.tabs.more-start { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 40px), transparent); }
+.tabs.more-start.more-end { -webkit-mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent); }
 .tabs button, .tabs a { min-height: 44px; padding: 0 14px; border: 0; background: none; cursor: pointer; color: var(--quiet); font-weight: 550; white-space: nowrap; border-bottom: 2px solid transparent; margin-bottom: -1px; text-decoration: none; display: inline-flex; align-items: center; }
 .tabs [aria-selected='true'], .tabs .active { color: var(--text); border-bottom-color: var(--accent); }
 
@@ -500,6 +506,16 @@ details.push > div { padding: 0 0 14px 22px; }
 .table td { padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
 .table .select { min-width: 110px; }
 .table-wrap { overflow-x: auto; }
+/* Phones: a .table.phone-cards turns each row into a labelled card. */
+@media (max-width: 639px) {
+  .table.phone-cards thead { display: none; }
+  .table.phone-cards, .table.phone-cards tbody, .table.phone-cards tr, .table.phone-cards td { display: block; width: 100%; }
+  .table.phone-cards tr { padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .table.phone-cards td { padding: 4px 0; border-bottom: 0; }
+  .table.phone-cards td[data-label] { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .table.phone-cards td[data-label]::before { content: attr(data-label); font: 600 12px/1.2 var(--sans); letter-spacing: 0.06em; text-transform: uppercase; color: var(--quiet); }
+  .table.phone-cards td .row.wrap { justify-content: flex-start !important; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; scroll-behavior: auto !important; }
