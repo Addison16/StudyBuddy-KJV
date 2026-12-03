@@ -1,6 +1,10 @@
-// Downloads the pinned source files into packages/bible-data/.cache.
+// Downloads the pinned source files into packages/bible-data/.cache and checks each against its pinned
+// SHA-256. A mismatch stops the fetch: publishers do re-issue files, and a re-issued Bible text or
+// notes file must be checked (pnpm data:verify) before its new checksum is written into sources.json.
+//   pnpm data:fetch            the files the app is built from
+//   pnpm data:fetch --verify   also the independent copies used only by the accuracy checks
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -8,9 +12,9 @@ import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
 const cache = join(here, '.cache');
 mkdirSync(cache, { recursive: true });
-const sources = JSON.parse(readFileSync(join(here, 'sources.json'), 'utf8')) as {
-  files: { id: string; file: string; url: string; sha256: string }[];
-};
+type Source = { id: string; file: string; url: string; sha256: string };
+const sources = JSON.parse(readFileSync(join(here, 'sources.json'), 'utf8')) as { files: Source[]; verify: Source[] };
+const list = process.argv.includes('--verify') ? [...sources.files, ...sources.verify] : sources.files;
 
 async function download(url: string): Promise<Buffer> {
   try {
@@ -20,20 +24,33 @@ async function download(url: string): Promise<Buffer> {
   } catch (err) {
     // Some networks only allow traffic through a proxy that curl honours and Node's fetch does not.
     console.warn(`  fetch failed (${(err as Error).message}), trying curl`);
-    return execFileSync('curl', ['-sSfL', url], { maxBuffer: 64 * 1024 * 1024 });
+    return execFileSync('curl', ['-sSfL', url], { maxBuffer: 128 * 1024 * 1024 });
   }
 }
 
-for (const s of sources.files) {
+const sha = (b: Buffer) => createHash('sha256').update(b).digest('hex');
+const bad: string[] = [];
+for (const s of list) {
   const target = join(cache, s.file);
   if (!existsSync(target)) {
     console.log(`Downloading ${s.id} from ${s.url}`);
-    writeFileSync(target, await download(s.url));
+    const bytes = await download(s.url);
+    if (sha(bytes) !== s.sha256) {
+      // Keep the new file beside the cache for review, but never where the build will read it.
+      writeFileSync(`${target}.unverified`, bytes);
+      bad.push(`${s.file}: downloaded checksum ${sha(bytes)} differs from the pinned ${s.sha256}. Saved as ${s.file}.unverified for review.`);
+      continue;
+    }
+    writeFileSync(`${target}.part`, bytes);
+    renameSync(`${target}.part`, target);
   }
-  const sum = createHash('sha256').update(readFileSync(target)).digest('hex');
-  if (sum !== s.sha256) {
-    console.warn(`  WARNING: ${s.file} checksum ${sum} differs from the pinned ${s.sha256}. The build's count checks still apply.`);
-  } else {
-    console.log(`  ${s.file} ok`);
-  }
+  const sum = sha(readFileSync(target));
+  if (sum !== s.sha256) bad.push(`${s.file}: checksum ${sum} differs from the pinned ${s.sha256}.`);
+  else console.log(`  ${s.file} ok`);
+}
+if (bad.length) {
+  console.error('\nFETCH FAILED: a source file is not the one that was checked.');
+  for (const b of bad) console.error(`  ${b}`);
+  console.error('\nIf the publisher has re-issued the file, run the accuracy checks on it (pnpm data:verify) and only then update its sha256 in packages/bible-data/sources.json.');
+  process.exit(1);
 }

@@ -1,5 +1,5 @@
 {
-  "note": "Every source is public domain or openly licensed. Files are downloaded by script and never edited by hand. A checksum mismatch is reported as a warning (publishers re-generate files from time to time); the count checks in build-bible.ts are the hard gate.",
+  "note": "Every source is public domain or openly licensed. Files are downloaded by script and never edited by hand. A checksum mismatch stops the fetch: a changed download must be reviewed (pnpm data:verify) before its new checksum is written here. Sources in 'verify' are only used to check the text and notes; they are not shipped.",
   "files": [
     {
       "id": "kjv",
@@ -32,6 +32,86 @@
       "sha256": "bae14b4b409c00551173115e44c0376611739849a74f3837517a7792ec7141d9",
       "license": "CC BY 4.0",
       "credit": "Cross references from OpenBible.info, drawn mainly from the Treasury of Scripture Knowledge"
+    },
+    {
+      "id": "notes-scofield",
+      "file": "Scofield.zip",
+      "url": "https://www.crosswire.org/ftpmirror/pub/sword/packages/rawzip/Scofield.zip",
+      "sha256": "a3dda2e08db778c6aa5e47805bba236f744cb1c521dd2a94ba6ea02b241cfe77",
+      "license": "Public domain",
+      "credit": "Scofield Reference Notes, 1917 edition (C. I. Scofield). CrossWire SWORD module Scofield 2.1, from Wikisource.",
+      "dataPath": "modules/comments/zcom/scofield/"
+    },
+    {
+      "id": "notes-tsk",
+      "file": "tsk.cmt.mybible.gz",
+      "url": "https://mysword-bible.info/download/getfile.php?file=tsk.cmt.mybible.gz",
+      "sha256": "4acb6c851936ef7cdb86a6b9c017ae5e9e38a464980b6f8bdea2b9015d733e0f",
+      "license": "Public domain",
+      "credit": "The Treasury of Scripture Knowledge (Canne, Browne, Blayney, Scott and others, about 1880), MySword edition with every reference already linked. Chosen over the CrossWire copy because that copy has lost the accented letters in about 360 of its longer notes."
+    },
+    {
+      "id": "notes-mhcc",
+      "file": "MHCC.zip",
+      "url": "https://www.crosswire.org/ftpmirror/pub/sword/packages/rawzip/MHCC.zip",
+      "sha256": "f9fb05836216b0cf08b93085cab3012ddddda1e2c53a8dcd22edd79762a84d78",
+      "license": "Public domain",
+      "credit": "Matthew Henry's Concise Commentary on the Whole Bible (1706-1721, abridged). CrossWire SWORD module MHCC 2.0, from the CCEL text.",
+      "dataPath": "modules/comments/zcom/mhcc/"
+    },
+    {
+      "id": "notes-gill",
+      "file": "gill.cmt.mybible.gz",
+      "url": "https://mysword-bible.info/download/getfile.php?file=gill.cmt.mybible.gz",
+      "sha256": "f65f5117eed0e21aa9e97e1fbb3a175e5c8eb8c456a6c751685603e4537ed43d",
+      "license": "Public domain (John Gill died 1771; first published 1746-1766)",
+      "credit": "John Gill's Exposition of the Entire Bible. Digital edition by Costas Stergiou (theWord), version 1.1.2, distributed by MySword."
+    }
+  ],
+  "verify": [
+    {
+      "id": "pce",
+      "file": "TEXT-PCE.zip",
+      "url": "http://www.bibleprotector.com/TEXT-PCE.zip",
+      "sha256": "ca6421515980a4a7387b5dbac3aa9cc586c7e6460fa1a92339b04fe58a162cf0",
+      "credit": "King James Bible, Pure Cambridge Edition, plain text with [italics], from bibleprotector.com (file dated 2010-06-28)"
+    },
+    {
+      "id": "gutenberg",
+      "file": "pg10.txt",
+      "url": "https://gutenberg.pglaf.org/1/10/10-0.txt",
+      "sha256": "0f1a83cbcdc1d3fae6bcc3daaa496d4fa723fcce9526e84e20df12ae33fda986",
+      "credit": "Project Gutenberg eBook #10, The King James Version of the Bible"
+    },
+    {
+      "id": "crosswire-kjv",
+      "file": "KJV.zip",
+      "url": "https://www.crosswire.org/ftpmirror/pub/sword/packages/rawzip/KJV.zip",
+      "sha256": "873815aa4b4123025616d1f41eae75f412111275f4c3884e36f92d4f46dcba1d",
+      "credit": "CrossWire SWORD module KJV 3.1 (the corrected successor of the 2006 text the app is built from)",
+      "dataPath": "modules/texts/ztext/kjv/"
+    },
+    {
+      "id": "mysword-scofield",
+      "file": "scofield.cmt.mybible.gz",
+      "url": "https://mysword-bible.info/download/getfile.php?file=scofield.cmt.mybible.gz",
+      "sha256": "540b69ff08963866be4a489abb2fb30d8e71a3e48a0e4136bd9f1bf9344e0192",
+      "credit": "Scofield Reference Notes (1917), MySword edition: a second copy to check the notes against"
+    },
+    {
+      "id": "ccel-mhcc",
+      "file": "mhcc.txt",
+      "url": "https://ccel.org/ccel/h/henry/mhcc/cache/mhcc.txt",
+      "sha256": "7af7f0feef2a8522263d48825a170125f4c421d14250212d83db6aef6d4f5269",
+      "credit": "Matthew Henry's Concise Commentary, plain text from the Christian Classics Ethereal Library: a second copy to check the notes against"
+    },
+    {
+      "id": "crosswire-tsk",
+      "file": "TSK.zip",
+      "url": "https://www.crosswire.org/ftpmirror/pub/sword/packages/rawzip/TSK.zip",
+      "sha256": "6784c7099465995a8e66f02ead82b0bca66603c1bdeaf8332949774b7bfd4293",
+      "credit": "Treasury of Scripture Knowledge, CrossWire SWORD module TSK 1.4: a second copy to check the notes against",
+      "dataPath": "modules/comments/zcom/tsk/"
     }
   ]
 }

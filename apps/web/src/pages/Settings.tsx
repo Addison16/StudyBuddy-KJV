@@ -4,7 +4,9 @@ import { Download, Trash2, Smartphone, LogOut } from 'lucide-react';
 import { AI_PROVIDER_KINDS, type AiProviderKind } from '@sb/shared';
 import { api, del, fmtBytes, fmtDate, get, patch, post } from '../lib/api';
 import { downloadPack, refreshPackStates, removePack, usePackState, type PackInfo } from '../lib/library';
+import { downloadNotesSource, refreshNotesState, removeNotesSource, useNotesDownloads } from '../lib/notes';
 import { setPrefs, usePrefs } from '../lib/prefs';
+import type { NotesSource } from '@sb/shared';
 import { useSession, useMe, type AiProvider } from '../lib/session';
 import { ErrorBox, Seg, Tabs, toast, useTitle } from '../components/ui';
 
@@ -140,11 +142,63 @@ function Offline() {
           </div>
         );
       })}
+      <NotesDownloads />
       <p className="tiny quiet">
         {usage.usage !== undefined && `This app uses ${fmtBytes(usage.usage)} on this device. `}
         {persisted === true ? 'The browser will keep it even when space runs low.' : persisted === false ? 'The browser may clear it if space runs low; your notes are safe on the server.' : ''}
       </p>
     </div>
+  );
+}
+
+/** Reference notes: each book is kept once it is read; here a whole source can be kept for offline use. */
+function NotesDownloads() {
+  const state = useNotesDownloads();
+  const [list, setList] = useState<NotesSource[]>([]);
+  useEffect(() => {
+    void refreshNotesState().then(setList).catch(() => undefined);
+  }, []);
+  if (!list.length) return null;
+  return (
+    <>
+      <h3 className="mt">Reference notes</h3>
+      <p className="quiet small">Each book's notes are kept on this device once you open them. Download a whole set to read it anywhere, with no connection.</p>
+      {list.map((n) => {
+        const s = state[n.id];
+        const pct = s?.status === 'downloading' && s.total ? Math.round(((s.loaded ?? 0) / s.total) * 100) : 0;
+        return (
+          <div key={n.id} className="card">
+            <div className="row between wrap">
+              <div className="grow">
+                <h3>{n.name}</h3>
+                <p className="small quiet" style={{ margin: 0 }}>{n.description} {fmtBytes(n.bytes)} download.</p>
+              </div>
+              {s?.status === 'ready' ? (
+                <div className="row">
+                  <span className="badge reviewed">On this device</span>
+                  <button className="icon-btn" aria-label={`Remove ${n.name}`} onClick={() => void removeNotesSource(n.id)}><Trash2 /></button>
+                </div>
+              ) : s?.status === 'downloading' ? (
+                <span className="small quiet">{pct}%</span>
+              ) : (
+                <div className="row">
+                  {s?.status === 'partial' && <span className="small quiet">{s.books} of 66 books</span>}
+                  <button className="btn small primary" onClick={() => void downloadNotesSource(n.id)}><Download /> Download</button>
+                </div>
+              )}
+            </div>
+            {s?.status === 'downloading' && (
+              <>
+                <div className="progress mt" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`${n.name} download`}><i style={{ width: `${pct}%` }} /></div>
+                <p className="tiny quiet">{fmtBytes(s.loaded ?? 0)} of {fmtBytes(s.total ?? n.bytes)}</p>
+              </>
+            )}
+            {s?.status === 'error' && <p className="small" style={{ color: '#b42318' }}>{s.error}</p>}
+            <p className="tiny quiet" style={{ margin: '8px 0 0' }}>{n.credit} {n.license}.</p>
+          </div>
+        );
+      })}
+    </>
   );
 }
 

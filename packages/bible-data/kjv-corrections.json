@@ -1,0 +1,591 @@
+{
+  "note": "Fixes to the KJV source, applied by build-bible.ts after it reads the USFM. Each one names the verse, the exact place ({braced} text, which must occur once in the verse or the build fails), what changes, and which independent copies agree. See docs/kjv-accuracy.md. Divine names (\\nd) are also printed in capitals by rule, which fixes 10 'Lord' for 'LORD' and Psalm 68:4 'Jah' for 'JAH'.",
+  "corrections": [
+    {
+      "ref": "ACT 4:16",
+      "at": "{can not}",
+      "text": "cannot",
+      "why": "One word in every printing. The source split it in two when it tagged each half with a Strong's number.",
+      "agree": [
+        "PCE",
+        "Gutenberg",
+        "CrossWire"
+      ]
+    },
+    {
+      "ref": "ACT 4:20",
+      "at": "{can not}",
+      "text": "cannot",
+      "why": "One word in every printing. The source split it in two when it tagged each half with a Strong's number.",
+      "agree": [
+        "PCE",
+        "Gutenberg",
+        "CrossWire"
+      ]
+    },
+    {
+      "ref": "ACT 5:39",
+      "at": "{can not}",
+      "text": "cannot",
+      "why": "One word in every printing. The source split it in two when it tagged each half with a Strong's number.",
+      "agree": [
+        "PCE",
+        "Gutenberg",
+        "CrossWire"
+      ]
+    },
+    {
+      "ref": "1TI 5:25",
+      "at": "{can not}",
+      "text": "cannot",
+      "why": "One word in every printing. The source split it in two when it tagged each half with a Strong's number.",
+      "agree": [
+        "PCE",
+        "Gutenberg",
+        "CrossWire"
+      ]
+    },
+    {
+      "ref": "2TI 2:13",
+      "at": "{can not}",
+      "text": "cannot",
+      "why": "One word in every printing. The source split it in two when it tagged each half with a Strong's number.",
+      "agree": [
+        "PCE",
+        "Gutenberg",
+        "CrossWire"
+      ]
+    },
+    {
+      "ref": "HEB 9:5",
+      "at": "{can not}",
+      "text": "cannot",
+      "why": "One word in every printing. The source split it in two when it tagged each half with a Strong's number.",
+      "agree": [
+        "PCE",
+        "Gutenberg",
+        "CrossWire"
+      ]
+    },
+    {
+      "ref": "COL 3:17",
+      "at": "{what soever}",
+      "text": "whatsoever",
+      "why": "One word in every printing. The source split it in two when it tagged each half with a Strong's number.",
+      "agree": [
+        "PCE",
+        "Gutenberg",
+        "CrossWire"
+      ]
+    },
+    {
+      "ref": "COL 3:23",
+      "at": "{what soever}",
+      "text": "whatsoever",
+      "why": "One word in every printing. The source split it in two when it tagged each half with a Strong's number.",
+      "agree": [
+        "PCE",
+        "Gutenberg",
+        "CrossWire"
+      ]
+    },
+    {
+      "ref": "1TI 2:7",
+      "at": "{Where unto}",
+      "text": "Whereunto",
+      "why": "One word in every printing. The source split it in two when it tagged each half with a Strong's number.",
+      "agree": [
+        "PCE",
+        "Gutenberg",
+        "CrossWire"
+      ]
+    },
+    {
+      "ref": "1TI 6:12",
+      "at": "{where unto}",
+      "text": "whereunto",
+      "why": "One word in every printing. The source split it in two when it tagged each half with a Strong's number.",
+      "agree": [
+        "PCE",
+        "Gutenberg",
+        "CrossWire"
+      ]
+    },
+    {
+      "ref": "2TI 1:11",
+      "at": "{Where unto}",
+      "text": "Whereunto",
+      "why": "One word in every printing. The source split it in two when it tagged each half with a Strong's number.",
+      "agree": [
+        "PCE",
+        "Gutenberg",
+        "CrossWire"
+      ]
+    },
+    {
+      "ref": "2TI 2:9",
+      "at": "{Where in}",
+      "text": "Wherein",
+      "why": "One word in every printing. The source split it in two when it tagged each half with a Strong's number.",
+      "agree": [
+        "PCE",
+        "Gutenberg",
+        "CrossWire"
+      ]
+    },
+    {
+      "ref": "HEB 6:17",
+      "at": "{Where in}",
+      "text": "Wherein",
+      "why": "One word in every printing. The source split it in two when it tagged each half with a Strong's number.",
+      "agree": [
+        "PCE",
+        "Gutenberg",
+        "CrossWire"
+      ]
+    },
+    {
+      "ref": "NUM 18:7",
+      "at": "office unto you {as} a service",
+      "italic": true,
+      "why": "Printed in italics (a supplied word) in the Pure Cambridge Edition and in CrossWire's corrected KJV; the source left the italics off.",
+      "agree": [
+        "PCE",
+        "CrossWire"
+      ]
+    },
+    {
+      "ref": "NUM 30:3",
+      "at": "bind {herself} by",
+      "italic": true,
+      "why": "Printed in italics (a supplied word) in the Pure Cambridge Edition and in CrossWire's corrected KJV; the source left the italics off.",
+      "agree": [
+        "PCE",
+        "CrossWire"
+      ]
+    },
+    {
+      "ref": "NUM 31:29",
+      "at": "give {it} unto Eleazar",
+      "italic": true,
+      "why": "Printed in italics (a supplied word) in the Pure Cambridge Edition and in CrossWire's corrected KJV; the source left the italics off.",
+      "agree": [
+        "PCE",
+        "CrossWire"
+      ]
+    },
+    {
+      "ref": "NUM 33:53",
+      "at": "inhabitants {of} the land",
+      "italic": true,
+      "why": "Printed in italics (a supplied word) in the Pure Cambridge Edition and in CrossWire's corrected KJV; the source left the italics off.",
+      "agree": [
+        "PCE",
+        "CrossWire"
+      ]
+    },
+    {
+      "ref": "DEU 28:23",
+      "at": "the earth that {is} under",
+      "italic": true,
+      "why": "Printed in italics (a supplied word) in the Pure Cambridge Edition and in CrossWire's corrected KJV; the source left the italics off.",
+      "agree": [
+        "PCE",
+        "CrossWire"
+      ]
+    },
+    {
+      "ref": "1SA 17:58",
+      "at": "answered, {I} am",
+      "italic": true,
+      "why": "Printed in italics (a supplied word) in the Pure Cambridge Edition and in CrossWire's corrected KJV; the source left the italics off.",
+      "agree": [
+        "PCE",
+        "CrossWire"
+      ]
+    },
+    {
+      "ref": "2SA 18:32",
+      "at": "{Is} the young man",
+      "italic": true,
+      "why": "Printed in italics (a supplied word) in the Pure Cambridge Edition and in CrossWire's corrected KJV; the source left the italics off.",
+      "agree": [
+        "PCE",
+        "CrossWire"
+      ]
+    },
+    {
+      "ref": "2KI 14:28",
+      "at": "Israel, {are} they",
+      "italic": true,
+      "why": "Printed in italics (a supplied word) in the Pure Cambridge Edition and in CrossWire's corrected KJV; the source left the italics off.",
+      "agree": [
+        "PCE",
+        "CrossWire"
+      ]
+    },
+    {
+      "ref": "1CH 2:42",
+      "at": "which {was} the father",
+      "italic": true,
+      "why": "Printed in italics (a supplied word) in the Pure Cambridge Edition and in CrossWire's corrected KJV; the source left the italics off.",
+      "agree": [
+        "PCE",
+        "CrossWire"
+      ]
+    },
+    {
+      "ref": "EST 3:13",
+      "at": "which {is} the month",
+      "italic": true,
+      "why": "Printed in italics (a supplied word) in the Pure Cambridge Edition and in CrossWire's corrected KJV; the source left the italics off.",
+      "agree": [
+        "PCE",
+        "CrossWire"
+      ]
+    },
+    {
+      "ref": "JOB 3:6",
+      "at": "{As} for that night",
+      "italic": true,
+      "why": "Printed in italics (a supplied word) in the Pure Cambridge Edition and in CrossWire's corrected KJV; the source left the italics off.",
+      "agree": [
+        "PCE",
+        "CrossWire"
+      ]
+    },
+    {
+      "ref": "PSA 125:2",
+      "at": "{As} the mountains",
+      "italic": true,
+      "why": "Printed in italics (a supplied word) in the Pure Cambridge Edition and in CrossWire's corrected KJV; the source left the italics off.",
+      "agree": [
+        "PCE",
+        "CrossWire"
+      ]
+    },
+    {
+      "ref": "ISA 31:5",
+      "at": "will preserve {it}.",
+      "italic": true,
+      "why": "Printed in italics (a supplied word) in the Pure Cambridge Edition and in CrossWire's corrected KJV; the source left the italics off.",
+      "agree": [
+        "PCE",
+        "CrossWire"
+      ]
+    },
+    {
+      "ref": "ISA 41:17",
+      "at": "{I} the God of Israel",
+      "italic": true,
+      "why": "Printed in italics (a supplied word) in the Pure Cambridge Edition and in CrossWire's corrected KJV; the source left the italics off.",
+      "agree": [
+        "PCE",
+        "CrossWire"
+      ]
+    },
+    {
+      "ref": "NAM 1:3",
+      "at": "LORD {hath} his way",
+      "italic": true,
+      "why": "Printed in italics (a supplied word) in the Pure Cambridge Edition and in CrossWire's corrected KJV; the source left the italics off.",
+      "agree": [
+        "PCE",
+        "CrossWire"
+      ]
+    },
+    {
+      "ref": "MAT 18:28",
+      "at": "took {him} by",
+      "italic": true,
+      "why": "Printed in italics (a supplied word) in the Pure Cambridge Edition and in CrossWire's corrected KJV; the source left the italics off.",
+      "agree": [
+        "PCE",
+        "CrossWire"
+      ]
+    },
+    {
+      "ref": "MAT 21:28",
+      "at": "A {certain} man",
+      "italic": true,
+      "why": "Printed in italics (a supplied word) in the Pure Cambridge Edition and in CrossWire's corrected KJV; the source left the italics off.",
+      "agree": [
+        "PCE",
+        "CrossWire"
+      ]
+    },
+    {
+      "ref": "MAT 21:31",
+      "at": "will of {his} father",
+      "italic": true,
+      "why": "Printed in italics (a supplied word) in the Pure Cambridge Edition and in CrossWire's corrected KJV; the source left the italics off.",
+      "agree": [
+        "PCE",
+        "CrossWire"
+      ]
+    },
+    {
+      "ref": "MAT 22:6",
+      "at": "entreated {them} spitefully",
+      "italic": true,
+      "why": "Printed in italics (a supplied word) in the Pure Cambridge Edition and in CrossWire's corrected KJV; the source left the italics off.",
+      "agree": [
+        "PCE",
+        "CrossWire"
+      ]
+    },
+    {
+      "ref": "MAT 23:4",
+      "at": "they {themselves} will",
+      "italic": true,
+      "why": "Printed in italics (a supplied word) in the Pure Cambridge Edition and in CrossWire's corrected KJV; the source left the italics off.",
+      "agree": [
+        "PCE",
+        "CrossWire"
+      ]
+    },
+    {
+      "ref": "MAT 25:37",
+      "at": "gave {thee} drink",
+      "italic": true,
+      "why": "Printed in italics (a supplied word) in the Pure Cambridge Edition and in CrossWire's corrected KJV; the source left the italics off.",
+      "agree": [
+        "PCE",
+        "CrossWire"
+      ]
+    },
+    {
+      "ref": "MAT 25:38",
+      "at": "took {thee} in",
+      "italic": true,
+      "why": "Printed in italics (a supplied word) in the Pure Cambridge Edition and in CrossWire's corrected KJV; the source left the italics off.",
+      "agree": [
+        "PCE",
+        "CrossWire"
+      ]
+    },
+    {
+      "ref": "MAT 26:17",
+      "at": "the {feast of} unleavened",
+      "italic": true,
+      "why": "Printed in italics (a supplied word) in the Pure Cambridge Edition and in CrossWire's corrected KJV; the source left the italics off.",
+      "agree": [
+        "PCE",
+        "CrossWire"
+      ]
+    },
+    {
+      "ref": "MAT 26:45",
+      "at": "take {your} rest",
+      "italic": true,
+      "why": "Printed in italics (a supplied word) in the Pure Cambridge Edition and in CrossWire's corrected KJV; the source left the italics off.",
+      "agree": [
+        "PCE",
+        "CrossWire"
+      ]
+    },
+    {
+      "ref": "MAT 26:67",
+      "at": "smote {him} with",
+      "italic": true,
+      "why": "Printed in italics (a supplied word) in the Pure Cambridge Edition and in CrossWire's corrected KJV; the source left the italics off.",
+      "agree": [
+        "PCE",
+        "CrossWire"
+      ]
+    },
+    {
+      "ref": "MRK 5:29",
+      "at": "in {her} body",
+      "italic": true,
+      "why": "Printed in italics (a supplied word) in the Pure Cambridge Edition and in CrossWire's corrected KJV; the source left the italics off.",
+      "agree": [
+        "PCE",
+        "CrossWire"
+      ]
+    },
+    {
+      "ref": "MRK 10:4",
+      "at": "put {her} away",
+      "italic": true,
+      "why": "Printed in italics (a supplied word) in the Pure Cambridge Edition and in CrossWire's corrected KJV; the source left the italics off.",
+      "agree": [
+        "PCE",
+        "CrossWire"
+      ]
+    },
+    {
+      "ref": "LUK 9:36",
+      "at": "kept {it} close",
+      "italic": true,
+      "why": "Printed in italics (a supplied word) in the Pure Cambridge Edition and in CrossWire's corrected KJV; the source left the italics off.",
+      "agree": [
+        "PCE",
+        "CrossWire"
+      ]
+    },
+    {
+      "ref": "LUK 11:19",
+      "at": "cast {them} out",
+      "italic": true,
+      "why": "Printed in italics (a supplied word) in the Pure Cambridge Edition and in CrossWire's corrected KJV; the source left the italics off.",
+      "agree": [
+        "PCE",
+        "CrossWire"
+      ]
+    },
+    {
+      "ref": "JHN 5:36",
+      "at": "than {that} of John",
+      "italic": true,
+      "why": "Printed in italics (a supplied word) in the Pure Cambridge Edition and in CrossWire's corrected KJV; the source left the italics off.",
+      "agree": [
+        "PCE",
+        "CrossWire"
+      ]
+    },
+    {
+      "ref": "1CO 10:20",
+      "at": "But {I} say",
+      "italic": true,
+      "why": "Printed in italics (a supplied word) in the Pure Cambridge Edition and in CrossWire's corrected KJV; the source left the italics off.",
+      "agree": [
+        "PCE",
+        "CrossWire"
+      ]
+    },
+    {
+      "ref": "REV 1:18",
+      "at": "{I} am he",
+      "italic": true,
+      "why": "Printed in italics (a supplied word) in the Pure Cambridge Edition and in CrossWire's corrected KJV; the source left the italics off.",
+      "agree": [
+        "PCE",
+        "CrossWire"
+      ]
+    },
+    {
+      "ref": "1KI 6:10",
+      "at": "house {with} timber",
+      "italic": false,
+      "why": "Printed in roman type in the Pure Cambridge Edition and in CrossWire's corrected KJV; the source wrongly marked it as a supplied word.",
+      "agree": [
+        "PCE",
+        "CrossWire"
+      ]
+    },
+    {
+      "ref": "PSA 62:8",
+      "at": "times; {ye} people",
+      "italic": false,
+      "why": "Printed in roman type in the Pure Cambridge Edition and in CrossWire's corrected KJV; the source wrongly marked it as a supplied word.",
+      "agree": [
+        "PCE",
+        "CrossWire"
+      ]
+    },
+    {
+      "ref": "PSA 125:4",
+      "at": "good, and {to} them",
+      "italic": false,
+      "why": "Printed in roman type in the Pure Cambridge Edition and in CrossWire's corrected KJV; the source wrongly marked it as a supplied word.",
+      "agree": [
+        "PCE",
+        "CrossWire"
+      ]
+    },
+    {
+      "ref": "SNG 8:6",
+      "at": "which hath {a} most",
+      "italic": false,
+      "why": "Printed in roman type in the Pure Cambridge Edition and in CrossWire's corrected KJV; the source wrongly marked it as a supplied word.",
+      "agree": [
+        "PCE",
+        "CrossWire"
+      ]
+    },
+    {
+      "ref": "SNG 8:7",
+      "at": "if {a} man",
+      "italic": false,
+      "why": "Printed in roman type in the Pure Cambridge Edition and in CrossWire's corrected KJV; the source wrongly marked it as a supplied word.",
+      "agree": [
+        "PCE",
+        "CrossWire"
+      ]
+    },
+    {
+      "ref": "JER 35:6",
+      "at": "neither {ye}, nor",
+      "italic": false,
+      "why": "Printed in roman type in the Pure Cambridge Edition and in CrossWire's corrected KJV; the source wrongly marked it as a supplied word.",
+      "agree": [
+        "PCE",
+        "CrossWire"
+      ]
+    },
+    {
+      "ref": "MRK 12:37",
+      "at": "his son? {And the common people heard him gladly.}",
+      "red": false,
+      "why": "Mark's narration, not the words of Jesus. CrossWire's KJV leaves it black.",
+      "agree": [
+        "CrossWire"
+      ]
+    },
+    {
+      "ref": "LUK 11:2",
+      "at": "them, {When ye pray, say, }Our Father",
+      "red": true,
+      "why": "Jesus is speaking (\"And he said unto them, When ye pray, say\"). CrossWire's KJV shows it in red; the source began the red text at \"Our Father\".",
+      "agree": [
+        "CrossWire"
+      ]
+    },
+    {
+      "ref": "2CH 2:16",
+      "note": "as much…: Heb according to all thy need",
+      "noteText": "as much…: Heb. according to all thy need",
+      "why": "A misprint in the source's margin note; corrected in CrossWire's KJV.",
+      "agree": [
+        "CrossWire"
+      ]
+    },
+    {
+      "ref": "ISA 5:11",
+      "note": "inflame: of, pursue",
+      "noteText": "inflame: or, pursue",
+      "why": "A misprint in the source's margin note; corrected in CrossWire's KJV.",
+      "agree": [
+        "CrossWire"
+      ]
+    },
+    {
+      "ref": "ISA 9:20",
+      "note": "snatch: Heb cut",
+      "noteText": "snatch: Heb. cut",
+      "why": "A misprint in the source's margin note; corrected in CrossWire's KJV.",
+      "agree": [
+        "CrossWire"
+      ]
+    },
+    {
+      "ref": "JER 13:21",
+      "note": "punish: Heb visit upon",
+      "noteText": "punish: Heb. visit upon",
+      "why": "A misprint in the source's margin note; corrected in CrossWire's KJV.",
+      "agree": [
+        "CrossWire"
+      ]
+    },
+    {
+      "ref": "EZK 33:30",
+      "note": "against thee: of, of thee",
+      "noteText": "against thee: or, of thee",
+      "why": "A misprint in the source's margin note; corrected in CrossWire's KJV.",
+      "agree": [
+        "CrossWire"
+      ]
+    }
+  ]
+}

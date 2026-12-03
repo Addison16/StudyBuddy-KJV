@@ -400,6 +400,14 @@ a.list-item:hover { background: var(--tint); }
 .prose ul, .prose ol { padding-left: 1.3em; margin: 0 0 0.8em; }
 .prose blockquote { margin: 0 0 0.8em; padding-left: 14px; border-left: 3px solid var(--line); color: var(--quiet); }
 .prose h2, .prose h3 { margin: 1em 0 0.4em; }
+.ref-note + .ref-note { border-top: 1px solid var(--line); padding-top: 12px; }
+.ref-note-label { margin: 0 0 6px; font-size: 14px; color: var(--quiet); }
+.small-prose { font-size: 16px; line-height: 1.6; }
+.ref-intro { border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; background: var(--tint); }
+.ref-intro > summary { cursor: pointer; font-weight: 600; font-size: 15px; }
+.ref-intro[open] > summary { margin-bottom: 10px; }
+.margin-notes { list-style: none; padding: 0; margin: 0; }
+.fn-mark { color: var(--accent); font-weight: 600; }
 .reflink { white-space: nowrap; color: var(--accent); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; cursor: pointer; background: none; border: 0; padding: 0; font: inherit; }
 .editor { border: 1px solid var(--line); border-radius: 12px; background: var(--page); }
 .editor .tiptap { min-height: 180px; padding: 12px 14px; outline: none; font-size: 17px; line-height: 1.6; }

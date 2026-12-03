@@ -16,6 +16,8 @@ export interface Verse {
 export interface Chapter {
   /** Psalm title. */
   d?: Token[];
+  /** Translators' margin notes on the psalm title, placed like Verse.f. */
+  df?: [number, string][];
   v: Verse[];
   /** A closing note printed after the last verse (the subscriptions of Paul's letters). */
   post?: Token[];
@@ -38,6 +40,38 @@ export function tokenText(t: Token): string {
 
 export function verseText(v: Verse): string {
   return v.t.map(tokenText).join('').replace(/\s+/g, ' ').trim();
+}
+
+// ---------- Reference notes (Scofield, the Treasury, Gill, Matthew Henry) ----------
+
+/** A run of note text: plain, [1, italic], [2, bold], or [3, a Bible reference, start verse id, end verse id]. */
+export type NoteRun = string | [1, string] | [2, string] | [3, string, number, number];
+/** A note is a list of paragraphs. */
+export type NoteBody = NoteRun[][];
+/** One note. s and e are verse ids (s = e for one verse). Verse 0 is a chapter introduction; chapter 0 a book introduction. */
+export interface NoteEntry {
+  s: number;
+  e: number;
+  b: NoteBody;
+}
+/** One book of one notes source, as downloaded. */
+export interface NotesBook {
+  format: 1;
+  source: string;
+  book: string;
+  entries: NoteEntry[];
+}
+/** A notes source as the server lists it. */
+export interface NotesSource {
+  id: string;
+  name: string;
+  short: string;
+  description: string;
+  credit: string;
+  license: string;
+  /** Book id -> size of that book's download. */
+  books: Record<string, { bytes: number; sha256: string; entries: number }>;
+  bytes: number;
 }
 
 export interface StrongsEntry {

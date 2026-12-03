@@ -13,8 +13,9 @@ COPY apps/web/package.json apps/web/
 COPY packages/shared/package.json packages/shared/
 RUN pnpm install --frozen-lockfile
 COPY . .
-# The KJV, Strong's and related verses are downloaded and checked here, unless they are already in the build context.
+# The KJV, Strong's, related verses and reference notes are downloaded and checked here, unless they are already in the build context.
 RUN if [ ! -f apps/server/library/kjv.json.gz ]; then pnpm data:fetch && pnpm data:bible; fi \
+ && if [ ! -f apps/server/library/notes.json ]; then pnpm data:fetch && pnpm data:notes; fi \
  && pnpm data:content \
  && pnpm build \
  && pnpm --filter @sb/server deploy --prod --legacy /out

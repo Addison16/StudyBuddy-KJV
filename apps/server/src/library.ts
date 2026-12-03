@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import {
   BOOKS, bookByNumber, formatPassage, parseRef, vBook, vChapter, vid, vVerse, verseText,
-  type AnswerDoc, type BiblePack, type Passage, type StrongsEntry, type StudyDoc, type TemplateDoc,
+  type AnswerDoc, type BiblePack, type NotesSource, type Passage, type StrongsEntry, type StudyDoc, type TemplateDoc,
 } from '@sb/shared';
 import { config } from './config';
 
@@ -39,6 +39,7 @@ let related: Record<string, number[][]> | null = null;
 let usage: Map<string, number[]> | null = null;
 let content: Content;
 let manifest: { packs: PackInfo[] };
+let notesSources: NotesSource[] = [];
 
 const readGz = (name: string) => JSON.parse(gunzipSync(readFileSync(join(config.libraryDir, name))).toString('utf8'));
 
@@ -55,6 +56,9 @@ export function loadLibrary() {
     pack.text[b.id].forEach((ch, ci) => ch.v.forEach((v, vi) => plain.set(vid(b.n, ci + 1, vi + 1), verseText(v))));
   }
   manifest = JSON.parse(readFileSync(join(config.libraryDir, 'packs.json'), 'utf8'));
+  // Reference notes are optional: a library built before they existed still starts.
+  const notesFile = join(config.libraryDir, 'notes.json');
+  notesSources = existsSync(notesFile) ? JSON.parse(readFileSync(notesFile, 'utf8')).sources : [];
   content = JSON.parse(readFileSync(join(config.libraryDir, 'content.json'), 'utf8'));
   const contentBytes = readFileSync(join(config.libraryDir, 'content.json')).length;
   manifest.packs = manifest.packs.filter((p) => p.id !== 'content');
@@ -67,6 +71,11 @@ export function loadLibrary() {
 
 export const library = {
   packs: () => manifest.packs,
+  notesSources: () => notesSources,
+  notesFile(source: string, book: string): string | null {
+    const s = notesSources.find((x) => x.id === source);
+    return s && s.books[book] ? join(config.libraryDir, 'notes', s.id, `${book}.json.gz`) : null;
+  },
   packFile: (id: string) => (id === 'content' ? join(config.libraryDir, 'content.json') : join(config.libraryDir, `${id}.json.gz`)),
   content: () => content,
   verse: (id: number) => plain.get(id),

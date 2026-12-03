@@ -7,7 +7,8 @@ import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { unzipSync, strFromU8 } from 'fflate';
 import { BOOKS, BOOK_BY_ID, findBook } from '../shared/src/books';
-import type { BiblePack, Chapter, StrongsEntry, Token, Verse } from '../shared/src/types';
+import { FLAG_ADD, FLAG_WJ, type BiblePack, type Chapter, type StrongsEntry, type Token, type Verse } from '../shared/src/types';
+import { locate, plainOf, replaceText, setFlag, splitAt } from './tokens';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const cache = join(here, '.cache');
@@ -31,7 +32,16 @@ const normStrong = (s: string) => {
 
 const zip = unzipSync(readFileSync(join(cache, src('kjv').file)));
 const text: Record<string, Chapter[]> = {};
-const counts = { chapters: 0, verses: 0, words: 0, notes: 0, titles: 0, add: 0, wj: 0, nd: 0, pilcrows: 0 };
+const counts = { chapters: 0, verses: 0, words: 0, notes: 0, titles: 0, add: 0, wj: 0, nd: 0, pilcrows: 0, ndCaps: 0 };
+
+// A divine name (\nd) is printed in capitals in every edition: LORD, GOD, JAH. The source has 11 in
+// mixed case ("Lord" in 1 Samuel 16:7, "Jah" in Psalm 68:4), so the text would read differently from
+// what the reader shows. Capitalise the letters before any apostrophe ("LORD’s" stays as it is).
+const capsName = (s: string) => {
+  const up = s.replace(/^[A-Za-z]+/, (w) => w.toUpperCase());
+  if (up !== s) counts.ndCaps++;
+  return up;
+};
 
 const MASTER =
   /\\\+?w ([^|\\]*)\|strong="([^"]*)"\\\+?w\*|\\f \+ \\fr [^\\]*\\ft (.*?)\\f\*|\\c (\d+)|\\v (\d+) ?|\\(\+?)([a-z]+\d?)(?:(\*)| ?)|([^\\]+)/g;
@@ -60,6 +70,7 @@ for (const [name, bytes] of Object.entries(zip)) {
 
   const push = (tok: Token) => {
     if (!target) return;
+    if (flags & 4) tok = typeof tok === 'string' ? capsName(tok) : [capsName(tok[0]), tok[1], tok[2]];
     const last = target[target.length - 1];
     if (typeof tok === 'string') {
       if (flags === 0) {
@@ -89,7 +100,8 @@ for (const [name, bytes] of Object.entries(zip)) {
     } else if (fText !== undefined) {
       if (verse) {
         counts.notes++;
-        (verse.f ??= []).push([verse.t.length, fText.replace(/\\\+?[a-z]+\*? ?/g, '').replace(/\s+/g, ' ').trim()]);
+        // Drop the character markers inside the note. A closing marker keeps the space after it ("LORD save").
+        (verse.f ??= []).push([verse.t.length, fText.replace(/\\\+?[a-z]+\*|\\\+?[a-z]+ ?/g, '').replace(/\s+/g, ' ').trim()]);
       }
     } else if (cNum !== undefined) {
       closeHeading();
@@ -180,6 +192,94 @@ for (const [name, bytes] of Object.entries(zip)) {
   text[bookId] = chapters;
 }
 
+// ---- Corrections and margin marks
+// Every fix is listed, with its reason and the copies that agree, in kjv-corrections.json.
+// A fix whose place is not found exactly once fails the build, so a changed source cannot be patched blindly.
+interface Correction { ref: string; at?: string; text?: string; italic?: boolean; red?: boolean; note?: string; noteText?: string; why: string }
+const corrections = (JSON.parse(readFileSync(join(here, 'kjv-corrections.json'), 'utf8')) as { corrections: Correction[] }).corrections;
+for (const fix of corrections) {
+  const m = fix.ref.match(/^(\w{3}) (\d+):(\d+)$/);
+  const verse = m && text[m[1]]?.[Number(m[2]) - 1]?.v[Number(m[3]) - 1];
+  if (!verse) fail(`correction ${fix.ref}: no such verse`);
+  if (fix.note !== undefined) {
+    const i = (verse.f ?? []).findIndex(([, n]) => n === fix.note);
+    if (i < 0) fail(`correction ${fix.ref}: no margin note "${fix.note}"`);
+    verse.f![i][1] = fix.noteText!;
+    continue;
+  }
+  let span: { start: number; end: number };
+  try {
+    span = locate(plainOf(verse.t), fix.at!);
+  } catch (e) {
+    fail(`correction ${fix.ref}: ${(e as Error).message}`);
+  }
+  if (fix.text !== undefined) replaceText(verse.t, span.start, span.end, fix.text);
+  if (fix.italic !== undefined) setFlag(verse.t, span.start, span.end, FLAG_ADD, fix.italic);
+  if (fix.red !== undefined) setFlag(verse.t, span.start, span.end, FLAG_WJ, fix.red);
+}
+
+// The source puts every margin note at the end of its verse. Each note starts with the words it is
+// about ("moving: or, creeping"; "the light from…: Heb. between the light…"), so the mark is placed
+// right after the first place those words occur in the verse. Notes whose words cannot be found stay
+// at the end of the verse, and are counted.
+const anchor = { placed: 0, title: 0, end: 0 };
+const unplaced: string[] = [];
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/** Where the words a note is about end in the text, trying the exact words first and looser forms after. */
+function findKey(plain: string, note: string): number {
+  const key = note.split(':')[0].replace(/…$/, '').replace(/LORD(?=[a-z])/, 'LORD ').trim();
+  if (!key) return -1;
+  const tries = [
+    `(?<![\\w’'])${escapeRe(key)}(?![\\w’'])`, // the exact words
+    `(?<![\\w’'])${escapeRe(key)}`, // the words at the start of a longer word ("plain" in "plains")
+    `(?<![\\w’'])${escapeRe(key.split(/…|,/)[0].trim())}(?![\\w’'])`, // "Shupham…Hupham", "Hadar, Pau": the first name
+  ];
+  for (const t of tries) {
+    const hit = new RegExp(t, 'i').exec(plain);
+    if (hit && hit[0]) return hit.index + hit[0].length;
+  }
+  return -1;
+}
+for (const [bookId, chapters] of Object.entries(text)) {
+  chapters.forEach((c, ci) => {
+    c.v.forEach((v, vi) => {
+      if (!v.f) return;
+      const plain = plainOf(v.t);
+      const keep: [number, string][] = [];
+      const offsets: number[] = [];
+      for (const [, note] of v.f) {
+        let at = findKey(plain, note);
+        // A note on a psalm's title sits on verse 1 in the source; it belongs to the title.
+        if (at < 0 && vi === 0 && c.d) {
+          const tAt = findKey(plainOf(c.d), note);
+          if (tAt >= 0) {
+            splitAt(c.d, tAt);
+            let pos = 0;
+            const idx = c.d.findIndex((t) => (pos += (typeof t === 'string' ? t : t[0]).length) === tAt);
+            (c.df ??= []).push([idx, note]);
+            anchor.title++;
+            continue;
+          }
+        }
+        if (at < 0) {
+          anchor.end++;
+          unplaced.push(`${bookId} ${ci + 1}:${vi + 1} ${note}`);
+          at = plain.length;
+        } else anchor.placed++;
+        offsets.push(at);
+        keep.push([0, note]);
+      }
+      for (const o of offsets) splitAt(v.t, o);
+      // After all the splits, a mark sits after the token that ends at its offset.
+      const ends: number[] = [];
+      let pos = 0;
+      for (const t of v.t) ends.push((pos += (typeof t === 'string' ? t : t[0]).length));
+      v.f = keep.map(([, note], i) => [Math.max(0, ends.indexOf(offsets[i])), note]);
+      if (!v.f.length) delete v.f;
+    });
+  });
+}
+
 // ---- Count checks against the measured source
 const expect = (label: string, got: number, want: number) => {
   if (got !== want) fail(`${label}: expected ${want}, got ${got}`);
@@ -194,6 +294,12 @@ expect('margin notes', counts.notes, 6959);
 expect('psalm titles', counts.titles, 116);
 expect('supplied-word runs', counts.add, 21510);
 expect('words of Christ runs', counts.wj, 2038);
+expect('divine names put in capitals', counts.ndCaps, 11);
+expect('corrections applied', corrections.length, 58);
+console.log(`  margin marks placed at their words: ${anchor.placed} in verses, ${anchor.title} in psalm titles; left at the end of the verse: ${anchor.end}`);
+for (const u of unplaced) console.log(`    left at the end: ${u}`);
+expect('margin marks placed', anchor.placed + anchor.title + anchor.end, 6959);
+if (anchor.end > 12) fail('more margin notes than expected could not be placed at their words');
 for (const b of BOOKS) {
   if (text[b.id]?.length !== b.chapters) fail(`${b.name} should have ${b.chapters} chapters`);
 }

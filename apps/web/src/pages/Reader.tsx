@@ -45,7 +45,7 @@ export function Reader() {
   const [sel, setSel] = useState<number[]>([]);
   const [noteFor, setNoteFor] = useState<{ v: number; end: number; id?: string } | null>(null);
   const [word, setWord] = useState<{ text: string; strongs?: string; verse: number } | null>(null);
-  const [panel, setPanel] = useState<'related' | 'notes' | 'intro' | 'words' | null>(null);
+  const [panel, setPanel] = useState<'related' | 'reference' | 'notes' | 'intro' | 'words' | null>(null);
   const [picker, setPicker] = useState(false);
   const [wordsMode, setWordsMode] = useState(false);
   const [speaking, setSpeaking] = useState(false);
@@ -308,7 +308,7 @@ const ChapterText = memo(function ChapterText(p: TextProps) {
     const id = base + n;
     const h = p.hl.get(id);
     const cls = ['verse', h?.color ? `hl-${h.color}` : '', h?.underline ? 'ul' : '', p.sel.includes(n) ? 'sel' : ''].filter(Boolean).join(' ');
-    const notes = new Map((v.f ?? []).map(([at, note]) => [at, note]));
+    const notes = notesByToken(v.f);
     return {
       n,
       p: !!v.p,
@@ -352,8 +352,9 @@ const ChapterText = memo(function ChapterText(p: TextProps) {
     };
   });
 
+  const titleNotes = notesByToken(p.chapter.df);
   const title = p.chapter.d ? (
-    <p className="psalm-title">{p.chapter.d.map((t, i) => <TokenView key={i} t={t} red={false} />)}</p>
+    <p className="psalm-title">{p.chapter.d.map((t, i) => <TokenView key={i} t={t} red={false} after={titleNotes.get(i)} onNote={p.onNote} />)}</p>
   ) : null;
 
   let body: ReactNode;
@@ -394,9 +395,20 @@ const ChapterText = memo(function ChapterText(p: TextProps) {
   );
 });
 
-function TokenView({ t, red, after, onNote }: { t: Token; red: boolean; after?: string; onNote?: (n: string) => void }) {
-  const mark = after ? (
-    <button type="button" className="fn" aria-label="Translators' note" onClick={() => onNote?.(after)}>†</button>
+/** The translators' margin notes of a verse or title, grouped by the token each mark follows. */
+function notesByToken(f: [number, string][] | undefined): Map<number, string[]> {
+  const m = new Map<number, string[]>();
+  for (const [at, note] of f ?? []) m.set(at, [...(m.get(at) ?? []), note]);
+  return m;
+}
+
+function TokenView({ t, red, after, onNote }: { t: Token; red: boolean; after?: string[]; onNote?: (n: string) => void }) {
+  const mark = after?.length ? (
+    <>
+      {after.map((note, i) => (
+        <button key={i} type="button" className="fn" aria-label={`Translators' note: ${note}`} onClick={() => onNote?.(note)}>†</button>
+      ))}
+    </>
   ) : null;
   if (typeof t === 'string') return <>{t}{mark}</>;
   const [text, strongs, flags] = t;

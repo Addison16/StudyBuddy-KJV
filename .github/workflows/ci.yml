@@ -38,6 +38,9 @@ jobs:
       - name: Build the Bible library and check all content
         run: pnpm data
 
+      - name: Check the KJV and the reference notes against independent copies
+        run: pnpm data:verify
+
       - run: pnpm typecheck
 
       - run: pnpm test
