@@ -2,11 +2,12 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { AnimatePresence, motion } from 'motion/react';
 import { BookOpen, Highlighter, GraduationCap } from 'lucide-react';
-import { AI_PROVIDER_KINDS, type AiProviderKind } from '@sb/shared';
+import { AI_PROVIDER_KINDS, newPasswordProblem, type AiProviderKind } from '@sb/shared';
 import { get, post } from '../lib/api';
 import { useSession, type Me, type ServerInfo } from '../lib/session';
 import { setPrefs } from '../lib/prefs';
 import { ErrorBox, Logo, useTitle } from '../components/ui';
+import { NewPasswordFields } from '../components/PasswordFields';
 
 function AuthFrame({ children }: { children: ReactNode }) {
   return (
@@ -40,7 +41,7 @@ export function Setup({ server }: { server: ServerInfo }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>();
   const [f, setF] = useState({
-    displayName: '', username: '', email: '', password: '',
+    displayName: '', username: '', email: '', password: '', passwordAgain: '',
     serverName: server.serverName === 'Study Buddy' ? '' : server.serverName, welcome: '',
     joinMode: 'invite' as 'invite' | 'open' | 'approval',
     aiMode: 'off' as 'off' | 'byok' | 'shared', aiKind: 'openrouter' as AiProviderKind, aiKey: '', aiBase: '', dailyLimit: 30,
@@ -51,7 +52,10 @@ export function Setup({ server }: { server: ServerInfo }) {
   async function submit(e: FormEvent) {
     e.preventDefault();
     setError(undefined);
-    if (step === 0 && f.password.length < 8) return setError(new Error('Use at least 8 characters for your password.'));
+    if (step === 0) {
+      const problem = newPasswordProblem(f.password, f.passwordAgain);
+      if (problem) return setError(new Error(problem));
+    }
     if (step < 3) return setStep(step + 1);
     setBusy(true);
     try {
@@ -93,7 +97,7 @@ export function Setup({ server }: { server: ServerInfo }) {
                 <Field label="Your name" value={f.displayName} onChange={(e) => up({ displayName: e.target.value })} required autoComplete="name" autoFocus />
                 <Field label="Username" value={f.username} onChange={(e) => up({ username: e.target.value.trim() })} required minLength={3} pattern="[A-Za-z0-9._\-]+" autoComplete="username" hint="Letters, numbers, dots, dashes or underscores." />
                 <Field label="Email (optional)" type="email" value={f.email} onChange={(e) => up({ email: e.target.value })} autoComplete="email" />
-                <Field label="Password" type="password" value={f.password} onChange={(e) => up({ password: e.target.value })} required minLength={8} autoComplete="new-password" hint="At least 8 characters. A short sentence works well." />
+                <NewPasswordFields password={f.password} again={f.passwordAgain} onPassword={(v) => up({ password: v })} onAgain={(v) => up({ passwordAgain: v })} />
               </>
             )}
             {step === 1 && (
@@ -238,7 +242,8 @@ export function NewPassword({ me }: { me: Me }) {
   const [busy, setBusy] = useState(false);
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (next !== again) return setError(new Error('The two passwords are not the same.'));
+    const problem = newPasswordProblem(next, again);
+    if (problem) return setError(new Error(problem));
     setBusy(true);
     setError(undefined);
     try {
@@ -256,8 +261,7 @@ export function NewPassword({ me }: { me: Me }) {
       <p className="lead">Welcome, {me.user.displayName}. You signed in with a temporary password from your admin. Choose your own to carry on.</p>
       <form className="stack" onSubmit={submit}>
         <input type="text" autoComplete="username" value={me.user.username} readOnly hidden />
-        <Field label="New password" type="password" value={next} onChange={(e) => setNext(e.target.value)} autoComplete="new-password" required minLength={8} autoFocus hint="At least 8 characters. A short sentence works well." />
-        <Field label="Type it again" type="password" value={again} onChange={(e) => setAgain(e.target.value)} autoComplete="new-password" required minLength={8} />
+        <NewPasswordFields label="New password" password={next} again={again} onPassword={setNext} onAgain={setAgain} autoFocus />
         <ErrorBox error={error} />
         <button className="btn primary block" disabled={busy}>{busy ? 'Saving…' : 'Save and continue'}</button>
       </form>
@@ -274,6 +278,7 @@ export function Join({ server }: { server: ServerInfo }) {
   const { signedIn } = useSession();
   const [valid, setValid] = useState<boolean | null>(code ? null : server.joinMode !== 'invite');
   const [f, setF] = useState({ displayName: '', username: '', email: '', password: '' });
+  const [again, setAgain] = useState('');
   const [error, setError] = useState<unknown>();
   const [pending, setPending] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -282,6 +287,8 @@ export function Join({ server }: { server: ServerInfo }) {
   }, [code]);
   async function submit(e: FormEvent) {
     e.preventDefault();
+    const problem = newPasswordProblem(f.password, again);
+    if (problem) return setError(new Error(problem));
     setBusy(true);
     setError(undefined);
     try {
@@ -324,7 +331,7 @@ export function Join({ server }: { server: ServerInfo }) {
           <Field label="Your name" value={f.displayName} onChange={(e) => setF({ ...f, displayName: e.target.value })} required autoComplete="name" autoFocus />
           <Field label="Username" value={f.username} onChange={(e) => setF({ ...f, username: e.target.value.trim() })} required minLength={3} pattern="[A-Za-z0-9._\-]+" autoComplete="username" hint="Letters, numbers, dots, dashes or underscores." />
           <Field label="Email (optional)" type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} autoComplete="email" />
-          <Field label="Password" type="password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} required minLength={8} autoComplete="new-password" hint="At least 8 characters." />
+          <NewPasswordFields password={f.password} again={again} onPassword={(v) => setF({ ...f, password: v })} onAgain={setAgain} />
           <ErrorBox error={error} />
           <button className="btn primary block" disabled={busy}>{busy ? 'Creating your account…' : 'Create account'}</button>
           <Link to="/" className="btn ghost block">I already have an account</Link>
@@ -342,17 +349,24 @@ export function Reset() {
   const { signedIn } = useSession();
   const [info, setInfo] = useState<{ valid: boolean; username: string | null } | null>(null);
   const [password, setPassword] = useState('');
+  const [again, setAgain] = useState('');
   const [error, setError] = useState<unknown>();
+  const [busy, setBusy] = useState(false);
   useEffect(() => {
     get<{ valid: boolean; username: string | null }>(`/auth/reset/${token}`).then(setInfo, () => setInfo({ valid: false, username: null }));
   }, [token]);
   async function submit(e: FormEvent) {
     e.preventDefault();
+    const problem = newPasswordProblem(password, again);
+    if (problem) return setError(new Error(problem));
+    setBusy(true);
+    setError(undefined);
     try {
       await post('/auth/reset', { token, password });
       await finish(signedIn);
     } catch (err) {
       setError(err);
+      setBusy(false);
     }
   }
   return (
@@ -369,9 +383,10 @@ export function Reset() {
       {info?.valid && (
         <form className="stack" onSubmit={submit}>
           <p className="lead">For the account {info.username}.</p>
-          <Field label="New password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} autoComplete="new-password" autoFocus />
+          <input type="text" autoComplete="username" value={info.username ?? ''} readOnly hidden />
+          <NewPasswordFields label="New password" password={password} again={again} onPassword={setPassword} onAgain={setAgain} autoFocus />
           <ErrorBox error={error} />
-          <button className="btn primary block">Save and sign in</button>
+          <button className="btn primary block" disabled={busy}>{busy ? 'Saving…' : 'Save and sign in'}</button>
         </form>
       )}
     </AuthFrame>

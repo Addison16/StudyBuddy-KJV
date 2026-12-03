@@ -6,10 +6,11 @@ import { api, del, fmtBytes, fmtDate, get, patch, post } from '../lib/api';
 import { downloadPack, refreshPackStates, removePack, usePackState, type PackInfo } from '../lib/library';
 import { downloadNotesSource, refreshNotesState, removeNotesSource, useNotesDownloads } from '../lib/notes';
 import { setPrefs, usePrefs } from '../lib/prefs';
-import type { NotesSource } from '@sb/shared';
+import { newPasswordProblem, type NotesSource } from '@sb/shared';
 import { useSession, useMe, type AiProvider } from '../lib/session';
 import { ErrorBox, Seg, Tabs, toast, useTitle } from '../components/ui';
 import { useGame } from '../components/Game';
+import { NewPasswordFields } from '../components/PasswordFields';
 import { clearHistory, setGamePrefs, type GameMode } from '../lib/game';
 
 type Tab = 'reading' | 'levels' | 'offline' | 'ai' | 'account';
@@ -380,7 +381,7 @@ function Account() {
   const [info, setInfo] = useState<MeInfo | null>(null);
   const [name, setName] = useState(me.user.displayName);
   const [email, setEmail] = useState(me.user.email ?? '');
-  const [pw, setPw] = useState({ current: '', next: '' });
+  const [pw, setPw] = useState({ current: '', next: '', again: '' });
   const [error, setError] = useState<unknown>();
   const [delPw, setDelPw] = useState('');
   const load = () => get<MeInfo>('/me').then(setInfo, () => undefined);
@@ -394,12 +395,22 @@ function Account() {
         <p className="tiny quiet" style={{ margin: 0 }}>Username: {me.user.username}</p>
         <button className="btn" onClick={async () => { try { await patch('/me', { displayName: name, email }); await refresh(); toast('Saved.'); } catch (e) { setError(e); } }}>Save profile</button>
       </section>
-      <section className="card stack">
+      <form
+        className="card stack"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          const problem = newPasswordProblem(pw.next, pw.again);
+          if (problem) return setError(new Error(problem));
+          setError(undefined);
+          try { await post('/me/password', { current: pw.current, next: pw.next }); setPw({ current: '', next: '', again: '' }); toast('Password changed.'); void load(); } catch (err) { setError(err); }
+        }}
+      >
         <h2>Password</h2>
-        <label className="field"><span>Current password</span><input className="input" type="password" autoComplete="current-password" value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} /></label>
-        <label className="field"><span>New password</span><input className="input" type="password" autoComplete="new-password" value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} /><small>At least 8 characters. Other devices are signed out.</small></label>
-        <button className="btn" disabled={!pw.current || pw.next.length < 8} onClick={async () => { try { await post('/me/password', pw); setPw({ current: '', next: '' }); toast('Password changed.'); void load(); } catch (e) { setError(e); } }}>Change password</button>
-      </section>
+        <input type="text" autoComplete="username" value={me.user.username} readOnly hidden />
+        <label className="field"><span>Current password</span><input className="input" type="password" autoComplete="current-password" required value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} /></label>
+        <NewPasswordFields label="New password" hint="At least 8 characters. Other devices are signed out." password={pw.next} again={pw.again} onPassword={(v) => setPw({ ...pw, next: v })} onAgain={(v) => setPw({ ...pw, again: v })} />
+        <button className="btn" type="submit" disabled={!pw.current || pw.next.length < 8 || pw.next !== pw.again}>Change password</button>
+      </form>
       <ErrorBox error={error} />
       <section className="card">
         <h2 className="mb">Signed-in devices</h2>
