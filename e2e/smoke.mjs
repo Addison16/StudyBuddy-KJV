@@ -53,7 +53,15 @@ try {
     await step('first-run setup', async () => {
       await page.fill('input[autocomplete=name]', 'Smoke Test');
       await page.fill('input[autocomplete=username]', USER);
-      await page.fill('input[autocomplete=new-password]', PASSWORD);
+      await page.fill('input[autocomplete=new-password]:not([data-confirm-password])', PASSWORD);
+      // A typo in the second box shows a warning and keeps setup on the first step.
+      await page.fill('input[data-confirm-password]', PASSWORD + 'x');
+      await page.waitForSelector('.pw-check.bad');
+      await page.click('text=Continue');
+      await page.waitForTimeout(300);
+      if (!(await page.$('text=Step 1 of 4'))) throw new Error('setup went on with two different passwords');
+      await page.fill('input[data-confirm-password]', PASSWORD);
+      await page.waitForSelector('.pw-check.good');
       await page.click('text=Continue');
       await page.fill('input[placeholder*="Grace"]', 'Smoke test server');
       await page.click('text=Continue');
