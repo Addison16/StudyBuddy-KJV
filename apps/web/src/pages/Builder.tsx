@@ -8,6 +8,7 @@ import { useContent } from '../lib/library';
 import { startUpload } from '../lib/uploads';
 import { BackLink, DepthMeter, ErrorBox, Lines, Sheet, toast, useTitle } from '../components/ui';
 import { Player } from './SessionPlayer';
+import { logFirst } from '../lib/game';
 
 const BLANK: StudyDoc = { format: 1, title: '', promise: '', depth: 1, minutes: 15, tags: [], learn: [], before: [], sessions: [] };
 
@@ -116,6 +117,7 @@ export default function Builder() {
     try {
       const r = await post<{ visibility: string; version: number }>(`/studies/${target}/publish`, { visibility });
       setMeta({ ...meta, visibility: r.visibility, status: 'published', version: r.version });
+      void logFirst('own-study');
       toast(r.visibility === 'public' ? 'Published for everyone on this server.' : 'Published for you only.');
     } catch (e) {
       setError(e);

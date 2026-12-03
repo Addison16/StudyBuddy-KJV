@@ -5,7 +5,7 @@ import { readdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
-import { BOOKS, BOOK_BY_ID, parseRef, parseRefList, formatPassage, vid, verseText, type AnswerDoc, type Block, type BiblePack, type Session, type StudyDoc, type TemplateDoc } from '../shared/src/index';
+import { BOOKS, BOOK_BY_ID, parseRef, parseRefList, formatPassage, vid, verseText, STAGES, INCREASE, SEALS, finishPool, makeRound, roundRng, whereQuestion, wordQuestion, type GlossaryEntry, type PoolPassage, type AnswerDoc, type Block, type BiblePack, type Session, type StudyDoc, type TemplateDoc } from '../shared/src/index';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '../..');
@@ -336,15 +336,62 @@ const verseOfDay = [
 ];
 for (const r of verseOfDay) checkRef(r, 'verse of the day');
 
+// ---------------------------------------------------------------- practice rounds and the game's own words
+
+/** The KJV text of a reference, one entry for each verse. */
+function kjvVerses(ref: string) {
+  const out: string[] = [];
+  for (const p of parseRefList(ref)) for (let id = p.start; id <= p.end; id++) if (plain.has(id)) out.push(plain.get(id)!);
+  return out;
+}
+// Finish the verse and Where is it found draw on the memory sets and the verses of the day: 63 passages, since nine are in both.
+const practice: PoolPassage[] = [];
+for (const ref of [...memorySets.flatMap((s) => s.refs), ...verseOfDay]) {
+  if (practice.some((v) => v.ref === ref)) continue;
+  const verses = kjvVerses(ref);
+  if (!verses.length) problems.push(`practice: no KJV text for ${ref}`);
+  else practice.push({ ref, verses });
+}
+// The round rules run over the app's own text, and every answer they give is checked against the KJV:
+// an ending is how its verse ends, a reference gives back the verse shown, and a meaning belongs to its word.
+{
+  const words: GlossaryEntry[] = glossary.map((g) => [g.word, g.meaning, g.ref]);
+  for (let i = 0; i < words.length; i++) if (!wordQuestion(words, i, roundRng(i + 1))) problems.push(`practice: "${words[i][0]}" cannot make a Word match question`);
+  const cut = finishPool(practice);
+  for (const c of cut) {
+    const shown = norm(kjvVerses(c.ref).join(' '));
+    if (!shown.endsWith(norm(c.ending)) || !shown.includes(norm(c.stem))) problems.push(`practice: the cut of ${c.ref} is not the KJV text`);
+  }
+  for (let i = 0; i < practice.length; i++) if (!whereQuestion(practice, i, roundRng(i + 1))) problems.push(`practice: ${practice[i].ref} cannot make a Where is it found question`);
+  for (let seed = 1; seed <= 100; seed++) {
+    for (const game of ['words', 'order', 'finish', 'where'] as const) {
+      const qs = makeRound(game, { glossary: words, pool: practice }, roundRng(seed));
+      if (qs.length !== 5) problems.push(`practice: a ${game} round built ${qs.length} questions, not 5`);
+      for (const q of qs) {
+        if (q.game === 'order') continue;
+        if (new Set(q.choices.map(norm)).size !== 4) problems.push(`practice: a ${game} question has two choices alike: ${q.choices.join(' / ')}`);
+        const right = q.choices[q.answer];
+        if (q.game === 'finish' && !norm(kjvVerses(q.ref).join(' ')).endsWith(norm(right))) problems.push(`practice: "${right}" is not how ${q.ref} ends`);
+        if (q.game === 'where' && !norm(kjvVerses(right).join(' ')).startsWith(norm(q.text.replace(/ \.\.\.$/, '')))) problems.push(`practice: ${right} is not the verse shown`);
+        if (q.game === 'words' && !glossary.some((g) => g.word === q.word && g.meaning === right)) problems.push(`practice: the meaning given for ${q.word} is not its own`);
+      }
+    }
+  }
+}
+// The verses the game quotes: each stage, and the line on the Progress tab.
+for (const st of STAGES) checkQuotes(`"${st.verse}" (${st.ref})`, `stage ${st.name}`);
+checkQuotes(`"${INCREASE.verse}" (${INCREASE.ref})`, 'progress line');
+for (const z of SEALS) if (z.how.includes('"')) checkQuotes(z.how, `seal ${z.id}`);
+
 if (problems.length) {
   console.error(`CONTENT CHECK FAILED with ${problems.length} problem(s):`);
   for (const p of problems) console.error(`  - ${p}`);
   process.exit(1);
 }
 
-const content = { generated: new Date().toISOString(), studies, answers, templates, glossary, intros, plans, memorySets, verseOfDay };
+const content = { generated: new Date().toISOString(), studies, answers, templates, glossary, intros, plans, memorySets, verseOfDay, practice };
 writeFileSync(out, JSON.stringify(content));
 const sessions = studies.reduce((a, s) => a + s.sessions.length, 0);
-console.log(`Content ok: ${studies.length} studies (${sessions} sessions), ${templates.length} templates, ${answers.length} answers, ${glossary.length} word helper entries, ${Object.keys(intros).length} book introductions, ${plans.length} reading plans, ${memorySets.length} memory sets.`);
+console.log(`Content ok: ${studies.length} studies (${sessions} sessions), ${templates.length} templates, ${answers.length} answers, ${glossary.length} word helper entries, ${Object.keys(intros).length} book introductions, ${plans.length} reading plans, ${memorySets.length} memory sets, ${practice.length} practice passages.`);
 void formatPassage;
 void parseRef;

@@ -10,6 +10,7 @@ import { createBackup, listBackups } from '../backup';
 import { notify } from '../notices';
 import { audit, bad, getSettings, notFound, now, parse, publicOrigin, saveSettings, token } from '../util';
 import { displayName, email, username } from './account';
+import { leaveOnDelete } from './group';
 
 function dirSize(dir: string): number {
   if (!existsSync(dir)) return 0;
@@ -56,6 +57,8 @@ export async function adminRoutes(app: FastifyInstance) {
         joinMode: z.enum(['invite', 'open', 'approval']).optional(),
         uploadLimitMb: z.number().int().min(1).max(2048).optional(),
         storageMb: z.number().int().min(10).max(1_000_000).optional(),
+        levels: z.object({ enabled: z.boolean() }).optional(),
+        together: z.object({ enabled: z.boolean() }).optional(),
         ai: z
           .object({
             mode: z.enum(['off', 'byok', 'shared']).optional(),
@@ -172,6 +175,7 @@ export async function adminRoutes(app: FastifyInstance) {
     if (id === me.id) throw bad('Delete your own account from your profile instead.');
     const target = one<{ display_name: string; role: string }>('SELECT display_name, role FROM users WHERE id = ?', id);
     if (!target) throw notFound('That person');
+    leaveOnDelete(id);
     run('DELETE FROM users WHERE id = ?', id);
     audit(req, 'user.deleted', { id, name: target.display_name });
     return { ok: true };

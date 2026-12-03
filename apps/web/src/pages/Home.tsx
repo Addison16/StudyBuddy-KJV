@@ -7,6 +7,8 @@ import { deleteRecord, patchRecord, putRecord, useCollection } from '../lib/sync
 import { DepthMeter, Hint, toast, useTitle } from '../components/ui';
 import { dueMemory } from './MyStudy';
 import { Notices } from '../components/Notices';
+import { YourTreeCard } from '../components/Game';
+import { logFirst, planTicked } from '../lib/game';
 
 export function Home() {
   useTitle('');
@@ -61,6 +63,8 @@ export function Home() {
         </Link>
       )}
 
+      <YourTreeCard />
+
       {vodRef && (
         <section className="section">
           <p className="eyebrow">Verse for today</p>
@@ -89,7 +93,10 @@ export function Home() {
                     <p className="small quiet" style={{ margin: 0 }}>Day {next + 1} of {plan.days.length}: {today.join(', ')}</p>
                   </div>
                   {first && <Link className="btn small" to={readerPath(first.start)}>Read</Link>}
-                  <button className="icon-btn" aria-label={`Mark day ${next + 1} done`} onClick={() => void patchRecord('plans', p.id, { done: [...p.done, next] })}><Check /></button>
+                  <button className="icon-btn" aria-label={`Mark day ${next + 1} done`} onClick={() => {
+                    const done = [...p.done, next];
+                    void patchRecord('plans', p.id, { done }).then(() => planTicked(p.id, done.length, plan.days.length));
+                  }}><Check /></button>
                 </div>
               );
             })}
@@ -135,7 +142,7 @@ export function Home() {
                   {f.ref && parseRef(f.ref) ? <Link to={readerPath(parseRef(f.ref)!.start)}>{f.text}</Link> : f.text}
                 </span>
                 <button className="icon-btn" aria-label="Mark done" onClick={() => {
-                  void patchRecord('followups', f.id, { done: true });
+                  void patchRecord('followups', f.id, { done: true }).then(() => logFirst('followup-done'));
                   toast('Marked done.', { label: 'Undo', run: () => void patchRecord('followups', f.id, { done: false }) });
                 }}><Check /></button>
               </li>

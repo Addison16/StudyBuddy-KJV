@@ -15,6 +15,9 @@ import { putRecord, useCollection } from '../lib/sync';
 import { useSession } from '../lib/session';
 import { Hint, Lines, Sheet, useMedia, useTitle } from '../components/ui';
 import { NoteEditor, StudyPanel, VerseTools, WordCard, type Note } from './ReaderTools';
+import { ChapterEnd } from '../components/ChapterEnd';
+import { useGame } from '../components/Game';
+import { chapterAct, logActs, logFirst } from '../lib/game';
 
 export interface Highlight { v: number; color?: string | null; underline?: boolean }
 
@@ -50,6 +53,7 @@ export function Reader() {
   const [wordsMode, setWordsMode] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const [fnote, setFnote] = useState<string | null>(null);
+  const speakRun = useRef(0);
 
   const highlights = useCollection<Highlight>('highlights');
   const bookmarks = useCollection<{ v: number }>('bookmarks');
@@ -124,6 +128,7 @@ export function Reader() {
   const onWord = useCallback((text: string, strongs: string | undefined, verse: number) => setWord({ text, strongs, verse }), []);
 
   function stopSpeaking() {
+    speakRun.current++;
     speechSynthesis?.cancel();
     setSpeaking(false);
   }
@@ -132,12 +137,26 @@ export function Reader() {
     if (speaking) return stopSpeaking();
     const u = new SpeechSynthesisUtterance(`${book.name} chapter ${ch}. ` + chapter.v.map(verseText).join(' '));
     u.rate = 0.95;
-    u.onend = () => setSpeaking(false);
+    // Listening to the end counts the chapter. Stopping early, or turning the page, does not.
+    const heard = { book: book.id, ch };
+    const run = ++speakRun.current;
+    let failed = false;
+    u.onerror = () => {
+      failed = true;
+    };
+    u.onend = () => {
+      if (run !== speakRun.current) return;
+      setSpeaking(false);
+      if (!failed) void logActs([chapterAct(heard.book, heard.ch, 'listen')]);
+    };
     speechSynthesis.cancel();
     speechSynthesis.speak(u);
     setSpeaking(true);
   }
-  useEffect(() => () => speechSynthesis?.cancel(), []);
+  useEffect(() => () => {
+    speakRun.current++;
+    speechSynthesis?.cancel();
+  }, []);
 
   const selIds = sel.map((n) => base + n);
   const showPanel = wide && prefs.panel && prefs.tools === 'full';
@@ -226,6 +245,7 @@ export function Reader() {
           onWord={onWord}
           onNote={setFnote}
         />
+        <ChapterEnd key={`${book.id}-${ch}`} book={book} ch={ch} chapter={chapter} />
         <nav className="chapter-nav" aria-label="Chapters">
           <button className="btn" onClick={() => go(-1)} disabled={book.n === 1 && ch === 1}>
             <ChevronLeft /> Previous
@@ -260,6 +280,7 @@ export function Reader() {
               setSel([]);
             }}
             onRelated={() => {
+              void logFirst('related');
               if (showPanel) return;
               setPanel('related');
             }}
@@ -427,7 +448,11 @@ function TokenView({ t, red, after, onNote }: { t: Token; red: boolean; after?: 
 // ---------------------------------------------------------------- book and chapter picker
 
 function ChapterPicker({ current, ch, onPick }: { current: Book; ch: number; onPick: (b: Book, c: number) => void }) {
+  const game = useGame();
   const [book, setBook] = useState<Book | null>(null);
+  // Small marks on chapters read, and a full mark on each finished book. They show even with the game off.
+  const map = game?.view.map;
+  const finished = game?.view.finished;
   const [q, setQ] = useState('');
   if (book)
     return (
@@ -436,7 +461,8 @@ function ChapterPicker({ current, ch, onPick }: { current: Book; ch: number; onP
         <h3 className="mt mb">{book.name}</h3>
         <div className="picker-chapters">
           {Array.from({ length: book.chapters }, (_, i) => (
-            <button key={i} className={book.id === current.id && i + 1 === ch ? 'current' : ''} onClick={() => onPick(book, i + 1)}>{i + 1}</button>
+            <button key={i} className={`${book.id === current.id && i + 1 === ch ? 'current' : ''} ${map?.[book.id]?.[i] ? 'is-read' : ''}`} onClick={() => onPick(book, i + 1)}
+              aria-label={`Chapter ${i + 1}${map?.[book.id]?.[i] ? ', read' : ''}`}>{i + 1}</button>
           ))}
         </div>
       </div>
@@ -457,7 +483,8 @@ function ChapterPicker({ current, ch, onPick }: { current: Book; ch: number; onP
             <p className="group-label">{t === 'OT' ? 'Old Testament' : 'New Testament'} · {name}</p>
             <div className="picker-books">
               {list.filter((b) => `${b.t}|${b.group}` === g).map((b) => (
-                <button key={b.id} className={b.id === current.id ? 'current' : ''} onClick={() => (b.chapters === 1 ? onPick(b, 1) : setBook(b))}>{b.name}</button>
+                <button key={b.id} className={`${b.id === current.id ? 'current' : ''} ${finished?.has(b.id) ? 'is-done' : map?.[b.id]?.some(Boolean) ? 'is-started' : ''}`}
+                  onClick={() => (b.chapters === 1 ? onPick(b, 1) : setBook(b))} aria-label={`${b.name}${finished?.has(b.id) ? ', finished' : ''}`}>{b.name}</button>
               ))}
             </div>
           </div>

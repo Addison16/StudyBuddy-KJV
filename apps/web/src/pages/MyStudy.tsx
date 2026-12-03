@@ -1,15 +1,19 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { Bookmark, Check, Flag, RotateCcw, Trash2 } from 'lucide-react';
-import { HIGHLIGHT_COLORS, formatPassage, formatVerse, parseRef, readerPath } from '@sb/shared';
+import { HIGHLIGHT_COLORS, activityId, formatPassage, formatVerse, parseRef, readerPath } from '@sb/shared';
+import { logActs, logFirst, planTicked, stamp } from '../lib/game';
 import { passageVerses, useBible, useContent, verseTextOf } from '../lib/library';
 import { deleteRecord, patchRecord, putRecord, useCollection } from '../lib/sync';
 import { Empty, Lines, Tabs, toast, useTitle } from '../components/ui';
 import type { Note } from './ReaderTools';
+import { Progress } from './Progress';
 
-type Tab = 'notes' | 'highlights' | 'bookmarks' | 'followups' | 'plans' | 'memory';
+type Tab = 'progress' | 'notes' | 'highlights' | 'bookmarks' | 'followups' | 'plans' | 'memory';
 const DAY = 86_400_000;
 const BOXES = [0, 1, 3, 7, 14, 30, 60];
+/** The step a verse reaches after five right in a row: by heart. */
+const HEART_BOX = 5;
 
 export interface MemoryCard { ref: string; box: number; due: number; added?: number }
 export function dueMemory<T extends MemoryCard>(list: T[]) {
@@ -19,15 +23,16 @@ export function dueMemory<T extends MemoryCard>(list: T[]) {
 export function MyStudy() {
   const { tab: t } = useParams();
   const navigate = useNavigate();
-  const tab = (t as Tab) || 'notes';
+  const tab = (t as Tab) || 'progress';
   useTitle('My Study');
   return (
     <div className="page">
       <div className="page-head"><div><h1>My Study</h1><p>Everything you have made, in one place.</p></div></div>
       <Tabs<Tab> label="My Study" value={tab} onChange={(v) => navigate(`/me/${v}`, { replace: true })} items={[
-        { id: 'notes', label: 'Notes' }, { id: 'highlights', label: 'Highlights' }, { id: 'bookmarks', label: 'Bookmarks' },
+        { id: 'progress', label: 'Progress' }, { id: 'notes', label: 'Notes' }, { id: 'highlights', label: 'Highlights' }, { id: 'bookmarks', label: 'Bookmarks' },
         { id: 'followups', label: 'Follow-ups' }, { id: 'plans', label: 'Reading plans' }, { id: 'memory', label: 'Memory verses' },
       ]} />
+      {tab === 'progress' && <Progress />}
       {tab === 'notes' && <Notes />}
       {tab === 'highlights' && <Highlights />}
       {tab === 'bookmarks' && <Bookmarks />}
@@ -142,7 +147,7 @@ function Followups() {
             <li key={f.id} className="row" style={{ minHeight: 56 }}>
               <Flag size={18} aria-hidden style={{ color: f.done ? 'var(--quiet)' : 'var(--accent)', flex: 'none' }} />
               <span className="grow" style={{ textDecoration: f.done ? 'line-through' : undefined }}>{p ? <Link to={readerPath(p.start)}>{f.text}</Link> : f.text}</span>
-              <button className="icon-btn" aria-label={f.done ? 'Mark not done' : 'Mark done'} onClick={() => void patchRecord('followups', f.id, { done: !f.done })}>{f.done ? <RotateCcw /> : <Check />}</button>
+              <button className="icon-btn" aria-label={f.done ? 'Mark not done' : 'Mark done'} onClick={() => void patchRecord('followups', f.id, { done: !f.done }).then(() => void (!f.done && logFirst('followup-done')))}>{f.done ? <RotateCcw /> : <Check />}</button>
               <button className="icon-btn" aria-label="Delete" onClick={() => { void deleteRecord('followups', f.id); toast('Deleted.', { label: 'Undo', run: () => void putRecord('followups', f.id, f) }); }}><Trash2 /></button>
             </li>
           );
@@ -172,7 +177,7 @@ function Plans() {
               {p ? (
                 <button className="btn small ghost" onClick={() => setOpen(open === plan.id ? null : plan.id)}>{open === plan.id ? 'Hide days' : 'Show days'}</button>
               ) : (
-                <button className="btn small primary" onClick={() => { void putRecord('plans', plan.id, { start: new Date().toISOString().slice(0, 10), done: [] }); toast(`Started ${plan.name}. Today's reading is on Home.`); }}>Start</button>
+                <button className="btn small primary" onClick={() => { void putRecord('plans', plan.id, { start: new Date().toISOString().slice(0, 10), done: [] }).then(() => logFirst('plan')); toast(`Started ${plan.name}. Today's reading is on Home.`); }}>Start</button>
               )}
             </div>
             {p && (
@@ -185,7 +190,10 @@ function Plans() {
               <div className="mt" style={{ maxHeight: 360, overflowY: 'auto' }}>
                 {plan.days.map((d, i) => (
                   <label key={i} className="check" style={{ minHeight: 40, padding: '4px 0' }}>
-                    <input type="checkbox" checked={p.done.includes(i)} onChange={(e) => void patchRecord('plans', plan.id, { done: e.target.checked ? [...p.done, i] : p.done.filter((x) => x !== i) })} />
+                    <input type="checkbox" checked={p.done.includes(i)} onChange={(e) => {
+                      const done = e.target.checked ? [...p.done, i] : p.done.filter((x) => x !== i);
+                      void patchRecord('plans', plan.id, { done }).then(() => planTicked(plan.id, done.length, plan.days.length));
+                    }} />
                     <span className="small">Day {i + 1}: {d.join(', ')}</span>
                   </label>
                 ))}
@@ -214,7 +222,14 @@ function Memory() {
   function grade(ok: boolean) {
     if (!current) return;
     const box = ok ? Math.min(current.box + 1, BOXES.length - 1) : 0;
-    void patchRecord('memory', current.id, { box, due: Date.now() + (ok ? BOXES[box] * DAY : 10 * 60 * 1000) });
+    const card = current;
+    void patchRecord('memory', card.id, { box, due: Date.now() + (ok ? BOXES[box] * DAY : 10 * 60 * 1000) }).then(() => {
+      const s = stamp();
+      // A review earns points once a verse a day. Five right in a row puts a verse by heart.
+      const acts = [{ id: activityId.review(s.day, card.id), data: { ...s, card: card.id, ref: card.ref, ok } }];
+      if (ok && box >= HEART_BOX) acts.push({ id: activityId.heart(card.id), data: { ...s, card: card.id, ref: card.ref, ok } });
+      return logActs(acts);
+    });
     setReveal(false);
   }
   function addSet(refs: string[]) {
@@ -222,6 +237,7 @@ function Memory() {
       const id = r.toLowerCase().replace(/\s+/g, '-');
       if (!cards!.some((c) => c.id === id)) void putRecord('memory', id, { ref: r, box: 0, due: Date.now(), added: Date.now() });
     }
+    void logFirst('memory-add');
     toast('Added to your memory verses.');
   }
   return (

@@ -6,7 +6,13 @@ import { startSync, stopSync, getRecord } from './sync';
 import { clearUploads, restoreUploads } from './uploads';
 
 export interface User { id: string; username: string; displayName: string; email: string | null; role: 'admin' | 'member'; trusted: boolean; avatarFileId: string | null; mustChangePassword?: boolean }
-export interface ServerInfo { serverName: string; welcome: string; joinMode: 'invite' | 'open' | 'approval'; version: string }
+export interface ServerInfo {
+  serverName: string; welcome: string; joinMode: 'invite' | 'open' | 'approval'; version: string;
+  /** Levels and achievements for everyone on the server. Missing on older servers, which means on. */
+  levels?: boolean;
+  /** The group page. */
+  together?: boolean;
+}
 export interface AiStatus { mode: 'off' | 'byok' | 'shared'; enabled: boolean; canAddOwn: boolean; providers: AiProvider[]; dailyLimit: number; usedToday: number }
 export interface AiProvider { id: string; scope: 'user' | 'server'; kind: string; label: string; baseUrl: string | null; keyLast4: string | null; defaultModel: string | null; createdAt: number; shared?: boolean }
 export interface Me { user: User; server: ServerInfo; ai: AiStatus }

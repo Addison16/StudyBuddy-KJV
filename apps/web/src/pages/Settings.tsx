@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { Download, Trash2, Smartphone, LogOut } from 'lucide-react';
 import { AI_PROVIDER_KINDS, type AiProviderKind } from '@sb/shared';
 import { api, del, fmtBytes, fmtDate, get, patch, post } from '../lib/api';
@@ -9,8 +9,10 @@ import { setPrefs, usePrefs } from '../lib/prefs';
 import type { NotesSource } from '@sb/shared';
 import { useSession, useMe, type AiProvider } from '../lib/session';
 import { ErrorBox, Seg, Tabs, toast, useTitle } from '../components/ui';
+import { useGame } from '../components/Game';
+import { clearHistory, setGamePrefs, type GameMode } from '../lib/game';
 
-type Tab = 'reading' | 'offline' | 'ai' | 'account';
+type Tab = 'reading' | 'levels' | 'offline' | 'ai' | 'account';
 
 function Row({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
@@ -34,11 +36,12 @@ export function Settings() {
     <div className="page">
       <div className="page-head"><h1>Settings</h1></div>
       <Tabs<Tab> label="Settings" value={tab} onChange={(v) => setParams({ tab: v }, { replace: true })} items={[
-        { id: 'reading', label: 'Reading' }, { id: 'offline', label: 'Offline' },
+        { id: 'reading', label: 'Reading' }, { id: 'levels', label: 'Levels' }, { id: 'offline', label: 'Offline' },
         ...(me.ai.canAddOwn || me.ai.enabled ? [{ id: 'ai' as Tab, label: 'AI help' }] : []),
         { id: 'account', label: 'Account' },
       ]} />
       {tab === 'reading' && <Reading />}
+      {tab === 'levels' && <Levels />}
       {tab === 'offline' && <Offline />}
       {tab === 'ai' && <AiSettings />}
       {tab === 'account' && <Account />}
@@ -75,6 +78,73 @@ function Reading() {
         </p>
         <p className="tiny quiet" style={{ margin: '8px 0 0' }}>Psalm 23:1-2, as it will look.</p>
       </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- levels and achievements
+
+function Levels() {
+  const game = useGame();
+  const me = useMe();
+  const [typed, setTyped] = useState('');
+  const [clearing, setClearing] = useState(false);
+  const [askOff, setAskOff] = useState(false);
+  if (!game) return null;
+  const p = game.prefs;
+  const inGroup = !!(p.joined && me.server.together);
+  return (
+    <div>
+      {!game.serverOn && <div className="note-box mb">Levels and achievements are turned off on this server. Your reading still marks chapters read and ticks plan days.</div>}
+      <Row label="Levels and achievements" hint="On shows everything. Quiet keeps your tree and the Progress tab, with no cards and no line after a chapter. Off hides points, levels, the tree and seals. Chapters are still marked read either way.">
+        <Seg<GameMode> label="Levels and achievements" value={p.mode}
+          onChange={(mode) => {
+            if (mode === 'off' && inGroup) return setAskOff(true);
+            setAskOff(false);
+            void setGamePrefs({ mode, asked: true });
+          }}
+          items={[{ id: 'on', label: 'On' }, { id: 'quiet', label: 'Quiet' }, { id: 'off', label: 'Off' }]} />
+      </Row>
+      {askOff && (
+        <div className="note-box stack tight" role="alertdialog" aria-label="Turn levels and achievements off">
+          <p className="small" style={{ margin: 0 }}>Turning this off also takes you off the group page. What you added stays in the bar without your name.</p>
+          <div className="row">
+            <button className="btn small primary" onClick={() => { setAskOff(false); void setGamePrefs({ mode: 'off', asked: true }); }}>Turn off</button>
+            <button className="btn small ghost" onClick={() => setAskOff(false)}>Cancel</button>
+          </div>
+        </div>
+      )}
+      <Row label="Daily goal" hint="Chapters a day. Meeting it adds 10 points, once a day.">
+        <Seg<number> label="Daily goal" value={p.goal} onChange={(goal) => void setGamePrefs({ goal })}
+          items={[{ id: 0, label: 'None' }, { id: 1, label: '1' }, { id: 2, label: '2' }, { id: 3, label: '3' }, { id: 4, label: '4' }]} />
+      </Row>
+      {me.server.together && game.serverOn && (
+        <Row label="Group page" hint={p.joined ? 'You have joined. Others who joined see your name, level, stage and chapters this week.' : 'Read together toward a shared goal. Nobody sees anything of yours unless you join.'}>
+          <Link className="btn small" to="/group">{p.joined ? 'Open' : 'See the group page'}</Link>
+        </Row>
+      )}
+      <div className="card mt">
+        <h3>Clear my reading history</h3>
+        <p className="small quiet">This removes your reading log, points, level and seals on every device. Your notes, highlights, plans and memory verses stay. It cannot be undone.</p>
+        {clearing ? (
+          <div className="stack tight">
+            <label className="small" htmlFor="clear-typed">Type <b>clear</b> to confirm.</label>
+            <input id="clear-typed" className="input" value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" />
+            <div className="row">
+              <button className="btn danger" disabled={typed.trim().toLowerCase() !== 'clear'} onClick={async () => {
+                await clearHistory();
+                setClearing(false);
+                setTyped('');
+                toast('Your reading history is cleared.');
+              }}><Trash2 /> Clear my reading history</button>
+              <button className="btn ghost" onClick={() => { setClearing(false); setTyped(''); }}>Cancel</button>
+            </div>
+          </div>
+        ) : (
+          <button className="btn ghost danger" onClick={() => setClearing(true)}>Clear my reading history…</button>
+        )}
+      </div>
+      <p className="tiny quiet mt">Your reading log is kept with the rest of your study on your own server. No one else sees it, the admin included, unless you join the group page.</p>
     </div>
   );
 }

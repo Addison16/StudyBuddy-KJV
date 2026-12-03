@@ -42,7 +42,15 @@ export interface ServerSettings {
     sharedProviderId: string | null;
     defaultModel: string | null;
   };
+  /** Levels and achievements for everyone on this server. */
+  levels: { enabled: boolean };
+  /** The group page and its shared goal. Off until the admin turns it on, and only while levels are on. */
+  together: TogetherSettings;
   setupAt?: number;
+}
+
+export interface TogetherSettings {
+  enabled: boolean;
 }
 
 export const DEFAULT_SETTINGS: ServerSettings = {
@@ -52,6 +60,8 @@ export const DEFAULT_SETTINGS: ServerSettings = {
   uploadLimitMb: 25,
   storageMb: 500,
   ai: { mode: 'off', dailyLimit: 30, sharedProviderId: null, defaultModel: null },
+  levels: { enabled: true },
+  together: { enabled: false },
 };
 
 let settingsCache: ServerSettings | null = null;
@@ -63,6 +73,8 @@ export function getSettings(): ServerSettings {
   for (const r of rows) {
     const v = JSON.parse(r.value);
     if (r.key === 'ai') s.ai = { ...s.ai, ...v };
+    else if (r.key === 'levels') s.levels = { ...s.levels, ...v };
+    else if (r.key === 'together') s.together = { ...s.together, ...v };
     else (s as Record<string, unknown>)[r.key] = v;
   }
   settingsCache = s;
@@ -72,7 +84,7 @@ export function getSettings(): ServerSettings {
 export function saveSettings(patch: Partial<ServerSettings>) {
   for (const [k, v] of Object.entries(patch)) {
     if (v === undefined) continue;
-    const value = k === 'ai' ? { ...getSettings().ai, ...(v as object) } : v;
+    const value = k === 'ai' || k === 'levels' || k === 'together' ? { ...(getSettings()[k] as object), ...(v as object) } : v;
     run('INSERT INTO settings(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', k, JSON.stringify(value));
   }
   settingsCache = null;
