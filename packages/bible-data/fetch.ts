@@ -18,8 +18,15 @@ const list = process.argv.includes('--verify') ? [...sources.files, ...sources.v
 
 async function download(url: string): Promise<Buffer> {
   try {
-    const res = await fetch(url);
+    const res = await fetch(url, { headers: { 'accept-encoding': 'identity' } });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    // Some servers label a .gz file "Content-Encoding: gzip", and fetch then hands back the unpacked
+    // bytes, which can never match the pinned checksum. curl keeps the bytes exactly as sent.
+    const enc = res.headers.get('content-encoding');
+    if (enc && enc !== 'identity') {
+      await res.body?.cancel();
+      return execFileSync('curl', ['-sSfL', url], { maxBuffer: 128 * 1024 * 1024 });
+    }
     return Buffer.from(await res.arrayBuffer());
   } catch (err) {
     // Some networks only allow traffic through a proxy that curl honours and Node's fetch does not.
