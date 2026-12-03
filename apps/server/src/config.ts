@@ -9,7 +9,7 @@ const serverRoot = resolve(here, '..');
 const truthy = (v?: string) => ['1', 'true', 'yes', 'on'].includes((v ?? '').toLowerCase());
 
 export const config = {
-  version: process.env.APP_VERSION ?? '0.2.0',
+  version: process.env.APP_VERSION ?? '0.3.0',
   port: Number(process.env.PORT ?? 8080),
   host: process.env.HOST ?? '0.0.0.0',
   dataDir: resolve(process.env.DATA_DIR ?? '/data'),
