@@ -56,6 +56,7 @@ export async function adminRoutes(app: FastifyInstance) {
         joinMode: z.enum(['invite', 'open', 'approval']).optional(),
         uploadLimitMb: z.number().int().min(1).max(2048).optional(),
         storageMb: z.number().int().min(10).max(1_000_000).optional(),
+        levels: z.object({ enabled: z.boolean() }).optional(),
         ai: z
           .object({
             mode: z.enum(['off', 'byok', 'shared']).optional(),

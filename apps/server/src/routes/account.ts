@@ -18,7 +18,7 @@ const loginLimit = { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } 
 
 export function publicSettings() {
   const s = getSettings();
-  return { serverName: s.serverName, welcome: s.welcome, joinMode: s.joinMode, version: config.version };
+  return { serverName: s.serverName, welcome: s.welcome, joinMode: s.joinMode, version: config.version, levels: s.levels.enabled, together: s.together.enabled };
 }
 
 export async function accountRoutes(app: FastifyInstance) {

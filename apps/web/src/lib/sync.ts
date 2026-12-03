@@ -38,6 +38,36 @@ export async function putRecord(collection: Collection, id: string, data: Record
   schedulePush();
 }
 
+/**
+ * Write a record only if this device holds no live record with that id. The reading log uses it:
+ * its ids are built from what happened, so the same act twice, or on two devices, makes one record.
+ * Returns false when the record was already there.
+ */
+export async function putRecordIfNew(collection: Collection, id: string, data: Record<string, any>): Promise<boolean> {
+  const db = userDb();
+  const now = Date.now();
+  const added = await db.transaction('rw', db.records, db.outbox, async () => {
+    const existing = await db.records.get([collection, id]);
+    if (existing && !existing.deleted) return false;
+    const pending = await db.outbox.get(key(collection, id));
+    await db.records.put({ collection, id, data, deleted: 0, version: existing?.version ?? 0, updatedAt: now });
+    await db.outbox.put({
+      key: key(collection, id), collection, id, data, deleted: false,
+      baseVersion: pending?.baseVersion ?? existing?.version ?? 0, updatedAt: now, changeId: newId(),
+    });
+    return true;
+  });
+  if (added) schedulePush();
+  return added;
+}
+
+/** All live records of one collection, read once. */
+export async function allRecords<T = Record<string, any>>(collection: Collection): Promise<{ id: string; data: T; updatedAt: number }[]> {
+  return (await userDb().records.where('collection').equals(collection).toArray())
+    .filter((r) => !r.deleted && r.data)
+    .map((r) => ({ id: r.id, data: r.data as T, updatedAt: r.updatedAt }));
+}
+
 export async function patchRecord(collection: Collection, id: string, patch: Record<string, any>) {
   const existing = await userDb().records.get([collection, id]);
   await putRecord(collection, id, { ...(existing && !existing.deleted ? existing.data : {}), ...patch });
@@ -153,6 +183,7 @@ export async function syncNow(): Promise<void> {
       if (!res.more) break;
     }
     backoff = 2000;
+    markSynced();
     const refused = await db.outbox.filter((e) => !!e.failed).count();
     if (refused) {
       setState({
@@ -245,6 +276,7 @@ export function startSync(): Promise<void> {
   return first;
 }
 export function stopSync() {
+  syncedOnce = false;
   events?.close();
   events = null;
   clearTimeout(pushTimer);
@@ -257,6 +289,22 @@ const onOffline = () => setState({ status: 'offline' });
 const onVisible = () => {
   if (document.visibilityState === 'visible') void syncNow();
 };
+
+let syncedOnce = false;
+const syncedWaiters: (() => void)[] = [];
+function markSynced() {
+  if (syncedOnce) return;
+  syncedOnce = true;
+  syncedWaiters.splice(0).forEach((f) => f());
+}
+/** Resolves once this device has pulled from the server since the app opened, or after a wait when offline. */
+export function whenSyncedOrOffline(ms = 8000): Promise<void> {
+  if (syncedOnce) return Promise.resolve();
+  return new Promise((resolve) => {
+    syncedWaiters.push(resolve);
+    setTimeout(resolve, ms);
+  });
+}
 
 export async function pendingCount() {
   return userDb().outbox.count();

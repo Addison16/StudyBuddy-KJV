@@ -243,6 +243,9 @@ export const COLLECTIONS = [
   'memory',
   'practice',
   'prefs',
+  // The reading log and the seals given from it. Records here are written once and never edited.
+  'activity',
+  'awards',
 ] as const;
 export type Collection = (typeof COLLECTIONS)[number];
 

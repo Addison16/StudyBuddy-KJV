@@ -7,6 +7,7 @@ import { useSession } from '../lib/session';
 import { cancel, pause, resume, useUploads } from '../lib/uploads';
 import { Logo, SavePill, Sheet, Toaster, toast } from './ui';
 import { AskPanel, useAsk } from '../pages/Ask';
+import { Celebrations, GameProvider } from './Game';
 
 const NAV = [
   { to: '/', label: 'Home', icon: House, end: true },
@@ -38,6 +39,7 @@ export function Shell({ children }: { children: ReactNode }) {
   }, [needRefresh, updateServiceWorker]);
 
   return (
+    <GameProvider>
     <div className="app">
       <a href="#main" className="skip">Skip to content</a>
       <nav className="tabbar" aria-label="Main">
@@ -96,8 +98,10 @@ export function Shell({ children }: { children: ReactNode }) {
       </Sheet>
       <UploadTray />
       <AskPanel />
+      <Celebrations />
       <Toaster />
     </div>
+    </GameProvider>
   );
 }
 

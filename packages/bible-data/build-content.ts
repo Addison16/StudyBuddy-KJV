@@ -5,7 +5,7 @@ import { readdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
-import { BOOKS, BOOK_BY_ID, parseRef, parseRefList, formatPassage, vid, verseText, type AnswerDoc, type Block, type BiblePack, type Session, type StudyDoc, type TemplateDoc } from '../shared/src/index';
+import { BOOKS, BOOK_BY_ID, parseRef, parseRefList, formatPassage, vid, verseText, STAGES, INCREASE, SEALS, bare, buildRound, isRight, splitEnding, type PracticeVerse, type AnswerDoc, type Block, type BiblePack, type Session, type StudyDoc, type TemplateDoc } from '../shared/src/index';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '../..');
@@ -336,15 +336,59 @@ const verseOfDay = [
 ];
 for (const r of verseOfDay) checkRef(r, 'verse of the day');
 
+// ---------------------------------------------------------------- practice rounds and the game's own words
+
+/** The KJV text of a reference, verse after verse. */
+function kjvText(ref: string) {
+  const parts: string[] = [];
+  for (const p of parseRefList(ref)) for (let id = p.start; id <= p.end; id++) if (plain.has(id)) parts.push(plain.get(id)!);
+  return parts.join(' ');
+}
+// Finish the verse and Where is it found draw on the memory sets and the verses of the day.
+const practice: PracticeVerse[] = [];
+for (const ref of [...memorySets.flatMap((s) => s.refs), ...verseOfDay]) {
+  if (practice.some((v) => v.ref === ref)) continue;
+  const text = kjvText(ref);
+  if (!text) problems.push(`practice: no KJV text for ${ref}`);
+  else practice.push({ ref, text });
+}
+// Every answer a round can give is checked against the KJV: an ending is the end of its verse,
+// a reference gives back the verse shown, and a word's example verse holds the word (checked above).
+for (const v of practice) {
+  const hay = norm(kjvText(v.ref));
+  if (hay !== norm(v.text)) problems.push(`practice: the text kept for ${v.ref} is not the KJV text`);
+  for (let k = 0; k < 3; k++) {
+    const cut = splitEnding(v.text, () => k / 3 + 0.01);
+    if (cut && !hay.endsWith(norm(bare(cut.ending)))) problems.push(`practice: the ending "${cut.ending}" is not how ${v.ref} ends`);
+  }
+}
+for (let r = 0; r < 200; r++) {
+  for (const game of ['words', 'order', 'finish', 'where'] as const) {
+    const qs = buildRound(game, { glossary, bank: practice }, `check-${game}-${r}`);
+    if (qs.length !== 5) problems.push(`practice: a ${game} round built ${qs.length} questions, not 5`);
+    for (const q of qs) {
+      if (new Set(q.options.map(norm)).size !== q.options.length) problems.push(`practice: a ${game} question has two choices alike: ${q.options.join(' / ')}`);
+      if (!isRight(q, q.answer)) problems.push(`practice: a ${game} answer does not check`);
+      if (game === 'finish' && !norm(kjvText(q.ref!)).endsWith(norm(q.options[q.answer[0]]))) problems.push(`practice: "${q.options[q.answer[0]]}" is not how ${q.ref} ends`);
+      if (game === 'where' && norm(kjvText(q.options[q.answer[0]])) !== norm(q.prompt)) problems.push(`practice: ${q.options[q.answer[0]]} is not the verse shown`);
+      if (game === 'words' && !glossary.some((g) => g.word === q.prompt && g.meaning === q.options[q.answer[0]])) problems.push(`practice: the meaning given for ${q.prompt} is not its own`);
+    }
+  }
+}
+// The verses the game quotes: each stage, and the line on the Progress tab.
+for (const st of STAGES) checkQuotes(`"${st.verse}" (${st.ref})`, `stage ${st.name}`);
+checkQuotes(`"${INCREASE.verse}" (${INCREASE.ref})`, 'progress line');
+for (const z of SEALS) if (z.how.includes('"')) checkQuotes(z.how, `seal ${z.id}`);
+
 if (problems.length) {
   console.error(`CONTENT CHECK FAILED with ${problems.length} problem(s):`);
   for (const p of problems) console.error(`  - ${p}`);
   process.exit(1);
 }
 
-const content = { generated: new Date().toISOString(), studies, answers, templates, glossary, intros, plans, memorySets, verseOfDay };
+const content = { generated: new Date().toISOString(), studies, answers, templates, glossary, intros, plans, memorySets, verseOfDay, practice };
 writeFileSync(out, JSON.stringify(content));
 const sessions = studies.reduce((a, s) => a + s.sessions.length, 0);
-console.log(`Content ok: ${studies.length} studies (${sessions} sessions), ${templates.length} templates, ${answers.length} answers, ${glossary.length} word helper entries, ${Object.keys(intros).length} book introductions, ${plans.length} reading plans, ${memorySets.length} memory sets.`);
+console.log(`Content ok: ${studies.length} studies (${sessions} sessions), ${templates.length} templates, ${answers.length} answers, ${glossary.length} word helper entries, ${Object.keys(intros).length} book introductions, ${plans.length} reading plans, ${memorySets.length} memory sets, ${practice.length} practice verses.`);
 void formatPassage;
 void parseRef;

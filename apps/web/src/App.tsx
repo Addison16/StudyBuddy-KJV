@@ -13,6 +13,7 @@ import { SessionPlayer } from './pages/SessionPlayer';
 import { Answers, AnswerPage, Practice } from './pages/Answers';
 import { MyStudy } from './pages/MyStudy';
 import { Settings } from './pages/Settings';
+import { PracticeRound } from './pages/PracticeRound';
 
 const Builder = lazy(() => import('./pages/Builder'));
 const Admin = lazy(() => import('./pages/Admin'));
@@ -75,6 +76,7 @@ function Gate() {
           <Route path="/answers/:id/practice" element={<Practice />} />
           <Route path="/me" element={<MyStudy />} />
           <Route path="/me/:tab" element={<MyStudy />} />
+          <Route path="/practice/:game" element={<PracticeRound />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/admin" element={<Admin />} />
           <Route path="/join/*" element={<Navigate to="/" replace />} />
