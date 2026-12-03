@@ -1,6 +1,6 @@
 // The group page: one shared goal, counted in chapters, and a list of who joined, sorted by name.
 // A port of the tested reference in the plan (studybuddy/levels/model/together.js). Plain functions over plain data,
-// so the server can load its two tables, apply these rules and save the result.
+// so the server can load its three tables, apply these rules and save the result.
 //
 // A day here is eight digits as text, YYYYMMDD, in the reader's own time zone with the 3 AM rule already applied.
 // A chapter read in the app is a log record whose id is c:<day>:<book>:<chapter>. It counts once for each person each day.
@@ -15,6 +15,11 @@ export interface GroupGoal {
   endDay: string | null;
   /** What people who left, or cleared their history, had added. The total never drops. */
   carried: number;
+  /**
+   * For each person who left this goal with chapters counted, the number they left with. Only joinGroup reads it,
+   * so coming back cannot add the same chapters twice. On the server it is a small table of its own, never sent to anyone.
+   */
+  left: Record<string, number>;
   reachedDay: string | null;
   /** Who was credited when the goal was reached. */
   credits: string[];
@@ -71,7 +76,7 @@ export function countChapters(ids: Iterable<string>, startDay: string, endDay: s
 // ---------------------------------------------------------------- the goal
 
 export function newGoal(id: string, name: string, target: number, startDay: string, endDay: string | null): GroupGoal {
-  return { id, name, target, startDay, endDay: endDay || null, carried: 0, reachedDay: null, credits: [] };
+  return { id, name, target, startDay, endDay: endDay || null, carried: 0, left: {}, reachedDay: null, credits: [] };
 }
 /** What the group has read toward the goal. It never goes down. */
 export function goalTotal(goal: GroupGoal, members: GroupMember[]): number {
@@ -88,22 +93,46 @@ export function recount(goal: GroupGoal, member: GroupMember, live: number) {
   if (live < member.counted) goal.carried += member.counted - live;
   member.counted = live;
 }
-/** A person joins. Their chapters since the goal began are added when they are next counted. */
-export function joinGroup(members: GroupMember[], userId: string, name: string): GroupMember {
-  let m = members.find((x) => x.userId === userId);
-  if (!m) {
-    m = { userId, name, counted: 0, points: 0 };
-    members.push(m);
+const has = (map: Record<string, number>, key: string) => Object.prototype.hasOwnProperty.call(map, key);
+/**
+ * A person joins. goal is null when none is set. Their chapters since the goal began are added when they are next counted.
+ * A person who left this goal earlier starts again from the number they left with, and the same amount comes out of carried.
+ * So coming back does not move the total, and no chapter is counted twice.
+ */
+export function joinGroup(goal: GroupGoal | null, members: GroupMember[], userId: string, name: string): GroupMember {
+  const found = members.find((x) => x.userId === userId);
+  if (found) return found;
+  const m: GroupMember = { userId, name, counted: 0, points: 0 };
+  if (goal && has(goal.left, userId)) {
+    m.counted = goal.left[userId];
+    goal.carried -= m.counted;
+    delete goal.left[userId];
   }
+  members.push(m);
   return m;
 }
-/** A person leaves, or their account is removed. Their row goes at once. What they added stays in the total, unnamed. */
+/**
+ * A person leaves. Their row goes at once. What they added stays in the total, unnamed.
+ * One number is kept for them, apart from the list: the chapters they had counted. Only joinGroup reads it.
+ */
 export function leaveGroup(goal: GroupGoal | null, members: GroupMember[], userId: string): boolean {
   const i = members.findIndex((m) => m.userId === userId);
   if (i < 0) return false;
-  if (goal) goal.carried += members[i].counted;
+  if (goal && members[i].counted > 0) {
+    goal.carried += members[i].counted;
+    goal.left[userId] = members[i].counted;
+  }
   members.splice(i, 1);
   return true;
+}
+/** An account is removed. The row goes, any number kept for that person goes, and what they added stays in the total. */
+export function removeAccount(goal: GroupGoal | null, members: GroupMember[], userId: string): boolean {
+  let was = leaveGroup(goal, members, userId);
+  if (goal && has(goal.left, userId)) {
+    delete goal.left[userId];
+    was = true;
+  }
+  return was;
 }
 /**
  * Mark the goal reached the first time the total meets the target. Credit goes to each person joined at that moment
@@ -115,7 +144,10 @@ export function settleGoal(goal: GroupGoal, members: GroupMember[], today: strin
   goal.credits = members.filter((m) => m.counted >= 1).map((m) => m.userId);
   return true;
 }
-/** The admin sets a new goal. Every count starts again from nothing. Credits already given stay with the old goal. */
+/**
+ * The admin sets a new goal. Every count starts again from nothing. Credits already given stay with the old goal.
+ * The numbers kept for people who left belong to the old goal, so the server deletes them too.
+ */
 export function replaceGoal(members: GroupMember[], goal: GroupGoal): GroupGoal {
   for (const m of members) m.counted = 0;
   return goal;

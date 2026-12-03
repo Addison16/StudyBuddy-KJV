@@ -199,7 +199,7 @@ export const MIGRATIONS: string[] = [
   );
   CREATE INDEX notices_user ON notices(user_id, created_at);
   `,
-  // The group page: one shared goal at a time, counted in chapters, and the people who joined.
+  // The group page: one shared goal at a time, counted in chapters, the people who joined, and a number kept for those who left.
   `
   CREATE TABLE group_goals (
     id TEXT PRIMARY KEY,
@@ -219,6 +219,14 @@ export const MIGRATIONS: string[] = [
     points INTEGER NOT NULL DEFAULT 0,
     points_seq INTEGER NOT NULL DEFAULT 0,
     counted INTEGER NOT NULL DEFAULT 0
+  );
+  -- One number for each person who left the open goal with chapters counted, so joining again cannot count them twice.
+  -- Never sent to anyone. Deleted when they join again, when the goal is replaced or ended, and with the account.
+  CREATE TABLE group_left (
+    goal_id TEXT NOT NULL REFERENCES group_goals(id) ON DELETE CASCADE,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    counted INTEGER NOT NULL,
+    PRIMARY KEY (goal_id, user_id)
   );
   `,
 ];

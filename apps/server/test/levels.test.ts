@@ -142,9 +142,26 @@ describe.skipIf(!existsSync(library))('levels and the group page', () => {
     expect((await tom('GET', `/api/v1/group?day=${DAY}`)).body.credits).toEqual([]);
   });
 
+  it('adds nothing to the total when someone leaves and joins again', async () => {
+    // Tom left with one chapter counted and came back above. His chapter is in the total once.
+    expect((await tom('GET', `/api/v1/group?day=${DAY}`)).body.goal.total).toBe(10);
+    for (let i = 0; i < 3; i++) {
+      await tom('POST', '/api/v1/group/leave');
+      await tom('POST', '/api/v1/group/join');
+    }
+    const page = await tom('GET', `/api/v1/group?day=${DAY}`);
+    expect(page.body.goal.total).toBe(10);
+    expect(page.body.members.map((m: any) => m.name)).toEqual(['Sarah', 'Tom']);
+    // Chapters read while away count once on return.
+    await tom('POST', '/api/v1/group/leave');
+    await push(tom, chapter('PSA', 1));
+    await tom('POST', '/api/v1/group/join');
+    expect((await tom('GET', `/api/v1/group?day=${DAY}`)).body.goal.total).toBe(11);
+  });
+
   it('shows the admin a total and a head count, never a name', async () => {
     const res = await pastor('GET', `/api/v1/admin/group?day=${DAY}`);
-    expect(res.body).toMatchObject({ enabled: true, people: 2, goal: { state: 'reached' } });
+    expect(res.body).toMatchObject({ enabled: true, people: 2, goal: { state: 'reached', total: 11 } });
     expect(JSON.stringify(res.body)).not.toMatch(/Sarah|Tom/);
   });
 

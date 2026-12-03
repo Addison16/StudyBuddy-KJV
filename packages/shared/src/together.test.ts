@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   addGroupDays, chapterRange, countChapters, creditsFor, goalState, goalSuggestions, goalTotal, groupWeekOf, isGroupDay, joinGroup, leaveGroup,
-  newGoal, pageFor, recount, replaceGoal, settleGoal, type GroupMember,
+  newGoal, pageFor, recount, removeAccount, replaceGoal, settleGoal, type GroupMember,
 } from './together';
 
 describe('days and weeks', () => {
@@ -33,10 +33,10 @@ describe('a goal from start to finish', () => {
   it('never drops, credits those joined with a chapter, and starts again with a new goal', () => {
     const members: GroupMember[] = [];
     const goal = newGoal('g1', 'Read 20 chapters together', 20, '20270103', '20270131');
-    const ann = joinGroup(members, 'u-ann', 'Ann');
-    const ben = joinGroup(members, 'u-ben', 'ben');
-    const cy = joinGroup(members, 'u-cy', 'Cy');
-    expect(joinGroup(members, 'u-ann', 'Ann')).toBe(ann);
+    const ann = joinGroup(goal, members, 'u-ann', 'Ann');
+    const ben = joinGroup(goal, members, 'u-ben', 'ben');
+    const cy = joinGroup(goal, members, 'u-cy', 'Cy');
+    expect(joinGroup(goal, members, 'u-ann', 'Ann')).toBe(ann);
     expect(members).toHaveLength(3);
     recount(goal, ann, 6);
     recount(goal, ben, 4);
@@ -69,7 +69,7 @@ describe('a goal from start to finish', () => {
     recount(goal, ann, 15);
     expect(goalTotal(goal, members)).toBe(22);
 
-    const dee = joinGroup(members, 'u-dee', 'Dee');
+    const dee = joinGroup(goal, members, 'u-dee', 'Dee');
     recount(goal, dee, 9);
     expect(creditsFor('u-dee', [goal])).toEqual([]);
     expect(creditsFor('u-ann', [goal])).toEqual([{ id: 'o:g1', name: 'Read 20 chapters together', target: 20, reachedDay: '20270120' }]);
@@ -83,7 +83,7 @@ describe('a goal from start to finish', () => {
   it('ends a goal the day after its end day, and still counts reading synced late', () => {
     const members: GroupMember[] = [];
     const goal = newGoal('g3', 'By the end of March', 100, '20270301', '20270331');
-    recount(goal, joinGroup(members, 'u1', 'One'), 40);
+    recount(goal, joinGroup(goal, members, 'u1', 'One'), 40);
     expect(goalState(goal, '20270331')).toBe('open');
     expect(goalState(goal, '20270401')).toBe('ended');
     recount(goal, members[0], 100);
@@ -92,12 +92,101 @@ describe('a goal from start to finish', () => {
   });
 });
 
+describe('leaving and coming back', () => {
+  it('keeps one number for a person who leaves, so leaving and joining again adds nothing', () => {
+    const members: GroupMember[] = [];
+    const goal = newGoal('g4', 'A hundred chapters', 100, '20270103', null);
+    const ann = joinGroup(goal, members, 'u-ann', 'Ann');
+    let ben = joinGroup(goal, members, 'u-ben', 'Ben');
+    recount(goal, ann, 6);
+    recount(goal, ben, 4);
+
+    leaveGroup(goal, members, 'u-ben');
+    expect([goal.left['u-ben'], goal.carried, goalTotal(goal, members)]).toEqual([4, 4, 10]);
+    ben = joinGroup(goal, members, 'u-ben', 'Ben');
+    expect([goalTotal(goal, members), ben.counted, goal.carried]).toEqual([10, 4, 0]);
+    expect(Object.keys(goal.left)).toHaveLength(0);
+    recount(goal, ben, 4);
+    expect([goalTotal(goal, members), ben.counted]).toEqual([10, 4]);
+
+    // Ben leaves, reads two more chapters while away, and comes back.
+    leaveGroup(goal, members, 'u-ben');
+    ben = joinGroup(goal, members, 'u-ben', 'Ben');
+    recount(goal, ben, 6);
+    expect([goalTotal(goal, members), goal.carried]).toEqual([12, 0]);
+
+    for (let i = 0; i < 25; i++) {
+      leaveGroup(goal, members, 'u-ben');
+      ben = joinGroup(goal, members, 'u-ben', 'Ben');
+      recount(goal, ben, 6);
+    }
+    expect([goalTotal(goal, members), goal.carried, members.length]).toEqual([12, 0, 2]);
+
+    // Ben leaves, clears his reading history while away, and comes back.
+    leaveGroup(goal, members, 'u-ben');
+    ben = joinGroup(goal, members, 'u-ben', 'Ben');
+    recount(goal, ben, 0);
+    expect([goalTotal(goal, members), goal.carried, ben.counted]).toEqual([12, 6, 0]);
+
+    // While Ben is away, nothing about him is sent to anyone.
+    recount(goal, ben, 2);
+    leaveGroup(goal, members, 'u-ben');
+    const page = pageFor('u-ann', true, goal, members, {}, '20270110')!;
+    expect([page.people, page.members!.length, page.goal!.total]).toEqual([1, 1, 14]);
+    expect(JSON.stringify(page)).not.toMatch(/u-ben|Ben|left/);
+    expect(pageFor('u-ben', true, goal, members, {}, '20270110')!.joined).toBe(false);
+
+    // The goal is reached while Ben is away.
+    recount(goal, ann, 92);
+    expect(settleGoal(goal, members, '20270120')).toBe(true);
+    expect(goal.credits).toEqual(['u-ann']);
+    ben = joinGroup(goal, members, 'u-ben', 'Ben');
+    expect(creditsFor('u-ben', [goal])).toEqual([]);
+    expect([goalTotal(goal, members), ben.counted]).toEqual([100, 2]);
+
+    joinGroup(goal, members, 'u-cy', 'Cy');
+    leaveGroup(goal, members, 'u-cy');
+    expect('u-cy' in goal.left).toBe(false);
+    expect(goalTotal(goal, members)).toBe(100);
+
+    // Accounts are removed.
+    expect(removeAccount(goal, members, 'u-ben')).toBe(true);
+    expect('u-ben' in goal.left).toBe(false);
+    expect([goalTotal(goal, members), members.length]).toEqual([100, 1]);
+    const dee = joinGroup(goal, members, 'u-dee', 'Dee');
+    recount(goal, dee, 5);
+    leaveGroup(goal, members, 'u-dee');
+    expect(goal.left['u-dee']).toBe(5);
+    expect(removeAccount(goal, members, 'u-dee')).toBe(true);
+    expect(Object.keys(goal.left)).toHaveLength(0);
+    expect(goalTotal(goal, members)).toBe(105);
+    expect(removeAccount(goal, members, 'u-nobody')).toBe(false);
+    expect(goalTotal(goal, members)).toBe(105);
+
+    // A new goal starts clean.
+    recount(goal, joinGroup(goal, members, 'u-eve', 'Eve'), 3);
+    leaveGroup(goal, members, 'u-eve');
+    const next = replaceGoal(members, newGoal('g5', 'The next goal', 50, '20270201', null));
+    const eve = joinGroup(next, members, 'u-eve', 'Eve');
+    expect([Object.keys(next.left).length, next.carried, eve.counted, goalTotal(next, members)]).toEqual([0, 0, 0, 0]);
+  });
+  it('works with no goal set, and does not mistake an odd account id for a kept number', () => {
+    const lone: GroupMember[] = [];
+    joinGroup(null, lone, 'u-ann', 'Ann');
+    expect(lone).toHaveLength(1);
+    expect(leaveGroup(null, lone, 'u-ann')).toBe(true);
+    expect(lone).toHaveLength(0);
+    expect(removeAccount(null, lone, 'u-ann')).toBe(false);
+    expect(joinGroup(newGoal('g6', 'Odd', 10, '20270101', null), [], 'constructor', 'C').counted).toBe(0);
+  });
+});
+
 describe('who is sent what', () => {
   const members: GroupMember[] = [];
   const goal = newGoal('g1', 'Read 1,000 chapters together', 1000, '20270103', null);
-  Object.assign(joinGroup(members, 'u-ann', 'Ann'), { points: 1125, counted: 30 });
-  Object.assign(joinGroup(members, 'u-zed', 'Zed'), { points: 0, counted: 2 });
-  Object.assign(joinGroup(members, 'u-ben', 'ben'), { points: 30625, counted: 400 });
+  Object.assign(joinGroup(goal, members, 'u-ann', 'Ann'), { points: 1125, counted: 30 });
+  Object.assign(joinGroup(goal, members, 'u-zed', 'Zed'), { points: 0, counted: 2 });
+  Object.assign(joinGroup(goal, members, 'u-ben', 'ben'), { points: 30625, counted: 400 });
   const week = { 'u-ann': 5, 'u-ben': 21 };
   const page = (viewer: string, on: boolean) => pageFor(viewer, on, goal, members, week, '20270110');
 

@@ -25,6 +25,22 @@ const step = async (name, fn) => {
   await fn();
   console.log('ok');
 };
+// Move inside the app the way a person does, so nothing reloads.
+const go = (path) => page.evaluate((p) => { history.pushState({}, '', p); dispatchEvent(new PopStateEvent('popstate')); }, path);
+// Read a chapter: scroll to its end and stay until the line after the chapter appears.
+async function readChapter(path) {
+  await go(path);
+  await page.waitForSelector('article.scripture');
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await page.waitForSelector('.read-line', { timeout: 60000 });
+}
+// Close any celebration cards that are showing.
+async function closeCards() {
+  for (let i = 0; i < 10 && (await page.$('.cel-go')); i++) {
+    await page.click('.cel-go');
+    await page.waitForTimeout(200);
+  }
+}
 
 try {
   await page.goto(BASE);
@@ -54,6 +70,43 @@ try {
   }
   await page.waitForSelector('nav >> text=Read');
 
+  await step('reading counts, from the first chapter to the first level', async () => {
+    // Short psalms keep the reading floor (one second for every ten words) to a few seconds each.
+    await go('/read/psalms/117');
+    await page.waitForSelector('article.scripture');
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await page.waitForSelector('text=Psalm 117 read.', { timeout: 60000 });
+    await page.click('.first-question >> text=Yes');
+    for (const ch of [23, 100, 134]) await readChapter(`/read/psalms/${ch}`);
+    const line = await page.textContent('.read-line');
+    if (!line?.includes('Level 2')) throw new Error(`After four psalms the line reads "${line}"`);
+    // Cards wait until the chapter is left, then the level card comes after the seals.
+    await go('/');
+    await page.waitForSelector('.cel');
+    let sawLevel = false;
+    for (let i = 0; i < 10 && (await page.$('.cel')); i++) {
+      if ((await page.textContent('.cel'))?.includes('Level 2')) sawLevel = true;
+      await page.click('.cel-go');
+      await page.waitForTimeout(200);
+    }
+    if (!sawLevel) throw new Error('No level card appeared');
+    await page.waitForSelector('.tree-card >> text=Level 2');
+  });
+
+  await step('a practice round runs to the end', async () => {
+    await go('/practice/words');
+    for (let q = 0; q < 5; q++) {
+      await page.waitForSelector('.answer:not([disabled])');
+      await page.click('.answer >> nth=0');
+      await page.waitForSelector('.explain');
+      await page.click('button:has-text("Next question"), button:has-text("See how you did")');
+    }
+    await page.waitForSelector('text=Play another round');
+    // The first round earns a seal, and its card shows on the results, not over a question.
+    await page.waitForSelector('.cel', { timeout: 5000 });
+    await closeCards();
+  });
+
   await step('reader opens John 3', async () => {
     await page.goto(`${BASE}/read/john/3`);
     await page.waitForSelector('article.scripture #v16');
@@ -82,6 +135,7 @@ try {
   await step('a study session runs to the end', async () => {
     await page.goto(`${BASE}/studies/meet-jesus/session/1`);
     await page.waitForSelector('.passage');
+    await closeCards();
     for (let i = 0; i < 20; i++) {
       const next = await page.$('button:has-text("Next")');
       if (!next) break;

@@ -1,12 +1,12 @@
 // The group page: one shared goal in chapters, and the list of people who joined, sorted by name.
-// The counting rules are the shared ones in packages/shared/src/together.ts; this file loads the two tables,
+// The counting rules are the shared ones in packages/shared/src/together.ts; this file loads the three tables,
 // applies them and saves the result. Nothing here returns one person's numbers to anyone else unless both have joined,
 // and with the group page off every route answers "not found".
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import {
-  chapterRange, creditsFor, dayOf, fold, goalState, goalSuggestions, goalTotal, groupWeekOf, isGroupDay, leaveGroup, newGoal, newId, pageFor, recount,
-  settleGoal, type GameContent, type GroupGoal, type GroupMember, type LogRecord,
+  chapterRange, creditsFor, dayOf, fold, goalState, goalSuggestions, goalTotal, groupWeekOf, isGroupDay, joinGroup, leaveGroup, newGoal, newId, pageFor, recount,
+  removeAccount, settleGoal, type GameContent, type GroupGoal, type GroupMember, type LogRecord,
 } from '@sb/shared';
 import { requireAdmin, requireUser } from '../auth';
 import { all, one, run, tx } from '../db';
@@ -22,15 +22,22 @@ export function groupOn() {
   return s.levels.enabled && s.together.enabled;
 }
 
-const toGoal = (r: GoalRow): GroupGoal => ({
-  id: r.id, name: r.name, target: r.target, startDay: r.start_day, endDay: r.end_day, carried: r.carried, reachedDay: r.reached_day, credits: JSON.parse(r.credits),
+const toGoal = (r: GoalRow, left: Record<string, number> = {}): GroupGoal => ({
+  id: r.id, name: r.name, target: r.target, startDay: r.start_day, endDay: r.end_day, carried: r.carried, left, reachedDay: r.reached_day, credits: JSON.parse(r.credits),
 });
 function openGoal(): GroupGoal | null {
   const r = one<GoalRow>('SELECT * FROM group_goals WHERE closed_at IS NULL ORDER BY created_at DESC LIMIT 1');
-  return r ? toGoal(r) : null;
+  if (!r) return null;
+  const left: Record<string, number> = {};
+  for (const l of all<{ user_id: string; counted: number }>('SELECT user_id, counted FROM group_left WHERE goal_id = ?', r.id)) left[l.user_id] = l.counted;
+  return toGoal(r, left);
 }
-function saveGoal(g: GroupGoal) {
+/** Save the goal's numbers. withLeft also writes the numbers kept for people who left, which only joining and leaving change. */
+function saveGoal(g: GroupGoal, withLeft = false) {
   run('UPDATE group_goals SET carried = ?, reached_day = ?, credits = ? WHERE id = ?', g.carried, g.reachedDay, JSON.stringify(g.credits), g.id);
+  if (!withLeft) return;
+  run('DELETE FROM group_left WHERE goal_id = ?', g.id);
+  for (const [userId, counted] of Object.entries(g.left)) run('INSERT INTO group_left(goal_id, user_id, counted) VALUES(?, ?, ?)', g.id, userId, counted);
 }
 function loadMembers(): (GroupMember & { pointsSeq: number })[] {
   return all<MemberRow>('SELECT m.user_id, u.display_name, m.points, m.points_seq, m.counted FROM group_members m JOIN users u ON u.id = m.user_id').map((r) => ({
@@ -93,13 +100,24 @@ function bringUpToDate(today: string) {
   return { goal, members };
 }
 
-/** Someone leaves, or their account is about to be removed. What they added stays in the total. */
-export function leaveOnDelete(userId: string) {
+/** Someone leaves. What they added stays in the total, and one number is kept so that joining again adds nothing. */
+function leave(userId: string) {
   const goal = openGoal();
   const members = loadMembers();
   if (!leaveGroup(goal, members, userId)) return;
   tx(() => {
-    if (goal) saveGoal(goal);
+    if (goal) saveGoal(goal, true);
+    run('DELETE FROM group_members WHERE user_id = ?', userId);
+  });
+}
+
+/** An account is about to be removed. What they added stays in the total, and no number is kept for them. */
+export function leaveOnDelete(userId: string) {
+  const goal = openGoal();
+  const members = loadMembers();
+  if (!removeAccount(goal, members, userId)) return;
+  tx(() => {
+    if (goal) saveGoal(goal, true);
     run('DELETE FROM group_members WHERE user_id = ?', userId);
   });
 }
@@ -114,21 +132,29 @@ export async function groupRoutes(app: FastifyInstance) {
     const counts: Record<string, number> = {};
     if (members.some((m) => m.userId === u.id)) for (const m of members) counts[m.userId] = chaptersIn(m.userId, week.start, week.end);
     const page = pageFor(u.id, true, goal, members, counts, today)!;
-    const goals = all<GoalRow>('SELECT * FROM group_goals WHERE reached_day IS NOT NULL').map(toGoal);
+    const goals = all<GoalRow>('SELECT * FROM group_goals WHERE reached_day IS NOT NULL').map((r) => toGoal(r));
     return { ...page, credits: creditsFor(u.id, goals) };
   });
 
   app.post('/api/v1/group/join', async (req) => {
     const u = requireUser(req);
     if (!groupOn()) throw notFound('The group page');
-    run('INSERT INTO group_members(user_id, joined_at) VALUES(?, ?) ON CONFLICT(user_id) DO NOTHING', u.id, now());
+    const goal = openGoal();
+    const members = loadMembers();
+    if (members.some((m) => m.userId === u.id)) return { ok: true };
+    // Someone coming back starts from the number they left with, so the total does not move.
+    const m = joinGroup(goal, members, u.id, u.displayName);
+    tx(() => {
+      if (goal) saveGoal(goal, true);
+      run('INSERT INTO group_members(user_id, joined_at, counted) VALUES(?, ?, ?) ON CONFLICT(user_id) DO NOTHING', u.id, now(), m.counted);
+    });
     return { ok: true };
   });
 
   app.post('/api/v1/group/leave', async (req) => {
     const u = requireUser(req);
     if (!groupOn()) throw notFound('The group page');
-    leaveOnDelete(u.id);
+    leave(u.id);
     return { ok: true };
   });
 
@@ -169,6 +195,7 @@ export async function groupRoutes(app: FastifyInstance) {
         if (cur.startDay !== body.startDay) {
           run('UPDATE group_goals SET carried = 0 WHERE id = ?', cur.id);
           run('UPDATE group_members SET counted = 0');
+          run('DELETE FROM group_left WHERE goal_id = ?', cur.id);
         }
       });
       audit(req, 'group.goal_changed', { id: cur.id, name: body.name, target: body.target });
@@ -176,7 +203,10 @@ export async function groupRoutes(app: FastifyInstance) {
     }
     const g = newGoal(newId(), body.name, body.target, body.startDay, body.endDay ?? null);
     tx(() => {
-      if (cur) run('UPDATE group_goals SET closed_at = ? WHERE id = ?', at, cur.id);
+      if (cur) {
+        run('UPDATE group_goals SET closed_at = ? WHERE id = ?', at, cur.id);
+        run('DELETE FROM group_left WHERE goal_id = ?', cur.id);
+      }
       run('INSERT INTO group_goals(id, name, target, start_day, end_day, created_at) VALUES(?, ?, ?, ?, ?, ?)', g.id, g.name, g.target, g.startDay, g.endDay, at);
       run('UPDATE group_members SET counted = 0');
     });
@@ -188,7 +218,10 @@ export async function groupRoutes(app: FastifyInstance) {
     requireAdmin(req);
     const cur = openGoal();
     if (!cur) throw notFound('The goal');
-    run('UPDATE group_goals SET closed_at = ? WHERE id = ?', now(), cur.id);
+    tx(() => {
+      run('UPDATE group_goals SET closed_at = ? WHERE id = ?', now(), cur.id);
+      run('DELETE FROM group_left WHERE goal_id = ?', cur.id);
+    });
     audit(req, 'group.goal_ended', { id: cur.id, name: cur.name });
     return { ok: true };
   });

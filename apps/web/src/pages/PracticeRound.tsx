@@ -1,7 +1,7 @@
 // A practice round: five questions from one of four small games. No timer and no lives.
 // A wrong answer shows the right one with its verse, and the round goes on. Questions are cut on the device
 // from the Bible text and the built-in content it already holds, so rounds work offline.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { Check, X } from 'lucide-react';
 import {
@@ -10,7 +10,7 @@ import {
 } from '@sb/shared';
 import { passageVerses, useBible, useContent } from '../lib/library';
 import { allRecords } from '../lib/sync';
-import { logActs, stamp } from '../lib/game';
+import { holdCards, logActs, stamp } from '../lib/game';
 import { BackLink, Lines, useTitle } from '../components/ui';
 import { useGame, type Game } from '../components/Game';
 
@@ -88,6 +88,16 @@ function Round({ meta, questions, game, onAgain, onDone }: { meta: (typeof PRACT
   const [right, setRight] = useState(0);
   const [result, setResult] = useState<{ right: number; points: number | null } | null>(null);
   const q = questions[i];
+  // A level or seal earned at the fifth answer waits for the results, so it never covers a question.
+  const release = useRef<() => void>(undefined);
+  useEffect(() => {
+    const r = holdCards();
+    release.current = r;
+    return r;
+  }, []);
+  useEffect(() => {
+    if (!q) release.current?.();
+  }, [q]);
   const ok = checked && !!q && (q.game === 'order' ? placed.join() === q.right.join() : chosen === q.answer);
 
   function check(good: boolean) {
