@@ -77,7 +77,10 @@ try {
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await page.waitForSelector('text=Psalm 117 read.', { timeout: 60000 });
     await page.click('.first-question >> text=Yes');
-    for (const ch of [23, 100, 134]) await readChapter(`/read/psalms/${ch}`);
+    for (const ch of [23, 100, 134]) {
+      await readChapter(`/read/psalms/${ch}`);
+      if (await page.$('.cel')) throw new Error(`A card covered Psalm ${ch}`);
+    }
     const line = await page.textContent('.read-line');
     if (!line?.includes('Level 2')) throw new Error(`After four psalms the line reads "${line}"`);
     // Cards wait until the chapter is left, then the level card comes after the seals.

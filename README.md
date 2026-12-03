@@ -36,6 +36,12 @@ Read the KJV, mark it up, keep notes, work through guided studies, write your ow
 - **"Where Christians differ"** sections where Bible-believing churches disagree, such as baptism, spiritual gifts and the millennium.
 - **6 reading plans**, **5 memory verse sets** with spaced review, and **follow-up reminders** for questions you park while reading.
 
+### Grow as you read
+- **Levels and achievements.** Every verse read or heard earns a point, and studies, memory verses and practice add more. Levels grow a **tree** on your Home page, and there are **200 seals** to earn, from your first chapter to every book of the Bible.
+- **Practice rounds**: Word match, Books in order, Finish the verse and Where is it found. Every question is built from the KJV text, never written by AI.
+- No streak that resets, no leaderboard, nothing taken away. Each person can turn it to Quiet or Off.
+- An optional **group page** with one shared goal in chapters, such as the Gospels by Easter, for people who choose to join. Sorted by name, never ranked.
+
 ### Write and share
 - A **study builder with 12 templates**: book study, verse by verse, topical, character, word study, small group and more.
 - Studies are **private until you share them** with your server. Shared studies go up right away; an admin can check them on a **review board** and take one down with a reason, which the author sees.
@@ -65,6 +71,16 @@ Read the KJV, mark it up, keep notes, work through guided studies, write your ow
     <td width="20%"><img src="docs/screenshots/phone-study.jpg" alt="A guided study on a phone"><br><sub>Guided study</sub></td>
     <td width="20%"><img src="docs/screenshots/phone-answer.jpg" alt="An answer to a hard question on a phone"><br><sub>Answers</sub></td>
     <td width="20%"><img src="docs/screenshots/phone-night.jpg" alt="The reader in the Night theme"><br><sub>Night theme</sub></td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td width="20%"><img src="docs/screenshots/phone-levels-chapter.jpg" alt="The line after a chapter, with points and level"><br><sub>After each chapter</sub></td>
+    <td width="20%"><img src="docs/screenshots/phone-levels-tree.jpg" alt="Your tree on the Home page"><br><sub>Your tree</sub></td>
+    <td width="20%"><img src="docs/screenshots/phone-levels-progress.jpg" alt="The Progress tab"><br><sub>Progress</sub></td>
+    <td width="20%"><img src="docs/screenshots/phone-levels-practice.jpg" alt="A Word match practice question"><br><sub>Practice rounds</sub></td>
+    <td width="20%"><img src="docs/screenshots/phone-levels-group.jpg" alt="The group page with a shared goal"><br><sub>Group page</sub></td>
   </tr>
 </table>
 

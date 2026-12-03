@@ -326,7 +326,11 @@ function queueCards(e: GameEvent) {
   emitCards();
 }
 
-/** Scripture is never interrupted: while a chapter is open, cards wait. Returns the release, which lets them show. */
+/**
+ * Scripture is never interrupted: while a chapter is open, cards wait. Returns the release, which lets them show
+ * once nothing else holds them. Going on to the next chapter takes its new hold in the same moment the old one is
+ * released, so the release waits a tick and the cards wait on.
+ */
 export function holdCards(): () => void {
   held++;
   let done = false;
@@ -334,8 +338,11 @@ export function holdCards(): () => void {
     if (done) return;
     done = true;
     held = Math.max(0, held - 1);
-    cards = cards.map((c) => (c.ready ? c : { ...c, ready: true }));
-    emitCards();
+    setTimeout(() => {
+      if (held > 0 || cards.every((c) => c.ready)) return;
+      cards = cards.map((c) => (c.ready ? c : { ...c, ready: true }));
+      emitCards();
+    }, 0);
   };
 }
 export function dismissCard(id: number) {

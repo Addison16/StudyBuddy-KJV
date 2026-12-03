@@ -57,6 +57,13 @@ Admins see an **Admin** item in the menu, with these tabs.
 
 When an author changes and shares a study again, it goes back up and returns to **Needs a look**. The board keeps the earlier reason so you can see what happened before. When an author edits a question that was taken down, it goes back up the same way.
 
+**Group.** The group page, off by default. It can be on only while **Levels and achievements** is on under Server.
+
+- **Group page.** When it is on, each person chooses whether to join. People who joined see each other's name, level, stage and chapters read this week, sorted by name, with no ranking. Everyone else sees the goal and how many have joined. You see the total and how many have joined, never a name.
+- **Shared goal.** A number of chapters, with a start day and an optional end day. The tab suggests round numbers for the size of your group, such as the four Gospels once each. Every chapter a joined person reads or hears in the app counts once a day; chapters marked by hand do not. The total never drops when someone leaves or clears their reading history, and leaving and joining again adds nothing.
+- **Change** edits the open goal. Changing its start day starts the count again from that day. **Start a new goal** closes the open one and starts every count from nothing. **End this goal now** closes it and keeps the list of who joined.
+- When the total meets the goal, everyone joined at that moment with a chapter counted earns the **With one accord** seal.
+
 **AI.** Choose one of three modes:
 
 | Mode | What happens |
@@ -69,7 +76,7 @@ The usage list shows how many questions each person asked, never what they asked
 
 OpenRouter's one-button sign-in returns to the address the browser used, so it works without extra settings. Behind a reverse proxy, set `PUBLIC_URL`.
 
-**Server.** Server name, welcome message, the largest upload (25 MB by default), storage per person (500 MB by default), and **New accounts**:
+**Server.** Server name, welcome message, the largest upload (25 MB by default), storage per person (500 MB by default), **Levels and achievements** (on by default; see below), and **New accounts**:
 
 | Choice | What happens |
 |---|---|
@@ -82,6 +89,12 @@ An invite link always works, whichever you choose, and you can add a person your
 **Storage and backups.** Space used, the list of backups, a button to make one now and links to download each.
 
 **Activity.** A log of sign-ins, setting changes, approvals, password resets, take-downs and backups.
+
+### Levels and achievements
+
+Reading earns points: one for each verse of a chapter read or heard in the app, plus points for study sessions, memory verses and practice rounds. Points make levels, a tree on each person's Home page grows with them, and there are 200 seals to earn. Each person chooses **On**, **Quiet** or **Off** for themselves under Settings, Levels, and can clear their own reading history there. Everything is worked out on each person's device from their own synced reading log; no one else sees it unless they join the group page.
+
+Turning **Levels and achievements** off under Server hides it for everyone and closes the group page. Reading still marks chapters read and ticks reading plan days. Turning it back on brings everything up to date. See [decision 0004](decisions/0004-levels.md) for how points are counted.
 
 ### Marking content as reviewed
 

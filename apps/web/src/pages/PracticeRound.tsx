@@ -77,7 +77,7 @@ export function PracticeRound() {
     );
   }
   if (!questions || !game) return <div className="page"><Lines /></div>;
-  return <Round key={seed} meta={meta} questions={questions} game={game} onAgain={() => setSeed((Date.now() + 1) >>> 0)} onDone={() => nav('/me/progress')} />;
+  return <Round key={`${meta.id}:${seed}`} meta={meta} questions={questions} game={game} onAgain={() => setSeed((Date.now() + 1) >>> 0)} onDone={() => nav('/me/progress')} />;
 }
 
 function Round({ meta, questions, game, onAgain, onDone }: { meta: (typeof PRACTICE_GAMES)[number]; questions: RoundQuestion[]; game: Game; onAgain: () => void; onDone: () => void }) {

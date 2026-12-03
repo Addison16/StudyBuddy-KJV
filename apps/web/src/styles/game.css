@@ -203,8 +203,8 @@
 /* ---------------------------------------------------------------- group page */
 
 .together-goal { display: grid; gap: 10px; }
-.together-list { list-style: none; margin: 0; padding: 0; }
-.together-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
+.together-list { list-style: none; margin: 0 0 8px; padding: 4px 16px; }
+.together-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: baseline; padding: 12px 0; border-top: 1px solid var(--line); }
 .together-list li:first-child { border-top: 0; }
 .together-list b { font-weight: 600; }
 .together-list span { font-size: 14px; color: var(--quiet); }

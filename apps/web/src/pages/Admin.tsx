@@ -619,7 +619,7 @@ function GroupAdmin() {
             </div>
           </form>
         )}
-        <p className="tiny quiet" style={{ margin: 0 }}>Every chapter a joined person reads or hears in the app counts once a day, from the start day to the end day. Chapters marked by hand do not count. The total never drops when someone leaves.</p>
+        <p className="tiny quiet" style={{ margin: 0 }}>Every chapter a joined person reads or hears in the app counts once a day, from the start day to the end day. Chapters marked by hand do not count. The total never drops when someone leaves, and leaving and joining again adds nothing.</p>
       </div>
     </div>
   );
