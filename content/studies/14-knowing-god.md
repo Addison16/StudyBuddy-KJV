@@ -233,7 +233,7 @@ minutes: 40
 read: Romans 11:33-36
 teach: Paul has spent eleven chapters of Romans on sin, justification, the Spirit, election and God's plan for Israel and the nations. He ends not with a final argument but with worship.
 "O the depth of the riches both of the wisdom and knowledge of God! how unsearchable are his judgments, and his ways past finding out!" (Romans 11:33). The more Paul understood of God, the more he realized how much was beyond him.
-teach: He asks three questions, drawn from Isaiah 40:13 and Job 41:11. "For who hath known the mind of the Lord? or who hath been his counsellor? Or who hath first given to him, and it shall be recompensed unto him again?" (Romans 11:34-35). No one has taught God. No one has advised God. No one has put God in their debt.
+teach: He asks three questions, drawn from Isaiah 40:13 and Job 41:11. "For who hath known the mind of the Lord? or who hath been his counseller? Or who hath first given to him, and it shall be recompensed unto him again?" (Romans 11:34-35). No one has taught God. No one has advised God. No one has put God in their debt.
 This is God's self-sufficiency, sometimes called aseity: he depends on nothing outside himself. He did not create because he was lonely or needy. He created and saves out of the overflow of his goodness.
 check: How does Paul summarize God's relationship to all things in Romans 11:36?
 - All things are of him, through him and to him *
