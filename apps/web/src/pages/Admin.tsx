@@ -119,7 +119,7 @@ function People() {
       )}
       {shown?.kind === 'link' && <CopyBox value={shown.value}>Reset link for {shown.name}, valid for 48 hours. Send it to them privately.</CopyBox>}
       <div className="table-wrap">
-        <table className="table stack">
+        <table className="table phone-cards">
           <thead><tr><th>Person</th><th>Role</th><th>Can write answers</th><th>Account</th><th>Uses</th><th /></tr></thead>
           <tbody>
             {users.map((u) => (

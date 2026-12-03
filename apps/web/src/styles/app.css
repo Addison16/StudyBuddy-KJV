@@ -506,15 +506,15 @@ details.push > div { padding: 0 0 14px 22px; }
 .table td { padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
 .table .select { min-width: 110px; }
 .table-wrap { overflow-x: auto; }
-/* Phones: a .table.stack turns each row into a labelled card. */
+/* Phones: a .table.phone-cards turns each row into a labelled card. */
 @media (max-width: 639px) {
-  .table.stack thead { display: none; }
-  .table.stack, .table.stack tbody, .table.stack tr, .table.stack td { display: block; width: 100%; }
-  .table.stack tr { padding: 12px 0; border-bottom: 1px solid var(--line); }
-  .table.stack td { padding: 4px 0; border-bottom: 0; }
-  .table.stack td[data-label] { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-  .table.stack td[data-label]::before { content: attr(data-label); font: 600 12px/1.2 var(--sans); letter-spacing: 0.06em; text-transform: uppercase; color: var(--quiet); }
-  .table.stack td .row.wrap { justify-content: flex-start !important; }
+  .table.phone-cards thead { display: none; }
+  .table.phone-cards, .table.phone-cards tbody, .table.phone-cards tr, .table.phone-cards td { display: block; width: 100%; }
+  .table.phone-cards tr { padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .table.phone-cards td { padding: 4px 0; border-bottom: 0; }
+  .table.phone-cards td[data-label] { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .table.phone-cards td[data-label]::before { content: attr(data-label); font: 600 12px/1.2 var(--sans); letter-spacing: 0.06em; text-transform: uppercase; color: var(--quiet); }
+  .table.phone-cards td .row.wrap { justify-content: flex-start !important; }
 }
 
 @media (prefers-reduced-motion: reduce) {
