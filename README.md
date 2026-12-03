@@ -26,6 +26,8 @@ Read the KJV, mark it up, keep notes, work through guided studies, write your ow
 - The full **King James Version** (1769 standard text), with paragraph or verse-by-verse layout, a book font or a plain one, Parchment, Sepia and Night themes, adjustable text size, and the words of Christ in red.
 - Tap a verse for **highlighters in six colors, underlines, bookmarks, notes, copy and share**. A note keeps its verse pinned on top while you write.
 - A **study panel** beside the text: plain meanings of old KJV words, **Strong's Hebrew and Greek**, related verses (cross references), translators' notes and a short introduction to every book.
+- **Reference notes** you can switch between like translations: the 1611 translators' margin notes, the Scofield Reference Notes (1917), the full Treasury of Scripture Knowledge, John Gill's Exposition and Matthew Henry's Concise Commentary. Each set can be downloaded for offline reading.
+- The text is **checked word for word** against the Pure Cambridge Edition and two other copies. See [how accurate the text is](docs/kjv-accuracy.md).
 - Search the whole Bible.
 
 ### Study
@@ -164,6 +166,8 @@ pnpm dev:web       # web app on http://localhost:5173, talking to the API
 | Command | What it does |
 |---|---|
 | `pnpm data` | Downloads the sources, builds the Bible library and checks all the content |
+| `pnpm data:notes` | Rebuilds only the reference notes |
+| `pnpm data:verify` | Checks the KJV and the notes against independent copies and rewrites the reports in docs/reports |
 | `pnpm data:content` | Rebuilds and checks only the studies, answers and helpers |
 | `pnpm verse "John 3:16"` | Prints a verse or passage, to check quotes while writing |
 | `pnpm test` | Runs the unit and API tests |
@@ -208,6 +212,7 @@ Signed-off-by: Your Name <you@example.com>
 
 - **King James Version**, 1769 standard text, with Strong's numbers, from [eBible.org](https://ebible.org/kjv/). Public domain.
 - **Strong's Hebrew and Greek dictionaries** from [Open Scriptures](https://github.com/openscriptures/strongs). Data files CC BY-SA.
+- **Reference notes**: Scofield Reference Notes (1917) and Matthew Henry's Concise Commentary from [CrossWire](https://www.crosswire.org/sword/modules/); the Treasury of Scripture Knowledge and John Gill's Exposition from [MySword](https://mysword-bible.info/). All public domain. Where each came from is in [docs/kjv-accuracy.md](docs/kjv-accuracy.md).
 - **Cross references** from [OpenBible.info](https://www.openbible.info/labs/cross-references/), drawn mainly from the Treasury of Scripture Knowledge. CC BY 4.0.
 
 The files are downloaded by `pnpm data` and are not stored in this repository. See `packages/bible-data/sources.json`.

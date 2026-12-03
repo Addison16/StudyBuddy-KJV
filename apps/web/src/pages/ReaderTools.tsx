@@ -14,6 +14,7 @@ import { usePrefs } from '../lib/prefs';
 import { Lines, RefText, Tabs, toast, useMedia } from '../components/ui';
 import { useAsk } from './Ask';
 import type { Highlight } from './Reader';
+import { ReferenceNotes } from './ReferenceNotes';
 
 export interface Note { v: number; end?: number; html: string; text: string; tags?: string[]; followup?: string | null; createdAt: number; _conflict?: { data: Note; updatedAt: number } }
 
@@ -337,7 +338,7 @@ function useAskButton() {
 // ---------------------------------------------------------------- study panel: related verses, notes, intro, words
 
 export function StudyPanel({ book, ch, verse, initial = 'related', onWord, onOpenNote }: {
-  book: Book; ch: number; verse: number; initial?: 'related' | 'notes' | 'intro' | 'words';
+  book: Book; ch: number; verse: number; initial?: 'related' | 'reference' | 'notes' | 'intro' | 'words';
   onWord: (text: string, strongs: string | undefined, verse: number) => void; onOpenNote: (n: Note & { id: string }) => void;
 }) {
   const [tab, setTab] = useState(initial);
@@ -370,6 +371,7 @@ export function StudyPanel({ book, ch, verse, initial = 'related', onWord, onOpe
     <div className="sheet-body" style={{ paddingTop: 12 }}>
       <Tabs label="Study panel" value={tab} onChange={setTab} items={[
         { id: 'related', label: 'Related' },
+        { id: 'reference', label: 'Reference' },
         { id: 'words', label: 'Words' },
         { id: 'notes', label: `Notes${chNotes.length ? ` (${chNotes.length})` : ''}` },
         { id: 'intro', label: 'Book' },
@@ -391,6 +393,7 @@ export function StudyPanel({ book, ch, verse, initial = 'related', onWord, onOpe
           {related && related.length > 0 && <p className="tiny quiet mt">From OpenBible.info, drawn mainly from the Treasury of Scripture Knowledge.</p>}
         </div>
       )}
+      {tab === 'reference' && <ReferenceNotes book={book} ch={ch} verse={verse} />}
       {tab === 'words' && words && (
         <div className="stack">
           <p className="small quiet">Words in {formatVerse(verse)}. Tap one to see what it means in Hebrew or Greek.</p>

@@ -1,0 +1,146 @@
+# How accurate is the Bible text and the reference notes?
+
+This page explains, in plain words, how the King James text and the reference notes in Study Buddy were checked, what was found, and what was fixed. The full lists behind every number are in two generated reports:
+
+- [reports/kjv-check.md](reports/kjv-check.md) covers the Bible text, italics, red letters and the 1611 margin notes.
+- [reports/notes-check.md](reports/notes-check.md) covers the Scofield, Treasury, Gill and Henry notes.
+
+Both reports are rebuilt by `pnpm data:verify`, which also runs in CI. That step **fails** if any difference turns up that is not already explained here, so a new error cannot slip in quietly.
+
+## The short answer
+
+- **Words.** All 31,102 verses were compared word for word with the Pure Cambridge Edition (PCE), Project Gutenberg's KJV, and CrossWire's KJV. After 58 fixes, 30,961 verses match the PCE exactly (or differ only in typography such as "Beth-el" or "Cæsar"). The other 146 places in 141 verses are all known differences between printed editions: 134 spellings such as *enquire*/*inquire*, 7 Oxford/Cambridge readings and 5 punctuation marks. **None are unexplained.**
+- **Italics.** 27,025 italic (supplied) words. 6 verses differ from the PCE, and in each one CrossWire's copy marks the same words as the app does.
+- **Red letters.** 41,542 words of Christ. 7 verses differ from CrossWire. Each is a judgement call where printed red-letter Bibles also disagree.
+- **1611 margin notes.** All 6,959 notes sit on the same verse with the same words as CrossWire's copy. 6,951 of them are now pinned to the word they explain.
+- **Reference notes.** Every note in all four sets points at a real KJV verse. Between 94% and 100% of each set's notes were confirmed to be about their own verse, and 95% to 99.7% agree with a second, independent copy. The rest are listed by verse in the report.
+
+## How the Bible text was checked
+
+The app's text comes from eBible.org's *King James Version with Strong's numbers* (the 1769 standard text). Three independent copies were used to check it:
+
+| Copy | What it is | Link |
+| --- | --- | --- |
+| Pure Cambridge Edition | The Cambridge 1769 text as printed about 1900, in plain text with [italics]. The main reference. | [bibleprotector.com](http://www.bibleprotector.com/TEXT-PCE.zip) |
+| Project Gutenberg #10 | A long-standing, widely copied plain-text KJV. | [gutenberg.org/ebooks/10](https://www.gutenberg.org/ebooks/10) |
+| CrossWire KJV 3.1 | The SWORD Project's KJV, with italics, red letters and margin notes marked up. | [crosswire.org](https://www.crosswire.org/sword/modules/ModInfo.jsp?modName=KJV) |
+
+Each verse was lined up word by word with the PCE. Typography that is not a real difference was set aside first: hyphens in names, *æ*, and the shape of apostrophes and quote marks. Every remaining difference was then put into one of four groups:
+
+1. **A real error in the app's data.** These were fixed, and each fix is listed below.
+2. **An Oxford vs Cambridge reading.** The two university presses print a handful of places differently. Neither is a mistake.
+3. **A spelling or punctuation variant** between printed editions.
+4. **An error in the comparison copy**, where the app and the PCE agree and the other copy is off on its own. Project Gutenberg is off on its own at 602 places and CrossWire at 238. These are not the app's errors, so nothing was changed for them.
+
+### What was fixed (58 corrections, plus 11 capitals)
+
+Every fix is in [`packages/bible-data/kjv-corrections.json`](../packages/bible-data/kjv-corrections.json). Each entry names the verse, the exact words it changes, and which copies agree. The build stops if any fix no longer finds its place.
+
+- **13 words wrongly split in two:** "can not" for *cannot* (Acts 4:16, 4:20, 5:39; 1 Tim 5:25; 2 Tim 2:13; Heb 9:5), "what soever" for *whatsoever* (Col 3:17, 3:23), "where unto" for *whereunto* (1 Tim 2:7, 6:12; 2 Tim 1:11), and "where in" for *wherein* (2 Tim 2:9; Heb 6:17).
+- **38 italics:** 32 supplied words that were not marked as italic, and 6 that were marked by mistake. Each fix is one where the PCE and CrossWire agree.
+- **2 red-letter errors:** in Mark 12:37 the narrator's words were in red, and in Luke 11:2 "When ye pray, say," was in black.
+- **5 typos in the 1611 margin notes** (2 Chr 2:16, Isa 5:11, Isa 9:20, Jer 13:21, Ezek 33:30).
+- **11 divine names in capitals:** the source marked them as the divine name but printed "Lord", so 1 Sam 16:7 read "the Lord seeth not" instead of "the LORD seeth not". The other nine verses were Num 23:15, Deut 16:10, Deut 33:12, 1 Sam 3:17, 1 Kgs 13:22, 2 Kgs 23:19, 2 Chr 3:1, 2 Chr 17:4 and 2 Chr 18:21. Psalm 68:4 "Jah" is now "JAH". The build now prints every marked divine name in capitals.
+
+Two display faults were also fixed:
+
+- **Margin-note marks.** The 1611 margin notes were in the data, but none of their † marks ever showed in the reader, because every mark was placed after the last word of its verse. Each mark now sits after the word the note explains. Psalm-title notes now show on the title.
+- **A missing space.** A footnote-cleaning step dropped the space in "LORD save" in some places. That is fixed.
+
+### The differences that are not errors (146 places)
+
+| Group | Places | Examples |
+| --- | --- | --- |
+| Spelling | 134 | *enquire*/*inquire* and its family, *counsellor*/*counseller*, *razor*/*rasor*, *ankle*/*ancle*, *expenses*/*expences* |
+| Oxford/Cambridge reading | 7 | Gen 25:4 *Abidah*/*Abida*; Exod 23:23 an extra italic *and* in the Cambridge text; Ezra 2:26 *Gaba*/*Geba*; Acts 11:12, 11:28 and 1 John 5:8 *Spirit*/*spirit*; 1 Cor 4:15 *instructers*/*instructors* |
+| Punctuation | 5 | Gen 41:56, Jer 32:5, Mark 2:1, 1 Cor 15:27, 1 John 2:23 |
+
+Almost all of these match Project Gutenberg and CrossWire, and so follow the Oxford-family text that most KJV apps use. Whether Study Buddy should switch to the Cambridge readings is Addison's choice. The change would be quick: each one would become an entry in the corrections file, and the checker would confirm it.
+
+Two more small differences sit in headings: the Psalm 80 title (*Shoshannimeduth*/*ShoshannimEduth*) and the comma in the Philemon subscription. Both are explained in [`kjv-variants.json`](../packages/bible-data/kjv-variants.json).
+
+### Italics and red letters
+
+- **Italics.** In the 6 verses where the PCE differs (Exod 23:23, 2 Sam 18:29, Ps 124:1–2, Ezek 45:7, Zech 9:16), CrossWire marks exactly the same words as the app. These are places where printed editions differ.
+- **Red letters.** Red letters are an editor's choice, not part of the 1769 text, and the PCE has none. So the check was against CrossWire. The 7 verses that differ are borderline cases where red-letter Bibles also disagree:
+  - Mark 14:72 and Luke 8:45: Jesus' words remembered or repeated by someone else.
+  - Luke 5:14: "tell no man" given as reported speech.
+  - Luke 6:5, Acts 1:4 and Rev 22:7: where the red starts or stops.
+  - Rev 1:8: "I am Alpha and Omega".
+
+### The 1611 margin notes
+
+All 6,959 notes match CrossWire's copy on the same verse. 6,895 are pinned to the word they explain, and 56 sit on Psalm titles. 8 are left at the end of their verse because the source's catchword is not in the verse. These are faults in the source, so they were left as they are:
+
+- Judg 6:32
+- 2 Sam 23:8: the note's catchword is garbled into "1ch 11:11 he lift…".
+- 1 Chr 4:14
+- 2 Chr 6:29 and 6:32
+- Job 8:20
+- Jer 8:12
+- Ezek 47:18
+
+## The reference notes
+
+### Where each set comes from, and why it is public domain
+
+| Notes | Written | Copy used | Why it is public domain | Checked against |
+| --- | --- | --- | --- | --- |
+| Translators' margin notes | 1611 | Part of the eBible KJV ([eBible.org](https://ebible.org/find/details.php?id=eng-kjv2006)) | Printed in 1611 | CrossWire KJV 3.1 |
+| Scofield Reference Notes | 1917 edition | CrossWire SWORD module *Scofield* 2.1, made from Wikisource ([module page](https://www.crosswire.org/sword/modules/ModInfo.jsp?modName=Scofield)) | Published in the US in 1917, before 1929. The *New* Scofield (1967) and later editions are still under copyright and are **not** used. | MySword's Scofield ([file](https://mysword-bible.info/download/getfile.php?file=scofield.cmt.mybible.gz)) |
+| Treasury of Scripture Knowledge | Bagster, about 1830s; R. A. Torrey edition about 1880 | MySword *tsk* edition, with every reference already linked ([file](https://mysword-bible.info/download/getfile.php?file=tsk.cmt.mybible.gz)) | 19th-century work | CrossWire *TSK* 1.4 ([module page](https://www.crosswire.org/sword/modules/ModInfo.jsp?modName=TSK)) |
+| John Gill's Exposition | 1746–1766 | theWord edition by Costas Stergiou, v1.1.2, as shared by MySword ([file](https://mysword-bible.info/download/getfile.php?file=gill.cmt.mybible.gz)) | Gill died in 1771 | A sample of one chapter in every book from [biblehub.com](https://biblehub.com/commentaries/gill/) |
+| Matthew Henry's Concise Commentary | 1706–1721, abridged | CrossWire *MHCC* 2.0, made from the CCEL text ([module page](https://www.crosswire.org/sword/modules/ModInfo.jsp?modName=MHCC)) | Henry died in 1714 | CCEL's own plain text ([ccel.org](https://ccel.org/ccel/henry/mhcc)) |
+
+The Treasury comes from MySword instead of CrossWire because CrossWire's copy has lost the accented letters in about 360 of its longer notes: 950 letters were replaced with "�". The MySword copy has them all.
+
+Gill's MySword file has no license line of its own. The text itself is out of copyright: Gill died in 1771. The Ruckman Reference Bible and the Common Man's Reference Bible are still under copyright, so neither is included.
+
+Every downloaded file is pinned by its SHA-256 checksum in [`sources.json`](../packages/bible-data/sources.json). **If a checksum no longer matches, the fetch now stops**, instead of printing a warning and carrying on. A changed file is kept aside as `.unverified` so it can be looked at.
+
+### What was checked for each set
+
+1. **Every note points at a real verse.** All 71,875 notes across the four sets (3,214 Scofield, 31,151 Treasury, 32,205 Gill, 5,305 Henry) point at a verse, chapter or book that exists in the KJV.
+2. **Nothing was lost or garbled in conversion.** The build compares every converted note letter for letter with its source, and stops if any differ.
+3. **Each note is on the right verse.** Each note's lead words must be found in the KJV text of the verse it is attached to:
+   - Gill opens each note with the verse's words in bold.
+   - Scofield heads each note with the word it explains.
+   - The Treasury lists the verse's words one by one.
+   - Henry heads each note "Verses x–y".
+4. **A second copy agrees.** Each set was compared with a different copy from a different publisher.
+
+| Notes | On its own verse | Fits the next verse better | Unclear | Agrees with second copy |
+| --- | --- | --- | --- | --- |
+| Gill | 99.88% | 0 | 37 | 96.7% of a one-chapter-per-book sample from biblehub |
+| Scofield | 93.9% | 5 | 181 | 95.2% (96 verses have a note only in CrossWire's copy) |
+| Treasury | 98.1% | 45 | 993 | 99.7% of verses link exactly the same verses |
+| Henry | 100% | 0 | 0 | 95.8% word for word with CCEL |
+
+**What "unclear" means.** Usually a note quotes a word in a different spelling or paraphrases it, so the check cannot match it either way. Examples are the Treasury's "Phares, Esrom" for the KJV's *Pharez, Hezron*, and Scofield's doctrinal headings.
+
+**What "fits the next verse better" means.** These 50 notes are about a word in the verse just before or after. All of them are listed by verse in the report. They are the same in the other copies, so they are left where the source puts them.
+
+### Differences between the copies
+
+- **Scofield.** Most differences are book introductions that the MySword copy files under a verse. The other copy also lacks a note on 96 verses where CrossWire's copy has one.
+- **Henry.** The differences checked by hand were all in how book names are shortened inside references: CCEL writes "(Dan. 1:1-7)" and "Isa 38", while CrossWire writes "(Dn 1:1-7)" and "Is 38". The wording around them was the same.
+  - In 3 places CrossWire had also turned the tribe name "Dan." into "Dn" (Gen 49 and Josh 19 outlines, and 1 Chr 7:1). Those 3 are repaired in the build, and the build checks that the repair count stays at 3.
+
+### Known faults left as they are
+
+All of these are listed in the reports. Here is what the reader will see:
+
+- **References to verses that do not exist**, such as "Mt 19.51", are shown as plain text rather than as a broken link: 27 in Scofield, 92 in the Treasury and 8 in Gill.
+- **One unreadable character** in Gill on Ezekiel 45:1 is in every copy found.
+- **One broken Strong's link remnant** in the Treasury ("<See definition …") is removed by the build, and the words around it are kept.
+- **Two Henry notes** were attached by CrossWire to more verses than their own heading covers: 1 Sam 25:32–44 for "Verses 32–39", and Ps 95:1–11 for "Verses 1–7". These are narrowed to the heading.
+
+## Running the checks yourself
+
+```sh
+pnpm data:fetch      # downloads the sources; stops on any checksum mismatch
+pnpm data            # builds the Bible, notes and content
+pnpm data:verify     # downloads the comparison copies and rebuilds both reports; fails on anything unexplained
+```
+
+To refresh the Gill sample from biblehub.com, run `npx tsx packages/bible-data/verify-notes.ts --online`. This needs network access to biblehub.com.

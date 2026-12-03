@@ -1,0 +1,215 @@
+{
+  "note": "Differences between the app's KJV and the Pure Cambridge Edition that are not errors. verify-kjv.ts fails on any difference not explained here, and on any entry here that no longer differs. See docs/kjv-accuracy.md.",
+  "spellings": [
+    [
+      "enquire",
+      "inquire"
+    ],
+    [
+      "enquired",
+      "inquired"
+    ],
+    [
+      "enquirest",
+      "inquirest"
+    ],
+    [
+      "enquiry",
+      "inquiry"
+    ],
+    [
+      "counsellor",
+      "counseller"
+    ],
+    [
+      "counsellors",
+      "counsellers"
+    ],
+    [
+      "razor",
+      "rasor"
+    ],
+    [
+      "expenses",
+      "expences"
+    ],
+    [
+      "ankle",
+      "ancle"
+    ],
+    [
+      "ankles",
+      "ancles"
+    ]
+  ],
+  "readings": [
+    {
+      "ref": "GEN 25:4",
+      "app": "Abidah,",
+      "pce": "Abida,",
+      "kind": "oxford-cambridge",
+      "note": "Name spelled two ways in printed editions; Gutenberg reads Abidah, CrossWire Abida (1 Chronicles 1:33 has Abida in both)."
+    },
+    {
+      "ref": "GEN 41:56",
+      "app": "and",
+      "pce": "And",
+      "kind": "punctuation",
+      "note": "Capital after a colon in the Cambridge setting; Gutenberg agrees with the app."
+    },
+    {
+      "ref": "EXO 23:23",
+      "app": "",
+      "pce": "and",
+      "kind": "oxford-cambridge",
+      "note": "\"the Canaanites, and the Hivites\" in the Cambridge text; Gutenberg and CrossWire both omit \"and\" as the app does."
+    },
+    {
+      "ref": "EZR 2:26",
+      "app": "Gaba,",
+      "pce": "Geba,",
+      "kind": "oxford-cambridge",
+      "note": "Gaba in Gutenberg and CrossWire; Geba in the Cambridge text (as in Nehemiah 7:30)."
+    },
+    {
+      "ref": "JER 32:5",
+      "app": "prosper.",
+      "pce": "prosper?",
+      "kind": "punctuation",
+      "note": "Question mark in the Cambridge text; full stop in Gutenberg and CrossWire."
+    },
+    {
+      "ref": "MRK 2:1",
+      "app": "Capernaum",
+      "pce": "Capernaum,",
+      "kind": "punctuation",
+      "note": "Comma in the Cambridge text only."
+    },
+    {
+      "ref": "ACT 11:12",
+      "app": "Spirit",
+      "pce": "spirit",
+      "kind": "oxford-cambridge",
+      "note": "Capital S in Oxford settings (and Gutenberg); small s in the Cambridge text and CrossWire. A known Oxford/Cambridge difference."
+    },
+    {
+      "ref": "ACT 11:28",
+      "app": "Spirit",
+      "pce": "spirit",
+      "kind": "oxford-cambridge",
+      "note": "Capital S in Oxford settings (and Gutenberg); small s in the Cambridge text."
+    },
+    {
+      "ref": "1CO 4:15",
+      "app": "instructers",
+      "pce": "instructors",
+      "kind": "oxford-cambridge",
+      "note": "instructers in Gutenberg; instructors in the Cambridge text and CrossWire."
+    },
+    {
+      "ref": "1CO 15:27",
+      "app": "saith",
+      "pce": "saith,",
+      "kind": "punctuation",
+      "note": "Comma in the Cambridge text only."
+    },
+    {
+      "ref": "1JN 2:23",
+      "app": "but",
+      "pce": "(but)",
+      "kind": "punctuation",
+      "note": "The second half of this verse is printed in italics in the 1769 text; the PCE file marks the word but with parentheses. The app shows the clause in italics."
+    },
+    {
+      "ref": "1JN 5:8",
+      "app": "Spirit,",
+      "pce": "spirit,",
+      "kind": "oxford-cambridge",
+      "note": "Capital S in Oxford settings (and Gutenberg); small s in the Cambridge text and CrossWire. A known Oxford/Cambridge difference."
+    }
+  ],
+  "italics": [
+    {
+      "ref": "EXO 23:23",
+      "note": "The Cambridge text has an extra italic \"and\" (see the readings above)."
+    },
+    {
+      "ref": "2SA 18:29",
+      "note": "The PCE also prints \"is\" in italics; Italics differ between editions here; CrossWire marks the same words as the app."
+    },
+    {
+      "ref": "PSA 124:1",
+      "note": "The app and CrossWire italicise \"not\" in \"If it had not been\"; the PCE does not. Italics differ between editions here; CrossWire marks the same words as the app."
+    },
+    {
+      "ref": "PSA 124:2",
+      "note": "Same as verse 1."
+    },
+    {
+      "ref": "EZK 45:7",
+      "note": "The PCE also prints \"a\" in italics; Italics differ between editions here; CrossWire marks the same words as the app."
+    },
+    {
+      "ref": "ZEC 9:16",
+      "note": "The PCE also prints \"they\" in italics; Italics differ between editions here; CrossWire marks the same words as the app."
+    }
+  ],
+  "red": [
+    {
+      "ref": "MRK 14:72",
+      "note": "Peter remembers Jesus' words. The app shows the remembered words in red; CrossWire does not. Red-letter printing is an editor's judgement, not part of the 1769 text; editions differ here."
+    },
+    {
+      "ref": "LUK 5:14",
+      "note": "\"tell no man\" is reported speech; the app leaves it black, CrossWire makes it red. Red-letter printing is an editor's judgement, not part of the 1769 text; editions differ here."
+    },
+    {
+      "ref": "LUK 6:5",
+      "note": "The app includes the opening \"That\" in red; CrossWire starts at \"the Son of man\". Red-letter printing is an editor's judgement, not part of the 1769 text; editions differ here."
+    },
+    {
+      "ref": "LUK 8:45",
+      "note": "Peter repeats Jesus' question \"Who touched me?\"; the app shows the repeat in red too. Red-letter printing is an editor's judgement, not part of the 1769 text; editions differ here."
+    },
+    {
+      "ref": "ACT 1:4",
+      "note": "The app starts the red at \"but wait\"; CrossWire at \"wait\". Red-letter printing is an editor's judgement, not part of the 1769 text; editions differ here."
+    },
+    {
+      "ref": "REV 1:8",
+      "note": "\"I am Alpha and Omega\": the app shows it in red as the Lord's words; CrossWire does not. Red-letter printing is an editor's judgement, not part of the 1769 text; editions differ here."
+    },
+    {
+      "ref": "REV 22:7",
+      "note": "The app continues the red through \"blessed is he that keepeth the sayings\"; CrossWire stops after \"I come quickly\". Red-letter printing is an editor's judgement, not part of the 1769 text; editions differ here."
+    }
+  ],
+  "notes": [
+    {
+      "ref": "EXO 17:15",
+      "note": "CrossWire prints JEHOVAH-nissi in capitals inside the note; the app keeps the source's Jehovah-nissi."
+    },
+    {
+      "ref": "PSA 60:8",
+      "note": "CrossWire has a misplaced space (\"me :(by\")."
+    },
+    {
+      "ref": "PSA 118:23",
+      "note": "CrossWire's divine-name markup reads LORD’S once capitalised; same words."
+    },
+    {
+      "ref": "ISA 62:6",
+      "note": "CrossWire's divine-name markup reads LORD’S once capitalised; same words."
+    }
+  ],
+  "titles": [
+    {
+      "ref": "PSA 80 title",
+      "note": "Shoshannim-eduth (app, CrossWire) against Shoshannim-Eduth (PCE): a capital letter in the Cambridge setting."
+    },
+    {
+      "ref": "PHM 1 subscription",
+      "note": "\"by Onesimus, a servant\": the comma is in the app's source and not in the PCE."
+    }
+  ]
+}

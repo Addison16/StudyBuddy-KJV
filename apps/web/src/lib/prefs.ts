@@ -14,6 +14,8 @@ export interface Prefs {
   welcomed: boolean;
   seenHints: string[];
   panel: boolean;
+  /** Which reference notes the study panel shows: 'kjv1611' (the translators' margin notes), 'scofield', 'tsk', 'gill' or 'mhcc'. */
+  notesSource: string;
 }
 
 const DEFAULTS: Prefs = {
@@ -27,6 +29,7 @@ const DEFAULTS: Prefs = {
   welcomed: false,
   seenHints: [],
   panel: true,
+  notesSource: 'kjv1611',
 };
 
 let prefs: Prefs = { ...DEFAULTS, ...safeParse(localStorage.getItem('sb-prefs')) };

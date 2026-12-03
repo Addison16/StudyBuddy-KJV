@@ -39,6 +39,26 @@ export async function bibleRoutes(app: FastifyInstance) {
     };
   });
 
+  // ---------------------------------------------------------------- reference notes
+
+  app.get('/api/v1/notes', async (req) => {
+    requireUser(req);
+    return { sources: library.notesSources() };
+  });
+
+  /** One book of one notes source, gzipped JSON (NotesBook), sent as raw bytes like the packs below. */
+  app.get('/api/v1/notes/:source/:book', async (req, reply) => {
+    requireUser(req);
+    const { source, book } = req.params as { source: string; book: string };
+    const file = /^[a-z]+$/.test(source) && /^[1-3A-Z]{3}$/.test(book) ? library.notesFile(source, book) : null;
+    if (!file) throw notFound('Those notes');
+    reply.header('content-type', 'application/octet-stream');
+    reply.header('content-length', String(statSync(file).size));
+    reply.header('cache-control', 'private, max-age=0, must-revalidate');
+    reply.header('x-pack-gzip', '1');
+    return reply.send(createReadStream(file));
+  });
+
   // ---------------------------------------------------------------- offline packs
 
   app.get('/api/v1/packs', async (req) => {
