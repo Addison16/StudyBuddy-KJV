@@ -119,7 +119,7 @@ function People() {
       )}
       {shown?.kind === 'link' && <CopyBox value={shown.value}>Reset link for {shown.name}, valid for 48 hours. Send it to them privately.</CopyBox>}
       <div className="table-wrap">
-        <table className="table">
+        <table className="table phone-cards">
           <thead><tr><th>Person</th><th>Role</th><th>Can write answers</th><th>Account</th><th>Uses</th><th /></tr></thead>
           <tbody>
             {users.map((u) => (
@@ -130,14 +130,14 @@ function People() {
                     {u.mustChangePassword && <span className="badge" style={{ marginLeft: 8 }}>New password needed</span>}
                     <br /><span className="tiny quiet">{u.username}{u.email ? ` · ${u.email}` : ''} · joined {fmtDate(u.createdAt)}{u.lastSeenAt ? ` · seen ${fmtDate(u.lastSeenAt)}` : ''}</span>
                   </td>
-                  <td><select className="select" value={u.role} onChange={(e) => void change(u, { role: e.target.value })} aria-label={`Role for ${u.displayName}`}><option value="member">Member</option><option value="admin">Admin</option></select></td>
-                  <td><input type="checkbox" className="switch" checked={u.trusted || u.role === 'admin'} disabled={u.role === 'admin'} onChange={(e) => void change(u, { trusted: e.target.checked })} aria-label={`${u.displayName} can write answers`} /></td>
-                  <td>
+                  <td data-label="Role"><select className="select" value={u.role} onChange={(e) => void change(u, { role: e.target.value })} aria-label={`Role for ${u.displayName}`}><option value="member">Member</option><option value="admin">Admin</option></select></td>
+                  <td data-label="Can write answers"><input type="checkbox" className="switch" checked={u.trusted || u.role === 'admin'} disabled={u.role === 'admin'} onChange={(e) => void change(u, { trusted: e.target.checked })} aria-label={`${u.displayName} can write answers`} /></td>
+                  <td data-label="Account">
                     <select className="select" value={u.status} disabled={u.id === me.user.id} onChange={(e) => void change(u, { status: e.target.value })} aria-label={`Account for ${u.displayName}`}>
                       <option value="active">Active</option><option value="disabled">Switched off</option><option value="pending">Waiting for approval</option>
                     </select>
                   </td>
-                  <td className="small" style={{ whiteSpace: 'nowrap' }}>{u.items} item{u.items === 1 ? '' : 's'}<br /><span className="tiny quiet">{fmtBytes(u.storage)}</span></td>
+                  <td className="small" data-label="Uses" style={{ whiteSpace: 'nowrap' }}><span>{u.items} item{u.items === 1 ? '' : 's'}<br /><span className="tiny quiet">{fmtBytes(u.storage)}</span></span></td>
                   <td>
                     <div className="row wrap" style={{ justifyContent: 'flex-end' }}>
                       <button className="btn small ghost" onClick={() => setEditing(editing === u.id ? null : u.id)}><Pencil /> Edit</button>
