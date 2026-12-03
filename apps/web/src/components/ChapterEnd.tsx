@@ -2,7 +2,7 @@
 // A chapter counts when its end came into view and it was on screen long enough: one second for every ten words.
 // Listening counts when the voice reaches the end. Nothing here interrupts the text, and cards wait until the chapter is left.
 import { useEffect, useRef, useState } from 'react';
-import { activityId, chapterWords, dayOf, readingFloor, type Book, type Chapter } from '@sb/shared';
+import { activityId, chapterName, chapterWords, dayOf, readingFloor, type Book, type Chapter } from '@sb/shared';
 import { chapterAct, holdCards, logActs, onLogged, setGamePrefs, type GameEvent } from '../lib/game';
 import { LevelBar, useGame } from './Game';
 
@@ -51,7 +51,7 @@ export function ChapterEnd({ book, ch, chapter }: { book: Book; ch: number; chap
         return;
       }
       done = true;
-      void logActs([chapterAct(book.id, ch, 'read', { secs: Math.round(s), words })]).then((e) => {
+      void logActs([chapterAct(book.id, ch, 'read', { secs: Math.ceil(s), words })]).then((e) => {
         if (!e) setCounted((c) => c ?? 'before');
       });
     };
@@ -88,7 +88,7 @@ export function ChapterEnd({ book, ch, chapter }: { book: Book; ch: number; chap
   }, [counted, unasked]);
 
   const on = game?.mode === 'on';
-  const name = `${book.name} ${ch}`;
+  const name = chapterName(book.id, ch);
   return (
     <div ref={end} className="chapter-end">
       {on && event && counted === 'now' && (

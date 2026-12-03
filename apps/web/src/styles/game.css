@@ -1,0 +1,221 @@
+/* Levels and achievements: the tree, the level bar, this week, the seals, the Bible as 66 tiles and the cards.
+   Every color comes from the theme. The tree uses ink for the wood, a green for leaves and the accent for fruit. */
+
+:root,
+[data-theme='parchment'] {
+  --line-2: #cbbfab;
+  --tint-2: rgba(123, 45, 38, 0.2);
+  --tree-wood: var(--text);
+  --tree-leaf-1: #2f6b3a;
+  --tree-leaf-2: #44804a;
+  --tree-leaf-3: #5f9960;
+  --tree-fruit: var(--accent);
+  --tree-water: #7fa5c2;
+  --tree-soil: var(--quiet);
+  --tree-seed: #8a6a3c;
+}
+[data-theme='sepia'] {
+  --line-2: #c4b393;
+  --tint-2: rgba(123, 45, 38, 0.22);
+  --tree-leaf-1: #2f6430;
+  --tree-leaf-2: #457a40;
+  --tree-leaf-3: #5f9358;
+  --tree-water: #7a9db6;
+  --tree-seed: #84643a;
+}
+[data-theme='night'] {
+  --line-2: #454b59;
+  --tint-2: rgba(224, 184, 102, 0.24);
+  --tree-wood: #ede6da;
+  --tree-leaf-1: #8fd19e;
+  --tree-leaf-2: #74b885;
+  --tree-leaf-3: #5e9f70;
+  --tree-fruit: #e0b866;
+  --tree-water: #6f9cc0;
+  --tree-soil: #a69f94;
+  --tree-seed: #c9a568;
+}
+
+/* ---------------------------------------------------------------- the tree */
+
+.tree-card { display: grid; gap: 16px; border: 1.5px solid var(--accent); margin-top: 16px; }
+.tree-card.link { display: grid; }
+.tree-top { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 14px; align-items: center; }
+.tree-card.big .tree-top { grid-template-columns: 150px minmax(0, 1fr); }
+@media (min-width: 560px) {
+  .tree-top { grid-template-columns: 168px minmax(0, 1fr); gap: 20px; }
+  .tree-card.big .tree-top { grid-template-columns: 240px minmax(0, 1fr); gap: 28px; }
+}
+.tree-box { position: relative; width: 100%; max-width: 250px; aspect-ratio: 1; margin: 0 auto; }
+.tree-layer { position: absolute; inset: 0; }
+.tree-layer svg { display: block; width: 100%; height: 100%; }
+.tree-layer.is-leaving { animation: treeOut 0.7s ease forwards; }
+.tree-layer.is-entering { animation: treeIn 0.85s var(--ease) both; transform-origin: var(--ox, 50%) var(--oy, 82%); }
+@keyframes treeOut { to { opacity: 0; } }
+@keyframes treeIn { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: none; } }
+
+.level-meta { display: grid; gap: 8px; min-width: 0; }
+.level-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
+.level-num { font-family: var(--serif); font-weight: 700; font-size: 32px; line-height: 1.1; letter-spacing: -0.01em; }
+.level-meta.compact .level-num { font-size: 24px; }
+.stage-name { font-size: 16px; color: var(--quiet); font-weight: 500; }
+.level-bar { height: 10px; border-radius: 999px; background: var(--tint-2); overflow: hidden; }
+.level-meta.compact .level-bar { height: 8px; }
+.level-bar > i { display: block; height: 100%; background: var(--accent); border-radius: 999px; transition: width 300ms ease; }
+.level-note { font-size: 14px; color: var(--quiet); margin: 0; }
+
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; border-top: 1px solid var(--line); padding-top: 12px; margin: 0; }
+.stats.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.stats div { min-width: 0; display: grid; grid-template-rows: 1fr auto; }
+.stats dt { align-self: end; font-size: 12.5px; color: var(--quiet); line-height: 1.3; }
+.stats dd { margin: 0; font-family: var(--serif); font-weight: 600; font-size: 20px; font-variant-numeric: tabular-nums; }
+.increase { margin: 0; font-family: var(--serif); font-style: italic; font-size: 14.5px; color: var(--quiet); border-top: 1px solid var(--line); padding-top: 12px; }
+
+/* ---------------------------------------------------------------- this week */
+
+.week-card { display: grid; gap: 14px; margin-top: 16px; }
+.week-days { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.week-days li { display: grid; justify-items: center; gap: 6px; font-size: 12.5px; color: var(--quiet); }
+.week-days li.is-today { color: var(--text); font-weight: 700; }
+.dot { width: 24px; height: 24px; border-radius: 50%; border: 1.5px dashed var(--line-2); }
+.dot.is-read { background: var(--accent); border: 1.5px solid var(--accent); }
+.dot.is-missed { border-style: solid; }
+.tree-card .week-days .dot { width: 20px; height: 20px; }
+
+/* ---------------------------------------------------------------- the line after a chapter */
+
+.chapter-end { min-height: 1px; margin-top: 24px; }
+.read-line { display: grid; gap: 10px; border-top: 1px solid var(--line); padding-top: 12px; font-size: 15px; max-width: 420px; }
+.read-line p { margin: 0; }
+.read-line.is-quiet { color: var(--quiet); font-size: 14px; }
+.first-question { margin-top: 16px; max-width: 520px; }
+
+/* ---------------------------------------------------------------- seals */
+
+.families { columns: 3 300px; column-gap: 28px; }
+.family { break-inside: avoid; padding: 0 0 26px; display: grid; gap: 8px; }
+.family h3 { margin: 0; }
+.family-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.family-head span { font-size: 13.5px; color: var(--quiet); font-variant-numeric: tabular-nums; }
+.seal-groups { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px 16px; }
+.seal-group { display: grid; gap: 4px; min-width: 0; max-width: 100%; }
+.seal-flow { display: flex; flex-wrap: wrap; gap: 6px; }
+.group-cap { font-size: 12.5px; color: var(--quiet); }
+.seal-btn { border: 0; padding: 0; background: transparent; border-radius: 50%; cursor: pointer; display: block; }
+.seal-btn[aria-pressed='true'] { outline: 2px solid var(--text); outline-offset: 1px; }
+.seal { position: relative; display: block; flex: none; border-radius: 50%; }
+.seal svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.seal-disc { fill: none; }
+.seal-ring { fill: none; stroke: var(--line-2); stroke-width: 1.2; }
+.seal-ticks { fill: none; stroke: var(--line-2); stroke-width: 1.6; stroke-linecap: round; }
+.seal-mark { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; font-family: var(--serif); font-weight: 600; font-size: 11.5px; line-height: 1; color: var(--quiet); padding: 0 9px; }
+.seal-mark.is-mid { font-size: 10.5px; }
+.seal-mark.is-long { font-size: 9.5px; padding: 0 10px; }
+.seal.is-earned .seal-disc { fill: var(--accent); }
+.seal.is-earned .seal-ring, .seal.is-earned .seal-ticks { stroke: var(--accent); }
+.seal.is-earned .seal-ring { stroke-width: 1.6; }
+.seal.is-earned .seal-mark { color: var(--accent-ink); }
+.seal.is-new .seal-ring { stroke-dasharray: 142; animation: ringDraw 0.7s ease both; }
+@keyframes ringDraw { from { stroke-dashoffset: 142; } to { stroke-dashoffset: 0; } }
+.detail { font-size: 14px; color: var(--quiet); margin: 0; }
+.detail b { color: var(--text); font-weight: 600; }
+.family-note { font-size: 13.5px; color: var(--quiet); margin: 0; }
+
+/* ---------------------------------------------------------------- the Bible as 66 tiles */
+
+.testaments { display: grid; gap: 20px; }
+@media (min-width: 940px) { .testaments { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 28px; } }
+.testament { display: grid; gap: 12px; align-content: start; min-width: 0; }
+.testament h3 { margin: 0; }
+.tile-group { display: grid; gap: 6px; }
+.tile-group p { font-size: 12.5px; color: var(--quiet); margin: 0; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 6px; }
+.tile {
+  --p: 0; position: relative; border: 1px solid var(--line-2); border-radius: 8px; min-height: 44px; padding: 4px 2px; font-size: 12px; font-weight: 600; cursor: pointer; overflow: hidden;
+  background: linear-gradient(to top, var(--tint-2) calc(var(--p) * 100%), var(--raised) calc(var(--p) * 100%));
+}
+.tile.is-done { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.read-grid button { display: flex; align-items: center; justify-content: center; gap: 2px; border: 1px solid transparent; }
+.read-grid button.is-read { background: var(--accent); color: var(--accent-ink); }
+.read-grid button.is-read:disabled { opacity: 1; cursor: default; }
+.read-grid button.is-marked { border-color: var(--accent); color: var(--accent); }
+
+/* The chapter picker: a small mark on chapters read, a full mark on finished books. */
+.picker-chapters button.is-read { position: relative; }
+.picker-chapters button.is-read::after { content: ''; position: absolute; left: 50%; bottom: 7px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--accent); }
+.picker-books button.is-started { position: relative; }
+.picker-books button.is-done { box-shadow: inset 3px 0 0 var(--accent); font-weight: 600; }
+
+/* ---------------------------------------------------------------- the word book and practice */
+
+.word-book summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 550; }
+.word-book dl { margin: 8px 0 0; display: grid; gap: 6px; }
+.word-book dl div { display: grid; grid-template-columns: minmax(90px, 160px) minmax(0, 1fr); gap: 12px; padding: 6px 0; border-top: 1px solid var(--line); }
+.word-book dt { font-family: var(--serif); font-weight: 600; }
+.word-book dd { margin: 0; color: var(--quiet); }
+.practice-card { display: grid; gap: 6px; }
+
+.practice .practice-prompt { margin: 20px 0 8px; font-size: 24px; line-height: 1.35; }
+.practice .practice-prompt.is-verse { font-family: var(--scripture); font-weight: 450; font-size: calc(var(--text-size) + 1px); line-height: var(--leading); }
+.practice .practice-prompt.is-word em { font-style: italic; color: var(--accent); }
+.answers { display: grid; gap: 8px; margin-top: 16px; }
+@media (min-width: 640px) { .answers { grid-template-columns: 1fr 1fr; } }
+.answer {
+  display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 10px 14px; text-align: left; cursor: pointer;
+  border: 1px solid var(--line-2); border-radius: 12px; background: var(--raised); font-size: 16px;
+}
+.answer > span:not(.answer-n) { flex: 1; }
+.answer:hover:not(:disabled) { border-color: var(--accent); }
+.answer:disabled { cursor: default; opacity: 1; }
+.answer.is-right { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 10%, var(--raised)); }
+.answer.is-right svg { color: var(--ok); }
+.answer.is-wrong { border-color: color-mix(in srgb, #b42318 55%, var(--line)); }
+.answer.is-picked { border-color: var(--accent); background: var(--tint); }
+.answer-n { width: 26px; height: 26px; flex: none; border-radius: 50%; border: 1.5px dashed var(--line-2); display: grid; place-items: center; font-weight: 700; font-size: 14px; }
+.answer.is-picked .answer-n { border: 0; background: var(--accent); color: var(--accent-ink); }
+.explain { margin-top: 16px; border-left: 3px solid var(--accent); background: var(--tint); border-radius: 0 10px 10px 0; padding: 12px 16px; }
+.explain.is-right { border-left-color: var(--ok); }
+.explain p { margin: 0 0 6px; }
+.explain-head { font-weight: 650; }
+.explain-verse { margin: 8px 0 0; font-family: var(--scripture); font-size: 17px; line-height: 1.55; }
+.explain-verse .ref { display: inline; margin-left: 6px; font-family: var(--sans); font-size: 14px; }
+.mt-s { margin-top: 8px; }
+
+/* ---------------------------------------------------------------- cards for a level, a stage and a seal */
+
+.cel-overlay {
+  position: fixed; inset: 0; z-index: 90; background: var(--scrim); display: grid; place-items: center; overflow-y: auto;
+  padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+}
+.cel { background: var(--raised); border: 1px solid var(--line); border-radius: 16px; padding: 24px 22px 22px; width: min(360px, 100%); display: grid; gap: 14px; justify-items: center; text-align: center; box-shadow: var(--shadow); }
+.cel-body { display: grid; gap: 10px; justify-items: center; width: 100%; }
+.cel-body p { margin: 0; }
+.cel .tree-box { max-width: 200px; }
+.cel-title { font-family: var(--serif); font-weight: 700; font-size: 34px; line-height: 1.1; }
+.cel-stage { font-family: var(--serif); font-weight: 600; font-size: 19px; }
+.cel-verse { font-family: var(--serif); font-size: 16px; text-wrap: balance; }
+.cel-list { display: grid; gap: 10px; width: 100%; text-align: left; }
+.cel-item { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 12px; align-items: center; }
+.cel-item b { display: block; font-weight: 600; font-size: 15.5px; line-height: 1.3; }
+.cel-item span { font-size: 13.5px; color: var(--quiet); }
+.cel .btn { min-width: 160px; }
+
+/* ---------------------------------------------------------------- group page */
+
+.together-goal { display: grid; gap: 10px; }
+.together-list { list-style: none; margin: 0; padding: 0; }
+.together-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
+.together-list li:first-child { border-top: 0; }
+.together-list b { font-weight: 600; }
+.together-list span { font-size: 14px; color: var(--quiet); }
+
+@media (max-width: 420px) {
+  .stats dd { font-size: 18px; }
+  .stats { gap: 6px; }
+  .level-num { font-size: 26px; }
+  .stage-name { font-size: 14.5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tree-layer.is-leaving { display: none; }
+  .tree-layer.is-entering, .seal.is-new .seal-ring { animation: none !important; }
+}

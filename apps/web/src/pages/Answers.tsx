@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { Check, Flag, MessageCircleQuestion, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react';
-import { newId, parseRef, readerPath, type AnswerDoc } from '@sb/shared';
+import { activityId, newId, parseRef, readerPath, type AnswerDoc } from '@sb/shared';
 import { del, get, post, put } from '../lib/api';
 import { passageVerses, useBible, useContent } from '../lib/library';
 import { useMe } from '../lib/session';
@@ -9,6 +9,7 @@ import { putRecord, useRecord } from '../lib/sync';
 import { BackLink, ErrorBox, Lines, Prose, RefText, ReviewBadge, Sheet, toast, useTitle } from '../components/ui';
 import { TakedownBanner } from '../components/Notices';
 import { useAsk } from './Ask';
+import { logActs, logFirst } from '../lib/game';
 
 function useAnswers() {
   const content = useContent();
@@ -105,7 +106,7 @@ export function AnswerPage() {
         <button className="btn ghost" onClick={() => { void putRecord('bookmarks', `answer:${a.id}`, { answer: a.id, title: a.question, createdAt: Date.now() }); toast('Saved to My Study.'); }} disabled={!!saved}>
           <Check /> {saved ? 'Saved' : 'Save'}
         </button>
-        <button className="btn ghost" onClick={() => { void putRecord('followups', newId(), { text: `Think more about: ${a.question}`, answerId: a.id, done: false, createdAt: Date.now() }); toast('Saved for later on Home.'); }}>
+        <button className="btn ghost" onClick={() => { void putRecord('followups', newId(), { text: `Think more about: ${a.question}`, answerId: a.id, done: false, createdAt: Date.now() }).then(() => logFirst('later')); toast('Saved for later on Home.'); }}>
           <Flag /> Follow up
         </button>
         {me.ai.enabled && <button className="btn ghost" onClick={() => ask.open({ answerId: a.id, prompt: `I have a follow-up question about "${a.question}": ` })}><Sparkles /> Ask</button>}
@@ -209,7 +210,11 @@ export function Practice() {
       <p className="quiet mt">Imagine a friend has just asked you this. Write how you would answer in a few sentences, then compare.</p>
       <textarea className="textarea mt" rows={7} value={text} onChange={(e) => setText(e.target.value)} placeholder="Your answer" aria-label="Your answer" />
       <div className="row mt">
-        <button className="btn primary" onClick={() => { setShown(true); void putRecord('practice', a.id, { text, at: Date.now() }); }} disabled={!text.trim()}>Compare</button>
+        <button className="btn primary" onClick={() => {
+          setShown(true);
+          const at = Date.now();
+          void putRecord('practice', a.id, { text, at }).then(() => logActs([{ id: activityId.answer(a.id), data: { answer: a.id, at } }]));
+        }} disabled={!text.trim()}>Compare</button>
         {saved && <span className="small quiet">Last practised {new Date(saved.at).toLocaleDateString()}</span>}
       </div>
       {shown && (

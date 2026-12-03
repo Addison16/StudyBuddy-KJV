@@ -125,9 +125,24 @@ async function giveAwards(ids: string[]) {
   for (const id of ids) await putRecordIfNew('awards', id, { seal: id, tier: SEAL[id]?.tier ?? 0, at });
 }
 
+// Things already logged in this visit, so autosaves and repeat taps do not read the whole log again.
+const loggedOnce = new Set<string>();
+
 /** The first use of a tool. Earns a First steps seal once. */
 export function logFirst(tool: string) {
-  return logActs([{ id: activityId.tool(tool), data: { at: Date.now() } }]);
+  const id = activityId.tool(tool);
+  if (loggedOnce.has(id)) return Promise.resolve(null);
+  loggedOnce.add(id);
+  return logActs([{ id, data: { at: Date.now() } }]);
+}
+
+/** Old words met in the word helper: 2 points each, once a word. */
+export function logWords(words: string[]) {
+  const ids = words.map((w) => activityId.word(w)).filter((id) => !loggedOnce.has(id));
+  if (!ids.length) return Promise.resolve(null);
+  ids.forEach((id) => loggedOnce.add(id));
+  const at = Date.now();
+  return logActs(ids.map((id) => ({ id, data: { word: id.slice(2), at } })));
 }
 
 /** A chapter read, heard or read in a session. */
@@ -262,6 +277,7 @@ export function backfill(): Promise<void> {
 /** Clear my reading history: the log, the points and the seals. Older records that arrive later are ignored. */
 export async function clearHistory() {
   const now = Date.now();
+  loggedOnce.clear();
   await patchRecord('prefs', 'game', { clearedAt: now });
   for (const r of await allRecords('activity')) await deleteRecord('activity', r.id);
   for (const r of await allRecords('awards')) await deleteRecord('awards', r.id);

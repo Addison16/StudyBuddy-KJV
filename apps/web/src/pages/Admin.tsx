@@ -448,7 +448,7 @@ function AiAdmin() {
 
 function ServerSettings() {
   const { refresh } = useSession();
-  const [s, setS] = useState<{ serverName: string; welcome: string; joinMode: 'invite' | 'open' | 'approval'; uploadLimitMb: number; storageMb: number } | null>(null);
+  const [s, setS] = useState<{ serverName: string; welcome: string; joinMode: 'invite' | 'open' | 'approval'; uploadLimitMb: number; storageMb: number; levels?: { enabled: boolean } } | null>(null);
   const [info, setInfo] = useState<{ secure: boolean; publicUrl: string | null } | null>(null);
   const [error, setError] = useState<unknown>();
   useEffect(() => {
@@ -477,6 +477,14 @@ function ServerSettings() {
             {s.joinMode === 'open' ? 'Anyone who can reach this server can make an account and use it at once.' : s.joinMode === 'approval' ? 'Anyone can ask for an account. It works once you let them in under People.' : 'Only people with an invite link can make an account.'}
             {' '}People with an invite link, and people you add under People, can always sign in straight away.
           </span>
+        </div>
+        <div className="field">
+          <span>Levels and achievements</span>
+          <label className="check">
+            <input type="checkbox" className="switch" checked={s.levels?.enabled !== false} onChange={(e) => setS({ ...s, levels: { enabled: e.target.checked } })} />
+            <span className="small">On for everyone on this server</span>
+          </label>
+          <span className="hint">Points, levels, a growing tree and seals for reading. Each person can still turn them to Quiet or Off. Turned off here, no one sees them, and reading still marks chapters read and ticks plan days.</span>
         </div>
         <div className="row wrap">
           <label className="field grow"><span>Largest upload (MB)</span><input className="input" type="number" min={1} max={2048} value={s.uploadLimitMb} onChange={(e) => setS({ ...s, uploadLimitMb: Number(e.target.value) })} /></label>

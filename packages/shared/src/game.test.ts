@@ -292,7 +292,7 @@ function fixtureFor(id: string): LogRecord[] {
   if (id === 'practice-first') return [round(1, 'words', 2)];
   if (id === 'practice-four') return ['words', 'order', 'finish', 'where'].map((g, i) => round(i + 1, g, 1));
   if (id === 'practice-ten') return Array.from({ length: 10 }, (_, i) => round(1, 'order', 5, addDays(SUNDAY, i)));
-  if (id === 'one-accord') return t('together:nt-by-easter');
+  if (id === 'one-accord') return [rec(activityId.together('nt-by-easter'), { goal: 'nt-by-easter', name: 'The New Testament by Easter', target: 260, at: noon(SUNDAY) })];
   throw new Error(`No fixture for ${id}`);
 }
 

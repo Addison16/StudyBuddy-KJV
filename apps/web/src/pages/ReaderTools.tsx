@@ -15,6 +15,7 @@ import { Lines, RefText, Tabs, toast, useMedia } from '../components/ui';
 import { useAsk } from './Ask';
 import type { Highlight } from './Reader';
 import { ReferenceNotes } from './ReferenceNotes';
+import { logFirst, logWords } from '../lib/game';
 
 export interface Note { v: number; end?: number; html: string; text: string; tags?: string[]; followup?: string | null; createdAt: number; _conflict?: { data: Note; updatedAt: number } }
 
@@ -49,6 +50,7 @@ export function VerseTools(props: {
       if (!next.color && !next.underline) await deleteRecord('highlights', String(v));
       else await putRecord('highlights', String(v), next);
     }
+    if (patch.color || patch.underline) void logFirst('highlight');
     if (patch.color === null || patch.underline === false) {
       toast('Mark removed.', {
         label: 'Undo',
@@ -61,6 +63,7 @@ export function VerseTools(props: {
       if (props.bookmarked) await deleteRecord('bookmarks', String(v));
       else await putRecord('bookmarks', String(v), { v, createdAt: Date.now() });
     }
+    if (!props.bookmarked) void logFirst('bookmark');
     toast(props.bookmarked ? 'Bookmark removed.' : `Bookmarked ${ref}.`);
   }
   function text() {
@@ -84,6 +87,7 @@ export function VerseTools(props: {
   async function followUp() {
     const id = newId();
     await putRecord('followups', id, { text: `Look into ${ref}`, ref, done: false, createdAt: Date.now() });
+    void logFirst('later');
     toast('Saved for later on Home.', { label: 'Undo', run: () => void deleteRecord('followups', id) });
   }
 
@@ -179,6 +183,7 @@ export function NoteEditor({ target, onClose, inline }: { target: { v: number; e
     const tagList = tags.split(',').map((t) => t.trim()).filter(Boolean);
     const { _conflict, ...rest } = cur ?? ({} as Note);
     void _conflict;
+    if (text) void logFirst('note');
     await putRecord('notes', id, { ...rest, v: target.v, end: target.end, html: editor.getHTML(), text, tags: tagList, followup: cur?.followup ?? null, createdAt: cur?.createdAt ?? Date.now(), ...extra, ...(existing?._conflict && !extra._conflict ? { _conflict: existing._conflict } : {}) });
   }
   useEffect(() => () => {
@@ -203,6 +208,7 @@ export function NoteEditor({ target, onClose, inline }: { target: { v: number; e
     if (on) {
       const fid = newId();
       await putRecord('followups', fid, { text: `Come back to my note on ${ref}`, ref, noteId: id, done: false, createdAt: Date.now() });
+      void logFirst('later');
       await save({ followup: fid });
     } else if (cur?.followup) {
       await deleteRecord('followups', cur.followup);
@@ -289,6 +295,10 @@ export function WordCard({ word }: { word: { text: string; strongs?: string; ver
     strongsEntry(sid).then(setData, (e) => setError((e as Error).message));
   }, [sid]);
   const helper = content?.glossary.filter((g) => word.text.toLowerCase().split(/\W+/).includes(g.word));
+  const met = helper?.map((g) => g.word).join('|') ?? '';
+  useEffect(() => {
+    if (met) void logWords(met.split('|'));
+  }, [met]);
   return (
     <div className="stack">
       <p className="quiet small">In {formatVerse(word.verse)}</p>
@@ -366,6 +376,11 @@ export function StudyPanel({ book, ch, verse, initial = 'related', onWord, onOpe
     const tagged = v.t.filter((t): t is [string, string, number] => typeof t !== 'string' && !!t[1] && /[A-Za-z]/.test(t[0]));
     return [gl, tagged] as const;
   }, [b, content, book, ch, verse]);
+  // Old words shown on the Words tab count as met.
+  const met = tab === 'words' && words ? (words[0] ?? []).map((g) => g.word).join('|') : '';
+  useEffect(() => {
+    if (met) void logWords(met.split('|'));
+  }, [met]);
 
   return (
     <div className="sheet-body" style={{ paddingTop: 12 }}>

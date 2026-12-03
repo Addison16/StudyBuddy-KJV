@@ -4,7 +4,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { gunzipSync, strFromU8 } from 'fflate';
 import {
   BOOKS, BOOK_BY_ID, bookByNumber, formatPassage, formatVerse, vBook, vChapter, vVerse, verseText,
-  type AnswerDoc, type BiblePack, type PracticeVerse, type Chapter, type StrongsEntry, type StudyDoc, type TemplateDoc,
+  type AnswerDoc, type BiblePack, type PoolPassage, type Chapter, type StrongsEntry, type StudyDoc, type TemplateDoc,
 } from '@sb/shared';
 import { api, get } from './api';
 import { shared } from './db';
@@ -21,7 +21,7 @@ export interface Content {
   memorySets: { id: string; name: string; refs: string[] }[];
   verseOfDay: string[];
   /** The verses practice rounds draw on, with their KJV text. Older content files have none. */
-  practice?: PracticeVerse[];
+  practice?: PoolPassage[];
 }
 
 type Progress = { loaded: number; total: number };

@@ -7,6 +7,9 @@ import { passageVerses, useBible } from '../lib/library';
 import { getRecord, patchRecord, putRecord, useRecord } from '../lib/sync';
 import { BackLink, ErrorBox, Lines, Prose, toast, useTitle } from '../components/ui';
 import { useStudy, type StudyProgress } from './Studies';
+import { useMe } from '../lib/session';
+import { chapterAct, logActs, logFirst, wholeChapters, type Act } from '../lib/game';
+import { activityId } from '@sb/shared';
 
 const ICONS: Record<Block['type'], typeof BookOpen> = {
   read: BookOpen, teach: Lightbulb, reflect: MessageSquareText, check: ListChecks, memorize: Brain, pray: HandHeart, act: Footprints, followup: Flag,
@@ -14,17 +17,23 @@ const ICONS: Record<Block['type'], typeof BookOpen> = {
 
 export function SessionPlayer() {
   const { id, n } = useParams();
-  const { study, error } = useStudy(id);
+  const { study, summary, error } = useStudy(id);
+  const me = useMe();
   const idx = Math.max(0, Number(n) - 1);
   useTitle(study ? `${study.title}, session ${idx + 1}` : 'Session');
   if (error) return <div className="page"><ErrorBox error={error} /></div>;
   if (!study) return <div className="page"><Lines /></div>;
   const session = study.sessions[idx];
   if (!session) return <div className="page"><p>That session does not exist.</p><Link to={`/studies/${id}`}>Back to the study</Link></div>;
-  return <Player key={`${id}-${idx}`} studyId={id!} title={study.title} session={session} index={idx} total={study.sessions.length} />;
+  // A session in a study you wrote yourself earns no points. It still counts toward the seals for sessions.
+  const own = summary ? summary.ownerId === me.user.id : false;
+  return <Player key={`${id}-${idx}`} studyId={id!} title={study.title} session={session} index={idx} total={study.sessions.length} depth={study.depth} minutes={session.minutes ?? study.minutes ?? 0} own={own} />;
 }
 
-export function Player({ studyId, title, session, index, total, preview }: { studyId: string; title: string; session: Session; index: number; total: number; preview?: boolean }) {
+export function Player({ studyId, title, session, index, total, preview, depth = 1, minutes = 0, own = false }: {
+  studyId: string; title: string; session: Session; index: number; total: number; preview?: boolean; depth?: number; minutes?: number; own?: boolean;
+}) {
+  const started = useRef(Date.now());
   const navigate = useNavigate();
   const reduce = useReducedMotion();
   const [step, setStep] = useState(0);
@@ -40,6 +49,14 @@ export function Player({ studyId, title, session, index, total, preview }: { stu
     if (preview) return;
     const p = (await getRecord<StudyProgress>('progress', studyId)) ?? { done: [] };
     await putRecord('progress', studyId, { done: [...new Set([...p.done, index])].sort((a, b) => a - b), last: index, at: Date.now() });
+    // The session counts when it took at least a quarter of its stated minutes. Whole chapters read in it count as reading.
+    const spent = Math.round((Date.now() - started.current) / 1000);
+    const at = Date.now();
+    const acts: Act[] = [{ id: activityId.session(studyId, index), data: { study: studyId, n: index, of: total, depth, minutes, spent, own, at } }];
+    if (!minutes || spent >= (minutes * 60) / 4) {
+      for (const b of session.blocks) if (b.type === 'read') for (const [book, ch] of wholeChapters(b.ref)) acts.push(chapterAct(book, ch, 'session'));
+    }
+    void logActs(acts);
   }
 
   if (finished)
@@ -270,7 +287,7 @@ function AddMemory({ refText, preview }: { refText: string; preview?: boolean })
   const existing = useRecord('memory', id);
   if (existing) return <p className="small quiet"><Check size={14} aria-hidden /> On your memory list. Review it from My Study.</p>;
   return (
-    <button className="btn" disabled={preview} onClick={() => { void putRecord('memory', id, { ref: refText, box: 0, due: Date.now(), added: Date.now() }); toast('Added to your memory verses.'); }}>
+    <button className="btn" disabled={preview} onClick={() => { void putRecord('memory', id, { ref: refText, box: 0, due: Date.now(), added: Date.now() }).then(() => logFirst('memory-add')); toast('Added to your memory verses.'); }}>
       <Brain /> Add to my memory verses
     </button>
   );
@@ -289,7 +306,7 @@ function FollowupView({ prompt, preview, studyId }: { prompt: string; preview?: 
         <form className="row mt" onSubmit={(e) => {
           e.preventDefault();
           if (!text.trim() || preview) return;
-          void putRecord('followups', newId(), { text: text.trim(), studyId, done: false, createdAt: Date.now() });
+          void putRecord('followups', newId(), { text: text.trim(), studyId, done: false, createdAt: Date.now() }).then(() => logFirst('later'));
           setSent(true);
         }}>
           <input className="input grow" value={text} onChange={(e) => setText(e.target.value)} placeholder="A question to come back to" aria-label="Your question" />

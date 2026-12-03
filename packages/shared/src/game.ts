@@ -74,6 +74,11 @@ export function chapterWords(chapter: Chapter): number {
 export function readingFloor(words: number): number {
   return words / 10;
 }
+/** A chapter as people say it: "John 3", and "Psalm 23" rather than "Psalms 23". */
+export function chapterName(book: string, ch: number): string {
+  const b = BOOK_BY_ID[book];
+  return `${b?.id === 'PSA' ? 'Psalm' : b?.name ?? book} ${ch}`;
+}
 export function chapterVerses(book: string, ch: number): number {
   const b = BOOK_BY_ID[book];
   return b ? VERSE_COUNTS[b.n - 1]?.[ch - 1] ?? 0 : 0;
@@ -97,7 +102,8 @@ export function memoryCardId(ref: string): string {
  *   w:<word>                   word met in the word helper
  *   a:<answer>                 answer practiced
  *   g:<day>                    daily goal met
- *   p:<day>:<round>            practice round
+ *   p:<day>:<round>            practice round finished, numbered 1 to 20 each day
+ *   o:<goal>                   group goal reached, with this person credited
  *   t:<tool>                   first use of a tool, or a milestone such as t:plan-done:<plan>
  */
 export const activityId = {
@@ -112,7 +118,7 @@ export const activityId = {
   round: (day: number, n: number) => `p:${day}:${n}`,
   tool: (tool: string) => `t:${tool}`,
   planDone: (plan: string) => `t:plan-done:${plan}`,
-  together: (goal: string) => `t:together:${goal}`,
+  together: (goal: string) => `o:${goal}`,
 };
 
 export interface ChapterAct { day: number; book: string; ch: number; src: 'read' | 'listen' | 'session'; at: number; hr?: number; secs?: number; words?: number }
@@ -240,6 +246,7 @@ export function fold(records: Iterable<LogRecord>, opt: FoldOptions): GameView {
   const games = new Set<string>();
   let rounds = 0, perfect = 0, roundsToday = 0, lastRoundToday = 0;
   const tools = new Set<string>();
+  const groupGoals = new Set<string>();
   const seen = new Set<string>();
 
   for (const rec of records) {
@@ -324,7 +331,9 @@ export function fold(records: Iterable<LogRecord>, opt: FoldOptions): GameView {
         }
         break;
       case 'p': {
-        const n = num(d.n), right = Math.max(0, Math.min(num(d.right), num(d.total, ROUND_QUESTIONS)));
+        // Rounds are numbered from 1 each day. Only 1 to 3 earn points; every logged round counts toward the seals.
+        const m = /^p:(\d{8}):(\d+)$/.exec(rec.id);
+        const n = m ? Number(m[2]) : 0, right = Math.max(0, Math.min(num(d.right), ROUND_QUESTIONS));
         if (!day || n < 1) break;
         rounds++;
         if (day === opt.today) {
@@ -332,12 +341,16 @@ export function fold(records: Iterable<LogRecord>, opt: FoldOptions): GameView {
           lastRoundToday = Math.max(lastRoundToday, n);
         }
         games.add(String(d.game));
-        if (right >= num(d.total, ROUND_QUESTIONS) && right > 0) perfect++;
+        if (right >= ROUND_QUESTIONS) perfect++;
         if (n <= row.rounds) points += Math.min(right * row.right, row.round);
         break;
       }
       case 't':
         tools.add(rec.id.slice(2));
+        break;
+      case 'o':
+        // A group goal reached, written by the device when the server reports this person's credit.
+        groupGoals.add(rec.id.slice(2));
         break;
     }
   }
@@ -448,7 +461,7 @@ export function fold(records: Iterable<LogRecord>, opt: FoldOptions): GameView {
   give('practice-first', rounds >= 1);
   give('practice-four', games.size >= 4);
   give('practice-ten', perfect >= 10);
-  give('one-accord', [...tools].some((t) => t.startsWith('together:')));
+  give('one-accord', groupGoals.size >= 1);
 
   const level = levelOf(points);
   const into = points - pointsFor(level);
