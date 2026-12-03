@@ -128,7 +128,7 @@ docker compose -f compose.yaml -f docker/compose.caddy.yaml up -d
 docker compose pull && docker compose up -d
 ```
 
-The database is upgraded in place when the new version starts. Making a backup first (Admin, Storage and backups) is a good habit.
+The database is upgraded in place when the new version starts. Making a backup first (Admin, Storage and backups) is a good habit. What changed in each version is in the [changelog](CHANGELOG.md).
 
 The [admin guide](docs/admin-guide.md) covers first-time setup, invites, the review board, AI, backups, restoring, updates and a forgotten admin password.
 
