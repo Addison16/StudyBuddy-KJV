@@ -1,11 +1,13 @@
 // My Study, Progress: the tree, the numbers, this week, the seals, the Bible as 66 tiles, the word book and practice.
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { Check } from 'lucide-react';
 import {
   BOOKS, BOOK_BY_ID, FAMILIES, INCREASE, LANDMARKS, PRACTICE_GAMES, SEALS, activityId, type Book, type SealDef,
 } from '@sb/shared';
 import { useContent } from '../lib/library';
+import { useMe } from '../lib/session';
+import { loadGroup, useGroup } from '../lib/group';
 import { deleteRecord } from '../lib/sync';
 import { logActs } from '../lib/game';
 import { Sheet, toast } from '../components/ui';
@@ -14,6 +16,7 @@ import { roundsToday } from './PracticeRound';
 
 export function Progress() {
   const game = useGame();
+  const me = useMe();
   if (!game) return null;
   if (!game.show) {
     return (
@@ -58,11 +61,37 @@ export function Progress() {
         </p>
       </section>
 
+      {me.server.together && <GroupCard />}
       <Seals />
       <BibleMap />
       <WordBook />
       <PracticeList />
     </div>
+  );
+}
+
+// ---------------------------------------------------------------- the group page
+
+function GroupCard() {
+  const game = useGame()!;
+  const { group } = useGroup();
+  useEffect(() => {
+    void loadGroup();
+  }, []);
+  const g = group?.goal;
+  return (
+    <Link to="/group" className="card link together-goal mt">
+      <p className="eyebrow" style={{ margin: 0 }}>Group</p>
+      {g ? (
+        <>
+          <h3 style={{ margin: 0 }}>{g.name}</h3>
+          <div className="level-bar" aria-hidden><i style={{ width: `${Math.min(1, g.total / g.target) * 100}%` }} /></div>
+          <p className="small quiet" style={{ margin: 0 }}>{g.total.toLocaleString()} of {g.target.toLocaleString()} chapters read together</p>
+        </>
+      ) : (
+        <p className="small quiet" style={{ margin: 0 }}>{game.prefs.joined ? 'See who has joined.' : 'Read together toward a shared goal. Joining is your choice.'}</p>
+      )}
+    </Link>
   );
 }
 
@@ -267,4 +296,3 @@ function PracticeList() {
   );
 }
 
-export { familyName };

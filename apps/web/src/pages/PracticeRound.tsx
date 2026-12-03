@@ -204,7 +204,7 @@ function Explain({ q, ok, nameOf }: { q: RoundQuestion; ok: boolean; nameOf: (n:
       <p className="explain-head">{ok ? 'Right.' : 'Not quite.'}</p>
       {q.game === 'order' && <p>{ok ? 'That is the order:' : 'The order is'} {q.right.map(nameOf).join(', then ')}.</p>}
       {q.game === 'words' && <p><em>{q.word}</em> means {q.right}.</p>}
-      {q.game !== 'order' && q.game !== 'words' && !ok && <p>The answer is <b>{q.right}</b>.</p>}
+      {q.game !== 'order' && q.game !== 'words' && !ok && <p>The answer: <b>{q.right}</b></p>}
       {verse && ref && (
         <blockquote className="explain-verse">
           {verse} {p ? <Link to={readerPath(p.start)} className="ref">{ref}</Link> : <span className="ref">{ref}</span>}

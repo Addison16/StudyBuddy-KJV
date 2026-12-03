@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { Download, Trash2, Smartphone, LogOut } from 'lucide-react';
 import { AI_PROVIDER_KINDS, type AiProviderKind } from '@sb/shared';
 import { api, del, fmtBytes, fmtDate, get, patch, post } from '../lib/api';
@@ -86,6 +86,7 @@ function Reading() {
 
 function Levels() {
   const game = useGame();
+  const me = useMe();
   const [typed, setTyped] = useState('');
   const [clearing, setClearing] = useState(false);
   if (!game) return null;
@@ -101,6 +102,11 @@ function Levels() {
         <Seg<number> label="Daily goal" value={p.goal} onChange={(goal) => void setGamePrefs({ goal })}
           items={[{ id: 0, label: 'None' }, { id: 1, label: '1' }, { id: 2, label: '2' }, { id: 3, label: '3' }, { id: 4, label: '4' }]} />
       </Row>
+      {me.server.together && game.serverOn && (
+        <Row label="Group page" hint={p.joined ? 'You have joined. Others who joined see your name, level, stage and chapters this week.' : 'Read together toward a shared goal. Nobody sees anything of yours unless you join.'}>
+          <Link className="btn small" to="/group">{p.joined ? 'Open' : 'See the group page'}</Link>
+        </Row>
+      )}
       <div className="card mt">
         <h3>Clear my reading history</h3>
         <p className="small quiet">This removes your reading log, points, level and seals on every device. Your notes, highlights, plans and memory verses stay. It cannot be undone.</p>

@@ -5,3 +5,4 @@ export { VERSE_COUNTS } from './versecounts';
 export * from './id';
 export * from './game';
 export * from './rounds';
+export * from './together';

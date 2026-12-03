@@ -15,6 +15,7 @@ import { noticeRoutes } from './notices';
 import { bibleRoutes } from './routes/bible';
 import { studyRoutes } from './routes/studies';
 import { syncRoutes, pruneTombstones } from './routes/sync';
+import { groupRoutes } from './routes/group';
 import { uploadRoutes, pruneUploads } from './routes/uploads';
 import { startBackupSchedule } from './backup';
 
@@ -78,6 +79,7 @@ export async function buildApp(opts: { logger?: boolean } = {}) {
   await app.register(bibleRoutes);
   await app.register(studyRoutes);
   await app.register(syncRoutes);
+  await app.register(groupRoutes);
   await app.register(uploadRoutes);
 
   if (hasWeb()) {

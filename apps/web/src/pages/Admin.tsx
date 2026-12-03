@@ -2,12 +2,14 @@ import { Fragment, useEffect, useState, type FormEvent, type ReactNode } from 'r
 import { Link, useSearchParams } from 'react-router';
 import { Copy, Download, EyeOff, KeyRound, Link2, Pencil, Plus, Trash2, Check, Undo2, UserPlus, X } from 'lucide-react';
 import { AI_PROVIDER_KINDS, type AiProviderKind, type Takedown } from '@sb/shared';
-import { del, fmtBytes, fmtDate, get, patch, post } from '../lib/api';
+import { del, fmtBytes, fmtDate, get, patch, post, put } from '../lib/api';
+import { dayOf } from '@sb/shared';
+import { dayLabel } from '../lib/group';
 import { useMe, useSession, type AiProvider } from '../lib/session';
 import { ErrorBox, Lines, ReviewBadge, Seg, Tabs, toast, useTitle } from '../components/ui';
 import { ProviderRow } from './Settings';
 
-type Tab = 'people' | 'invites' | 'board' | 'ai' | 'server' | 'storage' | 'activity';
+type Tab = 'people' | 'invites' | 'board' | 'group' | 'ai' | 'server' | 'storage' | 'activity';
 
 export default function Admin() {
   useTitle('Admin');
@@ -23,12 +25,13 @@ export default function Admin() {
     <div className="page wide">
       <div className="page-head"><div><h1>Admin</h1><p>Look after {me.server.serverName}: people, shared teaching, AI and backups.</p></div></div>
       <Tabs<Tab> label="Admin" value={tab} onChange={(v) => setParams({ tab: v }, { replace: true })} items={[
-        { id: 'people', label: 'People' }, { id: 'invites', label: 'Invites' }, { id: 'board', label: 'Review board' }, { id: 'ai', label: 'AI' },
+        { id: 'people', label: 'People' }, { id: 'invites', label: 'Invites' }, { id: 'board', label: 'Review board' }, { id: 'group', label: 'Group' }, { id: 'ai', label: 'AI' },
         { id: 'server', label: 'Server' }, { id: 'storage', label: 'Storage and backups' }, { id: 'activity', label: 'Activity' },
       ]} />
       {tab === 'people' && <People />}
       {tab === 'invites' && <Invites />}
       {tab === 'board' && <Board />}
+      {tab === 'group' && <GroupAdmin />}
       {tab === 'ai' && <AiAdmin />}
       {tab === 'server' && <ServerSettings />}
       {tab === 'storage' && <Storage />}
@@ -492,6 +495,131 @@ function ServerSettings() {
         </div>
         <ErrorBox error={error} />
         <button className="btn primary" style={{ alignSelf: 'flex-start' }} onClick={() => void save()}>Save</button>
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- the group page
+
+interface AdminGroup {
+  enabled: boolean;
+  levels: boolean;
+  people: number;
+  goal: { id: string; name: string; target: number; total: number; startDay: string; endDay: string | null; reachedDay: string | null; state: 'open' | 'reached' | 'ended' } | null;
+  suggestions: { name: string; chapters: number }[];
+}
+/** 20270103 as 2027-01-03 for a date field, and back. */
+const toField = (d: string | null | undefined) => (d ? `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}` : '');
+const fromField = (s: string) => s.replace(/-/g, '');
+
+function GroupAdmin() {
+  const { refresh } = useSession();
+  const [g, setG] = useState<AdminGroup | null>(null);
+  const [form, setForm] = useState({ name: '', target: 0, start: '', end: '' });
+  const [editing, setEditing] = useState<'new' | 'change' | null>(null);
+  const [error, setError] = useState<unknown>();
+  const today = String(dayOf(Date.now()));
+  const load = () => void get<AdminGroup>(`/admin/group?day=${today}`).then(setG, setError);
+  useEffect(load, []); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!g) return error ? <ErrorBox error={error} /> : <Lines />;
+
+  async function setOn(enabled: boolean) {
+    try {
+      await patch('/admin/settings', { together: { enabled } });
+      await refresh();
+      load();
+      toast(enabled ? 'The group page is on.' : 'The group page is off.');
+    } catch (e) {
+      setError(e);
+    }
+  }
+  function start(kind: 'new' | 'change', preset?: { name: string; chapters: number }) {
+    const cur = g!.goal;
+    setForm(kind === 'change' && cur
+      ? { name: cur.name, target: cur.target, start: toField(cur.startDay), end: toField(cur.endDay) }
+      : { name: preset?.name ?? '', target: preset?.chapters ?? 0, start: toField(today), end: '' });
+    setEditing(kind);
+  }
+  async function save(e: FormEvent) {
+    e.preventDefault();
+    setError(undefined);
+    try {
+      await put('/admin/group/goal', { name: form.name, target: Number(form.target), startDay: fromField(form.start), endDay: form.end ? fromField(form.end) : null, replace: editing === 'new' });
+      setEditing(null);
+      load();
+      toast('Saved.');
+    } catch (err) {
+      setError(err);
+    }
+  }
+  async function end() {
+    if (!confirm('End this goal now? The group page keeps the list of who joined.')) return;
+    await del('/admin/group/goal');
+    load();
+  }
+  const goal = g.goal;
+  return (
+    <div className="stack">
+      <div className="card stack">
+        <label className="check">
+          <input type="checkbox" className="switch" checked={g.enabled} disabled={!g.levels} onChange={(e) => void setOn(e.target.checked)} />
+          <span><b>Group page</b></span>
+        </label>
+        <p className="small quiet" style={{ margin: 0 }}>
+          {g.levels
+            ? 'Off by default. When it is on, each person chooses whether to join. People who joined see each other’s name, level, stage and chapters this week, sorted by name, with no ranking. Everyone else sees the goal and how many have joined.'
+            : 'Levels and achievements are off for this server, so the group page is off too. Turn levels on under Server first.'}
+        </p>
+        <p className="small" style={{ margin: 0 }}>{g.people} {g.people === 1 ? 'person has' : 'people have'} joined.</p>
+      </div>
+
+      <div className="card stack">
+        <h2>Shared goal</h2>
+        {goal ? (
+          <>
+            <p style={{ margin: 0 }}><b>{goal.name}</b></p>
+            <div className="level-bar" aria-hidden><i style={{ width: `${Math.min(1, goal.total / goal.target) * 100}%` }} /></div>
+            <p className="small" style={{ margin: 0 }}>
+              {goal.total.toLocaleString()} of {goal.target.toLocaleString()} chapters. From {dayLabel(goal.startDay)}{goal.endDay ? ` to ${dayLabel(goal.endDay)}` : ''}.
+              {goal.state === 'reached' ? ` Reached on ${dayLabel(goal.reachedDay)}.` : goal.state === 'ended' ? ' Its end day has passed.' : ''}
+            </p>
+            {!editing && (
+              <div className="row wrap">
+                <button className="btn small" onClick={() => start('change')}><Pencil /> Change</button>
+                <button className="btn small" onClick={() => start('new')}><Plus /> Start a new goal</button>
+                <button className="btn small ghost danger" onClick={() => void end()}>End this goal now</button>
+              </div>
+            )}
+          </>
+        ) : (
+          !editing && (
+            <>
+              <p className="small quiet" style={{ margin: 0 }}>No goal is set. A goal is a number of chapters, read by everyone together. Some round numbers for {Math.max(1, g.people)} {g.people === 1 ? 'person' : 'people'}:</p>
+              <div className="row wrap">
+                {g.suggestions.map((s) => <button key={s.name} className="btn small" onClick={() => start('new', s)}>{s.name}: {s.chapters.toLocaleString()}</button>)}
+                <button className="btn small ghost" onClick={() => start('new')}>Your own</button>
+              </div>
+            </>
+          )
+        )}
+        {editing && (
+          <form className="stack" onSubmit={(e) => void save(e)}>
+            <label className="field"><span>Name</span><input className="input" required maxLength={80} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="1,000 chapters by Easter" /></label>
+            <label className="field"><span>Chapters</span><input className="input" type="number" min={1} required value={form.target || ''} onChange={(e) => setForm({ ...form, target: Number(e.target.value) })} /></label>
+            <div className="row wrap">
+              <label className="field grow"><span>Start day</span><input className="input" type="date" required value={form.start} onChange={(e) => setForm({ ...form, start: e.target.value })} /></label>
+              <label className="field grow"><span>End day (optional)</span><input className="input" type="date" value={form.end} min={form.start} onChange={(e) => setForm({ ...form, end: e.target.value })} /></label>
+            </div>
+            {editing === 'new' && goal && <p className="tiny quiet" style={{ margin: 0 }}>The current goal closes and every count starts again. Credit already given for a reached goal is kept.</p>}
+            <ErrorBox error={error} />
+            <div className="row">
+              <button className="btn primary" type="submit">Save</button>
+              <button className="btn ghost" type="button" onClick={() => setEditing(null)}>Cancel</button>
+            </div>
+          </form>
+        )}
+        <p className="tiny quiet" style={{ margin: 0 }}>Every chapter a joined person reads or hears in the app counts once a day, from the start day to the end day. Chapters marked by hand do not count. The total never drops when someone leaves.</p>
       </div>
     </div>
   );

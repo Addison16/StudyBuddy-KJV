@@ -199,6 +199,28 @@ export const MIGRATIONS: string[] = [
   );
   CREATE INDEX notices_user ON notices(user_id, created_at);
   `,
+  // The group page: one shared goal at a time, counted in chapters, and the people who joined.
+  `
+  CREATE TABLE group_goals (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    target INTEGER NOT NULL,
+    start_day TEXT NOT NULL,
+    end_day TEXT,
+    carried INTEGER NOT NULL DEFAULT 0,
+    reached_day TEXT,
+    credits TEXT NOT NULL DEFAULT '[]',
+    created_at INTEGER NOT NULL,
+    closed_at INTEGER
+  );
+  CREATE TABLE group_members (
+    user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    joined_at INTEGER NOT NULL,
+    points INTEGER NOT NULL DEFAULT 0,
+    points_seq INTEGER NOT NULL DEFAULT 0,
+    counted INTEGER NOT NULL DEFAULT 0
+  );
+  `,
 ];
 
 export function openDb(file = paths.db): DatabaseSync {

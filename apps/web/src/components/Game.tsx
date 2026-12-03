@@ -8,8 +8,9 @@ import { FAMILIES, SEAL, dayOf, fold, type GameContent, type GameView, type Seal
 import { useContent } from '../lib/library';
 import { useMe } from '../lib/session';
 import { allRecords, getRecord, whenSyncedOrOffline } from '../lib/sync';
+import { clearGroup, loadGroup, loadGroupSoon, useGroup } from '../lib/group';
 import {
-  backfill, dismissCard, gameContentOf, gamePrefsOf, reconcile, setServerLevels, useCards,
+  backfill, dismissCard, gameContentOf, gamePrefsOf, onLogged, reconcile, resetGame, setServerLevels, useCards,
   type Card, type GameMode, type GamePrefs,
 } from '../lib/game';
 import { GROUND, buildSkeleton, renderTree, type Skeleton, type TreeColors } from '../lib/tree';
@@ -74,8 +75,20 @@ export function GameProvider({ children }: { children: ReactNode }) {
     });
     return () => {
       live = false;
+      resetGame();
+      clearGroup();
     };
   }, [me.user.id]);
+  // The group page: a joined device asks when the app opens, and again after it sends new reading.
+  const groupOn = !!me.server.together;
+  const joined = !!value?.prefs.joined;
+  useEffect(() => {
+    if (!groupOn || !joined) return;
+    void loadGroup();
+    return onLogged((e) => {
+      if (e.ids.some((id) => id.startsWith('c:'))) loadGroupSoon();
+    });
+  }, [groupOn, joined]);
   // Records that arrive from another device: give their seals quietly, and the daily goal if it is now met.
   useEffect(() => {
     if (!data || !gc) return;
@@ -194,7 +207,7 @@ export function weekNote(view: GameView) {
   if (w.count === 0 && i <= 2) return 'Read on five days out of seven and the week is kept.';
   if (w.kept) return `${w.count} of 7 days read. This week is kept.`;
   if (need <= left) return `${w.count} of 7 days read. ${need === 1 ? 'One more day keeps' : `${need} more days keep`} the week.`;
-  return `${w.count} of 7 days read. This week will not be kept, and nothing is lost.`;
+  return `${w.count} of 7 days read. A new week starts on Sunday.`;
 }
 
 // ---------------------------------------------------------------- seals
@@ -327,6 +340,21 @@ export function YourTreeCard() {
           <WeekDots view={v} />
         </div>
       </div>
+      <GroupLine />
     </Link>
+  );
+}
+
+/** For people who joined the group page, one line on the Home card with the group's bar. */
+function GroupLine() {
+  const game = useGame();
+  const { group } = useGroup();
+  if (!game?.prefs.joined || !group?.joined || !group.goal) return null;
+  const g = group.goal;
+  return (
+    <div className="group-line">
+      <span className="small"><b>{g.name}</b> · {g.total.toLocaleString()} of {g.target.toLocaleString()} chapters</span>
+      <div className="level-bar" aria-hidden><i style={{ width: `${Math.min(1, g.total / g.target) * 100}%` }} /></div>
+    </div>
   );
 }

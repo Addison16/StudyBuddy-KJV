@@ -9,6 +9,7 @@ import { all, one, run, tx } from '../db';
 import { config } from '../config';
 import { createProvider, aiStatusFor } from '../ai/providers';
 import { HttpError, audit, bad, getSettings, now, parse, saveSettings, sha256, userCount } from '../util';
+import { leaveOnDelete } from './group';
 
 export const username = z.string().trim().min(3).max(32).regex(/^[A-Za-z0-9._-]+$/, 'use letters, numbers, dots, dashes or underscores');
 export const displayName = z.string().trim().min(1).max(60);
@@ -18,7 +19,7 @@ const loginLimit = { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } 
 
 export function publicSettings() {
   const s = getSettings();
-  return { serverName: s.serverName, welcome: s.welcome, joinMode: s.joinMode, version: config.version, levels: s.levels.enabled, together: s.together.enabled };
+  return { serverName: s.serverName, welcome: s.welcome, joinMode: s.joinMode, version: config.version, levels: s.levels.enabled, together: s.levels.enabled && s.together.enabled };
 }
 
 export async function accountRoutes(app: FastifyInstance) {
@@ -232,6 +233,7 @@ export async function accountRoutes(app: FastifyInstance) {
       throw new HttpError(400, 'last_admin', 'You are the only admin. Make someone else an admin before you delete your account.');
     }
     audit(req, 'user.deleted_self', { username: u.username });
+    leaveOnDelete(u.id);
     run('DELETE FROM users WHERE id = ?', u.id);
     reply.clearCookie('sb_session', { path: '/' });
     return { ok: true };

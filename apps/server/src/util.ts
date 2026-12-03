@@ -44,23 +44,13 @@ export interface ServerSettings {
   };
   /** Levels and achievements for everyone on this server. */
   levels: { enabled: boolean };
-  /** The group page and its shared goal. Off until the admin turns it on. */
+  /** The group page and its shared goal. Off until the admin turns it on, and only while levels are on. */
   together: TogetherSettings;
   setupAt?: number;
 }
 
-export interface TogetherGoal {
-  id: string;
-  /** What the group reads together: a list of USFM book ids. */
-  books: string[];
-  title: string;
-  /** The first day that counts, and the day it should be done by, as YYYY-MM-DD. */
-  start: string;
-  end: string | null;
-}
 export interface TogetherSettings {
   enabled: boolean;
-  goal: TogetherGoal | null;
 }
 
 export const DEFAULT_SETTINGS: ServerSettings = {
@@ -71,7 +61,7 @@ export const DEFAULT_SETTINGS: ServerSettings = {
   storageMb: 500,
   ai: { mode: 'off', dailyLimit: 30, sharedProviderId: null, defaultModel: null },
   levels: { enabled: true },
-  together: { enabled: false, goal: null },
+  together: { enabled: false },
 };
 
 let settingsCache: ServerSettings | null = null;

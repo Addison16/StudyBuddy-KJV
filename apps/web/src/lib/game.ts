@@ -346,6 +346,11 @@ export function clearCards() {
   cards = [];
   emitCards();
 }
+/** On sign-out: nothing of one person's game stays in memory for the next. */
+export function resetGame() {
+  loggedOnce.clear();
+  clearCards();
+}
 export function useCards(): Card[] {
   return useSyncExternalStore((f) => (cardSubs.add(f), () => cardSubs.delete(f)), () => cards);
 }
