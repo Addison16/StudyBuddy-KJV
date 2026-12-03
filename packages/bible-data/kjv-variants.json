@@ -48,84 +48,49 @@
       "app": "Abidah,",
       "pce": "Abida,",
       "kind": "oxford-cambridge",
-      "note": "Name spelled two ways in printed editions; Gutenberg reads Abidah, CrossWire Abida (1 Chronicles 1:33 has Abida in both)."
-    },
-    {
-      "ref": "GEN 41:56",
-      "app": "and",
-      "pce": "And",
-      "kind": "punctuation",
-      "note": "Capital after a colon in the Cambridge setting; Gutenberg agrees with the app."
+      "note": "1769 Oxford reads Abidah (as the app and Gutenberg); later Cambridge printings read Abida, as 1 Chronicles 1:33 does."
     },
     {
       "ref": "EXO 23:23",
       "app": "",
       "pce": "and",
       "kind": "oxford-cambridge",
-      "note": "\"the Canaanites, and the Hivites\" in the Cambridge text; Gutenberg and CrossWire both omit \"and\" as the app does."
+      "note": "1769 Oxford has no \"and\" before \"the Hivites\" (as the app, Gutenberg and CrossWire); the Cambridge text adds an italic \"and\"."
     },
     {
       "ref": "EZR 2:26",
       "app": "Gaba,",
       "pce": "Geba,",
       "kind": "oxford-cambridge",
-      "note": "Gaba in Gutenberg and CrossWire; Geba in the Cambridge text (as in Nehemiah 7:30)."
+      "note": "1769 Oxford reads Gaba (as the app, Gutenberg and CrossWire); the Cambridge text reads Geba, as in Nehemiah 7:30."
     },
     {
       "ref": "JER 32:5",
       "app": "prosper.",
       "pce": "prosper?",
       "kind": "punctuation",
-      "note": "Question mark in the Cambridge text; full stop in Gutenberg and CrossWire."
+      "note": "1769 Oxford ends the verse with a full stop (scan page 535), as the app, Gutenberg and CrossWire do; the Cambridge text has a question mark."
     },
     {
       "ref": "MRK 2:1",
       "app": "Capernaum",
       "pce": "Capernaum,",
       "kind": "punctuation",
-      "note": "Comma in the Cambridge text only."
-    },
-    {
-      "ref": "ACT 11:12",
-      "app": "Spirit",
-      "pce": "spirit",
-      "kind": "oxford-cambridge",
-      "note": "Capital S in Oxford settings (and Gutenberg); small s in the Cambridge text and CrossWire. A known Oxford/Cambridge difference."
-    },
-    {
-      "ref": "ACT 11:28",
-      "app": "Spirit",
-      "pce": "spirit",
-      "kind": "oxford-cambridge",
-      "note": "Capital S in Oxford settings (and Gutenberg); small s in the Cambridge text."
+      "note": "1769 Oxford has no comma after Capernaum, as the app, Gutenberg and CrossWire; the comma is in the Cambridge text only."
     },
     {
       "ref": "1CO 4:15",
       "app": "instructers",
       "pce": "instructors",
       "kind": "oxford-cambridge",
-      "note": "instructers in Gutenberg; instructors in the Cambridge text and CrossWire."
-    },
-    {
-      "ref": "1CO 15:27",
-      "app": "saith",
-      "pce": "saith,",
-      "kind": "punctuation",
-      "note": "Comma in the Cambridge text only."
+      "note": "1769 Oxford reads \"instructers\" (scan page 917), as the app and Gutenberg do."
     },
     {
       "ref": "1JN 2:23",
       "app": "but",
       "pce": "(but)",
       "kind": "punctuation",
-      "note": "The second half of this verse is printed in italics in the 1769 text; the PCE file marks the word but with parentheses. The app shows the clause in italics."
-    },
-    {
-      "ref": "1JN 5:8",
-      "app": "Spirit,",
-      "pce": "spirit,",
-      "kind": "oxford-cambridge",
-      "note": "Capital S in Oxford settings (and Gutenberg); small s in the Cambridge text and CrossWire. A known Oxford/Cambridge difference."
+      "note": "1769 Oxford prints \"[but]\" in square brackets followed by the clause in italics (scan page 972), as the app does; the PCE file uses parentheses."
     }
   ],
   "italics": [

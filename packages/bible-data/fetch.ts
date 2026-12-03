@@ -6,6 +6,8 @@
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
+import { get as httpGet } from 'node:http';
+import { get as httpsGet } from 'node:https';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -16,6 +18,24 @@ type Source = { id: string; file: string; url: string; sha256: string };
 const sources = JSON.parse(readFileSync(join(here, 'sources.json'), 'utf8')) as { files: Source[]; verify: Source[] };
 const list = process.argv.includes('--verify') ? [...sources.files, ...sources.verify] : sources.files;
 
+/** The bytes exactly as the server sends them: node:https never undoes a Content-Encoding. */
+function rawGet(url: string, hops = 5): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    const get = url.startsWith('https:') ? httpsGet : httpGet;
+    get(url, (res) => {
+      if (res.statusCode && res.statusCode >= 300 && res.statusCode < 400 && res.headers.location && hops > 0) {
+        res.resume();
+        return resolve(rawGet(new URL(res.headers.location, url).toString(), hops - 1));
+      }
+      if (res.statusCode !== 200) return reject(new Error(`HTTP ${res.statusCode}`));
+      const parts: Buffer[] = [];
+      res.on('data', (c: Buffer) => parts.push(c));
+      res.on('end', () => resolve(Buffer.concat(parts)));
+      res.on('error', reject);
+    }).on('error', reject);
+  });
+}
+
 async function download(url: string): Promise<Buffer> {
   try {
     const res = await fetch(url, { headers: { 'accept-encoding': 'identity' } });
@@ -25,7 +45,7 @@ async function download(url: string): Promise<Buffer> {
     const enc = res.headers.get('content-encoding');
     if (enc && enc !== 'identity') {
       await res.body?.cancel();
-      return execFileSync('curl', ['-sSfL', url], { maxBuffer: 128 * 1024 * 1024 });
+      return await rawGet(url);
     }
     return Buffer.from(await res.arrayBuffer());
   } catch (err) {

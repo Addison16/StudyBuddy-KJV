@@ -125,6 +125,9 @@ interface Variants {
 }
 const variants = JSON.parse(readFileSync(join(here, 'kjv-variants.json'), 'utf8')) as Variants;
 const spelling = new Map(variants.spellings.map(([a, b]) => [a, b]));
+/** Where the app still differs from the PCE, the 1769 Oxford edition must read as the app does (checked on a scan). */
+const oxford1769 = JSON.parse(readFileSync(join(here, 'kjv-1769.json'), 'utf8')) as { scan: string; places: { ref: Key; app: string; pce: string; page?: number }[] };
+const used1769 = new Set<number>();
 /** True when two phrases differ only by the listed spellings; capitals and punctuation must still match. */
 const isSpelling = (a: string, b: string) => {
   const x = a.split(' '), y = b.split(' ');
@@ -138,7 +141,7 @@ const isSpelling = (a: string, b: string) => {
 
 // ---------------------------------------------------------------- 1. the words
 
-type Site = { ref: Key; app: string; pce: string; pg: 'app' | 'pce' | 'neither'; cw: 'app' | 'pce' | 'neither'; kind: string; note: string };
+type Site = { ref: Key; app: string; pce: string; pg: 'app' | 'pce' | 'neither'; cw: 'app' | 'pce' | 'neither'; kind: string; note: string; ox: string };
 const sites: Site[] = [];
 const unexplained: string[] = [];
 const usedReadings = new Set<number>();
@@ -154,7 +157,10 @@ for (const k of keys) {
   if (a !== p) {
     for (const [x, y] of diff(a, p)) {
       const ri = variants.readings.findIndex((r) => r.ref === k && r.app === x && r.pce === y);
-      const site: Site = { ref: k, app: x, pce: y, pg: g === a ? 'app' : g === p ? 'pce' : 'neither', cw: c === a ? 'app' : c === p ? 'pce' : 'neither', kind: '', note: '' };
+      const site: Site = { ref: k, app: x, pce: y, pg: g === a ? 'app' : g === p ? 'pce' : 'neither', cw: c === a ? 'app' : c === p ? 'pce' : 'neither', kind: '', note: '', ox: '' };
+      const oi = oxford1769.places.findIndex((o, i) => !used1769.has(i) && o.ref === k && o.app === x && o.pce === y);
+      if (oi >= 0) { used1769.add(oi); site.ox = oxford1769.places[oi].page ? `app (scan p. ${oxford1769.places[oi].page})` : 'app'; }
+      else unexplained.push(`${k}: app "${x}" / PCE "${y}" is not listed in kjv-1769.json: check what the 1769 Oxford edition reads and correct the app or list it`);
       if (ri >= 0) { usedReadings.add(ri); site.kind = variants.readings[ri].kind; site.note = variants.readings[ri].note; }
       else if (isSpelling(x, y)) site.kind = 'spelling';
       else unexplained.push(`${k}: app "${x}" / PCE "${y}" (Gutenberg agrees with ${site.pg}, CrossWire with ${site.cw})`);
@@ -165,6 +171,7 @@ for (const k of keys) {
   if (g !== a && g !== p) for (const [x, y] of diff(a, g)) onlyPg.push([k, x, y]);
   if (c !== a && c !== p) for (const [x, y] of diff(a, c)) onlyCw.push([k, x, y]);
 }
+const stale1769 = oxford1769.places.filter((_, i) => !used1769.has(i)).map((o) => `kjv-1769.json: ${o.ref} "${o.app}" / "${o.pce}" no longer differs`);
 const staleReadings = variants.readings.filter((_, i) => !usedReadings.has(i)).map((r) => `${r.ref} "${r.app}" / "${r.pce}"`);
 
 // Psalm titles and the subscriptions of the epistles.
@@ -265,6 +272,7 @@ L('| Copy | Source |');
 L('| --- | --- |');
 L(`| App | ${pack.source}, after the fixes in kjv-corrections.json |`);
 for (const id of ['pce', 'gutenberg', 'crosswire-kjv']) L(`| ${id} | ${vsrc(id).credit} |`);
+L(`| 1769 Oxford | Benjamin Blayney's 1769 Oxford folio, read on the scan at ${oxford1769.scan} for every place where the app differs from the PCE (kjv-1769.json) |`);
 L();
 L('## Words');
 L();
@@ -285,9 +293,9 @@ for (const [kind, label] of kinds) {
   if (!list?.length) continue;
   L(`### ${label} (${list.length})`);
   L();
-  L('| Verse | App | PCE | Gutenberg agrees with | CrossWire agrees with | Note |');
-  L('| --- | --- | --- | --- | --- | --- |');
-  for (const s of list) L(`| ${s.ref} | ${s.app || '(nothing)'} | ${s.pce || '(nothing)'} | ${s.pg} | ${s.cw} | ${s.note} |`);
+  L('| Verse | App | PCE | 1769 Oxford agrees with | Gutenberg agrees with | CrossWire agrees with | Note |');
+  L('| --- | --- | --- | --- | --- | --- | --- |');
+  for (const s of list) L(`| ${s.ref} | ${s.app || '(nothing)'} | ${s.pce || '(nothing)'} | ${s.ox || 'NOT CHECKED'} | ${s.pg} | ${s.cw} | ${s.note} |`);
   L();
 }
 L(`### Psalm titles and subscriptions (${titleDiffs.length} differences beyond typography)`);
@@ -339,6 +347,7 @@ console.log('  report: docs/reports/kjv-check.md');
 const problems = [
   ...unexplained,
   ...staleReadings.map((s) => `kjv-variants.json lists ${s}, which no longer differs`),
+  ...stale1769,
   ...italicDiffs.filter((d) => !d.explained).map((d) => `${d.ref}: italics app [${d.app.join(' ')}] / PCE [${d.pce.join(' ')}]`),
   ...redDiffs.filter((d) => !d.explained).map((d) => `${d.ref}: red letters app [${d.app.join(' ')}] / CrossWire [${d.cw.join(' ')}]`),
   ...titleDiffs.filter((t) => !variants.titles.some((v) => t.startsWith(`${v.ref}:`))),

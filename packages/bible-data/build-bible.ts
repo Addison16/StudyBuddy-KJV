@@ -295,7 +295,7 @@ expect('psalm titles', counts.titles, 116);
 expect('supplied-word runs', counts.add, 21510);
 expect('words of Christ runs', counts.wj, 2038);
 expect('divine names put in capitals', counts.ndCaps, 11);
-expect('corrections applied', corrections.length, 58);
+expect('corrections applied', corrections.length, 102);
 console.log(`  margin marks placed at their words: ${anchor.placed} in verses, ${anchor.title} in psalm titles; left at the end of the verse: ${anchor.end}`);
 for (const u of unplaced) console.log(`    left at the end: ${u}`);
 expect('margin marks placed', anchor.placed + anchor.title + anchor.end, 6959);

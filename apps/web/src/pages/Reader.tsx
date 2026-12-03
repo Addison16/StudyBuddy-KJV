@@ -331,6 +331,8 @@ const ChapterText = memo(function ChapterText(p: TextProps) {
             p.onVerse(n);
           }}
           onKeyDown={(e) => {
+            // A margin-note button inside the verse handles its own Enter and Space.
+            if ((e.target as HTMLElement).closest('.fn')) return;
             if (e.key === 'Enter' || e.key === ' ') {
               e.preventDefault();
               p.onVerse(n);
