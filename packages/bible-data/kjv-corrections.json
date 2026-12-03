@@ -1,5 +1,5 @@
 {
-  "note": "Fixes to the KJV source, applied by build-bible.ts after it reads the USFM. Each one names the verse, the exact place ({braced} text, which must occur once in the verse or the build fails), what changes, and which independent copies agree. See docs/kjv-accuracy.md. Divine names (\\nd) are also printed in capitals by rule, which fixes 10 'Lord' for 'LORD' and Psalm 68:4 'Jah' for 'JAH'.",
+  "note": "Fixes to the KJV source, applied by build-bible.ts after it reads the USFM. Each one names the verse, the exact place ({braced} text, which must occur once in the verse or the build fails), what changes, and which independent copies agree. Entries agreeing with '1769 Oxford' follow Benjamin Blayney's 1769 Oxford folio (scan: https://archive.org/details/kjv-1769-oxford-edition-full-bible). See docs/kjv-accuracy.md. Divine names (\\nd) are also printed in capitals by rule, which fixes 10 'Lord' for 'LORD' and Psalm 68:4 'Jah' for 'JAH'.",
   "corrections": [
     {
       "ref": "ACT 4:16",
@@ -585,6 +585,446 @@
       "why": "A misprint in the source's margin note; corrected in CrossWire's KJV.",
       "agree": [
         "CrossWire"
+      ]
+    },
+    {
+      "ref": "ACT 11:12",
+      "at": "the {Spirit} bade",
+      "text": "spirit",
+      "why": "Small s in the 1769 Oxford edition (scan page 888), as in the Cambridge text and CrossWire.",
+      "agree": [
+        "1769 Oxford",
+        "PCE"
+      ]
+    },
+    {
+      "ref": "ACT 11:28",
+      "at": "by the {Spirit} that",
+      "text": "spirit",
+      "why": "Small s in the 1769 Oxford edition (scan page 888), as in the Cambridge text.",
+      "agree": [
+        "1769 Oxford",
+        "PCE"
+      ]
+    },
+    {
+      "ref": "1JN 5:8",
+      "at": "earth, the {Spirit},",
+      "text": "spirit",
+      "why": "Small s in the 1769 Oxford edition (scan page 974), as in the Cambridge text and CrossWire.",
+      "agree": [
+        "1769 Oxford",
+        "PCE"
+      ]
+    },
+    {
+      "ref": "GEN 41:56",
+      "at": "earth: {and} Joseph",
+      "text": "And",
+      "why": "Capital A after the colon in the 1769 Oxford edition (scan page 43), as in the Cambridge text and CrossWire.",
+      "agree": [
+        "1769 Oxford",
+        "PCE"
+      ]
+    },
+    {
+      "ref": "1CO 15:27",
+      "at": "when he {saith} all",
+      "text": "saith,",
+      "why": "Comma after \"saith\" in the 1769 Oxford edition (scan page 924), as in the Cambridge text.",
+      "agree": [
+        "1769 Oxford",
+        "PCE"
+      ]
+    },
+    {
+      "ref": "JDG 13:5",
+      "at": "{razor}",
+      "text": "rasor",
+      "why": "The 1769 Oxford edition prints \"rasor\" here (scan page 199), as the Cambridge text does.",
+      "agree": [
+        "1769 Oxford",
+        "PCE"
+      ]
+    },
+    {
+      "ref": "JDG 16:17",
+      "at": "{razor}",
+      "text": "rasor",
+      "why": "The 1769 Oxford edition prints \"rasor\" here (scan page 201), as the Cambridge text does.",
+      "agree": [
+        "1769 Oxford",
+        "PCE"
+      ]
+    },
+    {
+      "ref": "1SA 1:11",
+      "at": "{razor}",
+      "text": "rasor",
+      "why": "The 1769 Oxford edition prints \"rasor\" here (scan page 210), as the Cambridge text does.",
+      "agree": [
+        "1769 Oxford",
+        "PCE"
+      ]
+    },
+    {
+      "ref": "2SA 15:12",
+      "at": "{counsellor}",
+      "text": "counseller",
+      "why": "The 1769 Oxford edition prints \"counseller\" here (scan page 246), as the Cambridge text does.",
+      "agree": [
+        "1769 Oxford",
+        "PCE"
+      ]
+    },
+    {
+      "ref": "1CH 26:14",
+      "at": "{counsellor}",
+      "text": "counseller",
+      "why": "The 1769 Oxford edition prints \"counseller\" here (scan page 325), as the Cambridge text does.",
+      "agree": [
+        "1769 Oxford",
+        "PCE"
+      ]
+    },
+    {
+      "ref": "1CH 27:32",
+      "at": "{counsellor}",
+      "text": "counseller",
+      "why": "The 1769 Oxford edition prints \"counseller\" here (scan page 326), as the Cambridge text does.",
+      "agree": [
+        "1769 Oxford",
+        "PCE"
+      ]
+    },
+    {
+      "ref": "1CH 27:33",
+      "at": "{counsellor}",
+      "text": "counseller",
+      "why": "The 1769 Oxford edition prints \"counseller\" here (scan page 326), as the Cambridge text does.",
+      "agree": [
+        "1769 Oxford",
+        "PCE"
+      ]
+    },
+    {
+      "ref": "EZR 4:5",
+      "at": "{counsellors}",
+      "text": "counsellers",
+      "why": "The 1769 Oxford edition prints \"counsellers\" here (scan page 357), as the Cambridge text does.",
+      "agree": [
+        "1769 Oxford",
+        "PCE"
+      ]
+    },
+    {
+      "ref": "EZR 6:4",
+      "at": "{expenses}",
+      "text": "expences",
+      "why": "The 1769 Oxford edition prints \"expences\" here (scan page 359), as the Cambridge text does.",
+      "agree": [
+        "1769 Oxford",
+        "PCE"
+      ]
+    },
+    {
+      "ref": "EZR 6:8",
+      "at": "{expenses}",
+      "text": "expences",
+      "why": "The 1769 Oxford edition prints \"expences\" here (scan page 359), as the Cambridge text does.",
+      "agree": [
+        "1769 Oxford",
+        "PCE"
+      ]
+    },
+    {
+      "ref": "EZR 7:14",
+      "at": "{counsellors}",
+      "text": "counsellers",
+      "why": "The 1769 Oxford edition prints \"counsellers\" here (scan page 360), as the Cambridge text does.",
+      "agree": [
+        "1769 Oxford",
+        "PCE"
+      ]
+    },
+    {
+      "ref": "EZR 7:15",
+      "at": "{counsellors}",
+      "text": "counsellers",
+      "why": "The 1769 Oxford edition prints \"counsellers\" here (scan page 360), as the Cambridge text does.",
+      "agree": [
+        "1769 Oxford",
+        "PCE"
+      ]
+    },
+    {
+      "ref": "EZR 7:28",
+      "at": "{counsellors}",
+      "text": "counsellers",
+      "why": "The 1769 Oxford edition prints \"counsellers\" here (scan page 360), as the Cambridge text does.",
+      "agree": [
+        "1769 Oxford",
+        "PCE"
+      ]
+    },
+    {
+      "ref": "EZR 8:25",
+      "at": "{counsellors}",
+      "text": "counsellers",
+      "why": "The 1769 Oxford edition prints \"counsellers\" here (scan page 361), as the Cambridge text does.",
+      "agree": [
+        "1769 Oxford",
+        "PCE"
+      ]
+    },
+    {
+      "ref": "JOB 3:14",
+      "at": "{counsellors}",
+      "text": "counsellers",
+      "why": "The 1769 Oxford edition prints \"counsellers\" here (scan page 379), as the Cambridge text does.",
+      "agree": [
+        "1769 Oxford",
+        "PCE"
+      ]
+    },
+    {
+      "ref": "JOB 12:17",
+      "at": "{counsellors}",
+      "text": "counsellers",
+      "why": "The 1769 Oxford edition prints \"counsellers\" here (scan page 383), as the Cambridge text does.",
+      "agree": [
+        "1769 Oxford",
+        "PCE"
+      ]
+    },
+    {
+      "ref": "PSA 52:2",
+      "at": "{razor}",
+      "text": "rasor",
+      "why": "The 1769 Oxford edition prints \"rasor\" here (scan page 415), as the Cambridge text does.",
+      "agree": [
+        "1769 Oxford",
+        "PCE"
+      ]
+    },
+    {
+      "ref": "PRO 11:14",
+      "at": "{counsellors}",
+      "text": "counsellers",
+      "why": "The 1769 Oxford edition prints \"counsellers\" here (scan page 454), as the Cambridge text does.",
+      "agree": [
+        "1769 Oxford",
+        "PCE"
+      ]
+    },
+    {
+      "ref": "PRO 12:20",
+      "at": "{counsellors}",
+      "text": "counsellers",
+      "why": "The 1769 Oxford edition prints \"counsellers\" here (scan page 454), as the Cambridge text does.",
+      "agree": [
+        "1769 Oxford",
+        "PCE"
+      ]
+    },
+    {
+      "ref": "PRO 15:22",
+      "at": "{counsellors}",
+      "text": "counsellers",
+      "why": "The 1769 Oxford edition prints \"counsellers\" here (scan page 456), as the Cambridge text does.",
+      "agree": [
+        "1769 Oxford",
+        "PCE"
+      ]
+    },
+    {
+      "ref": "PRO 24:6",
+      "at": "{counsellors}",
+      "text": "counsellers",
+      "why": "The 1769 Oxford edition prints \"counsellers\" here (scan page 461), as the Cambridge text does.",
+      "agree": [
+        "1769 Oxford",
+        "PCE"
+      ]
+    },
+    {
+      "ref": "ISA 1:26",
+      "at": "{counsellors}",
+      "text": "counsellers",
+      "why": "The 1769 Oxford edition prints \"counsellers\" here (scan page 474), as the Cambridge text does.",
+      "agree": [
+        "1769 Oxford",
+        "PCE"
+      ]
+    },
+    {
+      "ref": "ISA 3:3",
+      "at": "{counsellor}",
+      "text": "counseller",
+      "why": "The 1769 Oxford edition prints \"counseller\" here (scan page 475), as the Cambridge text does.",
+      "agree": [
+        "1769 Oxford",
+        "PCE"
+      ]
+    },
+    {
+      "ref": "ISA 7:20",
+      "at": "{razor}",
+      "text": "rasor",
+      "why": "The 1769 Oxford edition prints \"rasor\" here (scan page 478), as the Cambridge text does.",
+      "agree": [
+        "1769 Oxford",
+        "PCE"
+      ]
+    },
+    {
+      "ref": "ISA 9:6",
+      "at": "{Counsellor}",
+      "text": "Counseller",
+      "why": "The 1769 Oxford edition prints \"Counseller\" here (scan page 478), as the Cambridge text does.",
+      "agree": [
+        "1769 Oxford",
+        "PCE"
+      ]
+    },
+    {
+      "ref": "ISA 40:13",
+      "at": "{counsellor}",
+      "text": "counseller",
+      "why": "The 1769 Oxford edition prints \"counseller\" here (scan page 496), as the Cambridge text does.",
+      "agree": [
+        "1769 Oxford",
+        "PCE"
+      ]
+    },
+    {
+      "ref": "ISA 41:28",
+      "at": "{counsellor}",
+      "text": "counseller",
+      "why": "The 1769 Oxford edition prints \"counseller\" here (scan page 497), as the Cambridge text does.",
+      "agree": [
+        "1769 Oxford",
+        "PCE"
+      ]
+    },
+    {
+      "ref": "EZK 5:1",
+      "at": "{razor}",
+      "text": "rasor",
+      "why": "The 1769 Oxford edition prints \"rasor\" here (scan page 559), as the Cambridge text does.",
+      "agree": [
+        "1769 Oxford",
+        "PCE"
+      ]
+    },
+    {
+      "ref": "EZK 47:3",
+      "at": "{ankles}",
+      "text": "ancles",
+      "why": "The 1769 Oxford edition prints \"ancles\" here (scan page 594), as the Cambridge text does.",
+      "agree": [
+        "1769 Oxford",
+        "PCE"
+      ]
+    },
+    {
+      "ref": "DAN 3:2",
+      "at": "{counsellors}",
+      "text": "counsellers",
+      "why": "The 1769 Oxford edition prints \"counsellers\" here (scan page 598), as the Cambridge text does.",
+      "agree": [
+        "1769 Oxford",
+        "PCE"
+      ]
+    },
+    {
+      "ref": "DAN 3:3",
+      "at": "{counsellors}",
+      "text": "counsellers",
+      "why": "The 1769 Oxford edition prints \"counsellers\" here (scan page 598), as the Cambridge text does.",
+      "agree": [
+        "1769 Oxford",
+        "PCE"
+      ]
+    },
+    {
+      "ref": "DAN 3:24",
+      "at": "{counsellors}",
+      "text": "counsellers",
+      "why": "The 1769 Oxford edition prints \"counsellers\" here (scan page 598), as the Cambridge text does.",
+      "agree": [
+        "1769 Oxford",
+        "PCE"
+      ]
+    },
+    {
+      "ref": "DAN 3:27",
+      "at": "{counsellors}",
+      "text": "counsellers",
+      "why": "The 1769 Oxford edition prints \"counsellers\" here (scan page 598), as the Cambridge text does.",
+      "agree": [
+        "1769 Oxford",
+        "PCE"
+      ]
+    },
+    {
+      "ref": "DAN 6:7",
+      "at": "{counsellors}",
+      "text": "counsellers",
+      "why": "The 1769 Oxford edition prints \"counsellers\" here (scan page 601), as the Cambridge text does.",
+      "agree": [
+        "1769 Oxford",
+        "PCE"
+      ]
+    },
+    {
+      "ref": "MIC 4:9",
+      "at": "{counsellor}",
+      "text": "counseller",
+      "why": "The 1769 Oxford edition prints \"counseller\" here (scan page 623), as the Cambridge text does.",
+      "agree": [
+        "1769 Oxford",
+        "PCE"
+      ]
+    },
+    {
+      "ref": "NAM 1:11",
+      "at": "{counsellor}",
+      "text": "counseller",
+      "why": "The 1769 Oxford edition prints \"counseller\" here (scan page 625), as the Cambridge text does.",
+      "agree": [
+        "1769 Oxford",
+        "PCE"
+      ]
+    },
+    {
+      "ref": "MRK 15:43",
+      "at": "{counsellor}",
+      "text": "counseller",
+      "why": "The 1769 Oxford edition prints \"counseller\" here (scan page 830), as the Cambridge text does.",
+      "agree": [
+        "1769 Oxford",
+        "PCE"
+      ]
+    },
+    {
+      "ref": "ACT 3:7",
+      "at": "{ankle}",
+      "text": "ancle",
+      "why": "The 1769 Oxford edition prints \"ancle\" here (scan page 880), as the Cambridge text does.",
+      "agree": [
+        "1769 Oxford",
+        "PCE"
+      ]
+    },
+    {
+      "ref": "ROM 11:34",
+      "at": "{counsellor}",
+      "text": "counseller",
+      "why": "The 1769 Oxford edition prints \"counseller\" here (scan page 912), as the Cambridge text does.",
+      "agree": [
+        "1769 Oxford",
+        "PCE"
       ]
     }
   ]

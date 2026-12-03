@@ -9,7 +9,10 @@ Both reports are rebuilt by `pnpm data:verify`, which also runs in CI. That step
 
 ## The short answer
 
-- **Words.** All 31,102 verses were compared word for word with the Pure Cambridge Edition (PCE), Project Gutenberg's KJV, and CrossWire's KJV. After 58 fixes, 30,961 verses match the PCE exactly (or differ only in typography such as "Beth-el" or "Cæsar"). The other 146 places in 141 verses are all known differences between printed editions: 134 spellings such as *enquire*/*inquire*, 7 Oxford/Cambridge readings and 5 punctuation marks. **None are unexplained.**
+- **Words.** All 31,102 verses were compared word for word with the Pure Cambridge Edition (PCE), Project Gutenberg's KJV, and CrossWire's KJV. Every place where they differed was then looked up in a scan of the **1769 Oxford edition** itself, and the app follows 1769.
+  - After 102 fixes, 31,004 verses match the PCE exactly, or differ only in typography such as "Beth-el" or "Cæsar".
+  - The other 102 places in 98 verses are places where the 1769 edition reads as the app does and the later Cambridge text differs: 95 spellings (almost all *enquire*, which 1769 always prints), 4 readings and 3 punctuation marks.
+  - **None are unexplained**, and each one is listed with what 1769 reads.
 - **Italics.** 27,025 italic (supplied) words. 6 verses differ from the PCE, and in each one CrossWire's copy marks the same words as the app does.
 - **Red letters.** 41,542 words of Christ. 7 verses differ from CrossWire. Each is a judgement call where printed red-letter Bibles also disagree.
 - **1611 margin notes.** All 6,959 notes sit on the same verse with the same words as CrossWire's copy. 6,951 of them are now pinned to the word they explain.
@@ -17,22 +20,25 @@ Both reports are rebuilt by `pnpm data:verify`, which also runs in CI. That step
 
 ## How the Bible text was checked
 
-The app's text comes from eBible.org's *King James Version with Strong's numbers* (the 1769 standard text). Three independent copies were used to check it:
+The app's text comes from eBible.org's *King James Version with Strong's numbers* (the 1769 standard text). Three independent copies were used to check it, and the 1769 edition itself settles any difference between them:
 
 | Copy | What it is | Link |
 | --- | --- | --- |
 | Pure Cambridge Edition | The Cambridge 1769 text as printed about 1900, in plain text with [italics]. The main reference. | [bibleprotector.com](http://www.bibleprotector.com/TEXT-PCE.zip) |
 | Project Gutenberg #10 | A long-standing, widely copied plain-text KJV. | [gutenberg.org/ebooks/10](https://www.gutenberg.org/ebooks/10) |
 | CrossWire KJV 3.1 | The SWORD Project's KJV, with italics, red letters and margin notes marked up. | [crosswire.org](https://www.crosswire.org/sword/modules/ModInfo.jsp?modName=KJV) |
+| 1769 Oxford edition | Benjamin Blayney's 1769 Oxford folio: the edition the King James text in use today comes from. Scanned page by page, with page images. | [archive.org](https://archive.org/details/kjv-1769-oxford-edition-full-bible) |
 
 Each verse was lined up word by word with the PCE. Typography that is not a real difference was set aside first: hyphens in names, *æ*, and the shape of apostrophes and quote marks. Every remaining difference was then put into one of four groups:
 
 1. **A real error in the app's data.** These were fixed, and each fix is listed below.
-2. **An Oxford vs Cambridge reading.** The two university presses print a handful of places differently. Neither is a mistake.
+2. **An Oxford vs Cambridge reading.** The two university presses print a handful of places differently.
 3. **A spelling or punctuation variant** between printed editions.
+
+   For groups 2 and 3, the 1769 Oxford edition decides. If 1769 reads as the Cambridge text does, the app was changed to match. If 1769 reads as the app does, the app was left alone.
 4. **An error in the comparison copy**, where the app and the PCE agree and the other copy is off on its own. Project Gutenberg is off on its own at 602 places and CrossWire at 238. These are not the app's errors, so nothing was changed for them.
 
-### What was fixed (58 corrections, plus 11 capitals)
+### What was fixed (102 corrections, plus 11 capitals)
 
 Every fix is in [`packages/bible-data/kjv-corrections.json`](../packages/bible-data/kjv-corrections.json). Each entry names the verse, the exact words it changes, and which copies agree. The build stops if any fix no longer finds its place.
 
@@ -40,6 +46,12 @@ Every fix is in [`packages/bible-data/kjv-corrections.json`](../packages/bible-d
 - **38 italics:** 32 supplied words that were not marked as italic, and 6 that were marked by mistake. Each fix is one where the PCE and CrossWire agree.
 - **2 red-letter errors:** in Mark 12:37 the narrator's words were in red, and in Luke 11:2 "When ye pray, say," was in black.
 - **5 typos in the 1611 margin notes** (2 Chr 2:16, Isa 5:11, Isa 9:20, Jer 13:21, Ezek 33:30).
+- **44 places changed to match the 1769 edition.** In each, the 1769 scan reads as the Cambridge text does, and the app had a later spelling or capital:
+  - *counseller(s)* for *counsellor(s)* at 29 places, such as Isaiah 9:6 "Wonderful, Counseller".
+  - *rasor* for *razor* at 6 places (Judg 13:5, 16:17; 1 Sam 1:11; Ps 52:2; Isa 7:20; Ezek 5:1).
+  - *ancle(s)* at Ezek 47:3 and Acts 3:7, and *expences* at Ezra 6:4 and 6:8.
+  - *spirit* with a small s at Acts 11:12, Acts 11:28 and 1 John 5:8.
+  - A capital "And" after the colon at Gen 41:56, and a comma after "saith" at 1 Cor 15:27.
 - **11 divine names in capitals:** the source marked them as the divine name but printed "Lord", so 1 Sam 16:7 read "the Lord seeth not" instead of "the LORD seeth not". The other nine verses were Num 23:15, Deut 16:10, Deut 33:12, 1 Sam 3:17, 1 Kgs 13:22, 2 Kgs 23:19, 2 Chr 3:1, 2 Chr 17:4 and 2 Chr 18:21. Psalm 68:4 "Jah" is now "JAH". The build now prints every marked divine name in capitals.
 
 Two display faults were also fixed:
@@ -47,17 +59,22 @@ Two display faults were also fixed:
 - **Margin-note marks.** The 1611 margin notes were in the data, but none of their † marks ever showed in the reader, because every mark was placed after the last word of its verse. Each mark now sits after the word the note explains. Psalm-title notes now show on the title.
 - **A missing space.** A footnote-cleaning step dropped the space in "LORD save" in some places. That is fixed.
 
-### The differences that are not errors (146 places)
+### Matching the 1769 edition
 
-| Group | Places | Examples |
+The Pure Cambridge Edition is the Cambridge text as printed about 1900. Cambridge made small changes after 1769, so neither the Cambridge text nor the copies most apps use matches 1769 everywhere. To follow 1769, each of the 146 places where the app and the Cambridge text differed was looked up in the 1769 scan:
+
+- **1769 agrees with the Cambridge text at 44 places.** The app now follows 1769 there (listed above).
+- **1769 agrees with the app at the other 102 places.** These stay as they are, and each is listed in [`kjv-1769.json`](../packages/bible-data/kjv-1769.json), with the scan page where it was read on the image.
+
+| Group | Places | What 1769 reads |
 | --- | --- | --- |
-| Spelling | 134 | *enquire*/*inquire* and its family, *counsellor*/*counseller*, *razor*/*rasor*, *ankle*/*ancle*, *expenses*/*expences* |
-| Oxford/Cambridge reading | 7 | Gen 25:4 *Abidah*/*Abida*; Exod 23:23 an extra italic *and* in the Cambridge text; Ezra 2:26 *Gaba*/*Geba*; Acts 11:12, 11:28 and 1 John 5:8 *Spirit*/*spirit*; 1 Cor 4:15 *instructers*/*instructors* |
-| Punctuation | 5 | Gen 41:56, Jer 32:5, Mark 2:1, 1 Cor 15:27, 1 John 2:23 |
+| Spelling | 95 | *enquire*, *enquired*, *enquiry* everywhere: the 1769 scan never prints *inquire*. Also *razor* at Num 6:5, and *counsellor(s)* at 2 Chr 22:3–4, Ps 119:24, Isa 19:11, Dan 4:36 and Luke 23:50. |
+| Reading | 4 | Gen 25:4 *Abidah*; Exod 23:23 no *and* before "the Hivites"; Ezra 2:26 *Gaba*; 1 Cor 4:15 *instructers* |
+| Punctuation | 3 | A full stop at Jer 32:5; no comma after Capernaum at Mark 2:1; *[but]* in brackets at 1 John 2:23 |
 
-Almost all of these match Project Gutenberg and CrossWire, and so follow the Oxford-family text that most KJV apps use. Whether Study Buddy should switch to the Cambridge readings is Addison's choice. The change would be quick: each one would become an entry in the corrections file, and the checker would confirm it.
+The checker now fails if the app differs from the Cambridge text at any place that is not listed with its 1769 reading. A future source change can't move the text away from 1769 without someone checking the scan.
 
-Two more small differences sit in headings: the Psalm 80 title (*Shoshannimeduth*/*ShoshannimEduth*) and the comma in the Philemon subscription. Both are explained in [`kjv-variants.json`](../packages/bible-data/kjv-variants.json).
+Two small differences also sit in headings: the Psalm 80 title (*Shoshannimeduth*/*ShoshannimEduth*) and the comma in the Philemon subscription. Both are explained in [`kjv-variants.json`](../packages/bible-data/kjv-variants.json).
 
 ### Italics and red letters
 
