@@ -50,12 +50,12 @@ export function Player({ studyId, title, session, index, total, preview, depth =
     const p = (await getRecord<StudyProgress>('progress', studyId)) ?? { done: [] };
     await putRecord('progress', studyId, { done: [...new Set([...p.done, index])].sort((a, b) => a - b), last: index, at: Date.now() });
     // The session counts when it took at least a quarter of its stated minutes. Whole chapters read in it count as reading.
+    // A session finished faster writes nothing, because a record is written once: a later, slower run can then still count.
     const spent = Math.round((Date.now() - started.current) / 1000);
+    if (minutes && spent < (minutes * 60) / 4) return;
     const at = Date.now();
     const acts: Act[] = [{ id: activityId.session(studyId, index), data: { study: studyId, n: index, of: total, depth, minutes, spent, own, at } }];
-    if (!minutes || spent >= (minutes * 60) / 4) {
-      for (const b of session.blocks) if (b.type === 'read') for (const [book, ch] of wholeChapters(b.ref)) acts.push(chapterAct(book, ch, 'session'));
-    }
+    for (const b of session.blocks) if (b.type === 'read') for (const [book, ch] of wholeChapters(b.ref)) acts.push(chapterAct(book, ch, 'session'));
     void logActs(acts);
   }
 

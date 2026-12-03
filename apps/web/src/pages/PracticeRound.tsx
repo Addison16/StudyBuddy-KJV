@@ -34,7 +34,11 @@ function usePool(): PoolPassage[] | null {
     void allRecords<{ ref: string }>('memory').then((cards) => {
       if (!live) return;
       const mine = new Set(cards.map((c) => c.data.ref));
-      const list: PoolPassage[] = (content.practice ?? []).map((p) => ({ ...p, mine: mine.has(p.ref) }));
+      // Content cached before practice rounds has no passages yet: build them from its memory sets and verses of the day.
+      const builtIn = content.practice ?? [...new Set([...content.memorySets.flatMap((m) => m.refs), ...content.verseOfDay])]
+        .map((ref) => ({ ref, verses: versesOf(bible, ref) }))
+        .filter((p) => p.verses.length);
+      const list: PoolPassage[] = builtIn.map((p) => ({ ...p, mine: mine.has(p.ref) }));
       for (const ref of mine) {
         if (list.some((p) => p.ref === ref)) continue;
         const verses = versesOf(bible, ref);

@@ -100,8 +100,17 @@ function bringUpToDate(today: string) {
   return { goal, members };
 }
 
+/**
+ * Count everyone first, so chapters a person synced since the page was last asked for are in their count when they go.
+ * Otherwise a leaver's newest reading would be lost, and with an account removal its records go too.
+ */
+function countBeforeLeaving(userId: string, today: string) {
+  if (one('SELECT 1 AS x FROM group_members WHERE user_id = ?', userId)) bringUpToDate(today);
+}
+
 /** Someone leaves. What they added stays in the total, and one number is kept so that joining again adds nothing. */
-function leave(userId: string) {
+function leave(userId: string, today: string) {
+  countBeforeLeaving(userId, today);
   const goal = openGoal();
   const members = loadMembers();
   if (!leaveGroup(goal, members, userId)) return;
@@ -113,6 +122,7 @@ function leave(userId: string) {
 
 /** An account is about to be removed. What they added stays in the total, and no number is kept for them. */
 export function leaveOnDelete(userId: string) {
+  countBeforeLeaving(userId, String(dayOf(now())));
   const goal = openGoal();
   const members = loadMembers();
   if (!removeAccount(goal, members, userId)) return;
@@ -154,7 +164,7 @@ export async function groupRoutes(app: FastifyInstance) {
   app.post('/api/v1/group/leave', async (req) => {
     const u = requireUser(req);
     if (!groupOn()) throw notFound('The group page');
-    leave(u.id);
+    leave(u.id, dayParam(req));
     return { ok: true };
   });
 

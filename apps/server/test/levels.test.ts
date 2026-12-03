@@ -157,11 +157,16 @@ describe.skipIf(!existsSync(library))('levels and the group page', () => {
     await push(tom, chapter('PSA', 1));
     await tom('POST', '/api/v1/group/join');
     expect((await tom('GET', `/api/v1/group?day=${DAY}`)).body.goal.total).toBe(11);
+    // A chapter synced just before leaving still counts, though no one asked for the page in between.
+    await push(tom, chapter('PSA', 2));
+    await tom('POST', '/api/v1/group/leave');
+    expect((await phone('GET', `/api/v1/group?day=${DAY}`)).body.goal.total).toBe(12);
+    await tom('POST', '/api/v1/group/join');
   });
 
   it('shows the admin a total and a head count, never a name', async () => {
     const res = await pastor('GET', `/api/v1/admin/group?day=${DAY}`);
-    expect(res.body).toMatchObject({ enabled: true, people: 2, goal: { state: 'reached', total: 11 } });
+    expect(res.body).toMatchObject({ enabled: true, people: 2, goal: { state: 'reached', total: 12 } });
     expect(JSON.stringify(res.body)).not.toMatch(/Sarah|Tom/);
   });
 
