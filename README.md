@@ -37,6 +37,7 @@ Read the KJV, mark it up, keep notes, work through guided studies, write your ow
 - Each session mixes reading, teaching, questions with explained answers, memory verses, prayer and a step to take.
 - **"Where Christians differ"** sections where Bible-believing churches disagree, such as baptism, spiritual gifts and the millennium.
 - **6 reading plans**, **5 memory verse sets** with spaced review, and **follow-up reminders** for questions you park while reading.
+- **Optional email**: with an SMTP account and the server's address set (`SMTP_URL` and `PUBLIC_URL`), people can get a password reset link by email, admins can email invites and reset links, and anyone can turn on a reading reminder for days they have not read. Off by default.
 - **Export my study**: notes, highlights, bookmarks and prayers as one document in Bible order with the words of each verse, downloaded as Markdown or printed and saved as a PDF (Settings, Your data). The full JSON download is still there too.
 - **Verse pictures**: tap a verse, then Picture, to make an image of it to save or send, in six quiet backgrounds, three shapes and the reader's own fonts. It is drawn on the device, so it works offline.
 - A **Bible timeline** from the creation (4004 BC) to Paul in Rome, in Archbishop Ussher's seven ages of the world, with the dates from his Annals of the World (1650). Every date is checked against the Annals when the app is built, and a chapter with an event links to it from the top of the page.
@@ -146,6 +147,8 @@ Set these in `compose.yaml` under `environment:`. Everything else is set in the 
 | Variable | Default | What it does |
 |---|---|---|
 | `PUBLIC_URL` | empty | The address people use, such as `https://study.example.org`. Used in invite and reset links. Set it when a proxy sits in front. |
+| `SMTP_URL` | empty | Turns on email, together with `PUBLIC_URL`. An SMTP account, such as `smtps://user:password@smtp.example.com:465` (or `smtp://...:587`). See Email below. |
+| `SMTP_FROM` | `Study Buddy <no-reply@your-domain>` | The sender, such as `Grace Church Bible <bible@example.org>`. |
 | `TRUST_PROXY` | `false` | Set to `true` behind Caddy or another reverse proxy. |
 | `TZ` | `America/Chicago` | The time zone for nightly backups. |
 | `BACKUP_HOUR` | `3` | The hour (0 to 23) for the nightly backup. |

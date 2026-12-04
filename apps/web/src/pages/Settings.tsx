@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { Download, FileText, Trash2, Smartphone, LogOut } from 'lucide-react';
 import { AI_PROVIDER_KINDS, type AiProviderKind } from '@sb/shared';
-import { api, del, fmtBytes, fmtDate, get, patch, post } from '../lib/api';
+import { api, del, fmtBytes, fmtDate, get, patch, post, put } from '../lib/api';
 import { downloadPack, refreshPackStates, removePack, usePackState, type PackInfo } from '../lib/library';
 import { downloadNotesSource, refreshNotesState, removeNotesSource, useNotesDownloads } from '../lib/notes';
 import { setPrefs, usePrefs } from '../lib/prefs';
@@ -400,6 +400,7 @@ function Account() {
         <p className="tiny quiet" style={{ margin: 0 }}>Username: {me.user.username}</p>
         <button className="btn" onClick={async () => { try { await patch('/me', { displayName: name, email }); await refresh(); toast('Saved.'); } catch (e) { setError(e); } }}>Save profile</button>
       </section>
+      {me.server.email && <Reminders hasEmail={!!me.user.email} />}
       <form
         className="card stack"
         onSubmit={async (e) => {
@@ -449,6 +450,47 @@ function Account() {
 }
 
 /** Recordings kept for offline listening, from the player's "Keep for offline". */
+/** An email on days you have not read, at an hour you choose. Off until turned on. */
+function Reminders({ hasEmail }: { hasEmail: boolean }) {
+  const [r, setR] = useState<{ on: boolean; hour: number } | null>(null);
+  const [error, setError] = useState<unknown>();
+  useEffect(() => {
+    get<{ on: boolean; hour: number }>('/me/reminders').then(setR, setError);
+  }, []);
+  async function save(next: { on: boolean; hour: number }) {
+    setError(undefined);
+    try {
+      setR(await put<{ on: boolean; hour: number }>('/me/reminders', { ...next, tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC' }));
+      toast(next.on ? 'Reminders on.' : 'Reminders off.');
+    } catch (e) {
+      setError(e);
+    }
+  }
+  const label = (h: number) => new Date(2000, 0, 1, h).toLocaleTimeString(undefined, { hour: 'numeric' });
+  return (
+    <section className="card stack">
+      <h2>Reading reminders</h2>
+      <p className="small quiet" style={{ margin: 0 }}>A short email on days you have not opened your Bible here yet. Nothing is sent on days you read, and every email has a link to stop them.</p>
+      {!hasEmail && <p className="small" style={{ margin: 0 }}>Add your email address above first.</p>}
+      {r && (
+        <>
+          <label className="check">
+            <input type="checkbox" className="switch" checked={r.on} disabled={!hasEmail && !r.on} onChange={(e) => void save({ ...r, on: e.target.checked })} />
+            <span>Email me a reminder</span>
+          </label>
+          <label className="field">
+            <span>After</span>
+            <select className="input" value={r.hour} disabled={!r.on} onChange={(e) => void save({ ...r, hour: Number(e.target.value) })}>
+              {Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{label(h)}</option>)}
+            </select>
+          </label>
+        </>
+      )}
+      <ErrorBox error={error} />
+    </section>
+  );
+}
+
 function KeptRecordings() {
   const { kept } = useKeepState();
   const [bytes, setBytes] = useState<number | null>(null);

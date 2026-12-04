@@ -108,6 +108,8 @@ Set these in `compose.yaml` under `environment:`.
 | Variable | Default | What it does |
 |---|---|---|
 | `PUBLIC_URL` | empty | The address people use, such as `https://study.example.org`. Used in invite and reset links. Set it when a proxy sits in front. |
+| `SMTP_URL` | empty | Turns on email, together with `PUBLIC_URL`. An SMTP account, such as `smtps://user:password@smtp.example.com:465` (or `smtp://...:587`). See Email below. |
+| `SMTP_FROM` | `Study Buddy <no-reply@your-domain>` | The sender, such as `Grace Church Bible <bible@example.org>`. |
 | `TRUST_PROXY` | `false` | Set to `true` behind Caddy or another reverse proxy, so sign-in limits see real addresses and cookies are marked secure. |
 | `TZ` | `America/Chicago` in compose | The time zone for nightly backups. |
 | `BACKUP_HOUR` | `3` | The hour (0 to 23, server time) for the nightly backup. |
@@ -115,6 +117,19 @@ Set these in `compose.yaml` under `environment:`.
 | `PORT` | `8080` | The port inside the container. |
 | `LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error`. |
 | `DATA_DIR` | `/data` | Where the database and uploads live. |
+
+## Email
+
+Email is off unless you set `SMTP_URL`. Any SMTP account works: your mail provider's, or a sending service such as Postmark, Mailgun, Amazon SES or Brevo (their docs give the host, port and password to use). Set `PUBLIC_URL` too: email stays off without it, because the links in emails (reset links above all) are built from it and never from the address a request claims to come from. After a restart, **Admin, Server** shows that email is on, with a button to send yourself a test.
+
+With email on, and only then:
+
+- **Forgot your password?** on the sign-in page emails a reset link that works for 2 hours. It answers the same whether or not an account exists, so it cannot be used to find out who has one.
+- **Invites** can be emailed from Admin, Invites, with a note from you.
+- **Email reset link** on Admin, People sends a 48-hour reset link to a person who has an email address.
+- **Reading reminders** can be turned on by each person in Settings, Account. They get one short email, after the hour they choose, on days they have not read. Every reminder has a link that turns them off without signing in.
+
+Study Buddy sends nothing else, and nothing to anyone who has not given an email address.
 
 ## HTTPS
 
