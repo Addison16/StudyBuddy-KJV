@@ -20,6 +20,7 @@ import { ChapterEnd } from '../components/ChapterEnd';
 import { BiblePicker } from '../components/BiblePicker';
 import { useGame } from '../components/Game';
 import { ListenBar } from '../components/ListenBar';
+import { VersePicture } from '../components/VersePicture';
 import { audioFor, useAudioIndex } from '../lib/audio';
 import { warmPlaces } from '../lib/places';
 import { chapterAct, logActs, logFirst } from '../lib/game';
@@ -66,6 +67,7 @@ export function Reader() {
   const [sel, setSel] = useState<number[]>([]);
   const [noteFor, setNoteFor] = useState<{ v: number; end: number; id?: string } | null>(null);
   const [word, setWord] = useState<{ text: string; strongs?: string; verse: number } | null>(null);
+  const [picture, setPicture] = useState<{ text: string; ref: string } | null>(null);
   const [panel, setPanel] = useState<'related' | 'reference' | 'notes' | 'intro' | 'words' | 'places' | null>(null);
   const [picker, setPicker] = useState(false);
   const [biblePicker, setBiblePicker] = useState(false);
@@ -423,10 +425,17 @@ export function Reader() {
               setPanel('related');
             }}
             onWords={() => setPanel('words')}
+            onPicture={(p) => {
+              setPicture(p);
+              setSel([]);
+            }}
           />
         )}
       </AnimatePresence>
 
+      <Sheet open={!!picture} onClose={() => setPicture(null)} title="Verse picture" label={`Picture of ${picture?.ref ?? 'a verse'}`}>
+        {picture && <VersePicture text={picture.text} refLabel={picture.ref} />}
+      </Sheet>
       {!showPanel && (
         <Sheet open={!!noteFor} onClose={() => setNoteFor(null)} title="Note" label="Write a note">
           {noteFor && <NoteEditor key={`${noteFor.v}-${noteFor.id ?? ''}`} target={noteFor} onClose={() => setNoteFor(null)} />}

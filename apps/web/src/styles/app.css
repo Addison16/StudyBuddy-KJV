@@ -722,3 +722,11 @@ mark.diff { background: color-mix(in srgb, var(--hl-sun) 45%, transparent); colo
 .map-find .input { padding-left: 42px; }
 .chips-row { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .place-card h2 { margin: 0; }
+
+/* ---------------------------------------------------------------- verse pictures */
+.vp-frame { display: flex; justify-content: center; }
+.vp-frame canvas { display: block; width: auto; height: auto; max-width: 100%; max-height: 56vh; border-radius: 10px; box-shadow: var(--shadow); opacity: 0; transition: opacity 160ms; }
+.vp-frame canvas.ready { opacity: 1; }
+.vp-looks { display: flex; flex-wrap: wrap; gap: 8px; }
+.vp-look { width: 48px; height: 48px; border-radius: 12px; border: 2px solid var(--line); font: 500 17px/1 var(--serif); cursor: pointer; }
+.vp-look.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--raised), 0 0 0 4px var(--accent); }

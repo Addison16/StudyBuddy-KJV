@@ -5,7 +5,7 @@ import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Placeholder from '@tiptap/extension-placeholder';
 import {
-  Bold, Bookmark, HandHeart, Copy, Flag, Italic, Link2, List, ListOrdered, NotebookPen, Quote, Share2, Sparkles, Trash2, Underline, X, Network, Languages,
+  Bold, Bookmark, Image as ImageIcon, HandHeart, Copy, Flag, Italic, Link2, List, ListOrdered, NotebookPen, Quote, Share2, Sparkles, Trash2, Underline, X, Network, Languages,
 } from 'lucide-react';
 import { HIGHLIGHT_COLORS, editionById, partId, partsOverlapping, rawText, type Chapter, type PartMark, formatPassage, formatVerse, newId, readerPath, vBook, vChapter, vVerse, type BiblePack, type Book, type StrongsEntry } from '@sb/shared';
 import { bibleNow, passageVerses, relatedVerses, strongsEntry, useContent, verseTextOf } from '../lib/library';
@@ -30,6 +30,8 @@ export function VerseTools(props: {
   /** Highlights on part of a verse, by verse. */
   parts?: Map<number, PartMark[]>;
   onClose: () => void; onNote: () => void; onRelated: () => void; onWords: () => void;
+  /** Make a picture of the verses: their words and their reference with the Bible's short name. */
+  onPicture?: (p: { text: string; ref: string }) => void;
   /** The Bible on screen, when it is not the KJV: copy and share use its text and name. Word meanings need the KJV's Strong's numbers. */
   edition?: { pack: BiblePack; short: string; strongs: boolean };
 }) {
@@ -81,12 +83,13 @@ export function VerseTools(props: {
     if (!props.bookmarked) void logFirst('bookmark');
     toast(props.bookmarked ? 'Bookmark removed.' : `Bookmarked ${ref}.`);
   }
-  function text() {
+  function words() {
     const b = bibleNow();
     if (!b) return '';
     const from = props.edition?.pack ?? b;
-    return `${passageVerses(from, { start: verses[0], end: verses[verses.length - 1] }).map((v) => v.text).join(' ')}\n${ref} ${props.edition?.short ?? 'KJV'}`;
+    return passageVerses(from, { start: verses[0], end: verses[verses.length - 1] }).map((v) => v.text).join(' ');
   }
+  const text = () => `${words()}\n${ref} ${props.edition?.short ?? 'KJV'}`;
   async function copy() {
     await navigator.clipboard?.writeText(text()).catch(() => undefined);
     toast('Copied.');
@@ -149,6 +152,7 @@ export function VerseTools(props: {
         {(props.edition?.strongs ?? true) && <button className="tool" onClick={props.onWords}><Languages aria-hidden />Words</button>}
         <button className="tool" onClick={() => void copy()}><Copy aria-hidden />Copy</button>
         <button className="tool" onClick={() => void share()}><Share2 aria-hidden />Share</button>
+        {props.onPicture && <button className="tool" onClick={() => props.onPicture!({ text: words(), ref: `${ref} ${props.edition?.short ?? 'KJV'}` })}><ImageIcon aria-hidden />Picture</button>}
         <button className="tool" onClick={() => void followUp()}><Flag aria-hidden />Later</button>
         <button className="tool" onClick={() => navigate(`/me/prayers?verse=${verses[0]}`)}><HandHeart aria-hidden />Pray</button>
         {props.aiEnabled && (
