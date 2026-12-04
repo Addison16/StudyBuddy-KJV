@@ -184,6 +184,7 @@ export async function syncNow(): Promise<void> {
     }
     backoff = 2000;
     markSynced();
+    await flushLater();
     const refused = await db.outbox.filter((e) => !!e.failed).count();
     if (refused) {
       setState({
@@ -209,6 +210,46 @@ export async function syncNow(): Promise<void> {
       void syncNow();
     }
   }
+}
+
+// ---------------------------------------------------------------- requests that must get through
+
+interface LaterRequest { method: 'PUT' | 'DELETE'; path: string; body?: unknown }
+const LATER = 'later:';
+
+/**
+ * Sends a request that is not a record change but must still reach the server, such as taking a
+ * shared prayer off the group page. It is kept on this device first and sent again after every sync
+ * until it goes through, so going offline cannot lose it. A newer request under the same key
+ * replaces an older one that has not gone yet.
+ */
+export async function sendLater(key: string, req: LaterRequest): Promise<void> {
+  await userDb().meta.put({ key: LATER + key, value: req });
+  await flushLater().catch(() => undefined);
+}
+
+let flushing: Promise<void> | null = null;
+function flushLater(): Promise<void> {
+  flushing ??= (async () => {
+    const db = userDb();
+    try {
+      for (const item of await db.meta.where('key').startsWith(LATER).toArray()) {
+        const req = item.value as LaterRequest;
+        try {
+          await api(req.path, { method: req.method, body: req.body });
+        } catch (e) {
+          // Offline or the server is struggling: try again after the next sync. Anything else (the
+          // group page was turned off, the prayer is already gone) will never go through, so it is dropped.
+          if (!(e instanceof ApiError) || e.status === 0 || e.status >= 500) break;
+        }
+        const now = await db.meta.get(item.key);
+        if (now && JSON.stringify(now.value) === JSON.stringify(req)) await db.meta.delete(item.key);
+      }
+    } finally {
+      flushing = null;
+    }
+  })();
+  return flushing;
 }
 
 /**
