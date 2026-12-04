@@ -19,6 +19,8 @@ import { useTextSelection } from '../lib/selection';
 import { ChapterEnd } from '../components/ChapterEnd';
 import { BiblePicker } from '../components/BiblePicker';
 import { useGame } from '../components/Game';
+import { ListenBar } from '../components/ListenBar';
+import { audioFor, useAudioIndex } from '../lib/audio';
 import { chapterAct, logActs, logFirst } from '../lib/game';
 
 /** A highlight on a whole verse (id is the verse id), or on part of one (it also has from, to and text; see PartMark). */
@@ -68,6 +70,9 @@ export function Reader() {
   const [speaking, setSpeaking] = useState(false);
   const [fnote, setFnote] = useState<string | null>(null);
   const speakRun = useRef(0);
+  // Human-voice reading (LibriVox), shown as a player above the tab bar.
+  const [listening, setListening] = useState(false);
+  const audioIdx = useAudioIndex();
 
   const highlights = useCollection<Highlight>('highlights');
   const bookmarks = useCollection<{ v: number }>('bookmarks');
@@ -168,9 +173,12 @@ export function Reader() {
     speechSynthesis?.cancel();
     setSpeaking(false);
   }
+  const recording = book && !isApocrypha(book) && prefs.voice !== 'device' ? audioFor(audioIdx, book.id, ch) : null;
   function readAloud() {
     if (!chapter || !book) return;
     if (speaking) return stopSpeaking();
+    if (listening) return setListening(false);
+    if (recording) return setListening(true);
     const u = new SpeechSynthesisUtterance(`${book.name} chapter ${ch}. ` + chapter.v.map(verseText).join(' '));
     u.rate = 0.95;
     // Listening to the end counts the chapter. Stopping early, or turning the page, does not.
@@ -294,8 +302,8 @@ export function Reader() {
             {edition.short}{compareEd ? ` + ${compareEd.short}` : ''} <ChevronDown aria-hidden />
           </button>
           <span className="spacer" style={{ flex: 1 }} />
-          <button className="icon-btn" onClick={readAloud} aria-label={speaking ? 'Stop reading aloud' : 'Read this chapter aloud'} aria-pressed={speaking}>
-            {speaking ? <Pause /> : <Volume2 />}
+          <button className="icon-btn" onClick={readAloud} aria-label={speaking || listening ? 'Stop reading aloud' : 'Read this chapter aloud'} aria-pressed={speaking || listening}>
+            {speaking || listening ? <Pause /> : <Volume2 />}
           </button>
           <button className="icon-btn" onClick={() => setPrefs({ layout: prefs.layout === 'paragraph' ? 'verse' : 'paragraph' })} aria-label={prefs.layout === 'paragraph' ? 'Show one verse per line' : 'Show paragraphs'}>
             {prefs.layout === 'paragraph' ? <List /> : <AlignLeft />}
@@ -377,6 +385,22 @@ export function Reader() {
       )}
 
       <AnimatePresence>
+        {listening && recording && book && (
+          <ListenBar
+            key="listen"
+            tucked={sel.length > 0 || !!textSel}
+            book={book}
+            ch={ch}
+            entry={recording}
+            onHeard={(b, c) => void logActs([chapterAct(b, c, 'listen')])}
+            onNext={() => {
+              if (book.n === 66 && ch === book.chapters) return false;
+              go(1);
+              return true;
+            }}
+            onClose={() => setListening(false)}
+          />
+        )}
         {textSel && !apocrypha && (
           <SelectionBar key="selbar" ranges={textSel} parts={partMap} chapter={chapter} base={base} onDone={clearTextSel} />
         )}

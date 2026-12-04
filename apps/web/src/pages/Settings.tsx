@@ -6,6 +6,7 @@ import { api, del, fmtBytes, fmtDate, get, patch, post } from '../lib/api';
 import { downloadPack, refreshPackStates, removePack, usePackState, type PackInfo } from '../lib/library';
 import { downloadNotesSource, refreshNotesState, removeNotesSource, useNotesDownloads } from '../lib/notes';
 import { setPrefs, usePrefs } from '../lib/prefs';
+import { keptBytes, removeKeptAudio, useKeepState } from '../lib/audio';
 import { newPasswordProblem, type NotesSource } from '@sb/shared';
 import { useSession, useMe, type AiProvider } from '../lib/session';
 import { ErrorBox, Seg, Tabs, toast, useTitle } from '../components/ui';
@@ -67,6 +68,9 @@ function Reading() {
       </Row>
       <Row label="Layout"><Seg label="Layout" value={p.layout} onChange={(layout) => setPrefs({ layout })} items={[{ id: 'paragraph', label: 'Paragraphs' }, { id: 'verse', label: 'Verse by verse' }]} /></Row>
       <Row label="Words of Christ in red"><input type="checkbox" className="switch" checked={p.redLetters} onChange={(e) => setPrefs({ redLetters: e.target.checked })} aria-label="Words of Christ in red" /></Row>
+      <Row label="Read aloud with" hint="A person's voice plays recordings LibriVox volunteers made of the KJV, given to the public domain. Each book can be kept for offline listening from the player. The device's voice works offline with nothing to download.">
+        <Seg label="Read aloud with" value={p.voice} onChange={(voice) => setPrefs({ voice })} items={[{ id: 'human', label: "A person's voice" }, { id: 'device', label: "The device's voice" }]} />
+      </Row>
       <Row label="Study tools" hint="Simple: highlights, notes, bookmarks and the word helper. Full adds tappable Hebrew and Greek words and the study panel beside the text on a wide screen.">
         <Seg label="Study tools" value={p.tools} onChange={(tools) => setPrefs({ tools })} items={[{ id: 'simple', label: 'Simple' }, { id: 'full', label: 'Full' }]} />
       </Row>
@@ -214,6 +218,7 @@ function Offline() {
         );
       })}
       <NotesDownloads />
+      <KeptRecordings />
       <p className="tiny quiet">
         {usage.usage !== undefined && `This app uses ${fmtBytes(usage.usage)} on this device. `}
         {persisted === true ? 'The browser will keep it even when space runs low.' : persisted === false ? 'The browser may clear it if space runs low; your notes are safe on the server.' : ''}
@@ -437,6 +442,28 @@ function Account() {
           try { await api('/me', { method: 'DELETE', body: { password: delPw } }); await signOut(); } catch (e) { setError(e); }
         }}><Trash2 /> Delete my account</button>
       </section>
+    </div>
+  );
+}
+
+/** Recordings kept for offline listening, from the player's "Keep for offline". */
+function KeptRecordings() {
+  const { kept } = useKeepState();
+  const [bytes, setBytes] = useState<number | null>(null);
+  useEffect(() => {
+    void keptBytes().then(setBytes);
+  }, [kept]);
+  if (!kept?.size) return null;
+  return (
+    <div className="card">
+      <div className="row between wrap">
+        <div className="grow">
+          <h3>Recordings kept for listening</h3>
+          <p className="small quiet" style={{ margin: 0 }}>{kept.size} {kept.size === 1 ? 'file' : 'files'}{bytes ? `, ${fmtBytes(bytes)}` : ''}. Keep more from the player while you listen.</p>
+        </div>
+        <button className="icon-btn" aria-label="Remove kept recordings" onClick={() => void removeKeptAudio()}><Trash2 /></button>
+      </div>
+      <p className="tiny quiet" style={{ margin: '8px 0 0' }}>LibriVox recordings of the King James Version. Public domain.</p>
     </div>
   );
 }

@@ -74,6 +74,16 @@ export async function bibleRoutes(app: FastifyInstance) {
 
   // ---------------------------------------------------------------- offline packs
 
+  /** Which LibriVox recording reads each chapter, and where. The recordings themselves stream from archive.org. */
+  app.get('/api/v1/audio', async (req, reply) => {
+    requireUser(req);
+    const file = library.audioFile();
+    if (!file) throw notFound('The recordings list');
+    reply.header('content-type', 'application/json; charset=utf-8');
+    reply.header('cache-control', 'private, max-age=0, must-revalidate');
+    return reply.send(createReadStream(file));
+  });
+
   app.get('/api/v1/packs', async (req) => {
     requireUser(req);
     return { packs: library.packs() };
