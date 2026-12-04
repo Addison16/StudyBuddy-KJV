@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { Download, Trash2, Smartphone, LogOut } from 'lucide-react';
+import { Download, FileText, Trash2, Smartphone, LogOut } from 'lucide-react';
 import { AI_PROVIDER_KINDS, type AiProviderKind } from '@sb/shared';
 import { api, del, fmtBytes, fmtDate, get, patch, post } from '../lib/api';
 import { downloadPack, refreshPackStates, removePack, usePackState, type PackInfo } from '../lib/library';
@@ -432,7 +432,9 @@ function Account() {
       <section className="card stack">
         <h2>Your data</h2>
         <p className="small quiet" style={{ margin: 0 }}>Download everything you have made on this server: notes, highlights, progress, answers and studies.</p>
-        <a className="btn" href="/api/v1/me/export" download><Download /> Download my data</a>
+        <Link className="btn" to="/export"><FileText /> Export my study</Link>
+        <p className="tiny quiet" style={{ margin: 0 }}>Notes, highlights, bookmarks and prayers as a document to read, print or save as a PDF.</p>
+        <a className="btn ghost" href="/api/v1/me/export" download><Download /> Download all my data (JSON)</a>
         <hr style={{ margin: '8px 0' }} />
         <h3>Delete my account</h3>
         <p className="small quiet" style={{ margin: 0 }}>This removes your account and everything you made, for good.</p>
