@@ -2,6 +2,7 @@ import { createReadStream, existsSync, statSync } from 'node:fs';
 import type { FastifyInstance } from 'fastify';
 import { formatPassage, formatVerse, parseRef } from '@sb/shared';
 import { requireUser } from '../auth';
+import { dict } from '../dict';
 import { library } from '../library';
 import { bad, notFound } from '../util';
 
@@ -70,6 +71,36 @@ export async function bibleRoutes(app: FastifyInstance) {
     reply.header('content-disposition', `inline; filename="${name}"`);
     reply.header('cache-control', 'private, max-age=86400');
     return reply.send(createReadStream(doc.path));
+  });
+
+  // ---------------------------------------------------------------- Bible dictionaries and topical indexes
+
+  app.get('/api/v1/dict', async (req) => {
+    requireUser(req);
+    return { sources: dict.sources() };
+  });
+
+  app.get('/api/v1/dict/search', async (req) => {
+    requireUser(req);
+    const { q } = req.query as { q?: string };
+    return { results: dict.search(String(q ?? '').slice(0, 80)) };
+  });
+
+  /** Where a verse is cited in the dictionaries and topical indexes, and the headwords that name its words. */
+  app.get('/api/v1/dict/verse/:id', async (req) => {
+    requireUser(req);
+    const v = Number((req.params as { id: string }).id);
+    const text = Number.isInteger(v) ? library.verse(v) : undefined;
+    if (!text) throw notFound('That verse');
+    return dict.verse(v, text);
+  });
+
+  app.get('/api/v1/dict/:source/:key', async (req) => {
+    requireUser(req);
+    const { source, key } = req.params as { source: string; key: string };
+    const a = /^[a-z]+$/.test(source) && key.length <= 120 ? dict.article(source, key) : null;
+    if (!a) throw notFound('That article');
+    return a;
   });
 
   // ---------------------------------------------------------------- offline packs

@@ -6,7 +6,7 @@
 // original. The foot of the panel says where the app's copy came from and under what licence.
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { ExternalLink, FileText, PlayCircle } from 'lucide-react';
+import { BookOpen, ExternalLink, FileText, PlayCircle } from 'lucide-react';
 import { formatPassage, readerPath, vVerse, type Book, type NoteBody, type NoteEntry, type NotesSource } from '@sb/shared';
 import { fmtBytes } from '../lib/api';
 import { bibleNow } from '../lib/library';
@@ -45,9 +45,14 @@ export function OutLink({ href, children, className }: { href: string; children:
 export function NoteCitation({ source, e }: { source: NotesSource; e?: NoteEntry }) {
   const a = e?.a;
   if (source.linksOnly && a) {
+    const label = source.linkLabel ?? 'Watch on';
+    const Icon = /^watch/i.test(label) ? PlayCircle : BookOpen;
     return (
       <footer className="ref-cite">
-        <OutLink href={a.u}><PlayCircle aria-hidden className="cite-icon" /> Watch on {source.origin.name}</OutLink>
+        <span aria-hidden>— </span><strong>{source.author}</strong>
+        <span className="cite-links">
+          <OutLink href={a.u}><Icon aria-hidden className="cite-icon" /> {label} {source.origin.name}</OutLink>
+        </span>
       </footer>
     );
   }
@@ -113,7 +118,7 @@ export function SourceDocuments({ source }: { source: NotesSource }) {
       {source.documents.map((d) => (
         <div key={d.name} className="ref-doc">
           <a className="btn small" href={`/api/v1/notes/${source.id}/files/${encodeURIComponent(d.name)}`} target="_blank" rel="noopener">
-            <FileText aria-hidden /> Read his {d.title.toLowerCase()} (PDF, {fmtBytes(d.bytes)})
+            <FileText aria-hidden /> <span>Open <cite>{d.title}</cite> (PDF, {fmtBytes(d.bytes)})</span>
           </a>
           <p className="tiny quiet">{d.credit} {d.license} <OutLink href={d.origin.url}>{d.origin.name}</OutLink></p>
         </div>
@@ -142,7 +147,7 @@ export function ReferenceNotes({ book, ch, verse }: { book: Book; ch: number; ve
   const sources = useNotesSources();
   const id = prefs.notesSource || MARGIN_SOURCE.id;
   const source = sources?.find((s) => s.id === id);
-  const { data, error, loading } = useNotesBook(source ? id : null, book.id);
+  const { data, error, loading } = useNotesBook(source && source.kind !== 'books' ? id : null, book.id);
   const here = formatPassage({ start: verse, end: verse });
 
   let body: React.ReactNode;
@@ -160,6 +165,8 @@ export function ReferenceNotes({ book, ch, verse }: { book: Book; ch: number; ve
     ) : (
       <p className="quiet">The translators printed no margin note on {here}.</p>
     );
+  } else if (source.kind === 'books') {
+    body = <p className="quiet">{source.short} is whole books to read, not notes on single verses. Open one below: each is a scan of the printed book, charts and all.</p>;
   } else if (loading) body = <Lines n={6} />;
   else if (error) body = <p className="quiet">{navigator.onLine ? error : `These notes are not on this device yet. Connect once, or download ${source.short} in Settings, Offline.`}</p>;
   else if (data) {

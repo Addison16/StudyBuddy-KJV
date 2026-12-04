@@ -20,6 +20,7 @@ import type { BiblePack, NoteEntry, NotesBook } from '../shared/src/types';
 import { NoteBuilder, bodyText, parseOsisRef, stripTags, treasuryList, validVerse } from './notes-lib';
 import { myswordEntries } from './build-notes';
 import { KIM_CHANNELS, readSnapshot, titlePassage } from './genekim';
+import { isQuotation, sermonUrl, textMatches, type SpurgeonSnapshot } from './snapshot-spurgeon';
 import { readSwordZip } from './sword';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -420,6 +421,67 @@ L();
   if (differ.length) { L(`  <details><summary>${differ.length} quotes that differ</summary>`); L(); differ.forEach((o) => L(`  - ${o}`)); L(); L('  </details>'); }
   const outside = all.genekim.filter((n) => n.s % 1000 && n.a?.p && !titlePassage(n.a.t)).length;
   if (outside) problems.push(`genekim: ${outside} notes are on verses but their post title names no passage`);
+}
+L();
+
+// ---------------------------------------------------------------- J. C. Ryle
+
+L('## J. C. Ryle, Expository Thoughts on Matthew');
+L();
+{
+  // The second copy is a machine reading (OCR) of the 1857 printing, so a few words are misread there:
+  // the check counts stretches of 16 letters, every 40 letters, that are found in it, and a passage passes
+  // when most of its stretches are (a misread letter spoils the stretch it falls in).
+  const ocr = letters(readFileSync(join(cache, vsrc('ryle-ocr').file), 'utf8'));
+  let windows = 0, found = 0, good = 0;
+  for (const n of all.ryle ?? []) {
+    const text = letters(n.b.map((p) => p.filter((r) => !(Array.isArray(r) && r[0] === 3)).map((r) => (typeof r === 'string' ? r : r[1])).join(' ')).join(' '));
+    let w = 0, f = 0;
+    for (let i = 0; i + 16 <= text.length; i += 40) { w++; if (ocr.includes(text.slice(i, i + 16))) f++; }
+    windows += w; found += f;
+    if (f >= 0.6 * w) good++;
+    else problems.push(`ryle: ${ref(n.s)} has only ${f} of ${w} stretches in the 1857 printing`);
+  }
+  L(`- ${all.ryle?.length ?? 0} passages, against the Internet Archive's machine reading of the 1857 printing: ${pct(found, windows)} of ${windows} stretches of 16 letters are found in it, and ${good} passages have 60% or more of theirs found. The misses are the machine's misreadings of the old print (its italics most of all: "who" read as "ivlio"), not differences in the text.`);
+  if (found / Math.max(1, windows) < 0.8) problems.push(`ryle: only ${pct(found, windows)} of the text found in the 1857 printing`);
+}
+L();
+
+// ---------------------------------------------------------------- Spurgeon's sermons
+
+L("## C. H. Spurgeon's sermons (links)");
+L();
+{
+  // The words printed above each sermon must be the words of the verse it is listed on, which checks that
+  // every sermon sits on the right verse. CCEL's later volumes modernise the words ("you" for "ye", "glories"
+  // for "glorieth"), so words are compared after folding those forms together, and a text passes when
+  // two thirds of its words are in the verse (or the verse after, where a text runs on).
+  const snap = JSON.parse(gunzipSync(readFileSync(join(cache, sources.files.find((f) => f.id === 'notes-spurgeon')!.file))).toString('utf8')) as SpurgeonSnapshot;
+  const byUrl = new Map(snap.sermons.map((sm) => [sermonUrl(sm), sm]));
+  let checked = 0, same = 0;
+  const off: string[] = [];
+  for (const n of all.spurgeon ?? []) {
+    const sm = byUrl.get(n.a?.u ?? '');
+    if (!sm?.quote || !isQuotation(sm.quote)) continue;
+    checked++;
+    const texts = sm.texts.map(([, o]) => parseOsisRef(o)).filter((x): x is [number, number] => !!x).map(([a, b]) => rangeText(a, b + 1)).join(' ');
+    if (textMatches(sm.quote, sm.texts.length === 1 ? rangeText(n.s, n.e + 1) : texts)) same++;
+    else if (off.length < 10) off.push(`No. ${sm.n} on ${ref(n.s)}: “${sm.quote.slice(0, 60)}…”`);
+  }
+  L(`- ${all.spurgeon?.length ?? 0} listings from ${snap.sermons.length} sermons (snapshot of ${snap.taken}). Where the text printed above the sermon is a quotation, its words match the KJV words of the verse it is listed on for ${same} of ${checked} (${pct(same, checked)}); the build leaves out the sermons whose marked verse does not hold their text.`);
+  if (off.length) L(`- Examples that do not: ${off.join('; ')}`);
+  if (same !== checked) problems.push(`spurgeon: ${checked - same} sermons listed on a verse whose words are not their text`);
+  if (online) {
+    const sample = (all.spurgeon ?? []).filter((_, i) => i % 500 === 0);
+    let ok = 0;
+    for (const n of sample) {
+      let page = '';
+      try { page = execFileSync('curl', ['-sSfL', n.a!.u], { maxBuffer: 16 * 1024 * 1024 }).toString('utf8'); } catch { /* counted below */ }
+      if (page && stripTags(page).includes(n.a!.t.replace(/^Sermon No\. \d+, /, '').slice(0, 30))) ok++;
+    }
+    L(`- ${ok} of ${sample.length} sampled sermon links open the right sermon on CCEL.`);
+    if (ok < sample.length) problems.push(`spurgeon: ${sample.length - ok} of ${sample.length} sampled links do not open their sermon`);
+  } else L('- Run with --online to open a sample of the sermon links.');
 }
 L();
 

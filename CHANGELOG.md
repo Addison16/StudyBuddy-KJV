@@ -4,6 +4,19 @@ Every release of Study Buddy KJV, newest first. The Docker image for each one is
 
 To update a running server: make a backup (Admin, Storage and backups), then run `docker compose pull && docker compose up -d`. The database upgrades itself when the new version starts.
 
+## Unreleased
+
+### New
+
+- **Bible dictionaries.** A new page, reached from Search, looks up a person, place or word in Easton's Bible Dictionary, Smith's Bible Dictionary, Nave's Topical Bible and Torrey's New Topical Textbook. Every reference opens its verse, "see" links open the other article, and an article that is in more than one work links to the others. In the reader, the study panel's new **Topics** tab shows where these works cite the verse you tapped.
+- **J. C. Ryle on Matthew.** His *Expository Thoughts on Matthew* (1856) is a new notes set, passage by passage.
+- **Spurgeon's sermons, on their texts.** 3,413 of Spurgeon's sermons are listed on the verse each one preaches on, with its title and when it was preached, and a link to read it on the Christian Classics Ethereal Library.
+- **Larkin and Bullinger.** Clarence Larkin's *Dispensational Truth*, *The Book of Revelation* and *The Book of Daniel*, and Bullinger's *Companion Bible* appendixes, open as PDFs from the notes panel.
+
+### Better
+
+- Every new work was checked like the others: every reference points at a verse that exists, the dictionaries' words were compared with a second copy from CCEL, Ryle with a reading of the 1857 printing, and each sermon's printed text with its verse. See [docs/kjv-accuracy.md](docs/kjv-accuracy.md).
+
 ## 0.4.0 (2026-12-04)
 
 ### New

@@ -44,6 +44,7 @@ export function Search() {
       >
         <input className="input" style={{ fontSize: 18, minHeight: 52 }} type="search" autoFocus placeholder="Search the Bible, or type a reference like John 3:16" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search" />
       </form>
+      <p className="small quiet mt">Looking for a person, place or subject? <Link to={`/dictionary${dq.trim() ? `?q=${encodeURIComponent(dq.trim())}` : ''}`}>Look it up in the Bible dictionaries</Link>.</p>
       {asRef && (
         <Link to={readerPath(asRef.start)} className="card link mt">
           Go to <strong>{formatPassage(asRef)}</strong>

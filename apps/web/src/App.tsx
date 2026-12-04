@@ -8,6 +8,7 @@ import { Join, NewPassword, Reset, Setup, SignIn, Welcome } from './pages/Auth';
 import { Home } from './pages/Home';
 import { Reader } from './pages/Reader';
 import { Search } from './pages/Search';
+import { Dictionary } from './pages/Dictionary';
 import { Studies, StudyPage } from './pages/Studies';
 import { SessionPlayer } from './pages/SessionPlayer';
 import { Answers, AnswerPage, Practice } from './pages/Answers';
@@ -67,6 +68,8 @@ function Gate() {
           <Route path="/read/:book/:chapter" element={<Reader />} />
           <Route path="/read/:book/:chapter/:verse" element={<Reader />} />
           <Route path="/search" element={<Search />} />
+          <Route path="/dictionary" element={<Dictionary />} />
+          <Route path="/dictionary/:source/:key" element={<Dictionary />} />
           <Route path="/studies" element={<Studies />} />
           <Route path="/studies/new" element={<Builder />} />
           <Route path="/studies/:id" element={<StudyPage />} />

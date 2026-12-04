@@ -55,7 +55,7 @@ export function Reader() {
   const [sel, setSel] = useState<number[]>([]);
   const [noteFor, setNoteFor] = useState<{ v: number; end: number; id?: string } | null>(null);
   const [word, setWord] = useState<{ text: string; strongs?: string; verse: number } | null>(null);
-  const [panel, setPanel] = useState<'related' | 'reference' | 'notes' | 'intro' | 'words' | null>(null);
+  const [panel, setPanel] = useState<'related' | 'reference' | 'topics' | 'notes' | 'intro' | 'words' | null>(null);
   const [picker, setPicker] = useState(false);
   const [biblePicker, setBiblePicker] = useState(false);
   const [wordsMode, setWordsMode] = useState(false);

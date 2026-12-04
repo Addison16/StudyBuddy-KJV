@@ -16,4 +16,11 @@ Third-party material that is not covered by the license above:
   downloaded at build time) is Copyright (c) 2003 by CSE Ministry. It is included whole and unedited under
   its own permission: "Permission is granted to duplicate as is (unedited) for free distribution only."
   It must not be edited or sold. Anyone distributing Study Buddy for a fee must leave it out.
-- The Bible texts and the other reference notes are in the public domain; see docs/kjv-accuracy.md.
+- Clarence Larkin's Dispensational Truth (1918/1920), The Book of Revelation (1919) and The Book of Daniel
+  (1929), and E. W. Bullinger's Companion Bible appendixes, are included as unedited scans from the Internet
+  Archive (downloaded at build time). They were published in the United States in 1929 or earlier and are
+  in the public domain there; they may still be under copyright in some other countries.
+- Spurgeon's sermons are not copied: the app keeps each sermon's title, text and a link to read it at the
+  Christian Classics Ethereal Library (ccel.org).
+- The Bible texts, the Bible dictionaries and the other reference notes are in the public domain;
+  see docs/kjv-accuracy.md.
