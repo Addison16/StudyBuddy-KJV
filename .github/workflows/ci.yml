@@ -32,6 +32,9 @@ jobs:
         with:
           path: packages/bible-data/.cache
           key: bible-sources-${{ hashFiles('packages/bible-data/sources.json') }}
+          # A new source restores the last cache and downloads only what is missing; every file is
+          # still checked against its pinned checksum.
+          restore-keys: bible-sources-
 
       - run: pnpm install --frozen-lockfile
 
