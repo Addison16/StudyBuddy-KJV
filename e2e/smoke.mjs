@@ -240,6 +240,16 @@ try {
     await page.waitForSelector('text=John 4:10');
   });
 
+  await step('export my study as a document', async () => {
+    await page.goto(`${BASE}/export`);
+    await page.waitForSelector('.export-doc >> text=Highlights');
+    await page.waitForSelector('.export-doc >> text=For God so loved');
+    const [dl] = await Promise.all([page.waitForEvent('download'), page.click('text=Download (Markdown)')]);
+    const path = await dl.path();
+    const md = (await import('node:fs')).readFileSync(path, 'utf8');
+    if (!md.startsWith('# ') || !md.includes('## Notes')) throw new Error(`export reads: ${md.slice(0, 200)}`);
+  });
+
   if (errors.length) throw new Error(`The page threw errors:\n${errors.join('\n')}`);
   console.log('Smoke test passed.');
 } catch (e) {

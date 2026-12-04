@@ -628,8 +628,13 @@ details.push > div { padding: 0 0 14px 22px; }
   *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; scroll-behavior: auto !important; }
 }
 @media print {
-  .tabbar, .topbar, .tools, .side-panel, .chapter-nav, .reader-bar { display: none !important; }
+  .tabbar, .topbar, .tools, .side-panel, .chapter-nav, .reader-bar, .no-print, .listen-bar, .skip { display: none !important; }
   body { background: #fff; color: #000; }
+  .main, main, .page { padding: 0 !important; margin: 0 !important; max-width: none !important; }
+  .export-doc { border: 0 !important; padding: 0 !important; box-shadow: none !important; background: #fff !important; }
+  .export-item { break-inside: avoid; }
+  @page { margin: 18mm 16mm; }
+  .export-doc h2 { break-after: avoid; }
 }
 
 /* Comparing two Bibles: one verse per row; the second Bible under the first on a phone, beside it on a wide screen. */
@@ -730,3 +735,16 @@ mark.diff { background: color-mix(in srgb, var(--hl-sun) 45%, transparent); colo
 .vp-looks { display: flex; flex-wrap: wrap; gap: 8px; }
 .vp-look { width: 48px; height: 48px; border-radius: 12px; border: 2px solid var(--line); font: 500 17px/1 var(--serif); cursor: pointer; }
 .vp-look.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--raised), 0 0 0 4px var(--accent); }
+
+/* ---------------------------------------------------------------- export my study */
+.export-pick { border: 0; padding: 0; margin: 16px 0; display: flex; flex-wrap: wrap; gap: 0 20px; }
+.export-pick legend { padding: 0; margin-bottom: 4px; }
+.export-preview-head { margin: 28px 0 10px; font-size: 15px; font-family: var(--sans); color: var(--quiet); font-weight: 600; }
+.export-doc { background: var(--raised); border: 1px solid var(--line); border-radius: var(--r-card); padding: 28px clamp(16px, 4vw, 44px); }
+.export-doc header h1 { margin: 0 0 4px; }
+.export-doc h2 { margin: 28px 0 4px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+.export-item { padding: 12px 0; }
+.export-item h3 { margin: 0 0 4px; font: 600 14px/1.4 var(--sans); color: var(--accent); }
+.export-item blockquote { margin: 0 0 6px; padding-left: 14px; border-left: 3px solid var(--line); font-family: var(--scripture); font-size: 16px; line-height: 1.55; }
+.export-item blockquote strong { background: var(--hl-sun); font-weight: inherit; padding: 0 2px; border-radius: 3px; }
+.export-body { margin: 0 0 4px; white-space: pre-wrap; }

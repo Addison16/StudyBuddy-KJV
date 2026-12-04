@@ -1,0 +1,129 @@
+// "Export my study": a person's notes, highlights, bookmarks and prayers as one readable document,
+// in Bible order with the words of each verse. The same model is written as Markdown (to keep or move
+// to another app) and drawn as a page to print or save as a PDF.
+import { formatPassage, formatVerse } from './refs';
+
+export interface ExportItem {
+  /** Sorts the item in Bible order; prayers without a verse sort by date after. */
+  key: number;
+  title: string;
+  /** The Bible's words, with marked words between ** when only part was highlighted. */
+  quote?: string;
+  body?: string;
+  meta?: string;
+}
+export interface ExportSection {
+  id: 'notes' | 'highlights' | 'bookmarks' | 'prayers';
+  title: string;
+  items: ExportItem[];
+}
+export interface StudyExport {
+  title: string;
+  made: string;
+  sections: ExportSection[];
+}
+
+export interface ExportInput {
+  name: string;
+  notes: { v: number; end?: number; text: string; tags?: string[]; createdAt: number }[];
+  highlights: { v: number; color?: string | null; underline?: boolean; from?: number; to?: number; text?: string }[];
+  bookmarks: { v: number; createdAt?: number }[];
+  prayers: { text: string; ref?: string; createdAt: number; answeredAt?: number | null; answer?: string }[];
+  /** The words of one verse, or of a passage. */
+  verse: (start: number, end?: number) => string;
+  /** Turns a typed reference ("John 14:13") into a verse id for sorting, if it is one. */
+  parse?: (ref: string) => number | null;
+  /** Formats a date for this reader. */
+  date: (t: number) => string;
+  now?: number;
+}
+
+const COLORS: Record<string, string> = { sun: 'yellow', leaf: 'green', sky: 'blue', rose: 'pink', plum: 'purple', clay: 'orange' };
+
+/** Wraps the marked words in **, finding them in the verse when their place has moved. */
+export function markWords(text: string, marks: { from?: number; to?: number; text?: string }[]): string {
+  const spans: [number, number][] = [];
+  for (const m of marks) {
+    let at = m.text ? text.indexOf(m.text) : -1;
+    if (at < 0 && m.from !== undefined && m.to !== undefined && m.to <= text.length) at = m.from;
+    const len = m.text?.length ?? (m.to ?? 0) - (m.from ?? 0);
+    if (at >= 0 && len > 0) spans.push([at, at + len]);
+  }
+  spans.sort((a, b) => a[0] - b[0]);
+  let out = '';
+  let pos = 0;
+  for (const [a, b] of spans) {
+    if (a < pos) continue;
+    out += `${text.slice(pos, a)}**${text.slice(a, b).trim()}**${/\s$/.test(text.slice(a, b)) ? ' ' : ''}`;
+    pos = b;
+  }
+  return out + text.slice(pos);
+}
+
+export function buildExport(input: ExportInput): StudyExport {
+  const notes: ExportItem[] = input.notes
+    .filter((n) => n.text.trim())
+    .map((n) => ({
+      key: n.v,
+      title: formatPassage({ start: n.v, end: n.end ?? n.v }),
+      quote: input.verse(n.v, n.end ?? n.v),
+      body: n.text.trim(),
+      meta: [input.date(n.createdAt), n.tags?.length ? n.tags.map((t) => `#${t}`).join(' ') : ''].filter(Boolean).join(' · '),
+    }));
+
+  // Whole verses and marked words are shown together, one entry per verse.
+  const byVerse = new Map<number, ExportInput['highlights']>();
+  for (const h of input.highlights) {
+    if (!h.color && !h.underline) continue;
+    byVerse.set(h.v, [...(byVerse.get(h.v) ?? []), h]);
+  }
+  const highlights: ExportItem[] = [...byVerse].map(([v, hs]) => {
+    const whole = hs.find((h) => h.from === undefined);
+    const parts = hs.filter((h) => h.from !== undefined);
+    const text = input.verse(v);
+    const kinds = (list: typeof hs) => [...new Set(list.map((h) => (h.color ? COLORS[h.color] ?? h.color : 'underlined')))].join(', ');
+    const meta = [whole ? kinds([whole]) : '', parts.length ? `marked words, ${kinds(parts)}` : ''].filter(Boolean).join('; ');
+    return { key: v, title: formatVerse(v), quote: parts.length ? markWords(text, parts) : text, meta };
+  });
+
+  const bookmarks: ExportItem[] = input.bookmarks.map((b) => ({ key: b.v, title: formatVerse(b.v), quote: input.verse(b.v) }));
+
+  const prayers: ExportItem[] = input.prayers.map((p) => {
+    const at = p.ref ? input.parse?.(p.ref) ?? null : null;
+    return {
+      key: (p.answeredAt ? 2e12 : 1e12) + p.createdAt,
+      title: p.text.trim(),
+      quote: at ? input.verse(at) : undefined,
+      body: p.answeredAt && p.answer ? `Answered: ${p.answer.trim()}` : undefined,
+      meta: [p.ref, `Prayed from ${input.date(p.createdAt)}`, p.answeredAt ? `answered ${input.date(p.answeredAt)}` : ''].filter(Boolean).join(' · '),
+    };
+  });
+
+  const order = (a: ExportItem, b: ExportItem) => a.key - b.key;
+  return {
+    title: `${input.name}'s Bible study`,
+    made: input.date(input.now ?? Date.now()),
+    sections: [
+      { id: 'notes' as const, title: 'Notes', items: notes.sort(order) },
+      { id: 'highlights' as const, title: 'Highlights', items: highlights.sort(order) },
+      { id: 'bookmarks' as const, title: 'Bookmarks', items: bookmarks.sort(order) },
+      { id: 'prayers' as const, title: 'Prayers', items: prayers.sort(order) },
+    ].filter((s) => s.items.length),
+  };
+}
+
+const quoteLines = (s: string) => s.split('\n').map((l) => `> ${l}`).join('\n');
+
+export function exportMarkdown(e: StudyExport): string {
+  const out = [`# ${e.title}`, '', `Exported from Study Buddy on ${e.made}. Scripture is from the King James Version.`, ''];
+  for (const s of e.sections) {
+    out.push(`## ${s.title}`, '');
+    for (const it of s.items) {
+      out.push(`### ${it.title}`, '');
+      if (it.quote) out.push(quoteLines(it.quote), '');
+      if (it.body) out.push(it.body, '');
+      if (it.meta) out.push(`_${it.meta}_`, '');
+    }
+  }
+  return out.join('\n').replace(/\n{3,}/g, '\n\n').trimEnd() + '\n';
+}

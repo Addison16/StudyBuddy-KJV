@@ -42,6 +42,7 @@ const PAGES = [
   { name: 'progress', path: '/me/progress' },
   { name: 'practice', path: '/practice/words', wait: '.answer' },
   { name: 'settings', path: '/settings' },
+  { name: 'export', path: '/export', wait: '.export-pick' },
   { name: 'admin', path: '/admin' },
 ].filter((p) => !ONLY || p.name === ONLY);
 
