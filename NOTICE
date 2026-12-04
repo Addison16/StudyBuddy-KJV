@@ -3,3 +3,17 @@ Required Notice: Copyright (c) 2026 Addison Harms (https://github.com/Addison16/
 Study Buddy KJV is licensed under the PolyForm Noncommercial License 1.0.0.
 You may use, modify, self-host and share it for any noncommercial purpose.
 Commercial use requires a separate license from the copyright holder.
+
+Third-party material that is not covered by the license above:
+
+- Dr. Gene Kim's verse-by-verse commentary (packages/bible-data/snapshots/genekim-commentary.json.gz,
+  and the notes built from it under notes/genekim) is from Real Bible Believers (realbiblebelievers.com),
+  whose copyright statement places its articles and videos under the Creative Commons
+  Attribution-ShareAlike license unless otherwise stated: https://realbiblebelievers.com/copyright-statements
+  It is shared under that same license. Changes made: web layout removed and Bible references linked;
+  the words are unchanged. Each note in the app credits Dr. Kim, the post, its writer and its video.
+- Dr. Kent Hovind's Creation Seminar Notebook (notes/hovind/hovind-creation-seminar-notebook-2003.pdf,
+  downloaded at build time) is Copyright (c) 2003 by CSE Ministry. It is included whole and unedited under
+  its own permission: "Permission is granted to duplicate as is (unedited) for free distribution only."
+  It must not be edited or sold. Anyone distributing Study Buddy for a fee must leave it out.
+- The Bible texts and the other reference notes are in the public domain; see docs/kjv-accuracy.md.

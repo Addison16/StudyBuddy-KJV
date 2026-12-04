@@ -1,12 +1,12 @@
 // One place on the reader to choose what you read: the Bible (KJV, the Cambridge edition or the AV 1611)
 // and the notes the study panel shows beside it. Switching works the way other Bible apps switch
 // translations: one tap, and the chapter you are on stays open.
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { Check, Minus } from 'lucide-react';
 import { EDITIONS, editionById, type EditionId } from '@sb/shared';
 import { fmtBytes } from '../lib/api';
 import { getManifest, usePackState, type PackInfo } from '../lib/library';
-import { MARGIN_SOURCE, useNotesSources } from '../lib/notes';
+import { MARGIN_SOURCE, NOTE_KINDS, useNotesSources } from '../lib/notes';
 import { setPrefs, usePrefs } from '../lib/prefs';
 import { Seg } from './ui';
 
@@ -22,7 +22,10 @@ export function BiblePicker({ onDone }: { onDone: () => void }) {
   const info = manifest?.find((p) => p.id === edition.pack);
   const state = packs[edition.pack];
   const pct = state?.progress ? Math.round((state.progress.loaded / state.progress.total) * 100) : 0;
-  const notes = [MARGIN_SOURCE, ...(sources ?? [])];
+  const groups: { label: string; items: (typeof MARGIN_SOURCE | NonNullable<typeof sources>[number])[] }[] = [
+    { label: '', items: [MARGIN_SOURCE] },
+    ...NOTE_KINDS.map(({ kind, label }) => ({ label, items: (sources ?? []).filter((s) => s.kind === kind) })).filter((g) => g.items.length),
+  ];
   const noteId = prefs.notesSource || MARGIN_SOURCE.id;
 
   let status: string;
@@ -64,17 +67,24 @@ export function BiblePicker({ onDone }: { onDone: () => void }) {
       <section className="stack tight" aria-labelledby="bp-notes">
         <h3 id="bp-notes" className="picker-h">Notes beside the text</h3>
         <div className="choice-list" role="radiogroup" aria-labelledby="bp-notes">
-          {notes.map((s) => (
-            <button key={s.id} type="button" role="radio" aria-checked={noteId === s.id} className="choice" onClick={() => setPrefs({ notesSource: s.id })}>
-              <span className="dot" aria-hidden />
-              <span className="grow">
-                <strong>{s.name}</strong>
-                <span className="tiny quiet block">{s.description}</span>
-              </span>
-            </button>
+          {groups.map(({ label, items }) => (
+            <Fragment key={label}>
+              {label && <p className="picker-sub" aria-hidden>{label}</p>}
+              {items.map((s) => (
+                <button key={s.id} type="button" role="radio" aria-checked={noteId === s.id} className="choice" onClick={() => setPrefs({ notesSource: s.id })}>
+                  <span className="dot" aria-hidden />
+                  <span className="grow">
+                    <strong>{s.name}</strong>
+                    {'coverage' in s && s.coverage && <span className="badge">{s.coverage}</span>}
+                    {'author' in s && <span className="source-by">{s.author}, <cite>{s.work}</cite></span>}
+                    <span className="tiny quiet block">{s.description}</span>
+                  </span>
+                </button>
+              ))}
+            </Fragment>
           ))}
         </div>
-        <p className="tiny quiet">They open in the study panel, under Reference.</p>
+        <p className="tiny quiet">They open in the study panel, under Reference. Every note shows who wrote it and where it came from.</p>
       </section>
       <button className="btn primary block" onClick={onDone}>Done</button>
     </div>

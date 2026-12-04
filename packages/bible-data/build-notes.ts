@@ -1,7 +1,15 @@
 // Builds the reference-note sources into one small download per source and book:
 //   apps/server/library/notes/<source>/<BOOK>.json.gz and apps/server/library/notes.json
-// Sources (all public domain, see sources.json): the Scofield Reference Notes (1917), the Treasury of
-// Scripture Knowledge, Matthew Henry's Concise Commentary and John Gill's Exposition.
+// Sources (see sources.json for each file, its checksum and why it may be shared):
+//   public domain: the Scofield Reference Notes (1917), the Treasury of Scripture Knowledge, John Gill,
+//     Matthew Henry (Concise and Complete), Jamieson-Fausset-Brown, Albert Barnes, Adam Clarke,
+//     John Wesley and C. H. Spurgeon's Treasury of David;
+//   openly licensed: Dr. Gene Kim's verse-by-verse commentary (Real Bible Believers, CC BY-SA), from a
+//     snapshot kept with the code;
+//   links only: Dr. Kent Hovind's creation seminars, listed on the verses they cover, with none of his words;
+//     beside them his 2003 seminar notebook, whole and unedited, under its own free-distribution permission.
+// Every source says who wrote it, which work, and where the copy came from (NotesSource.author, work and
+// origin), and notes taken from separate articles or videos carry their own title and link (NoteEntry.a).
 // The translators' margin notes of 1611 come with the Bible text itself and are not built here.
 //
 // The build fails when a converted note's text differs from its source with the tags removed, so no
@@ -13,14 +21,15 @@ import { fileURLToPath } from 'node:url';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { DatabaseSync } from 'node:sqlite';
 import { BOOKS } from '../shared/src/books';
-import type { NoteEntry, NotesBook, NotesSource } from '../shared/src/types';
+import type { NoteBody, NoteEntry, NoteOrigin, NotesBook, NotesDocument, NotesSource } from '../shared/src/types';
 import { readSwordZip } from './sword';
-import { NoteBuilder, bodyText, parseMySwordHref, parseOsisRef, stripTags, tokens, treasuryList, vid, type Tag } from './notes-lib';
+import { NoteBuilder, bodyText, parseMySwordHref, parseOsisRef, stripTags, tokens, treasuryList, validVerse, vid, type Tag } from './notes-lib';
+import { KIM_CHANNELS, categoryPlace, fromPostHtml, origin, readSnapshot, titlePassage } from './genekim';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const cache = join(here, '.cache');
 const out = join(here, '../../apps/server/library');
-const sources = JSON.parse(readFileSync(join(here, 'sources.json'), 'utf8')).files as { id: string; file: string; license: string; credit: string; dataPath?: string }[];
+const sources = JSON.parse(readFileSync(join(here, 'sources.json'), 'utf8')).files as { id: string; file: string; url: string; license: string; licenseUrl?: string; credit: string; dataPath?: string; originName?: string; originUrl?: string }[];
 const src = (id: string) => sources.find((s) => s.id === id)!;
 
 function fail(msg: string): never {
@@ -150,7 +159,11 @@ export function fromHtml(raw: string): Converted {
 
 // ---------------------------------------------------------------- the sources
 
-interface Raw { s: number; e: number; raw: string; kind: 'osis' | 'thml' | 'html' }
+/**
+ * One note before conversion. 'post' is a web article (Gene Kim). 'made' is a note this project wrote
+ * itself (the Hovind seminar listings): its body is given and there is no source text to compare.
+ */
+interface Raw { s: number; e: number; raw: string; kind: 'osis' | 'thml' | 'html' | 'post' | 'made'; a?: NoteOrigin; made?: NoteBody }
 
 /** SWORD commentary entries, with linked verses (one note stored for a range) joined into one note. */
 export function swordEntries(id: string, kind: Raw['kind']): Raw[] {
@@ -231,15 +244,148 @@ export function myswordEntries(gzFile: string): Raw[] {
 
 // ---------------------------------------------------------------- build
 
-const SOURCES: { id: string; name: string; short: string; description: string; entries: () => Raw[] }[] = [
-  { id: 'scofield', name: 'Scofield Reference Notes (1917)', short: 'Scofield', description: "C. I. Scofield's notes on key words and doctrines, from the 1917 edition.", entries: () => swordEntries('notes-scofield', 'osis') },
-  { id: 'tsk', name: 'Treasury of Scripture Knowledge', short: 'Treasury', description: 'Cross references for every verse, word by word, with notes.', entries: () => myswordEntries(src('notes-tsk').file).map((r) => ({ ...r, raw: repairTreasury(r.raw) })) },
-  { id: 'gill', name: "John Gill's Exposition", short: 'Gill', description: 'A verse-by-verse exposition of the whole Bible (1746-1766), with Jewish sources.', entries: () => myswordEntries(src('notes-gill').file) },
-  { id: 'mhcc', name: "Matthew Henry's Concise Commentary", short: 'Henry', description: "The concise edition of Matthew Henry's commentary, passage by passage.", entries: henryEntries },
+/**
+ * CrossWire's complete Matthew Henry prints each passage before its exposition, and in a few hundred places
+ * a word ending a sentence and the next verse's number were marked up as a reference: "taken out of Man. 24
+ * Therefore" became a link to the Prayer of Manasseh, "unto Dan. 15" a link to Daniel 15, "whose name was
+ * John. 7" a link to John 7. A reference written "Word. N" (no colon) whose N is a verse of the note's own
+ * passage is such a verse number, and is left as plain text. Counted.
+ */
+export const mhcRepairs: string[] = [];
+export function repairMhc(raw: string, s: number, e: number): string {
+  const from = s % 1000, to = e % 1000;
+  return raw.replace(/<reference[^>]*>([1-3]?\s?[A-Z][a-z]+\.\s(\d+))<\/reference>/g, (all, text: string, n: string) => {
+    if (Number(n) > from && Number(n) <= Math.max(to, from + 1) && from > 0) {
+      mhcRepairs.push(`${s}: "${text}"`);
+      return text;
+    }
+    return all;
+  });
+}
+
+/**
+ * Spurgeon's Treasury of David: CrossWire keeps each psalm as one note on its first verse (Psalm 119's is
+ * 1.8 MB). It is split along Spurgeon's own headings: the overview goes with the psalm's introduction,
+ * and each "Verse 3." or "Verses 1-4." part of the Exposition, the Explanatory Notes and the Hints to the
+ * Village Preacher goes on its verses, under its section's title. Nothing is reworded or dropped.
+ */
+export const tdavidReport = { psalms: 0, parts: 0, kept: [] as string[] };
+export function tdavidEntries(): Raw[] {
+  const out: Raw[] = [];
+  for (const r of swordEntries('notes-tdavid', 'osis')) {
+    const b = Math.floor(r.s / 1_000_000), c = Math.floor(r.s / 1000) % 1000;
+    if (c === 0 || r.s % 1000 === 0) { out.push(r); continue; }
+    tdavidReport.psalms++;
+    const titles = [...r.raw.matchAll(/<title[^>]*>(.*?)<\/title>/gs)];
+    const intro = vid(b, c, 0);
+    let introRaw = r.raw.slice(0, titles[1]?.index ?? r.raw.length);
+    for (let i = 1; i < titles.length; i++) {
+      const head = titles[i][0];
+      const body = r.raw.slice(titles[i].index! + head.length, titles[i + 1]?.index ?? r.raw.length);
+      const marks = [...body.matchAll(/<hi type="bold">\s*Verses? (\d+)(?:\s*[-–,]\s*(\d+))?\.?\s*<\/hi>/g)];
+      if (!marks.length) { introRaw += head + body; continue; }
+      const before = body.slice(0, marks[0].index);
+      if (stripTags(before)) introRaw += head + before;
+      for (let j = 0; j < marks.length; j++) {
+        const chunk = body.slice(marks[j].index, marks[j + 1]?.index ?? body.length);
+        const v1 = Number(marks[j][1]), v2 = Number(marks[j][2] ?? marks[j][1]);
+        const raw = head + chunk;
+        if (validVerse(b, c, v1) && validVerse(b, c, v2) && v2 >= v1) {
+          out.push({ s: vid(b, c, v1), e: vid(b, c, v2), raw, kind: 'osis' });
+          tdavidReport.parts++;
+        } else {
+          tdavidReport.kept.push(`Psalm ${c}: "${stripTags(marks[j][0])}" is not a verse of the psalm, kept with the introduction`);
+          introRaw += raw;
+        }
+      }
+    }
+    out.push({ s: intro, e: intro, raw: introRaw, kind: 'osis' });
+  }
+  return out.sort((x, y) => x.s - y.s || x.e - y.e);
+}
+
+/** Dr. Gene Kim's posts, each on the passage its title names. Counted for the report. */
+export const kimReport = { posts: 0, placedByTitle: 0, introductions: [] as string[], otherChannel: [] as string[], noVideo: [] as string[] };
+export function geneKimEntries(): Raw[] {
+  const snap = readSnapshot(join(cache, src('notes-genekim').file));
+  const out: Raw[] = [];
+  for (const p of snap.posts) {
+    kimReport.posts++;
+    if (!p.video) kimReport.noVideo.push(p.title);
+    else if (!KIM_CHANNELS.includes(p.video.channel) && p.video.channel) kimReport.otherChannel.push(`${p.title}: video on "${p.video.channel}"`);
+    const place = categoryPlace(p.categories);
+    const passage = /\bintro\b/i.test(p.title) ? null : titlePassage(p.title, place?.book);
+    if (passage) {
+      kimReport.placedByTitle++;
+      for (const [a, b] of passage.spans) out.push({ s: a, e: b, raw: p.html, kind: 'post', a: origin(p, passage.label) });
+    } else if (place) {
+      // No passage in the title: the book's introduction, or the chapter's when the site files it under one.
+      const at = /\bintro\b/i.test(p.title) ? vid(place.book, 0, 0) : vid(place.book, place.chapter, 0);
+      kimReport.introductions.push(`${p.title} (${at % 1_000_000 ? `introduction to chapter ${place.chapter}` : 'book introduction'})`);
+      out.push({ s: at, e: at, raw: p.html, kind: 'post', a: origin(p) });
+    } else fail(`genekim: "${p.title}" names no passage and is filed under no book`);
+  }
+  return out.sort((x, y) => x.s - y.s || x.e - y.e);
+}
+
+/** Dr. Kent Hovind's seminars: a short listing on each verse, linking to where the video can be watched. */
+export function hovindEntries(): Raw[] {
+  const list = JSON.parse(readFileSync(join(cache, src('notes-hovind').file), 'utf8')) as {
+    author: string; series: string; page: string; official: string;
+    seminars: { n: number; title: string; refs: string[]; added: string[] }[];
+  };
+  const out: Raw[] = [];
+  for (const sem of list.seminars) {
+    for (const [ref, ours] of [...sem.refs.map((r) => [r, false] as const), ...sem.added.map((r) => [r, true] as const)]) {
+      const span = parseOsisRef(ref);
+      if (!span) fail(`hovind: "${ref}" is not a KJV reference`);
+      const made: NoteBody = [
+        [[2, `Creation Seminar ${sem.n}: ${sem.title}`]],
+        [`${list.author} refers to this passage in this seminar. The video is not part of Study Buddy: follow the link to watch it where it is published.`],
+        [[1, ours ? 'Study Buddy chose this passage because the seminar covers its subject; Blue Letter Bible does not list it.' : 'Blue Letter Bible lists this passage for this seminar.']],
+      ];
+      out.push({ s: span[0], e: span[1], raw: '', kind: 'made', made, a: { t: `${list.series}, part ${sem.n}: ${sem.title}`, u: list.page, p: ref } });
+    }
+  }
+  return out.sort((x, y) => x.s - y.s || x.e - y.e);
+}
+
+interface SourceDef {
+  id: string;
+  name: string;
+  short: string;
+  description: string;
+  author: string;
+  work: string;
+  kind: NotesSource['kind'];
+  /** Where the copy came from, when sources.json does not say (it does for the newer sources). */
+  origin?: { name: string; url: string };
+  /** Books it covers, when not the whole Bible. Every other source must have notes in all 66 books. */
+  coverage?: string;
+  linksOnly?: boolean;
+  /** sources.json ids of whole documents shipped beside the notes, copied byte for byte. */
+  documents?: string[];
+  entries: () => Raw[];
+}
+export const SOURCES: SourceDef[] = [
+  { id: 'scofield', name: 'Scofield Reference Notes (1917)', short: 'Scofield', description: "C. I. Scofield's notes on key words and doctrines, from the 1917 edition.", author: 'C. I. Scofield', work: 'The Scofield Reference Bible, 1917 edition', kind: 'commentary', origin: { name: 'CrossWire SWORD module Scofield', url: 'https://www.crosswire.org/sword/modules/ModInfo.jsp?modName=Scofield' }, entries: () => swordEntries('notes-scofield', 'osis') },
+  { id: 'tsk', name: 'Treasury of Scripture Knowledge', short: 'Treasury', description: 'Cross references for every verse, word by word, with notes.', author: 'R. A. Torrey and others (from Canne, Browne and Blayney)', work: 'The Treasury of Scripture Knowledge, about 1880', kind: 'cross-references', origin: { name: 'MySword', url: 'https://mysword-bible.info/download-mysword/commentaries' }, entries: () => myswordEntries(src('notes-tsk').file).map((r) => ({ ...r, raw: repairTreasury(r.raw) })) },
+  { id: 'gill', name: "John Gill's Exposition", short: 'Gill', description: 'A verse-by-verse exposition of the whole Bible (1746-1766), with Jewish sources.', author: 'John Gill', work: 'Exposition of the Entire Bible, 1746-1766', kind: 'commentary', origin: { name: 'MySword (theWord edition)', url: 'https://mysword-bible.info/download-mysword/commentaries' }, entries: () => myswordEntries(src('notes-gill').file) },
+  { id: 'mhcc', name: "Matthew Henry's Concise Commentary", short: 'Henry', description: "The concise edition of Matthew Henry's commentary, passage by passage.", author: 'Matthew Henry', work: 'Concise Commentary on the Whole Bible (abridged from his Exposition, 1706-1721)', kind: 'commentary', origin: { name: 'CrossWire SWORD module MHCC', url: 'https://www.crosswire.org/sword/modules/ModInfo.jsp?modName=MHCC' }, entries: henryEntries },
+  { id: 'mhc', name: "Matthew Henry's Complete Commentary", short: 'Henry (complete)', description: "Matthew Henry's full exposition, passage by passage: much longer than the concise edition.", author: 'Matthew Henry', work: 'An Exposition of the Old and New Testaments, 1708-1714 (completed by other ministers after his death)', kind: 'commentary', entries: () => swordEntries('notes-mhc', 'osis').map((r) => ({ ...r, raw: repairMhc(r.raw, r.s, r.e) })) },
+  { id: 'jfb', name: 'Jamieson-Fausset-Brown Commentary', short: 'JFB', description: 'A careful, conservative verse-by-verse commentary on the whole Bible (1871).', author: 'Robert Jamieson, A. R. Fausset and David Brown', work: 'Commentary Critical and Explanatory on the Whole Bible, 1871', kind: 'commentary', entries: () => myswordEntries(src('notes-jfb').file) },
+  { id: 'barnes', name: "Barnes' Notes on the Bible", short: 'Barnes', description: 'Plain verse-by-verse notes on the whole Bible, written for Sunday school teachers.', author: 'Albert Barnes', work: 'Notes on the Bible, 1832-1872', kind: 'commentary', entries: () => myswordEntries(src('notes-barnes').file) },
+  { id: 'clarke', name: "Adam Clarke's Commentary", short: 'Clarke', description: 'Detailed notes on the whole Bible, with the Hebrew and Greek.', author: 'Adam Clarke', work: 'The Holy Bible with a Commentary and Critical Notes, 1810-1825', kind: 'commentary', entries: () => myswordEntries(src('notes-clarke').file) },
+  { id: 'wesley', name: "John Wesley's Notes", short: 'Wesley', description: 'Short explanatory notes on the whole Bible.', author: 'John Wesley', work: 'Explanatory Notes upon the Old and New Testaments, 1755-1766', kind: 'commentary', entries: () => swordEntries('notes-wesley', 'osis') },
+  { id: 'tdavid', name: "Spurgeon's Treasury of David", short: 'Treasury of David', description: "C. H. Spurgeon's exposition of the Psalms, psalm by psalm.", author: 'C. H. Spurgeon', work: 'The Treasury of David, 1869-1885', kind: 'commentary', coverage: 'Psalms only', entries: tdavidEntries },
+  { id: 'genekim', name: "Dr. Gene Kim's Verse-by-Verse Commentary", short: 'Gene Kim', description: 'Written-up sermons from his verse-by-verse teaching, each with a link to the sermon video.', author: 'Dr. Gene Kim', work: 'Verse-by-verse commentary, Real Bible Believers (Bible Baptist Church, San Jose), 2020 onwards', kind: 'teaching', coverage: 'Genesis 1-2, Galatians 5, Ephesians and Revelation', entries: geneKimEntries },
+  { id: 'hovind', name: "Dr. Kent Hovind's Creation Seminars (links)", short: 'Hovind', description: 'Where to watch the creation seminar that covers a passage, and his seminar notebook (PDF) to read. The videos are not in the app.', author: 'Dr. Kent Hovind', work: 'Creation Seminar Series, 2003', kind: 'links', coverage: '15 passages from his seven creation seminars', linksOnly: true, documents: ['doc-hovind-notebook'], entries: hovindEntries },
 ];
 
 export function convert(r: Raw): Converted {
   const b = Math.floor(r.s / 1_000_000), c = Math.floor(r.s / 1000) % 1000;
+  if (r.kind === 'made') return { body: r.made!, linked: 0, unresolved: [] };
+  if (r.kind === 'post') return fromPostHtml(r.raw);
   return r.kind === 'osis' ? fromOsis(r.raw) : r.kind === 'thml' ? fromThml(r.raw, b, c) : fromHtml(r.raw);
 }
 
@@ -256,7 +402,7 @@ if (isMain) {
     for (const r of raws) {
       const conv = convert(r);
       // Nothing lost, nothing added: the note's letters must equal the source's with the tags removed.
-      const a = bodyText(conv.body).replace(/\s+/g, ''), b = stripTags(r.raw).replace(/\s+/g, '');
+      const a = bodyText(conv.body).replace(/\s+/g, ''), b = r.kind === 'made' ? a : stripTags(r.raw).replace(/\s+/g, '');
       if (a !== b) {
         garbled++;
         let i = 0;
@@ -270,7 +416,7 @@ if (isMain) {
       if (!conv.body.length) continue;
       let list = byBook.get(bookId);
       if (!list) byBook.set(bookId, (list = []));
-      list.push({ s: r.s, e: r.e, b: conv.body });
+      list.push(r.a ? { s: r.s, e: r.e, b: conv.body, a: r.a } : { s: r.s, e: r.e, b: conv.body });
     }
     if (garbled) fail(`${def.id}: ${garbled} notes did not convert letter for letter`);
     if (def.id === 'mhcc' && henryClamped.length) console.log(`  ranges narrowed to the note's own heading: ${henryClamped.join('; ')}`);
@@ -293,11 +439,34 @@ if (isMain) {
       total += gz.length;
       count += entries.length;
     }
-    manifest.push({ id: def.id, name: def.name, short: def.short, description: def.description, credit: s.credit, license: s.license, books, bytes: total });
+    // Whole documents go beside the notes exactly as downloaded (their checksum was checked by the fetch).
+    const documents: NotesDocument[] = [];
+    for (const docId of def.documents ?? []) {
+      const d = src(docId);
+      const bytes = readFileSync(join(cache, d.file));
+      if (!d.originName || !d.originUrl) fail(`${docId}: no origin given`);
+      writeFileSync(join(out, 'notes', def.id, d.file), bytes);
+      documents.push({ name: d.file, title: d.credit.split(' (')[0].replace(/^Dr\. Kent Hovind, /, ''), type: d.file.endsWith('.pdf') ? 'application/pdf' : 'application/octet-stream', bytes: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex'), credit: d.credit, license: d.license, origin: { name: d.originName!, url: d.originUrl! } });
+      console.log(`  with ${d.file}, ${(bytes.length / 1024 / 1024).toFixed(1)} MB, unedited`);
+    }
+    const from = def.origin ?? (s.originName && s.originUrl ? { name: s.originName, url: s.originUrl } : null);
+    if (!from) fail(`${def.id}: no origin (where the copy came from) given`);
+    manifest.push({
+      id: def.id, name: def.name, short: def.short, description: def.description, credit: s.credit, license: s.license,
+      author: def.author, work: def.work, kind: def.kind, origin: from,
+      ...(s.licenseUrl ? { licenseUrl: s.licenseUrl } : {}), ...(def.coverage ? { coverage: def.coverage } : {}), ...(def.linksOnly ? { linksOnly: true } : {}), ...(documents.length ? { documents } : {}),
+      books, bytes: total,
+    });
     console.log(`${def.name}: ${count} notes, ${linked} references linked, ${unresolved.length} left as text, ${(total / 1024 / 1024).toFixed(2)} MB`);
     if (unresolved.length) console.log(`  examples left as text: ${[...new Set(unresolved)].slice(0, 8).join(' | ')}`);
     const missing = BOOKS.filter((b) => !byBook.get(b.id)?.length).map((b) => b.id);
-    if (missing.length) fail(`${def.id}: no notes at all for ${missing.join(', ')}`);
+    if (missing.length && !def.coverage) fail(`${def.id}: no notes at all for ${missing.join(', ')}`);
+    if (def.id === 'mhc') console.log(`  repaired: ${mhcRepairs.length} verse numbers that were marked up as references, left as text`);
+    if (def.id === 'tdavid') console.log(`  ${tdavidReport.psalms} psalms split into ${tdavidReport.parts} verse parts${tdavidReport.kept.length ? `; kept with the introduction: ${tdavidReport.kept.join('; ')}` : ''}`);
+    if (def.id === 'genekim') {
+      console.log(`  ${kimReport.posts} posts: ${kimReport.placedByTitle} on the passage their title names, ${kimReport.introductions.length} as introductions`);
+      if (kimReport.otherChannel.length) console.log(`  video on another channel: ${kimReport.otherChannel.join('; ')}`);
+    }
   }
   writeFileSync(join(out, 'notes.json'), JSON.stringify({ generated: new Date().toISOString(), sources: manifest }, null, 2));
   console.log('Done.');

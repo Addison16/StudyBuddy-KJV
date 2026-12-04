@@ -26,7 +26,7 @@ Read the KJV, mark it up, keep notes, work through guided studies, write your ow
 - The full **King James Version** (1769 standard text), with paragraph or verse-by-verse layout, a book font or a plain one, Parchment, Sepia and Night themes, adjustable text size, and the words of Christ in red.
 - Tap a verse for **highlighters in six colors, underlines, bookmarks, notes, copy and share**. A note keeps its verse pinned on top while you write.
 - A **study panel** beside the text: plain meanings of old KJV words, **Strong's Hebrew and Greek**, related verses (cross references), translators' notes and a short introduction to every book.
-- **Reference notes** you can switch between like translations: the 1611 translators' margin notes, the Scofield Reference Notes (1917), the full Treasury of Scripture Knowledge, John Gill's Exposition and Matthew Henry's Concise Commentary. Each set can be downloaded for offline reading.
+- **Reference notes** you can switch between like translations: the 1611 translators' margin notes, the Scofield Reference Notes (1917), the full Treasury of Scripture Knowledge, John Gill, Matthew Henry (concise and complete), Jamieson-Fausset-Brown, Barnes, Adam Clarke, John Wesley, Spurgeon's Treasury of David, Dr. Gene Kim's verse-by-verse commentary, links to Dr. Kent Hovind's creation seminars and his seminar notebook. **Every note is shown as a quotation with who said it, which work, and where it came from**, with links to the original article or sermon. Each set can be downloaded for offline reading.
 - The text is **checked word for word** against the Pure Cambridge Edition and two other copies. See [how accurate the text is](docs/kjv-accuracy.md).
 - Search the whole Bible.
 
@@ -228,7 +228,10 @@ Signed-off-by: Your Name <you@example.com>
 
 - **King James Version**, 1769 standard text, with Strong's numbers, from [eBible.org](https://ebible.org/kjv/). Public domain.
 - **Strong's Hebrew and Greek dictionaries** from [Open Scriptures](https://github.com/openscriptures/strongs). Data files CC BY-SA.
-- **Reference notes**: Scofield Reference Notes (1917) and Matthew Henry's Concise Commentary from [CrossWire](https://www.crosswire.org/sword/modules/); the Treasury of Scripture Knowledge and John Gill's Exposition from [MySword](https://mysword-bible.info/). All public domain. Where each came from is in [docs/kjv-accuracy.md](docs/kjv-accuracy.md).
+- **Reference notes**: Scofield (1917), Matthew Henry (concise and complete), John Wesley and Spurgeon's Treasury of David from [CrossWire](https://www.crosswire.org/sword/modules/); the Treasury of Scripture Knowledge, John Gill, Jamieson-Fausset-Brown, Albert Barnes and Adam Clarke from [MySword](https://mysword-bible.info/). All public domain.
+- **Dr. Gene Kim's verse-by-verse commentary** from [Real Bible Believers](https://realbiblebelievers.com/), under Creative Commons Attribution-ShareAlike ([their statement](https://realbiblebelievers.com/copyright-statements)). Not public domain and not covered by this project's licence: see NOTICE.
+- **Dr. Kent Hovind's creation seminars** are linked, not copied: the videos stay on [Blue Letter Bible](https://www.blueletterbible.org/audio_video/hovind_kent/creation/Creation.cfm). His 2003 *Creation Seminar Notebook* is included whole and unedited as a PDF, under its own "free distribution only" permission; see NOTICE.
+- Where each set came from and how it was checked is in [docs/kjv-accuracy.md](docs/kjv-accuracy.md).
 - **Cross references** from [OpenBible.info](https://www.openbible.info/labs/cross-references/), drawn mainly from the Treasury of Scripture Knowledge. CC BY 4.0.
 
 The files are downloaded by `pnpm data` and are not stored in this repository. See `packages/bible-data/sources.json`.

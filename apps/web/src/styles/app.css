@@ -466,7 +466,28 @@ a.list-item:hover { background: var(--tint); }
 .prose blockquote { margin: 0 0 0.8em; padding-left: 14px; border-left: 3px solid var(--line); color: var(--quiet); }
 .prose h2, .prose h3 { margin: 1em 0 0.4em; }
 .ref-note + .ref-note { border-top: 1px solid var(--line); padding-top: 12px; }
-.ref-note-label { margin: 0 0 6px; font-size: 14px; color: var(--quiet); }
+.ref-note-label { margin: 0 0 6px; font-size: 14px; color: var(--quiet); display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: baseline; }
+.ref-note-title { color: var(--text); font-size: 15px; font-weight: 600; }
+.ref-note-range { font-weight: 500; }
+/* A note is someone's words: shown as a quotation, with who said it underneath. */
+.ref-quote { margin: 0; padding: 2px 0 2px 14px; border-left: 3px solid color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.ref-quote .prose > p:last-child { margin-bottom: 0.4em; }
+.ref-quote.links-only { border-left-style: dashed; }
+.ref-cite { margin: 6px 0 0 17px; font-size: 13.5px; line-height: 1.5; color: var(--quiet); }
+.ref-cite strong { color: var(--text); font-weight: 600; }
+.ref-cite cite { font-style: italic; }
+.ref-cite .cite-links { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 4px; }
+.outlink { display: inline-flex; align-items: center; gap: 4px; color: var(--accent); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.outlink .out-icon { width: 12px; height: 12px; flex: none; opacity: 0.8; }
+.outlink .cite-icon { width: 15px; height: 15px; flex: none; }
+.ref-doc .btn { height: auto; min-height: 36px; white-space: normal; text-align: left; padding: 8px 12px; }
+.ref-doc .btn svg { width: 16px; height: 16px; flex: none; }
+.ref-doc p { margin: 6px 0 0; }
+.ref-source { border-top: 1px solid var(--line); padding-top: 10px; }
+.ref-source p { margin: 0 0 4px; }
+.source-by { display: block; margin-top: 1px; font-size: 13px; color: var(--text); opacity: 0.85; }
+.choice .badge { display: table; margin: 4px 0 2px; font-weight: 500; white-space: normal; }
+.picker-sub { margin: 10px 0 2px; font: 600 12px/1.4 var(--sans); letter-spacing: 0.04em; text-transform: uppercase; color: var(--quiet); }
 .small-prose { font-size: 16px; line-height: 1.6; }
 .ref-intro { border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; background: var(--tint); }
 .ref-intro > summary { cursor: pointer; font-weight: 600; font-size: 15px; }

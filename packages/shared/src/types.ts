@@ -57,6 +57,23 @@ export interface NoteEntry {
   s: number;
   e: number;
   b: NoteBody;
+  /** Where this one note comes from, for sources made of separate articles or videos (Gene Kim, Kent Hovind). */
+  a?: NoteOrigin;
+}
+/** The article or video one note was taken from or points to. */
+export interface NoteOrigin {
+  /** Title of the article, sermon or video. */
+  t: string;
+  /** Link to the original. */
+  u: string;
+  /** Link to the video of the same teaching, when there is one. */
+  v?: string;
+  /** Date first published (YYYY-MM-DD). */
+  d?: string;
+  /** Who wrote it up, when that is someone other than the teacher. */
+  w?: string;
+  /** The passage the original covers, as the original names it ("Revelation 12:7-10"). */
+  p?: string;
 }
 /** One book of one notes source, as downloaded. */
 export interface NotesBook {
@@ -73,9 +90,37 @@ export interface NotesSource {
   description: string;
   credit: string;
   license: string;
+  /** Who said it: the author or teacher, as a reader would name them ("John Gill", "Dr. Gene Kim"). */
+  author: string;
+  /** The work, with its date ("Exposition of the Entire Bible, 1746-1766"). */
+  work: string;
+  /** What kind of source this is, for grouping in the picker. */
+  kind: 'commentary' | 'cross-references' | 'teaching' | 'links';
+  /** Where the copy in the app came from: a name and a link a reader can follow. */
+  origin: { name: string; url: string };
+  /** A link to the licence or the permission, when there is one to read. */
+  licenseUrl?: string;
+  /** Set when the source covers only part of the Bible ("Psalms only"). */
+  coverage?: string;
+  /** True when the source's own text is not in the app, only links to where it is (Kent Hovind's videos). */
+  linksOnly?: boolean;
+  /** Whole documents shipped with the source, unedited (Dr. Hovind's seminar notebook), at /api/v1/notes/:source/files/:name. */
+  documents?: NotesDocument[];
   /** Book id -> size of that book's download. */
   books: Record<string, { bytes: number; sha256: string; entries: number }>;
   bytes: number;
+}
+
+/** A whole document that comes with a notes source, served as it is. */
+export interface NotesDocument {
+  name: string;
+  title: string;
+  type: string;
+  bytes: number;
+  sha256: string;
+  credit: string;
+  license: string;
+  origin: { name: string; url: string };
 }
 
 export interface StrongsEntry {
