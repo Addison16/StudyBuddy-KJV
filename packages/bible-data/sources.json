@@ -173,10 +173,20 @@
       "local": "hovind-seminars.json",
       "url": "https://www.blueletterbible.org/audio_video/hovind_kent/creation/Creation.cfm",
       "sha256": "25b8a596b6df0999a1e27ad3419dd1b06b6f4c53182ffd95c848274bf6af6cf7",
-      "license": "Links only: no text of Dr. Hovind's is copied into the app. The videos stay on Blue Letter Bible and his own channels.",
+      "license": "The seminar listings are links only: none of Dr. Hovind's words are copied into the notes. The videos stay on Blue Letter Bible and his own channels.",
       "credit": "Dr. Kent Hovind's Creation Seminar Series (2003), listed on the verses Blue Letter Bible gives for each seminar.",
       "originName": "Blue Letter Bible",
       "originUrl": "https://www.blueletterbible.org/audio_video/hovind_kent/creation/Creation.cfm"
+    },
+    {
+      "id": "doc-hovind-notebook",
+      "file": "hovind-creation-seminar-notebook-2003.pdf",
+      "url": "https://archive.org/download/26071880-kent-hovind-creation-vs-evolution-notebook/26071880-Kent-Hovind-Creation-vs-Evolution-Notebook.pdf",
+      "sha256": "18ff90bbceb35b9c63b818f436a5702da9587f9c1cd1ee7db483c28847dfb3e5",
+      "license": "Copyright © 2003 by CSE Ministry. Its own permission, printed on the copyright page: \"Permission is granted to duplicate as is (unedited) for free distribution only.\" Shipped whole and unedited, never sold; anyone who sells Study Buddy must leave it out.",
+      "credit": "Dr. Kent Hovind, Creation Seminar Notebook (Creation Science Evangelism, 2003, ISBN 1-58468-018-0), the notebook for his seven-part creation seminar. A scan of the printed book, as archived on the Internet Archive.",
+      "originName": "Internet Archive",
+      "originUrl": "https://archive.org/details/26071880-kent-hovind-creation-vs-evolution-notebook"
     }
   ],
   "verify": [

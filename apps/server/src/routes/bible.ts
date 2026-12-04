@@ -1,4 +1,4 @@
-import { createReadStream, statSync } from 'node:fs';
+import { createReadStream, existsSync, statSync } from 'node:fs';
 import type { FastifyInstance } from 'fastify';
 import { formatPassage, formatVerse, parseRef } from '@sb/shared';
 import { requireUser } from '../auth';
@@ -57,6 +57,19 @@ export async function bibleRoutes(app: FastifyInstance) {
     reply.header('cache-control', 'private, max-age=0, must-revalidate');
     reply.header('x-pack-gzip', '1');
     return reply.send(createReadStream(file));
+  });
+
+  /** A whole document that comes with a notes source (Dr. Hovind's seminar notebook), sent as it is. */
+  app.get('/api/v1/notes/:source/files/:name', async (req, reply) => {
+    requireUser(req);
+    const { source, name } = req.params as { source: string; name: string };
+    const doc = /^[a-z]+$/.test(source) && /^[\w.-]+$/.test(name) ? library.notesDocument(source, name) : null;
+    if (!doc || !existsSync(doc.path)) throw notFound('That document');
+    reply.header('content-type', doc.type);
+    reply.header('content-length', String(statSync(doc.path).size));
+    reply.header('content-disposition', `inline; filename="${name}"`);
+    reply.header('cache-control', 'private, max-age=86400');
+    return reply.send(createReadStream(doc.path));
   });
 
   // ---------------------------------------------------------------- offline packs

@@ -6,7 +6,8 @@
 //     John Wesley and C. H. Spurgeon's Treasury of David;
 //   openly licensed: Dr. Gene Kim's verse-by-verse commentary (Real Bible Believers, CC BY-SA), from a
 //     snapshot kept with the code;
-//   links only: Dr. Kent Hovind's creation seminars, listed on the verses they cover, with none of his words.
+//   links only: Dr. Kent Hovind's creation seminars, listed on the verses they cover, with none of his words;
+//     beside them his 2003 seminar notebook, whole and unedited, under its own free-distribution permission.
 // Every source says who wrote it, which work, and where the copy came from (NotesSource.author, work and
 // origin), and notes taken from separate articles or videos carry their own title and link (NoteEntry.a).
 // The translators' margin notes of 1611 come with the Bible text itself and are not built here.
@@ -20,7 +21,7 @@ import { fileURLToPath } from 'node:url';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { DatabaseSync } from 'node:sqlite';
 import { BOOKS } from '../shared/src/books';
-import type { NoteBody, NoteEntry, NoteOrigin, NotesBook, NotesSource } from '../shared/src/types';
+import type { NoteBody, NoteEntry, NoteOrigin, NotesBook, NotesDocument, NotesSource } from '../shared/src/types';
 import { readSwordZip } from './sword';
 import { NoteBuilder, bodyText, parseMySwordHref, parseOsisRef, stripTags, tokens, treasuryList, validVerse, vid, type Tag } from './notes-lib';
 import { KIM_CHANNELS, categoryPlace, fromPostHtml, origin, readSnapshot, titlePassage } from './genekim';
@@ -362,6 +363,8 @@ interface SourceDef {
   /** Books it covers, when not the whole Bible. Every other source must have notes in all 66 books. */
   coverage?: string;
   linksOnly?: boolean;
+  /** sources.json ids of whole documents shipped beside the notes, copied byte for byte. */
+  documents?: string[];
   entries: () => Raw[];
 }
 export const SOURCES: SourceDef[] = [
@@ -376,7 +379,7 @@ export const SOURCES: SourceDef[] = [
   { id: 'wesley', name: "John Wesley's Notes", short: 'Wesley', description: 'Short explanatory notes on the whole Bible.', author: 'John Wesley', work: 'Explanatory Notes upon the Old and New Testaments, 1755-1766', kind: 'commentary', entries: () => swordEntries('notes-wesley', 'osis') },
   { id: 'tdavid', name: "Spurgeon's Treasury of David", short: 'Treasury of David', description: "C. H. Spurgeon's exposition of the Psalms, psalm by psalm.", author: 'C. H. Spurgeon', work: 'The Treasury of David, 1869-1885', kind: 'commentary', coverage: 'Psalms only', entries: tdavidEntries },
   { id: 'genekim', name: "Dr. Gene Kim's Verse-by-Verse Commentary", short: 'Gene Kim', description: 'Written-up sermons from his verse-by-verse teaching, each with a link to the sermon video.', author: 'Dr. Gene Kim', work: 'Verse-by-verse commentary, Real Bible Believers (Bible Baptist Church, San Jose), 2020 onwards', kind: 'teaching', coverage: 'Genesis 1-2, Galatians 5, Ephesians and Revelation', entries: geneKimEntries },
-  { id: 'hovind', name: "Dr. Kent Hovind's Creation Seminars (links)", short: 'Hovind', description: 'Where to watch the creation seminar that covers a passage. Links only: the videos are not in the app.', author: 'Dr. Kent Hovind', work: 'Creation Seminar Series, 2003', kind: 'links', coverage: '15 passages from his seven creation seminars', linksOnly: true, entries: hovindEntries },
+  { id: 'hovind', name: "Dr. Kent Hovind's Creation Seminars (links)", short: 'Hovind', description: 'Where to watch the creation seminar that covers a passage, and his seminar notebook (PDF) to read. The videos are not in the app.', author: 'Dr. Kent Hovind', work: 'Creation Seminar Series, 2003', kind: 'links', coverage: '15 passages from his seven creation seminars', linksOnly: true, documents: ['doc-hovind-notebook'], entries: hovindEntries },
 ];
 
 export function convert(r: Raw): Converted {
@@ -436,12 +439,22 @@ if (isMain) {
       total += gz.length;
       count += entries.length;
     }
+    // Whole documents go beside the notes exactly as downloaded (their checksum was checked by the fetch).
+    const documents: NotesDocument[] = [];
+    for (const docId of def.documents ?? []) {
+      const d = src(docId);
+      const bytes = readFileSync(join(cache, d.file));
+      if (!d.originName || !d.originUrl) fail(`${docId}: no origin given`);
+      writeFileSync(join(out, 'notes', def.id, d.file), bytes);
+      documents.push({ name: d.file, title: d.credit.split(' (')[0].replace(/^Dr\. Kent Hovind, /, ''), type: d.file.endsWith('.pdf') ? 'application/pdf' : 'application/octet-stream', bytes: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex'), credit: d.credit, license: d.license, origin: { name: d.originName!, url: d.originUrl! } });
+      console.log(`  with ${d.file}, ${(bytes.length / 1024 / 1024).toFixed(1)} MB, unedited`);
+    }
     const from = def.origin ?? (s.originName && s.originUrl ? { name: s.originName, url: s.originUrl } : null);
     if (!from) fail(`${def.id}: no origin (where the copy came from) given`);
     manifest.push({
       id: def.id, name: def.name, short: def.short, description: def.description, credit: s.credit, license: s.license,
       author: def.author, work: def.work, kind: def.kind, origin: from,
-      ...(s.licenseUrl ? { licenseUrl: s.licenseUrl } : {}), ...(def.coverage ? { coverage: def.coverage } : {}), ...(def.linksOnly ? { linksOnly: true } : {}),
+      ...(s.licenseUrl ? { licenseUrl: s.licenseUrl } : {}), ...(def.coverage ? { coverage: def.coverage } : {}), ...(def.linksOnly ? { linksOnly: true } : {}), ...(documents.length ? { documents } : {}),
       books, bytes: total,
     });
     console.log(`${def.name}: ${count} notes, ${linked} references linked, ${unresolved.length} left as text, ${(total / 1024 / 1024).toFixed(2)} MB`);

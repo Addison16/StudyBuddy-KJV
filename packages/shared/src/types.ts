@@ -104,9 +104,23 @@ export interface NotesSource {
   coverage?: string;
   /** True when the source's own text is not in the app, only links to where it is (Kent Hovind's videos). */
   linksOnly?: boolean;
+  /** Whole documents shipped with the source, unedited (Dr. Hovind's seminar notebook), at /api/v1/notes/:source/files/:name. */
+  documents?: NotesDocument[];
   /** Book id -> size of that book's download. */
   books: Record<string, { bytes: number; sha256: string; entries: number }>;
   bytes: number;
+}
+
+/** A whole document that comes with a notes source, served as it is. */
+export interface NotesDocument {
+  name: string;
+  title: string;
+  type: string;
+  bytes: number;
+  sha256: string;
+  credit: string;
+  license: string;
+  origin: { name: string; url: string };
 }
 
 export interface StrongsEntry {

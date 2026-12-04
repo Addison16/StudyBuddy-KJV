@@ -72,6 +72,11 @@ export function loadLibrary() {
 export const library = {
   packs: () => manifest.packs,
   notesSources: () => notesSources,
+  /** A whole document shipped with a notes source, when the source lists it. */
+  notesDocument(source: string, name: string): { path: string; type: string } | null {
+    const d = notesSources.find((x) => x.id === source)?.documents?.find((x) => x.name === name);
+    return d ? { path: join(config.libraryDir, 'notes', source, d.name), type: d.type } : null;
+  },
   notesFile(source: string, book: string): string | null {
     const s = notesSources.find((x) => x.id === source);
     return s && s.books[book] ? join(config.libraryDir, 'notes', s.id, `${book}.json.gz`) : null;

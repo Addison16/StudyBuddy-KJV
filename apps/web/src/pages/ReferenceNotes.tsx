@@ -6,8 +6,9 @@
 // original. The foot of the panel says where the app's copy came from and under what licence.
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { ExternalLink, PlayCircle } from 'lucide-react';
+import { ExternalLink, FileText, PlayCircle } from 'lucide-react';
 import { formatPassage, readerPath, vVerse, type Book, type NoteBody, type NoteEntry, type NotesSource } from '@sb/shared';
+import { fmtBytes } from '../lib/api';
 import { bibleNow } from '../lib/library';
 import { MARGIN_SOURCE, NOTE_KINDS, notesFor, useNotesBook, useNotesSources } from '../lib/notes';
 import { setPrefs, usePrefs } from '../lib/prefs';
@@ -104,6 +105,23 @@ function Entry({ e, label, source }: { e: NoteEntry; label?: string; source: Not
   );
 }
 
+/** Whole documents that come with a source (Dr. Hovind's seminar notebook), with their own credit and permission. */
+export function SourceDocuments({ source }: { source: NotesSource }) {
+  if (!source.documents?.length) return null;
+  return (
+    <div className="stack tight">
+      {source.documents.map((d) => (
+        <div key={d.name} className="ref-doc">
+          <a className="btn small" href={`/api/v1/notes/${source.id}/files/${encodeURIComponent(d.name)}`} target="_blank" rel="noopener">
+            <FileText aria-hidden /> Read his {d.title.toLowerCase()} (PDF, {fmtBytes(d.bytes)})
+          </a>
+          <p className="tiny quiet">{d.credit} {d.license} <OutLink href={d.origin.url}>{d.origin.name}</OutLink></p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /** Where the app's copy came from, and its licence: the foot of the panel. */
 export function SourceCredit({ source }: { source: NotesSource }) {
   return (
@@ -193,6 +211,7 @@ export function ReferenceNotes({ book, ch, verse }: { book: Book; ch: number; ve
       </label>
       <h3 className="small" style={{ margin: 0 }}>{here}</h3>
       {body}
+      {source && <SourceDocuments source={source} />}
       {source ? <SourceCredit source={source} /> : <p className="tiny quiet">From the 1611 translators, as printed in the 1769 text. Public domain.</p>}
     </div>
   );
