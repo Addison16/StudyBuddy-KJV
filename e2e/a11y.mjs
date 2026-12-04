@@ -29,6 +29,7 @@ const PAGES = [
     await p.click('.bible-picker >> text=Done');
     await p.waitForSelector('.compare-row.differs', { timeout: 90000 });
   }, after: async (p) => { await p.click('text=Stop comparing'); } },
+  { name: 'map', path: '/map?b=GEN&c=12&p=a64f355', wait: '.place-map svg' },
   { name: 'search', path: '/search?q=living%20water', wait: 'text=John 4:10' },
   { name: 'studies', path: '/studies' },
   { name: 'study', path: '/studies/meet-jesus' },

@@ -191,6 +191,16 @@ try {
     await page.waitForSelector('article.scripture:not(.compare) #v16');
   });
 
+  await step('find a place on the Bible map', async () => {
+    await page.goto(`${BASE}/map?b=GEN&c=12`);
+    await page.waitForSelector('.place-map svg .pm-place');
+    await page.fill('input[aria-label="Find a place by name"]', 'bethel');
+    await page.click('[aria-label="Places found"] button:has-text("Beth-el")');
+    await page.waitForSelector('.place-card >> text=Genesis 28:19');
+    await page.goto(`${BASE}/read/john/3`);
+    await page.waitForSelector('#v16');
+  });
+
   await step('add a prayer from a verse and mark it answered', async () => {
     await page.click('#v16');
     await page.waitForSelector('.tools');

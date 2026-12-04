@@ -86,6 +86,11 @@ export const library = {
     const f = join(config.libraryDir, 'audio.json');
     return existsSync(f) ? f : null;
   },
+  /** Bible places and the map outline (places.json), or null when this build has none. */
+  placesFile(): string | null {
+    const f = join(config.libraryDir, 'places.json');
+    return existsSync(f) ? f : null;
+  },
   packFile: (id: string) => (id === 'content' ? join(config.libraryDir, 'content.json') : join(config.libraryDir, `${id}.json.gz`)),
   content: () => content,
   verse: (id: number) => plain.get(id),

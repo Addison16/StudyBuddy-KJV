@@ -15,6 +15,7 @@ import { Lines, RefText, Tabs, toast, useMedia } from '../components/ui';
 import { useAsk } from './Ask';
 import type { Highlight } from './Reader';
 import { ReferenceNotes } from './ReferenceNotes';
+import { PlacesTab } from './Places';
 import { logFirst, logWords } from '../lib/game';
 import type { TextRange } from '../lib/selection';
 
@@ -427,7 +428,7 @@ function useAskButton() {
 // ---------------------------------------------------------------- study panel: related verses, notes, intro, words
 
 export function StudyPanel({ book, ch, verse, initial = 'related', onWord, onOpenNote }: {
-  book: Book; ch: number; verse: number; initial?: 'related' | 'reference' | 'notes' | 'intro' | 'words';
+  book: Book; ch: number; verse: number; initial?: 'related' | 'reference' | 'notes' | 'intro' | 'words' | 'places';
   onWord: (text: string, strongs: string | undefined, verse: number) => void; onOpenNote: (n: Note & { id: string }) => void;
 }) {
   const [tab, setTab] = useState(initial);
@@ -468,6 +469,7 @@ export function StudyPanel({ book, ch, verse, initial = 'related', onWord, onOpe
         { id: 'related', label: 'Related' },
         { id: 'reference', label: 'Reference' },
         { id: 'words', label: 'Words' },
+        { id: 'places', label: 'Places' },
         { id: 'notes', label: `Notes${chNotes.length ? ` (${chNotes.length})` : ''}` },
         { id: 'intro', label: 'Book' },
       ]} />
@@ -489,6 +491,7 @@ export function StudyPanel({ book, ch, verse, initial = 'related', onWord, onOpe
         </div>
       )}
       {tab === 'reference' && <ReferenceNotes book={book} ch={ch} verse={verse} />}
+      {tab === 'places' && <PlacesTab book={book} ch={ch} />}
       {tab === 'words' && words && (
         <div className="stack">
           {!edition.strongs && (

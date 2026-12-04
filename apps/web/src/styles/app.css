@@ -689,3 +689,40 @@ mark.diff { background: color-mix(in srgb, var(--hl-sun) 45%, transparent); colo
 .prayer-answer { margin-top: 6px; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--hl-leaf) 35%, transparent); }
 .prayer-editor .check span { display: inline; }
 .prayers h2 { font-size: 20px; margin: 10px 0 8px; }
+
+/* ---------------------------------------------------------------- Bible places map */
+:root, [data-theme='parchment'] { --map-sea: #dfe8ea; --map-land: #f3ecdc; --map-coast: #b9ab90; --map-river: #8fb3c4; }
+[data-theme='sepia'] { --map-sea: #d8dccf; --map-land: #efe3c6; --map-coast: #b39f7c; --map-river: #8aa8b0; }
+[data-theme='night'] { --map-sea: #0f1b24; --map-land: #232833; --map-coast: #3d4554; --map-river: #2f5568; }
+.place-map { position: relative; height: 320px; border-radius: var(--r-card); overflow: hidden; background: var(--map-sea); border: 1px solid var(--line); touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+.place-map:active { cursor: grabbing; }
+.place-map.in-panel { height: 260px; }
+.place-map.big { height: min(62vh, 640px); }
+.place-map svg { display: block; width: 100%; height: 100%; }
+.pm-land { fill: var(--map-land); stroke: var(--map-coast); stroke-width: 1px; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.pm-lake { fill: var(--map-sea); stroke: var(--map-coast); stroke-width: 0.8px; vector-effect: non-scaling-stroke; }
+.pm-river { fill: none; stroke: var(--map-river); stroke-width: 1.4px; vector-effect: non-scaling-stroke; stroke-linecap: round; stroke-linejoin: round; }
+.pm-place { cursor: pointer; }
+.pm-hit { fill: transparent; }
+.pm-pin { fill: var(--accent); stroke: var(--raised); stroke-width: 2px; vector-effect: non-scaling-stroke; }
+.pm-place.unsure .pm-pin { fill: var(--raised); stroke: var(--accent); stroke-dasharray: 3 2; }
+.pm-place.on .pm-pin { fill: var(--text); stroke: var(--raised); stroke-dasharray: none; }
+.pm-label { font-family: var(--sans); font-weight: 600; fill: var(--text); paint-order: stroke; stroke: var(--map-land); stroke-width: 3px; vector-effect: non-scaling-stroke; stroke-linejoin: round; pointer-events: none; }
+.pm-place.area .pm-label { font-family: var(--serif); font-style: italic; font-weight: 500; fill: var(--quiet); letter-spacing: 0.04em; }
+.pm-place.on .pm-label { fill: var(--accent); }
+.pm-controls { position: absolute; top: 8px; right: 8px; display: flex; flex-direction: column; gap: 4px; }
+.pm-controls .icon-btn { width: 36px; height: 36px; background: var(--raised); border: 1px solid var(--line); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08); }
+.pm-scale { position: absolute; left: 10px; bottom: 8px; display: flex; flex-direction: column; gap: 2px; font: 500 11px/1 var(--sans); color: var(--quiet); pointer-events: none; }
+.pm-scale i { display: block; height: 5px; border: 1.5px solid var(--quiet); border-top: 0; }
+.pm-unsure { display: inline-block; padding: 1px 8px; border-radius: 999px; border: 1px dashed var(--quiet); color: var(--quiet); }
+.place-list > li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 10px 2px; }
+.place-list > li.on { background: var(--tint); }
+.place-name { background: none; border: 0; padding: 0; font: inherit; color: var(--text); cursor: pointer; text-align: left; }
+.place-name:hover strong { color: var(--accent); }
+.place-verses { flex-basis: 100%; color: var(--quiet); }
+.place-verses a { color: var(--accent); }
+.map-find { position: relative; margin: 12px 0; }
+.map-find svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--quiet); pointer-events: none; }
+.map-find .input { padding-left: 42px; }
+.chips-row { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.place-card h2 { margin: 0; }

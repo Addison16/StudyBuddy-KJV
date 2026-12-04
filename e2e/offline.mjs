@@ -74,6 +74,8 @@ try {
     await page.reload();
     await page.waitForSelector('nav >> text=Read');
     await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+    await go('/map');
+    await page.waitForSelector('.place-map .pm-place');
     await go('/read/john/1');
     await page.waitForSelector('article.scripture #v1');
   });
@@ -94,6 +96,11 @@ try {
     await page.waitForSelector('article.scripture #v28');
     const t = await page.textContent('#v28');
     if (!t?.includes('all things work together for good')) throw new Error(`Romans 8:28 reads "${t}"`);
+  });
+
+  await step('the Bible places map opens offline', async () => {
+    await go('/map?b=GEN&c=12');
+    await page.waitForSelector('.place-map .pm-place');
   });
 
   await step('search works offline', async () => {
