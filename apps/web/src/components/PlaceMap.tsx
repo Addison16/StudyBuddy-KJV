@@ -84,17 +84,20 @@ export function PlaceMap({ outline, places, selected, onSelect, label, className
   useEffect(() => {
     if (aspect) setView(fitView(places, aspect, near));
   }, [key, aspect > 0]); // eslint-disable-line react-hooks/exhaustive-deps
-  // Bring a place chosen from the list into view.
+  // Bring a place chosen from the list into view: once for each choice, including one in the link
+  // the map opened with (applied as soon as the map has its first view), never again on a pan.
+  const shown = useRef<string | null | undefined>(undefined);
   useEffect(() => {
     const p = places.find((x) => x.id === selected);
-    if (!p || !view) return;
+    if (!p || !view || shown.current === selected) return;
+    shown.current = selected;
     const [px, py] = project(p.x, p.y);
     const m = view.w * 0.1;
     if (zoomIn && view.w > 3) {
       const w = 2.4;
       setView({ x: px - w / 2, y: py - (w * view.h) / view.w / 2, w, h: (w * view.h) / view.w });
     } else if (px < view.x + m || px > view.x + view.w - m || py < view.y + m || py > view.y + view.h - m) setView({ ...view, x: px - view.w / 2, y: py - view.h / 2 });
-  }, [selected]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [selected, !!view]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const detail = !!view && within(view, near);
   const paths = useMemo(

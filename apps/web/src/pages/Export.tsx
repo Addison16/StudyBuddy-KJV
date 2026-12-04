@@ -5,7 +5,7 @@ import { Fragment, useMemo, useState } from 'react';
 import { Download, Printer } from 'lucide-react';
 import { buildExport, exportMarkdown, parseRef, type ExportSection } from '@sb/shared';
 import { BackLink, Lines, toast, useTitle } from '../components/ui';
-import { passageVerses, useBible } from '../lib/library';
+import { passageVerses, useBible, verseRawOf } from '../lib/library';
 import { useCollection } from '../lib/sync';
 import { useSession } from '../lib/session';
 import type { Note } from './ReaderTools';
@@ -46,7 +46,8 @@ export function ExportPage() {
       bookmarks,
       prayers,
       verse: (start, end) => passageVerses(bible, { start, end: end ?? start }, 60).map((v) => v.text).join(' '),
-      parse: (r) => parseRef(r)?.start ?? null,
+      raw: (v) => verseRawOf(bible, v),
+      parse: (r) => parseRef(r),
       date: fmt,
     });
   }, [bible, notes, highlights, bookmarks, prayers, me]);

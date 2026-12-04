@@ -2,6 +2,7 @@
 // in Bible order with the words of each verse. The same model is written as Markdown (to keep or move
 // to another app) and drawn as a page to print or save as a PDF.
 import { formatPassage, formatVerse } from './refs';
+import { placePart } from './marks';
 
 export interface ExportItem {
   /** Sorts the item in Bible order; prayers without a verse sort by date after. */
@@ -31,8 +32,10 @@ export interface ExportInput {
   prayers: { text: string; ref?: string; createdAt: number; answeredAt?: number | null; answer?: string }[];
   /** The words of one verse, or of a passage. */
   verse: (start: number, end?: number) => string;
-  /** Turns a typed reference ("John 14:13") into a verse id for sorting, if it is one. */
-  parse?: (ref: string) => number | null;
+  /** A verse's text exactly as the reader draws it, which marked-word offsets count into. Defaults to `verse`. */
+  raw?: (v: number) => string;
+  /** Turns a typed reference ("John 14:13", "Psalm 23") into the passage it names, if it is one. */
+  parse?: (ref: string) => { start: number; end: number } | null;
   /** Formats a date for this reader. */
   date: (t: number) => string;
   now?: number;
@@ -40,24 +43,35 @@ export interface ExportInput {
 
 const COLORS: Record<string, string> = { sun: 'yellow', leaf: 'green', sky: 'blue', rose: 'pink', plum: 'purple', clay: 'orange' };
 
-/** Wraps the marked words in **, finding them in the verse when their place has moved. */
+/**
+ * Wraps the marked words in **: placed by their saved offsets, then by finding the words nearest
+ * there, as the reader does. Overlapping marks are joined, so every marked word is kept.
+ */
 export function markWords(text: string, marks: { from?: number; to?: number; text?: string }[]): string {
   const spans: [number, number][] = [];
   for (const m of marks) {
-    let at = m.text ? text.indexOf(m.text) : -1;
-    if (at < 0 && m.from !== undefined && m.to !== undefined && m.to <= text.length) at = m.from;
-    const len = m.text?.length ?? (m.to ?? 0) - (m.from ?? 0);
-    if (at >= 0 && len > 0) spans.push([at, at + len]);
+    const from = m.from ?? 0;
+    const to = m.to ?? from;
+    const at = m.text ? placePart(text, { from, to, text: m.text }) : to > from && to <= text.length ? ([from, to] as [number, number]) : null;
+    if (at && at[1] > at[0]) spans.push(at);
   }
   spans.sort((a, b) => a[0] - b[0]);
+  const joined: [number, number][] = [];
+  for (const sp of spans) {
+    const last = joined[joined.length - 1];
+    if (last && sp[0] <= last[1]) last[1] = Math.max(last[1], sp[1]);
+    else joined.push([...sp]);
+  }
   let out = '';
   let pos = 0;
-  for (const [a, b] of spans) {
-    if (a < pos) continue;
-    out += `${text.slice(pos, a)}**${text.slice(a, b).trim()}**${/\s$/.test(text.slice(a, b)) ? ' ' : ''}`;
+  for (const [a, b] of joined) {
+    const words = text.slice(a, b);
+    const lead = words.length - words.trimStart().length;
+    const core = words.trim();
+    out += `${text.slice(pos, a + lead)}**${core}**${words.slice(lead + core.length)}`;
     pos = b;
   }
-  return out + text.slice(pos);
+  return (out + text.slice(pos)).replace(/\s+/g, ' ').trim();
 }
 
 export function buildExport(input: ExportInput): StudyExport {
@@ -80,10 +94,9 @@ export function buildExport(input: ExportInput): StudyExport {
   const highlights: ExportItem[] = [...byVerse].map(([v, hs]) => {
     const whole = hs.find((h) => h.from === undefined);
     const parts = hs.filter((h) => h.from !== undefined);
-    const text = input.verse(v);
     const kinds = (list: typeof hs) => [...new Set(list.map((h) => (h.color ? COLORS[h.color] ?? h.color : 'underlined')))].join(', ');
     const meta = [whole ? kinds([whole]) : '', parts.length ? `marked words, ${kinds(parts)}` : ''].filter(Boolean).join('; ');
-    return { key: v, title: formatVerse(v), quote: parts.length ? markWords(text, parts) : text, meta };
+    return { key: v, title: formatVerse(v), quote: parts.length ? markWords((input.raw ?? input.verse)(v), parts) : input.verse(v), meta };
   });
 
   const bookmarks: ExportItem[] = input.bookmarks.map((b) => ({ key: b.v, title: formatVerse(b.v), quote: input.verse(b.v) }));
@@ -93,7 +106,7 @@ export function buildExport(input: ExportInput): StudyExport {
     return {
       key: (p.answeredAt ? 2e12 : 1e12) + p.createdAt,
       title: p.text.trim(),
-      quote: at ? input.verse(at) : undefined,
+      quote: at ? input.verse(at.start, at.end) : undefined,
       body: p.answeredAt && p.answer ? `Answered: ${p.answer.trim()}` : undefined,
       meta: [p.ref, `Prayed from ${input.date(p.createdAt)}`, p.answeredAt ? `answered ${input.date(p.answeredAt)}` : ''].filter(Boolean).join(' · '),
     };

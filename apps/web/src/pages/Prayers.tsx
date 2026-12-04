@@ -5,11 +5,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { Check, HandHeart, Pencil, RotateCcw, Share2, Trash2, Users } from 'lucide-react';
 import { formatPassage, formatVerse, newId, parseRef, readerPath, vid } from '@sb/shared';
-import { del, get, post, put } from '../lib/api';
+import { del, get, post } from '../lib/api';
 import { todayNum } from '../lib/game';
 import { useGroup, loadGroup } from '../lib/group';
 import { useSession } from '../lib/session';
-import { deleteRecord, patchRecord, putRecord, useCollection } from '../lib/sync';
+import { deleteRecord, patchRecord, putRecord, sendLater, useCollection } from '../lib/sync';
 import { Empty, ErrorBox, Lines, toast } from '../components/ui';
 
 export interface Prayer {
@@ -30,14 +30,14 @@ const KINDS: { id: PrayerKind; label: string }[] = [
   { id: 'me', label: 'Myself' }, { id: 'family', label: 'Family' }, { id: 'church', label: 'Church' }, { id: 'others', label: 'Others' }, { id: 'world', label: 'The world' },
 ];
 
-/** Sends a shared prayer's words to the group page, or takes it off. Quiet when offline: it is sent again on the next change. */
-async function syncShared(id: string, p: Prayer) {
-  try {
-    if (p.shared) await put(`/group/prayers/${id}`, { text: p.text, ref: p.ref ?? null, answeredAt: p.answeredAt ?? null, answer: p.answer ?? null });
-    else await del(`/group/prayers/${id}`);
-  } catch {
-    // The person's own list is what matters; the group copy catches up next time.
-  }
+/**
+ * Sends a shared prayer's words to the group page, or takes it off. The request is kept on this
+ * device until it goes through, so a prayer unshared or deleted while offline still leaves the group page.
+ */
+function syncShared(id: string, p: Prayer) {
+  return sendLater(`group-prayer:${id}`, p.shared
+    ? { method: 'PUT', path: `/group/prayers/${id}`, body: { text: p.text, ref: p.ref ?? null, answeredAt: p.answeredAt ?? null, answer: p.answer ?? null } }
+    : { method: 'DELETE', path: `/group/prayers/${id}` });
 }
 
 export function Prayers() {
@@ -244,8 +244,9 @@ export function GroupPrayers() {
     void load();
   }, []);
   async function prayed(id: string) {
-    setList((l) => l?.map((p) => (p.id === id ? { ...p, prayedToday: true, prayed: p.prayed + 1 } : p)) ?? l);
-    await post(`/group/prayers/${id}/prayed?day=${todayNum()}`).catch(setErr);
+    // The count is of people, not days, so it comes back from the server rather than being added to here.
+    setList((l) => l?.map((p) => (p.id === id ? { ...p, prayedToday: true } : p)) ?? l);
+    await post(`/group/prayers/${id}/prayed?day=${todayNum()}`).then(load, setErr);
   }
   async function takeDown(id: string) {
     await del(`/group/prayers/${id}`).catch(setErr);

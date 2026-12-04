@@ -108,6 +108,11 @@ export function VersePicture({ text, refLabel }: { text: string; refLabel: strin
   const [choice, setChoice] = useState<Choice>(remembered);
   const [fits, setFits] = useState(true);
   const [ready, setReady] = useState(false);
+  // What the canvas shows now. Saving waits until it shows the current choices, so a font still
+  // loading can never give a blank or out-of-date picture.
+  const want = JSON.stringify([text, refLabel, choice]);
+  const [drawn, setDrawn] = useState('');
+  const current = drawn === want;
   const set = (p: Partial<Choice>) => {
     const next = { ...choice, ...p };
     setChoice(next);
@@ -127,6 +132,7 @@ export function VersePicture({ text, refLabel }: { text: string; refLabel: strin
         if (!live || !canvas.current) return;
         setFits(drawVerse(canvas.current, text, refLabel, choice));
         setReady(true);
+        setDrawn(JSON.stringify([text, refLabel, choice]));
       });
     return () => {
       live = false;
@@ -140,6 +146,7 @@ export function VersePicture({ text, refLabel }: { text: string; refLabel: strin
       else res(null);
     });
   async function save() {
+    if (!current) return;
     const b = await blob();
     if (!b) return;
     const url = URL.createObjectURL(b);
@@ -154,6 +161,7 @@ export function VersePicture({ text, refLabel }: { text: string; refLabel: strin
   }
   const canShareFiles = typeof navigator.canShare === 'function' && navigator.canShare({ files: [new File([''], 'x.png', { type: 'image/png' })] });
   async function share() {
+    if (!current) return;
     const b = await blob();
     if (!b) return;
     await navigator.share({ files: [new File([b], name, { type: 'image/png' })], title: refLabel }).catch(() => undefined);
@@ -183,8 +191,8 @@ export function VersePicture({ text, refLabel }: { text: string; refLabel: strin
       <Seg label="Shape" value={choice.shape} onChange={(shape) => set({ shape })} items={(Object.keys(SHAPES) as Shape[]).map((id) => ({ id, label: SHAPES[id].label }))} />
       <Seg label="Lettering" value={choice.font} onChange={(font) => set({ font })} items={(Object.keys(FONTS) as Font[]).map((id) => ({ id, label: FONTS[id].label }))} />
       <div className="row" style={{ gap: 8 }}>
-        <button className="btn" onClick={() => void save()}><Download aria-hidden /> Save picture</button>
-        {canShareFiles && <button className="btn ghost" onClick={() => void share()}><Share2 aria-hidden /> Send</button>}
+        <button className="btn" disabled={!current} aria-busy={!current} onClick={() => void save()}><Download aria-hidden /> Save picture</button>
+        {canShareFiles && <button className="btn ghost" disabled={!current} onClick={() => void share()}><Share2 aria-hidden /> Send</button>}
       </div>
     </div>
   );
