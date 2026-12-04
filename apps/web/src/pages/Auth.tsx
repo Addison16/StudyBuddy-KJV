@@ -178,6 +178,37 @@ function alertLater(msg: string) {
 
 // ---------------------------------------------------------------- sign in
 
+/** "Forgot your password?": a reset link by email, on servers that send email. */
+function ForgotPassword() {
+  const [open, setOpen] = useState(false);
+  const [login, setLogin] = useState('');
+  const [done, setDone] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>();
+  const [busy, setBusy] = useState(false);
+  if (!open) return <p className="small mt"><button className="reflink" onClick={() => setOpen(true)}>Forgot your password?</button></p>;
+  if (done) return <p className="small mt note-box" role="status">{done}</p>;
+  return (
+    <form
+      className="stack mt forgot"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        setBusy(true);
+        setError(undefined);
+        try {
+          setDone((await post<{ message: string }>('/auth/forgot', { login })).message);
+        } catch (err) {
+          setError(err);
+        }
+        setBusy(false);
+      }}
+    >
+      <Field label="Your username or email" value={login} onChange={(e) => setLogin(e.target.value)} autoComplete="username" required autoFocus />
+      <ErrorBox error={error} />
+      <button className="btn block" disabled={busy || !login.trim()}>{busy ? 'Sending…' : 'Email me a reset link'}</button>
+    </form>
+  );
+}
+
 export function SignIn({ server }: { server: ServerInfo }) {
   useTitle('Sign in');
   const { signedIn } = useSession();
@@ -210,7 +241,7 @@ export function SignIn({ server }: { server: ServerInfo }) {
         <ErrorBox error={error} />
         <button className="btn primary block" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
       </form>
-      <p className="small quiet mt">Forgot your password? Ask the person who runs this server for a temporary password or a reset link.</p>
+      {server.email ? <ForgotPassword /> : <p className="small quiet mt">Forgot your password? Ask the person who runs this server for a temporary password or a reset link.</p>}
       <hr />
       {server.joinMode === 'invite' ? (
         <form

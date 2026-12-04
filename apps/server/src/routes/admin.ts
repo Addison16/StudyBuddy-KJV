@@ -9,6 +9,7 @@ import { all, one, run, tx } from '../db';
 import { createBackup, listBackups } from '../backup';
 import { notify } from '../notices';
 import { audit, bad, getSettings, notFound, now, parse, publicOrigin, saveSettings, token } from '../util';
+import { mailOn, sendMail } from '../mail';
 import { displayName, email, username } from './account';
 import { leaveOnDelete } from './group';
 
@@ -164,9 +165,22 @@ export async function adminRoutes(app: FastifyInstance) {
     const { id } = req.params as { id: string };
     const target = one<{ display_name: string }>('SELECT display_name FROM users WHERE id = ?', id);
     if (!target) throw notFound('That person');
+    const body = parse(z.object({ send: z.boolean().optional() }), req.body ?? {});
+    const who = one<{ email: string | null }>('SELECT email FROM users WHERE id = ?', id);
+    if (body.send && (!mailOn() || !who?.email)) throw bad(mailOn() ? 'That person has no email address.' : 'This server does not send email.');
     const t = createResetToken(id, 48);
-    audit(req, 'user.reset_link', { id, name: target.display_name });
-    return { url: `${publicOrigin(req)}/reset/${t}`, expiresInHours: 48 };
+    const url = `${publicOrigin(req)}/reset/${t}`;
+    if (body.send) {
+      await sendMail({
+        to: who!.email!,
+        subject: 'Choose a new Study Buddy password',
+        text: `Hello ${target.display_name},\n\nYour admin sent you a link to choose a new password. It works for 48 hours, once:\n${url}`,
+      }).catch((e: Error) => {
+        throw bad(`The email could not be sent: ${e.message}`);
+      });
+    }
+    audit(req, body.send ? 'user.reset_link_emailed' : 'user.reset_link', { id, name: target.display_name });
+    return { url, expiresInHours: 48, sent: !!body.send };
   });
 
   app.delete('/api/v1/admin/users/:id', async (req) => {
@@ -211,6 +225,38 @@ export async function adminRoutes(app: FastifyInstance) {
     );
     audit(req, 'invite.created', { note: body.note ?? null, days, maxUses: body.maxUses ?? null });
     return { code, url: `${publicOrigin(req)}/join/${code}` };
+  });
+
+  /** Emails an invite link to someone. */
+  app.post('/api/v1/admin/invites/:code/send', async (req) => {
+    const me = requireAdmin(req);
+    const { code } = req.params as { code: string };
+    const body = parse(z.object({ to: z.string().trim().email().max(200), message: z.string().trim().max(600).optional() }), req.body);
+    if (!mailOn()) throw bad('This server does not send email.');
+    const inv = one<{ code: string }>('SELECT code FROM invites WHERE code = ? AND revoked = 0', code);
+    if (!inv) throw notFound('That invite');
+    const s = getSettings();
+    await sendMail({
+      to: body.to,
+      subject: `${me.displayName} invited you to ${s.serverName}`,
+      text: `${me.displayName} invited you to read and study the Bible together on ${s.serverName}.${body.message ? `\n\n${body.message}` : ''}\n\nMake your account here:\n${publicOrigin(req)}/join/${code}`,
+    }).catch((e: Error) => {
+      throw bad(`The email could not be sent: ${e.message}`);
+    });
+    audit(req, 'invite.emailed', { code });
+    return { ok: true };
+  });
+
+  /** Sends a test email to the admin's own address. */
+  app.post('/api/v1/admin/email/test', async (req) => {
+    const me = requireAdmin(req);
+    if (!mailOn()) throw bad('Email is off. Set SMTP_URL (and SMTP_FROM) in the server environment to turn it on.');
+    const row = one<{ email: string | null }>('SELECT email FROM users WHERE id = ?', me.id);
+    if (!row?.email) throw bad('Add an email address to your own account first, in Settings.');
+    await sendMail({ to: row.email, subject: 'Study Buddy test email', text: 'Email works on this server.' }).catch((e: Error) => {
+      throw bad(`The email could not be sent: ${e.message}`);
+    });
+    return { ok: true, to: row.email };
   });
 
   app.delete('/api/v1/admin/invites/:code', async (req) => {

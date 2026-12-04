@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { Copy, Download, EyeOff, KeyRound, Link2, Pencil, Plus, Trash2, Check, Undo2, UserPlus, X } from 'lucide-react';
+import { Copy, Download, EyeOff, KeyRound, Link2, Mail, Pencil, Plus, Trash2, Check, Undo2, UserPlus, X } from 'lucide-react';
 import { AI_PROVIDER_KINDS, type AiProviderKind, type Takedown } from '@sb/shared';
 import { del, fmtBytes, fmtDate, get, patch, post, put } from '../lib/api';
 import { dayOf } from '@sb/shared';
@@ -146,6 +146,9 @@ function People() {
                       <button className="btn small ghost" onClick={() => setEditing(editing === u.id ? null : u.id)}><Pencil /> Edit</button>
                       {u.id !== me.user.id && <button className="btn small ghost" onClick={() => void resetPassword(u)}><KeyRound /> Reset password</button>}
                       <button className="btn small ghost" onClick={() => void run(async () => { const r = await post<{ url: string }>(`/admin/users/${u.id}/reset-link`); setShown({ kind: 'link', name: u.displayName, value: r.url }); })}><Link2 /> Reset link</button>
+                      {me.server.email && u.email && (
+                        <button className="btn small ghost" onClick={() => void run(async () => { await post(`/admin/users/${u.id}/reset-link`, { send: true }); toast(`Reset link emailed to ${u.displayName}.`); })}><Mail /> Email reset link</button>
+                      )}
                       {u.id !== me.user.id && (
                         <button className="icon-btn" aria-label={`Delete ${u.displayName}`} onClick={() => {
                           if (!confirm(`Delete ${u.displayName} and everything they made? This cannot be undone.`)) return;
@@ -222,7 +225,39 @@ function EditPerson({ user, onCancel, onSave }: { user: UserRow; onCancel: () =>
 
 interface Invite { code: string; url: string; createdAt: number; expiresAt: number | null; maxUses: number | null; uses: number; note: string | null; active: boolean }
 
+function SendInvite({ code, onDone }: { code: string; onDone: () => void }) {
+  const [to, setTo] = useState('');
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState<unknown>();
+  const [busy, setBusy] = useState(false);
+  return (
+    <form
+      className="stack send-invite"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        setBusy(true);
+        setError(undefined);
+        try {
+          await post(`/admin/invites/${code}/send`, { to, message: message || undefined });
+          toast(`Invite emailed to ${to}.`);
+          onDone();
+        } catch (err) {
+          setError(err);
+        }
+        setBusy(false);
+      }}
+    >
+      <label className="field"><span>Email address</span><input className="input" type="email" required value={to} onChange={(e) => setTo(e.target.value)} autoFocus /></label>
+      <label className="field"><span>A note from you (optional)</span><textarea className="input" rows={2} maxLength={600} value={message} onChange={(e) => setMessage(e.target.value)} /></label>
+      <ErrorBox error={error} />
+      <div className="row"><button className="btn small" disabled={busy}><Mail /> {busy ? 'Sending…' : 'Send invite'}</button><button type="button" className="btn small ghost" onClick={onDone}>Cancel</button></div>
+    </form>
+  );
+}
+
 function Invites() {
+  const me = useMe();
+  const [sending, setSending] = useState<string | null>(null);
   const [list, setList] = useState<Invite[] | null>(null);
   const [note, setNote] = useState('');
   const [days, setDays] = useState<number | null>(14);
@@ -258,15 +293,19 @@ function Invites() {
       {list && !list.length && <p className="quiet">No invites yet.</p>}
       <ul className="list">
         {list?.map((i) => (
-          <li key={i.code} className="row" style={{ minHeight: 56 }}>
+          <Fragment key={i.code}>
+          <li className="row" style={{ minHeight: 56 }}>
             <span className="grow">
               <strong className="small">{i.note || 'Invite'}</strong> {!i.active && <span className="badge">Used up or expired</span>}
               <br />
               <span className="tiny quiet">Made {fmtDate(i.createdAt)} · used {i.uses}{i.maxUses ? ` of ${i.maxUses}` : ''} · {i.expiresAt ? `ends ${fmtDate(i.expiresAt)}` : 'no end date'}</span>
             </span>
             <button className="btn small ghost" onClick={() => { void navigator.clipboard?.writeText(i.url); toast('Copied.'); }}><Copy /> Copy</button>
+            {me.server.email && i.active && <button className="btn small ghost" onClick={() => setSending(sending === i.code ? null : i.code)} aria-expanded={sending === i.code}><Mail /> Email</button>}
             <button className="icon-btn" aria-label="Revoke invite" onClick={async () => { await del(`/admin/invites/${i.code}`); void load(); }}><Trash2 /></button>
           </li>
+          {sending === i.code && <li><SendInvite code={i.code} onDone={() => setSending(null)} /></li>}
+          </Fragment>
         ))}
       </ul>
     </div>
@@ -496,6 +535,38 @@ function ServerSettings() {
         <ErrorBox error={error} />
         <button className="btn primary" style={{ alignSelf: 'flex-start' }} onClick={() => void save()}>Save</button>
       </div>
+      <EmailCard />
+    </div>
+  );
+}
+
+/** Whether this server sends email, and a test. Email is set up in the server's environment, not here. */
+function EmailCard() {
+  const me = useMe();
+  const [error, setError] = useState<unknown>();
+  const [busy, setBusy] = useState(false);
+  return (
+    <div className="card stack">
+      <h2>Email</h2>
+      {me.server.email ? (
+        <>
+          <p className="small" style={{ margin: 0 }}>This server sends email: password reset links people ask for, invites and reset links you send, and reading reminders for people who turn them on. Nothing else.</p>
+          <button className="btn small" style={{ alignSelf: 'flex-start' }} disabled={busy} onClick={async () => {
+            setBusy(true);
+            setError(undefined);
+            try {
+              const r = await post<{ to: string }>('/admin/email/test');
+              toast(`Test email sent to ${r.to}.`);
+            } catch (e) {
+              setError(e);
+            }
+            setBusy(false);
+          }}><Mail /> Send me a test email</button>
+        </>
+      ) : (
+        <p className="small quiet" style={{ margin: 0 }}>Email is off. To turn it on, give the server an SMTP account in its environment: <code>SMTP_URL</code> (for example <code>smtps://user:password@smtp.example.com:465</code>), <code>SMTP_FROM</code> and <code>PUBLIC_URL</code>, then restart it. The admin guide has the steps.</p>
+      )}
+      <ErrorBox error={error} />
     </div>
   );
 }
