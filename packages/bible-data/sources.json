@@ -179,6 +179,25 @@
       "originUrl": "https://www.blueletterbible.org/audio_video/hovind_kent/creation/Creation.cfm"
     },
     {
+      "id": "places-openbible",
+      "file": "openbible-ancient.jsonl",
+      "url": "https://raw.githubusercontent.com/openbibleinfo/Bible-Geocoding-Data/7eb18a5ee62f27b9b93bd6689ea272d76dd23b8f/data/ancient.jsonl",
+      "sha256": "b8187aa4737e8517ccc090f765d2be11da4c548cd2a59d3cdcb62e952cb8c0f2",
+      "license": "Creative Commons Attribution 4.0. Some coordinates come from OpenStreetMap (ODbL 1.0).",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "credit": "OpenBible.info Bible Geocoding Data (ancient places, their identifications and confidence), github.com/openbibleinfo/Bible-Geocoding-Data at commit 7eb18a5."
+    },
+    {
+      "id": "map-outline",
+      "file": "map-outline.json",
+      "local": "snapshots/map-outline.json",
+      "url": "https://github.com/nvkelso/natural-earth-vector",
+      "sha256": "aefaab667efeed91a646368d2932cb10d516eb4c53f887963334b32071b292cc",
+      "license": "Public domain (Natural Earth terms of use)",
+      "licenseUrl": "https://www.naturalearthdata.com/about/terms-of-use/",
+      "credit": "Coastlines, lakes and rivers of the Bible lands, cut and simplified from Natural Earth 1:10m data by packages/bible-data/snapshot-map.ts."
+    },
+    {
       "id": "doc-hovind-notebook",
       "file": "hovind-creation-seminar-notebook-2003.pdf",
       "url": "https://archive.org/download/26071880-kent-hovind-creation-vs-evolution-notebook/26071880-Kent-Hovind-Creation-vs-Evolution-Notebook.pdf",

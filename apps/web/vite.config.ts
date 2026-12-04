@@ -34,6 +34,12 @@ export default defineConfig({
         // including the range requests a player makes. Others stream from archive.org as usual.
         runtimeCaching: [
           {
+            // The Bible places map: kept after it is first fetched, refreshed in the background.
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname === '/api/v1/places',
+            handler: 'StaleWhileRevalidate',
+            options: { cacheName: 'sb-places', cacheableResponse: { statuses: [200] } },
+          },
+          {
             urlPattern: ({ url }) => /(^|\.)archive\.org$/.test(url.hostname) && url.pathname.startsWith('/download/'),
             handler: 'CacheFirst',
             // Only whole files saved by "Keep for offline" are kept; the player's own partial responses never are.

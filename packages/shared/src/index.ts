@@ -11,3 +11,4 @@ export * from './editions';
 export * from './marks';
 export * from './diff';
 export * from './audio';
+export * from './places';

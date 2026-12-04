@@ -37,6 +37,7 @@ Read the KJV, mark it up, keep notes, work through guided studies, write your ow
 - Each session mixes reading, teaching, questions with explained answers, memory verses, prayer and a step to take.
 - **"Where Christians differ"** sections where Bible-believing churches disagree, such as baptism, spiritual gifts and the millennium.
 - **6 reading plans**, **5 memory verse sets** with spaced review, and **follow-up reminders** for questions you park while reading.
+- A **map of Bible places**: the study panel's Places tab maps every place named in the chapter, and the Bible places page finds any of 1,189 places by name with every KJV verse that names it. It is drawn from a bundled outline, so it works offline, and marks places whose location scholars still dispute. Data from OpenBible.info (CC BY 4.0) and Natural Earth.
 - A **prayer list** in My Study: add a prayer (or tap Pray on a verse), mark the days you prayed, and mark it answered with how God answered. Share one with the group page if you like, and others who joined can tell you they prayed.
 
 ### Grow as you read

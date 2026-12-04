@@ -21,6 +21,7 @@ import { BiblePicker } from '../components/BiblePicker';
 import { useGame } from '../components/Game';
 import { ListenBar } from '../components/ListenBar';
 import { audioFor, useAudioIndex } from '../lib/audio';
+import { warmPlaces } from '../lib/places';
 import { chapterAct, logActs, logFirst } from '../lib/game';
 
 /** A highlight on a whole verse (id is the verse id), or on part of one (it also has from, to and text; see PartMark). */
@@ -46,6 +47,8 @@ export function Reader() {
     ? BOOKS.find((b) => b.slug === params.book) ?? BOOK_BY_ID[params.book.toUpperCase()] ?? APOCRYPHA.find((b) => b.slug === params.book) ?? APOCRYPHA_BY_ID[params.book.toUpperCase()]
     : undefined;
   const apocrypha = isApocrypha(book);
+  // Fetch the places map while reading, so the Places tab opens offline later.
+  useEffect(() => warmPlaces(), []);
   useEffect(() => {
     if (params.book && book) return;
     if (!last) return;
@@ -63,7 +66,7 @@ export function Reader() {
   const [sel, setSel] = useState<number[]>([]);
   const [noteFor, setNoteFor] = useState<{ v: number; end: number; id?: string } | null>(null);
   const [word, setWord] = useState<{ text: string; strongs?: string; verse: number } | null>(null);
-  const [panel, setPanel] = useState<'related' | 'reference' | 'notes' | 'intro' | 'words' | null>(null);
+  const [panel, setPanel] = useState<'related' | 'reference' | 'notes' | 'intro' | 'words' | 'places' | null>(null);
   const [picker, setPicker] = useState(false);
   const [biblePicker, setBiblePicker] = useState(false);
   const [wordsMode, setWordsMode] = useState(false);
