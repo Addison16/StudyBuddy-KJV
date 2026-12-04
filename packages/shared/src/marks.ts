@@ -44,9 +44,13 @@ export function snapToWords(text: string, from: number, to: number): [number, nu
 export function placePart(text: string, m: Pick<PartMark, 'from' | 'to' | 'text'>): [number, number] | null {
   if (text.slice(m.from, m.to) === m.text) return [m.from, m.to];
   if (!m.text) return null;
-  // The same words elsewhere: take the match nearest the original place.
+  // The same words elsewhere, as whole words (so "Son" does not land inside "Sonne"): take the
+  // match nearest the original place.
+  const whole = (i: number) =>
+    !(isWord(m.text[0]) && isWord(text[i - 1])) && !(isWord(m.text[m.text.length - 1]) && isWord(text[i + m.text.length]));
   let best = -1;
   for (let i = text.indexOf(m.text); i !== -1; i = text.indexOf(m.text, i + 1)) {
+    if (!whole(i)) continue;
     if (best === -1 || Math.abs(i - m.from) < Math.abs(best - m.from)) best = i;
   }
   if (best !== -1) return [best, best + m.text.length];
