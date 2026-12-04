@@ -171,6 +171,26 @@ try {
     await page.waitForSelector('article.scripture:not(.compare) #v16');
   });
 
+  await step('add a prayer from a verse and mark it answered', async () => {
+    await page.click('#v16');
+    await page.waitForSelector('.tools');
+    await page.click('.tools >> text=Pray');
+    await page.waitForSelector('.prayer-editor');
+    // Leaving the chapter can bring a seal's card; close it first.
+    await page.waitForTimeout(600);
+    await closeCards();
+    if ((await page.inputValue('.prayer-editor input.input')) !== 'John 3:16') throw new Error('The verse was not filled in');
+    await page.fill('.prayer-editor textarea', 'Smoke test prayer.');
+    await page.click('.prayer-editor button[type=submit]');
+    await page.click('.prayer >> text=I prayed today');
+    await page.waitForSelector('.prayer >> text=Prayed today');
+    await page.click('.prayer >> button:has-text("Answered")');
+    await page.click('.prayer >> text=Mark answered');
+    await page.waitForSelector('.prayer.is-answered >> text=Smoke test prayer.');
+    await page.goto(`${BASE}/read/john/3`);
+    await page.waitForSelector('article.scripture #v16');
+  });
+
   await step('note shows in My Study', async () => {
     await page.goto(`${BASE}/me/notes`);
     await page.waitForSelector('text=Smoke test note.');

@@ -292,6 +292,8 @@ export const COLLECTIONS = [
   'memory',
   'practice',
   'prefs',
+  // The prayer list: private to its owner unless they share one with the group page.
+  'prayers',
   // The reading log and the seals given from it. Records here are written once and never edited.
   'activity',
   'awards',

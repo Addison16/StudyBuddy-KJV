@@ -8,8 +8,9 @@ import { deleteRecord, patchRecord, putRecord, useCollection } from '../lib/sync
 import { Empty, Lines, Tabs, toast, useTitle } from '../components/ui';
 import type { Note } from './ReaderTools';
 import { Progress } from './Progress';
+import { Prayers } from './Prayers';
 
-type Tab = 'progress' | 'notes' | 'highlights' | 'bookmarks' | 'followups' | 'plans' | 'memory';
+type Tab = 'progress' | 'notes' | 'highlights' | 'bookmarks' | 'prayers' | 'followups' | 'plans' | 'memory';
 const DAY = 86_400_000;
 const BOXES = [0, 1, 3, 7, 14, 30, 60];
 /** The step a verse reaches after five right in a row: by heart. */
@@ -30,12 +31,13 @@ export function MyStudy() {
       <div className="page-head"><div><h1>My Study</h1><p>Everything you have made, in one place.</p></div></div>
       <Tabs<Tab> label="My Study" value={tab} onChange={(v) => navigate(`/me/${v}`, { replace: true })} items={[
         { id: 'progress', label: 'Progress' }, { id: 'notes', label: 'Notes' }, { id: 'highlights', label: 'Highlights' }, { id: 'bookmarks', label: 'Bookmarks' },
-        { id: 'followups', label: 'Follow-ups' }, { id: 'plans', label: 'Reading plans' }, { id: 'memory', label: 'Memory verses' },
+        { id: 'prayers', label: 'Prayers' }, { id: 'followups', label: 'Follow-ups' }, { id: 'plans', label: 'Reading plans' }, { id: 'memory', label: 'Memory verses' },
       ]} />
       {tab === 'progress' && <Progress />}
       {tab === 'notes' && <Notes />}
       {tab === 'highlights' && <Highlights />}
       {tab === 'bookmarks' && <Bookmarks />}
+      {tab === 'prayers' && <Prayers />}
       {tab === 'followups' && <Followups />}
       {tab === 'plans' && <Plans />}
       {tab === 'memory' && <Memory />}

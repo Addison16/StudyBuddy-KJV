@@ -5,7 +5,7 @@ import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Placeholder from '@tiptap/extension-placeholder';
 import {
-  Bold, Bookmark, Copy, Flag, Italic, Link2, List, ListOrdered, NotebookPen, Quote, Share2, Sparkles, Trash2, Underline, X, Network, Languages,
+  Bold, Bookmark, HandHeart, Copy, Flag, Italic, Link2, List, ListOrdered, NotebookPen, Quote, Share2, Sparkles, Trash2, Underline, X, Network, Languages,
 } from 'lucide-react';
 import { HIGHLIGHT_COLORS, editionById, partId, partsOverlapping, rawText, type Chapter, type PartMark, formatPassage, formatVerse, newId, readerPath, vBook, vChapter, vVerse, type BiblePack, type Book, type StrongsEntry } from '@sb/shared';
 import { bibleNow, passageVerses, relatedVerses, strongsEntry, useContent, verseTextOf } from '../lib/library';
@@ -36,6 +36,7 @@ export function VerseTools(props: {
   const reduce = useReducedMotion();
   const wide = useMedia('(min-width: 1024px)');
   const ask = useAsk();
+  const navigate = useNavigate();
   const ref = formatPassage({ start: verses[0], end: verses[verses.length - 1] });
   const all = verses.map((v) => hl.get(v));
   const color = all.every((h) => h?.color && h.color === all[0]?.color) ? all[0]?.color : null;
@@ -148,6 +149,7 @@ export function VerseTools(props: {
         <button className="tool" onClick={() => void copy()}><Copy aria-hidden />Copy</button>
         <button className="tool" onClick={() => void share()}><Share2 aria-hidden />Share</button>
         <button className="tool" onClick={() => void followUp()}><Flag aria-hidden />Later</button>
+        <button className="tool" onClick={() => navigate(`/me/prayers?verse=${verses[0]}`)}><HandHeart aria-hidden />Pray</button>
         {props.aiEnabled && (
           <button className="tool" onClick={() => ask.open({ ref, mode: 'explain' })}><Sparkles aria-hidden />Ask</button>
         )}

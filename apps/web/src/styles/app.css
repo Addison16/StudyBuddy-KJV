@@ -675,3 +675,13 @@ mark.diff { background: color-mix(in srgb, var(--hl-sun) 45%, transparent); colo
   .listen-bar { bottom: 24px; left: 50%; right: auto; width: min(560px, calc(100vw - 48px)); transform: translateX(-50%); }
 }
 
+/* The prayer list. */
+.prayer-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.prayer { display: flex; flex-direction: column; gap: 4px; }
+.prayer-text { margin: 0; font: 400 17px/1.45 var(--serif); white-space: pre-line; }
+.prayer-meta { margin: 2px 0 0; }
+.prayer-actions { margin-top: 6px; gap: 6px; align-items: center; }
+.prayer.is-answered { border-left: 3px solid var(--hl-leaf); }
+.prayer-answer { margin-top: 6px; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--hl-leaf) 35%, transparent); }
+.prayer-editor .check span { display: inline; }
+.prayers h2 { font-size: 20px; margin: 10px 0 8px; }

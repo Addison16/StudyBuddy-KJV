@@ -37,6 +37,7 @@ Read the KJV, mark it up, keep notes, work through guided studies, write your ow
 - Each session mixes reading, teaching, questions with explained answers, memory verses, prayer and a step to take.
 - **"Where Christians differ"** sections where Bible-believing churches disagree, such as baptism, spiritual gifts and the millennium.
 - **6 reading plans**, **5 memory verse sets** with spaced review, and **follow-up reminders** for questions you park while reading.
+- A **prayer list** in My Study: add a prayer (or tap Pray on a verse), mark the days you prayed, and mark it answered with how God answered. Share one with the group page if you like, and others who joined can tell you they prayed.
 
 ### Grow as you read
 - **Levels and achievements.** Every verse read or heard earns a point, and studies, memory verses and practice add more. Levels grow a **tree** on your Home page, and there are **200 seals** to earn, from your first chapter to every book of the Bible.
