@@ -1,7 +1,7 @@
 {
   "name": "studybuddy-kjv",
   "private": true,
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "A self-hosted KJV study Bible: reader, notes, highlights, studies, answers and optional AI help.",
   "license": "PolyForm-Noncommercial-1.0.0",
   "type": "module",
