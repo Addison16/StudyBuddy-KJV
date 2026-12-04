@@ -102,6 +102,10 @@ export interface NotesSource {
   licenseUrl?: string;
   /** Set when the source covers only part of the Bible ("Psalms only"). */
   coverage?: string;
+  /** Study Buddy's own warning, shown with the set, where it parts from the King James Bible or from six-day creation. */
+  caution?: string;
+  /** Study Buddy's own warnings on particular notes, by verse id range (vid). Shown above that note; the note itself is unchanged. */
+  verseCautions?: { s: number; e: number; text: string }[];
   /** True when the source's own text is not in the app, only links to where it is (Kent Hovind's videos). */
   linksOnly?: boolean;
   /** What the link under a links-only note says before the site's name ("Watch on" when not given). */
@@ -337,6 +341,8 @@ export const COLLECTIONS = [
   'memory',
   'practice',
   'prefs',
+  // The prayer list: private to its owner unless they share one with the group page.
+  'prayers',
   // The reading log and the seals given from it. Records here are written once and never edited.
   'activity',
   'awards',

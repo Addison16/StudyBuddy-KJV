@@ -138,6 +138,99 @@ try {
     await page.waitForSelector('.pinned', { state: 'detached' });
   });
 
+  await step('highlight a few words inside a verse', async () => {
+    // Select "only begotten Son" in John 3:16, the way a drag or a long press does.
+    await page.evaluate(() => {
+      const el = document.querySelector('#v16');
+      const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      const nodes = [];
+      let n, pos = 0;
+      while ((n = walk.nextNode())) { nodes.push([n, pos]); pos += n.textContent.length; }
+      const full = nodes.map(([x]) => x.textContent).join('');
+      const at = (k) => { for (let j = nodes.length - 1; j >= 0; j--) if (nodes[j][1] <= k) return [nodes[j][0], k - nodes[j][1]]; };
+      const i = full.indexOf('only begotten Son');
+      // Start and stop mid-word: the app widens the pick to whole words.
+      const [a, x] = at(i + 1), [b, y] = at(i + 15);
+      const r = document.createRange(); r.setStart(a, x); r.setEnd(b, y);
+      getSelection().removeAllRanges(); getSelection().addRange(r);
+    });
+    await page.waitForSelector('.selection-bar');
+    await page.click('.selection-bar button[aria-label="Leaf highlighter"]');
+    await page.waitForSelector('#v16 mark.part.hl-leaf');
+    const marked = await page.$$eval('#v16 mark.part', (m) => m.map((x) => x.textContent).join(''));
+    if (marked !== 'only begotten Son') throw new Error(`Marked "${marked}"`);
+  });
+
+  await step('compare two Bibles, then stop', async () => {
+    await page.click('.edition-btn');
+    await page.click('[aria-label="Compare with"] button:has-text("Cambridge")');
+    await page.click('.bible-picker >> text=Done');
+    await page.waitForSelector('.scripture.compare .compare-row', { timeout: 60000 });
+    await page.waitForSelector('.compare-head >> text=/verses differ|reads the same/');
+    // The words marked above still show while comparing, and more can be marked there.
+    const kept = await page.$$eval('#v16 mark.part.hl-leaf', (m) => m.map((x) => x.textContent).join(''));
+    if (kept !== 'only begotten Son') throw new Error(`Comparing shows "${kept}" marked`);
+    await page.evaluate(() => {
+      const el = document.querySelector('#v16 .compare-a .verse');
+      const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      const nodes = [];
+      let n, pos = 0;
+      while ((n = walk.nextNode())) { nodes.push([n, pos]); pos += n.textContent.length; }
+      const full = nodes.map(([x]) => x.textContent).join('');
+      const at = (k) => { for (let j = nodes.length - 1; j >= 0; j--) if (nodes[j][1] <= k) return [nodes[j][0], k - nodes[j][1]]; };
+      const i = full.indexOf('everlasting');
+      const [a, x] = at(i), [b, y] = at(i + 11);
+      const r = document.createRange(); r.setStart(a, x); r.setEnd(b, y);
+      getSelection().removeAllRanges(); getSelection().addRange(r);
+    });
+    await page.waitForSelector('.selection-bar');
+    await page.click('.selection-bar button[aria-label="Sky highlighter"]');
+    await page.waitForSelector('#v16 mark.part.hl-sky >> text=everlasting');
+    await page.click('text=Stop comparing');
+    await page.waitForSelector('#v16 mark.part.hl-sky >> text=everlasting');
+    await page.waitForSelector('article.scripture:not(.compare) #v16');
+  });
+
+  await step('make a picture of a verse', async () => {
+    await page.click('#v16');
+    await page.waitForSelector('.tools');
+    await page.click('.tools >> text=Picture');
+    await page.waitForSelector('.vp-frame canvas.ready');
+    const size = await page.$eval('.vp-frame canvas', (c) => [c.width, c.height].join('x'));
+    if (size !== '1080x1080') throw new Error(`picture is ${size}`);
+    await page.keyboard.press('Escape');
+  });
+
+  await step('find a place on the Bible map', async () => {
+    await page.goto(`${BASE}/map?b=GEN&c=12`);
+    await page.waitForSelector('.place-map svg .pm-place');
+    await page.fill('input[aria-label="Find a place by name"]', 'bethel');
+    await page.click('[aria-label="Places found"] button:has-text("Beth-el")');
+    await page.waitForSelector('.place-card >> text=Genesis 28:19');
+    await page.goto(`${BASE}/read/john/3`);
+    await page.waitForSelector('#v16');
+  });
+
+  await step('add a prayer from a verse and mark it answered', async () => {
+    await page.click('#v16');
+    await page.waitForSelector('.tools');
+    await page.click('.tools >> text=Pray');
+    await page.waitForSelector('.prayer-editor');
+    // Leaving the chapter can bring a seal's card; close it first.
+    await page.waitForTimeout(600);
+    await closeCards();
+    if ((await page.inputValue('.prayer-editor input.input')) !== 'John 3:16') throw new Error('The verse was not filled in');
+    await page.fill('.prayer-editor textarea', 'Smoke test prayer.');
+    await page.click('.prayer-editor button[type=submit]');
+    await page.click('.prayer >> text=I prayed today');
+    await page.waitForSelector('.prayer >> text=Prayed today');
+    await page.click('.prayer >> button:has-text("Answered")');
+    await page.click('.prayer >> text=Mark answered');
+    await page.waitForSelector('.prayer.is-answered >> text=Smoke test prayer.');
+    await page.goto(`${BASE}/read/john/3`);
+    await page.waitForSelector('article.scripture #v16');
+  });
+
   await step('note shows in My Study', async () => {
     await page.goto(`${BASE}/me/notes`);
     await page.waitForSelector('text=Smoke test note.');
@@ -165,6 +258,23 @@ try {
   await step('search finds a phrase', async () => {
     await page.goto(`${BASE}/search?q=living%20water`);
     await page.waitForSelector('text=John 4:10');
+  });
+
+  await step('the timeline opens at a chapter\'s event', async () => {
+    await page.goto(`${BASE}/read/exodus/14`);
+    await page.click('.on-timeline a');
+    await page.waitForSelector('.tl-event.on >> text=1491 BC');
+    await page.waitForSelector('.tl-event >> text=4004 BC');
+  });
+
+  await step('export my study as a document', async () => {
+    await page.goto(`${BASE}/export`);
+    await page.waitForSelector('.export-doc >> text=Highlights');
+    await page.waitForSelector('.export-doc >> text=For God so loved');
+    const [dl] = await Promise.all([page.waitForEvent('download'), page.click('text=Download (Markdown)')]);
+    const path = await dl.path();
+    const md = (await import('node:fs')).readFileSync(path, 'utf8');
+    if (!md.startsWith('# ') || !md.includes('## Notes')) throw new Error(`export reads: ${md.slice(0, 200)}`);
   });
 
   if (errors.length) throw new Error(`The page threw errors:\n${errors.join('\n')}`);

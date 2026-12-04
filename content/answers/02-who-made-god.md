@@ -25,7 +25,7 @@ No one. Only things that begin to exist need a maker, and the God of the Bible n
 
 ## The evidence
 - Established | Christian, Jewish and Muslim thinkers have defined God as eternal and uncaused for many centuries. Thomas Aquinas argued that a chain of causes must begin with a first cause that is itself uncaused. | Thomas Aquinas, Summa Theologica, part 1, question 2, article 3 (1265 to 1274)
-- Established | The standard model of cosmology describes the universe, including space and time as we know them, emerging from a hot dense state a finite time ago. | Planck Collaboration, "Planck 2018 results. VI. Cosmological parameters", Astronomy and Astrophysics 641 (2020)
+- Established | Mainstream cosmology and the Bible agree on one thing: the universe, including space and time as we know them, had a beginning a finite time ago. (Creationists reject the big bang account of how and when.) | Planck Collaboration, "Planck 2018 results. VI. Cosmological parameters", Astronomy and Astrophysics 641 (2020)
 
 ## Common pushbacks
 ### If God can be uncaused, why can't the universe be uncaused?
@@ -43,5 +43,5 @@ Great question. Only things that begin need a maker. Something has to exist with
 
 ## Go deeper
 read: Psalm 90:1-4; Isaiah 40:12-31; John 1:1-3; Hebrews 11:3
-- C. S. Lewis, Miracles, chapter 2 (Geoffrey Bles, 1947)
-- John Lennox, Can Science Explain Everything? (The Good Book Company, 2019)
+- C. S. Lewis, Miracles, chapter 2 (Geoffrey Bles, 1947). Note: the author did not hold to six-day creation
+- Jason Lisle, The Ultimate Proof of Creation (Master Books, 2009)

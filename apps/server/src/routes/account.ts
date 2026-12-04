@@ -8,7 +8,8 @@ import {
 import { all, one, run, tx } from '../db';
 import { config } from '../config';
 import { createProvider, aiStatusFor } from '../ai/providers';
-import { HttpError, audit, bad, getSettings, now, parse, saveSettings, sha256, userCount } from '../util';
+import { HttpError, audit, bad, getSettings, now, parse, publicOrigin, saveSettings, sha256, userCount } from '../util';
+import { checkStopToken, mailOn, reminderPrefs, sendMail, setReminderPrefs } from '../mail';
 import { leaveOnDelete } from './group';
 
 export const username = z.string().trim().min(3).max(32).regex(/^[A-Za-z0-9._-]+$/, 'use letters, numbers, dots, dashes or underscores');
@@ -19,7 +20,7 @@ const loginLimit = { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } 
 
 export function publicSettings() {
   const s = getSettings();
-  return { serverName: s.serverName, welcome: s.welcome, joinMode: s.joinMode, version: config.version, levels: s.levels.enabled, together: s.levels.enabled && s.together.enabled };
+  return { serverName: s.serverName, welcome: s.welcome, joinMode: s.joinMode, version: config.version, levels: s.levels.enabled, together: s.levels.enabled && s.together.enabled, email: mailOn() };
 }
 
 export async function accountRoutes(app: FastifyInstance) {
@@ -137,6 +138,61 @@ export async function accountRoutes(app: FastifyInstance) {
     startSession(req, reply, id);
     const row = one<Record<string, unknown>>('SELECT * FROM users WHERE id = ?', id)!;
     return { user: publicUser(row) };
+  });
+
+  // Forgotten password: a reset link by email. The answer is the same whether or not the account exists, so
+  // it cannot be used to find out who has an account here.
+  app.post('/api/v1/auth/forgot', { config: { rateLimit: { max: 5, timeWindow: '15 minutes' } } }, async (req) => {
+    const body = parse(z.object({ login: z.string().trim().min(1).max(200) }), req.body);
+    const done = { ok: true, message: 'If that account has an email address, a reset link is on its way. It works for 2 hours.' };
+    if (!mailOn()) throw new HttpError(400, 'no_email', 'This server does not send email. Ask your admin for a reset link.');
+    const u = one<{ id: string; email: string | null; display_name: string; status: string }>(
+      'SELECT id, email, display_name, status FROM users WHERE username = ? COLLATE NOCASE OR email = ? COLLATE NOCASE', body.login, body.login,
+    );
+    if (!u?.email || u.status !== 'active') return done;
+    const t = createResetToken(u.id, 2);
+    // Sent without waiting, so the answer takes as long whether or not the account exists. The link
+    // is built from PUBLIC_URL (email is off without it), never from this request's Host header.
+    void sendMail({
+      to: u.email,
+      subject: 'Reset your Study Buddy password',
+      text: `Hello ${u.display_name},\n\nSomeone asked to reset the password for your account. If it was you, choose a new password here (the link works for 2 hours, once):\n${config.publicUrl}/reset/${t}\n\nIf it was not you, you can ignore this email. Your password has not changed.`,
+    }).catch((e) => req.log.warn(e, 'reset email failed'));
+    run('INSERT INTO audit_log(at, actor_id, actor_name, action, detail) VALUES(?, ?, ?, ?, ?)', now(), u.id, u.display_name, 'user.reset_emailed', '{}');
+    return done;
+  });
+
+  // ---------------------------------------------------------------- reading reminders by email
+
+  app.get('/api/v1/me/reminders', async (req) => {
+    const u = requireUser(req);
+    return { ...reminderPrefs(u.id), available: mailOn(), hasEmail: !!one<{ email: string | null }>('SELECT email FROM users WHERE id = ?', u.id)?.email };
+  });
+
+  app.put('/api/v1/me/reminders', async (req) => {
+    const u = requireUser(req);
+    const body = parse(z.object({ on: z.boolean(), hour: z.number().int().min(0).max(23), tz: z.string().max(64) }), req.body);
+    let tz = body.tz;
+    try {
+      new Intl.DateTimeFormat('en', { timeZone: tz });
+    } catch {
+      tz = 'UTC';
+    }
+    if (body.on && !mailOn()) throw bad('This server does not send email.');
+    if (body.on && !one<{ email: string | null }>('SELECT email FROM users WHERE id = ?', u.id)?.email) throw bad('Add your email address first.');
+    setReminderPrefs(u.id, { on: body.on, hour: body.hour, tz });
+    return reminderPrefs(u.id);
+  });
+
+  /** The link at the foot of every reminder: turns them off with no sign-in. */
+  app.get('/api/v1/email/stop', async (req, reply) => {
+    const q = req.query as { u?: string; t?: string };
+    const ok = !!q.u && !!q.t && checkStopToken(q.u, q.t);
+    if (ok) setReminderPrefs(q.u!, { ...reminderPrefs(q.u!), on: false });
+    reply.header('content-type', 'text/html; charset=utf-8');
+    return reply.send(
+      `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Reminders</title><body style="font:18px/1.5 Georgia,serif;max-width:32em;margin:15vh auto;padding:0 20px;color:#2a2320;background:#faf6ee"><p>${ok ? 'Reading reminders are off. You can turn them on again in Settings.' : 'That link is not valid. You can turn reminders off in Settings.'}</p><p><a href="/settings" style="color:#7b2d26">Open Study Buddy</a></p>`,
+    );
   });
 
   app.get('/api/v1/auth/reset/:token', async (req) => {

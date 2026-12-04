@@ -1,15 +1,16 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { Bookmark, Check, Flag, RotateCcw, Trash2 } from 'lucide-react';
-import { HIGHLIGHT_COLORS, activityId, formatPassage, formatVerse, parseRef, readerPath } from '@sb/shared';
+import { HIGHLIGHT_COLORS, activityId, placePart, formatPassage, formatVerse, parseRef, readerPath } from '@sb/shared';
 import { logActs, logFirst, planTicked, stamp } from '../lib/game';
-import { passageVerses, useBible, useContent, verseTextOf } from '../lib/library';
+import { passageVerses, useBible, useContent, verseRawOf, verseTextOf } from '../lib/library';
 import { deleteRecord, patchRecord, putRecord, useCollection } from '../lib/sync';
 import { Empty, Lines, Tabs, toast, useTitle } from '../components/ui';
 import type { Note } from './ReaderTools';
 import { Progress } from './Progress';
+import { Prayers } from './Prayers';
 
-type Tab = 'progress' | 'notes' | 'highlights' | 'bookmarks' | 'followups' | 'plans' | 'memory';
+type Tab = 'progress' | 'notes' | 'highlights' | 'bookmarks' | 'prayers' | 'followups' | 'plans' | 'memory';
 const DAY = 86_400_000;
 const BOXES = [0, 1, 3, 7, 14, 30, 60];
 /** The step a verse reaches after five right in a row: by heart. */
@@ -30,12 +31,13 @@ export function MyStudy() {
       <div className="page-head"><div><h1>My Study</h1><p>Everything you have made, in one place.</p></div></div>
       <Tabs<Tab> label="My Study" value={tab} onChange={(v) => navigate(`/me/${v}`, { replace: true })} items={[
         { id: 'progress', label: 'Progress' }, { id: 'notes', label: 'Notes' }, { id: 'highlights', label: 'Highlights' }, { id: 'bookmarks', label: 'Bookmarks' },
-        { id: 'followups', label: 'Follow-ups' }, { id: 'plans', label: 'Reading plans' }, { id: 'memory', label: 'Memory verses' },
+        { id: 'prayers', label: 'Prayers' }, { id: 'followups', label: 'Follow-ups' }, { id: 'plans', label: 'Reading plans' }, { id: 'memory', label: 'Memory verses' },
       ]} />
       {tab === 'progress' && <Progress />}
       {tab === 'notes' && <Notes />}
       {tab === 'highlights' && <Highlights />}
       {tab === 'bookmarks' && <Bookmarks />}
+      {tab === 'prayers' && <Prayers />}
       {tab === 'followups' && <Followups />}
       {tab === 'plans' && <Plans />}
       {tab === 'memory' && <Memory />}
@@ -76,12 +78,12 @@ function Notes() {
 }
 
 function Highlights() {
-  const hl = useCollection<{ v: number; color?: string; underline?: boolean }>('highlights');
+  const hl = useCollection<{ v: number; color?: string; underline?: boolean; from?: number; to?: number; text?: string }>('highlights');
   const { bible } = useBible();
   const [color, setColor] = useState('');
   if (!hl) return <Lines />;
   if (!hl.length) return <Empty title="No highlights yet" action={<Link className="btn primary" to="/read">Open the reader</Link>}>Tap a verse in the reader and choose a color.</Empty>;
-  const shown = hl.filter((h) => !color || h.color === color).sort((a, b) => a.v - b.v);
+  const shown = hl.filter((h) => !color || h.color === color).sort((a, b) => a.v - b.v || (a.from ?? -1) - (b.from ?? -1));
   return (
     <>
       <div className="row wrap mb" role="group" aria-label="Filter by color">
@@ -98,7 +100,8 @@ function Highlights() {
             <span style={{ width: 6, alignSelf: 'stretch', borderRadius: 3, background: h.color ? `var(--hl-${h.color})` : 'transparent', borderBottom: h.underline ? '2px solid var(--accent)' : undefined }} aria-hidden />
             <div className="grow">
               <Link className="ref" to={readerPath(h.v)}>{formatVerse(h.v)}</Link>
-              <div className="text">{bible ? verseTextOf(bible, h.v) : ''}</div>
+              {/* A highlight on part of a verse shows its words marked inside the verse. */}
+              <div className="text">{bible ? <MarkedVerse text={h.text ? verseRawOf(bible, h.v) : verseTextOf(bible, h.v)} part={h} color={h.color} underline={h.underline} /> : ''}</div>
             </div>
           </div>
         ))}
@@ -290,5 +293,20 @@ function Memory() {
         </div>
       </section>
     </div>
+  );
+}
+
+/** A verse with the marked words shown where they were marked: by the saved offsets, then by finding the words. */
+function MarkedVerse({ text, part, color, underline }: { text: string; part: { from?: number; to?: number; text?: string }; color?: string; underline?: boolean }) {
+  const words = part.text;
+  if (!words) return <>{text}</>;
+  const at = placePart(text, { from: part.from ?? 0, to: part.to ?? 0, text: words });
+  if (!at) return <>“{words}” <span className="quiet">· {text.trim()}</span></>;
+  return (
+    <>
+      {text.slice(0, at[0]).trimStart()}
+      <mark className={`part ${color ? `hl-${color}` : ''} ${underline ? 'ul' : ''}`}>{text.slice(at[0], at[1])}</mark>
+      {text.slice(at[1]).trimEnd()}
+    </>
   );
 }

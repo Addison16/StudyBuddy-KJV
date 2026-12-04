@@ -26,7 +26,7 @@ No. Most supposed contradictions disappear when we read them in context, remembe
 - Some difficulties are harder, and honest Christians admit they do not have a perfect answer for every one. But a puzzle we cannot yet solve is not the same as a proven error. Many past "errors" have been resolved by new evidence.
 
 ## The evidence
-- Majority view | Ancient biographies and histories, including the Gospels, commonly compressed events, rearranged material by theme, and paraphrased speeches, and readers of the time did not see this as error. | Michael R. Licona, Why Are There Differences in the Gospels? (Oxford University Press, 2017); Richard A. Burridge, What Are the Gospels? 2nd ed. (Eerdmans, 2004)
+- Majority view | Ancient biographies and histories, including the Gospels, commonly compressed events, rearranged material by theme, and paraphrased speeches, and readers of the time did not see this as error. | Richard A. Burridge, What Are the Gospels? 2nd ed. (Eerdmans, 2004); Gleason L. Archer, Encyclopedia of Bible Difficulties (Zondervan, 1982)
 - Established | Details once claimed to be errors, such as the existence of the Hittites, of Pontius Pilate as prefect of Judea, and of the pool of Bethesda with five porches (John 5:2), have since been confirmed by archaeology. | The Pilate Stone, Caesarea, discovered 1961; Craig L. Blomberg, The Historical Reliability of the Gospels, 2nd ed. (IVP Academic, 2007)
 
 ## Common pushbacks

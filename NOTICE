@@ -16,6 +16,11 @@ Third-party material that is not covered by the license above:
   downloaded at build time) is Copyright (c) 2003 by CSE Ministry. It is included whole and unedited under
   its own permission: "Permission is granted to duplicate as is (unedited) for free distribution only."
   It must not be edited or sold. Anyone distributing Study Buddy for a fee must leave it out.
+- Bible places (apps/server/library/places.json, built from OpenBible.info's Bible Geocoding Data,
+  https://github.com/openbibleinfo/Bible-Geocoding-Data) are under the Creative Commons Attribution 4.0
+  license. Changes made: only places the KJV names are kept, each at its best identification, with the
+  KJV's own spelling. Some coordinates in that data come from OpenStreetMap contributors (ODbL 1.0).
+  The map outline is cut from Natural Earth data, which is in the public domain.
 - Clarence Larkin's Dispensational Truth (1918/1920), The Book of Revelation (1919) and The Book of Daniel
   (1929), and E. W. Bullinger's Companion Bible appendixes, are included as unedited scans from the Internet
   Archive (downloaded at build time). They were published in the United States in 1929 or earlier and are

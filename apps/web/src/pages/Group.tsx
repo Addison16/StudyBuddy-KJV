@@ -6,6 +6,7 @@ import { useMe } from '../lib/session';
 import { dayLabel, joinGroup, leaveGroup, loadGroup, useGroup } from '../lib/group';
 import { BackLink, ErrorBox, Lines, useTitle } from '../components/ui';
 import { useGame } from '../components/Game';
+import { GroupPrayers } from './Prayers';
 
 export function GroupPage() {
   useTitle('Group');
@@ -96,6 +97,7 @@ export function GroupPage() {
             ))}
           </ul>
           <p className="tiny quiet">Sorted by name. There is no ranking.</p>
+          <GroupPrayers />
           <ErrorBox error={err} />
           <button className="btn ghost danger mt" disabled={busy} onClick={() => void act(leaveGroup)}>Leave the group page</button>
           <p className="tiny quiet">If you leave, what you added stays in the bar without your name.</p>

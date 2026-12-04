@@ -13,11 +13,14 @@ COPY apps/web/package.json apps/web/
 COPY packages/shared/package.json packages/shared/
 RUN pnpm install --frozen-lockfile
 COPY . .
-# The KJV, the extra Bibles, Strong's, related verses, reference notes and Bible dictionaries are downloaded and checked here, unless they are already in the build context.
+# The KJV, the extra Bibles, Strong's, related verses, reference notes, Bible dictionaries, Bible places and the timeline are downloaded and checked here, unless they are already in the build context.
 RUN if [ ! -f apps/server/library/kjv.json.gz ]; then pnpm data:fetch && pnpm data:bible; fi \
  && if [ ! -f apps/server/library/av1611.json.gz ]; then pnpm data:fetch && pnpm data:editions; fi \
  && if [ ! -f apps/server/library/notes.json ]; then pnpm data:fetch && pnpm data:notes; fi \
+ && if [ ! -f apps/server/library/places.json ]; then pnpm data:fetch && pnpm data:places; fi \
+ && if [ ! -f apps/server/library/timeline.json ]; then pnpm data:fetch && pnpm data:timeline; fi \
  && if [ ! -f apps/server/library/dict.json ]; then pnpm data:fetch && pnpm data:dicts; fi \
+ && pnpm data:audio \
  && pnpm data:content \
  && pnpm build \
  && pnpm --filter @sb/server deploy --prod --legacy /out

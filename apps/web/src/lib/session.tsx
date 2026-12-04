@@ -12,6 +12,8 @@ export interface ServerInfo {
   levels?: boolean;
   /** The group page. */
   together?: boolean;
+  /** This server can send email (resets, invites, reminders). */
+  email?: boolean;
 }
 export interface AiStatus { mode: 'off' | 'byok' | 'shared'; enabled: boolean; canAddOwn: boolean; providers: AiProvider[]; dailyLimit: number; usedToday: number }
 export interface AiProvider { id: string; scope: 'user' | 'server'; kind: string; label: string; baseUrl: string | null; keyLast4: string | null; defaultModel: string | null; createdAt: number; shared?: boolean }

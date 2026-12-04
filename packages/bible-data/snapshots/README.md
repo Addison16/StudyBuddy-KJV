@@ -18,3 +18,13 @@ San Jose).
 
 To refresh it: `pnpm tsx packages/bible-data/snapshot-genekim.ts`, then `pnpm data:notes && pnpm data:verify`,
 read the changes, and only then write the new checksum into `sources.json`.
+
+## map-outline.json
+
+The coastlines, lakes and rivers of the Bible lands the places map is drawn on, cut from Natural Earth's
+1:10m data (public domain, https://www.naturalearthdata.com/about/terms-of-use/) at a pinned commit of
+github.com/nvkelso/natural-earth-vector, and simplified twice: once for the whole region and once in finer
+detail for the land of Israel.
+
+To refresh it: `pnpm tsx packages/bible-data/snapshot-map.ts`, look at the map, then write the new
+checksum into `sources.json`.

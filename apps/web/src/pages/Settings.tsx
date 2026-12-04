@@ -1,11 +1,12 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { Download, Trash2, Smartphone, LogOut } from 'lucide-react';
+import { Download, FileText, Trash2, Smartphone, LogOut } from 'lucide-react';
 import { AI_PROVIDER_KINDS, type AiProviderKind } from '@sb/shared';
-import { api, del, fmtBytes, fmtDate, get, patch, post } from '../lib/api';
+import { api, del, fmtBytes, fmtDate, get, patch, post, put } from '../lib/api';
 import { downloadPack, refreshPackStates, removePack, usePackState, type PackInfo } from '../lib/library';
 import { downloadNotesSource, refreshNotesState, removeNotesSource, useNotesDownloads } from '../lib/notes';
 import { setPrefs, usePrefs } from '../lib/prefs';
+import { keptBytes, removeKeptAudio, useKeepState } from '../lib/audio';
 import { newPasswordProblem, type NotesSource } from '@sb/shared';
 import { useSession, useMe, type AiProvider } from '../lib/session';
 import { ErrorBox, Seg, Tabs, toast, useTitle } from '../components/ui';
@@ -57,9 +58,9 @@ function Reading() {
       <Row label="Theme"><Seg label="Theme" value={p.theme} onChange={(theme) => setPrefs({ theme })} items={[{ id: 'parchment', label: 'Parchment' }, { id: 'sepia', label: 'Sepia' }, { id: 'night', label: 'Night' }]} /></Row>
       <Row label="Text size" hint={`${p.textSize} px`}>
         <div className="row">
-          <button className="btn small" aria-label="Smaller text" onClick={() => setPrefs({ textSize: Math.max(14, p.textSize - 1) })}>A−</button>
+          <button className="btn small" aria-label="A− (smaller text)" onClick={() => setPrefs({ textSize: Math.max(14, p.textSize - 1) })}>A−</button>
           <input type="range" min={14} max={32} value={p.textSize} onChange={(e) => setPrefs({ textSize: Number(e.target.value) })} aria-label="Text size" style={{ accentColor: 'var(--accent)' }} />
-          <button className="btn small" aria-label="Larger text" onClick={() => setPrefs({ textSize: Math.min(32, p.textSize + 1) })}>A+</button>
+          <button className="btn small" aria-label="A+ (larger text)" onClick={() => setPrefs({ textSize: Math.min(32, p.textSize + 1) })}>A+</button>
         </div>
       </Row>
       <Row label="Typeface" hint="Atkinson Hyperlegible is drawn for low vision, with wider spacing.">
@@ -67,6 +68,9 @@ function Reading() {
       </Row>
       <Row label="Layout"><Seg label="Layout" value={p.layout} onChange={(layout) => setPrefs({ layout })} items={[{ id: 'paragraph', label: 'Paragraphs' }, { id: 'verse', label: 'Verse by verse' }]} /></Row>
       <Row label="Words of Christ in red"><input type="checkbox" className="switch" checked={p.redLetters} onChange={(e) => setPrefs({ redLetters: e.target.checked })} aria-label="Words of Christ in red" /></Row>
+      <Row label="Read aloud with" hint="A person's voice plays recordings LibriVox volunteers made of the KJV, given to the public domain. Each book can be kept for offline listening from the player. The device's voice works offline with nothing to download.">
+        <Seg label="Read aloud with" value={p.voice} onChange={(voice) => setPrefs({ voice })} items={[{ id: 'human', label: "A person's voice" }, { id: 'device', label: "The device's voice" }]} />
+      </Row>
       <Row label="Study tools" hint="Simple: highlights, notes, bookmarks and the word helper. Full adds tappable Hebrew and Greek words and the study panel beside the text on a wide screen.">
         <Seg label="Study tools" value={p.tools} onChange={(tools) => setPrefs({ tools })} items={[{ id: 'simple', label: 'Simple' }, { id: 'full', label: 'Full' }]} />
       </Row>
@@ -214,6 +218,7 @@ function Offline() {
         );
       })}
       <NotesDownloads />
+      <KeptRecordings />
       <p className="tiny quiet">
         {usage.usage !== undefined && `This app uses ${fmtBytes(usage.usage)} on this device. `}
         {persisted === true ? 'The browser will keep it even when space runs low.' : persisted === false ? 'The browser may clear it if space runs low; your notes are safe on the server.' : ''}
@@ -243,6 +248,7 @@ function NotesDownloads() {
               <div className="grow">
                 <h3>{n.name}</h3>
                 <p className="small quiet" style={{ margin: 0 }}>{n.description}{n.coverage ? ` Covers ${n.coverage.replace(/ only$/, '')} only.` : ''} {fmtBytes(n.bytes)} download.</p>
+                {n.caution && <p className="tiny source-caution-line" style={{ margin: '4px 0 0' }}><span aria-hidden>! </span>{n.caution}</p>}
               </div>
               {s?.status === 'ready' ? (
                 <div className="row">
@@ -395,6 +401,7 @@ function Account() {
         <p className="tiny quiet" style={{ margin: 0 }}>Username: {me.user.username}</p>
         <button className="btn" onClick={async () => { try { await patch('/me', { displayName: name, email }); await refresh(); toast('Saved.'); } catch (e) { setError(e); } }}>Save profile</button>
       </section>
+      {me.server.email && <Reminders hasEmail={!!me.user.email} />}
       <form
         className="card stack"
         onSubmit={async (e) => {
@@ -427,7 +434,9 @@ function Account() {
       <section className="card stack">
         <h2>Your data</h2>
         <p className="small quiet" style={{ margin: 0 }}>Download everything you have made on this server: notes, highlights, progress, answers and studies.</p>
-        <a className="btn" href="/api/v1/me/export" download><Download /> Download my data</a>
+        <Link className="btn" to="/export"><FileText /> Export my study</Link>
+        <p className="tiny quiet" style={{ margin: 0 }}>Notes, highlights, bookmarks and prayers as a document to read, print or save as a PDF.</p>
+        <a className="btn ghost" href="/api/v1/me/export" download><Download /> Download all my data (JSON)</a>
         <hr style={{ margin: '8px 0' }} />
         <h3>Delete my account</h3>
         <p className="small quiet" style={{ margin: 0 }}>This removes your account and everything you made, for good.</p>
@@ -437,6 +446,69 @@ function Account() {
           try { await api('/me', { method: 'DELETE', body: { password: delPw } }); await signOut(); } catch (e) { setError(e); }
         }}><Trash2 /> Delete my account</button>
       </section>
+    </div>
+  );
+}
+
+/** Recordings kept for offline listening, from the player's "Keep for offline". */
+/** An email on days you have not read, at an hour you choose. Off until turned on. */
+function Reminders({ hasEmail }: { hasEmail: boolean }) {
+  const [r, setR] = useState<{ on: boolean; hour: number } | null>(null);
+  const [error, setError] = useState<unknown>();
+  useEffect(() => {
+    get<{ on: boolean; hour: number }>('/me/reminders').then(setR, setError);
+  }, []);
+  async function save(next: { on: boolean; hour: number }) {
+    setError(undefined);
+    try {
+      setR(await put<{ on: boolean; hour: number }>('/me/reminders', { ...next, tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC' }));
+      toast(next.on ? 'Reminders on.' : 'Reminders off.');
+    } catch (e) {
+      setError(e);
+    }
+  }
+  const label = (h: number) => new Date(2000, 0, 1, h).toLocaleTimeString(undefined, { hour: 'numeric' });
+  return (
+    <section className="card stack">
+      <h2>Reading reminders</h2>
+      <p className="small quiet" style={{ margin: 0 }}>A short email on days you have not opened your Bible here yet. Nothing is sent on days you read, and every email has a link to stop them.</p>
+      {!hasEmail && <p className="small" style={{ margin: 0 }}>Add your email address above first.</p>}
+      {r && (
+        <>
+          <label className="check">
+            <input type="checkbox" className="switch" checked={r.on} disabled={!hasEmail && !r.on} onChange={(e) => void save({ ...r, on: e.target.checked })} />
+            <span>Email me a reminder</span>
+          </label>
+          <label className="field">
+            <span>After</span>
+            <select className="input" value={r.hour} disabled={!r.on} onChange={(e) => void save({ ...r, hour: Number(e.target.value) })}>
+              {Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{label(h)}</option>)}
+            </select>
+          </label>
+        </>
+      )}
+      <ErrorBox error={error} />
+    </section>
+  );
+}
+
+function KeptRecordings() {
+  const { kept } = useKeepState();
+  const [bytes, setBytes] = useState<number | null>(null);
+  useEffect(() => {
+    void keptBytes().then(setBytes);
+  }, [kept]);
+  if (!kept?.size) return null;
+  return (
+    <div className="card">
+      <div className="row between wrap">
+        <div className="grow">
+          <h3>Recordings kept for listening</h3>
+          <p className="small quiet" style={{ margin: 0 }}>{kept.size} {kept.size === 1 ? 'file' : 'files'}{bytes ? `, ${fmtBytes(bytes)}` : ''}. Keep more from the player while you listen.</p>
+        </div>
+        <button className="icon-btn" aria-label="Remove kept recordings" onClick={() => void removeKeptAudio()}><Trash2 /></button>
+      </div>
+      <p className="tiny quiet" style={{ margin: '8px 0 0' }}>LibriVox recordings of the King James Version. Public domain.</p>
     </div>
   );
 }

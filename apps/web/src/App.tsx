@@ -16,6 +16,9 @@ import { MyStudy } from './pages/MyStudy';
 import { Settings } from './pages/Settings';
 import { PracticeRound } from './pages/PracticeRound';
 import { GroupPage } from './pages/Group';
+import MapPage from './pages/Places';
+import { ExportPage } from './pages/Export';
+import { TimelinePage } from './pages/Timeline';
 
 const Builder = lazy(() => import('./pages/Builder'));
 const Admin = lazy(() => import('./pages/Admin'));
@@ -70,6 +73,9 @@ function Gate() {
           <Route path="/search" element={<Search />} />
           <Route path="/dictionary" element={<Dictionary />} />
           <Route path="/dictionary/:source/:key" element={<Dictionary />} />
+          <Route path="/map" element={<MapPage />} />
+          <Route path="/export" element={<ExportPage />} />
+          <Route path="/timeline" element={<TimelinePage />} />
           <Route path="/studies" element={<Studies />} />
           <Route path="/studies/new" element={<Builder />} />
           <Route path="/studies/:id" element={<StudyPage />} />

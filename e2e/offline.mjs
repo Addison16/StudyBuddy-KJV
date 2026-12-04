@@ -1,0 +1,156 @@
+// Checks that Study Buddy installs and works offline when served over HTTPS through a proxy,
+// the way a phone reaches it through Caddy.
+//
+//   pnpm build && DATA_DIR=$(mktemp -d) pnpm start      # in one terminal
+//   node e2e/smoke.mjs && node e2e/offline.mjs           # in another (the smoke test sets up an account)
+//
+// It needs Playwright with Chromium and openssl. It starts its own HTTPS proxy with a throwaway
+// certificate at https://127.0.0.1:8443, pointed at BASE_URL, and runs a phone-sized Chromium
+// against it. (Set OFFLINE_HOST to a name that resolves to this machine to test a real host name;
+// some sandboxes block Chromium's TLS to anything but a bare loopback address.) Steps:
+//   1. Chrome finds nothing stopping it from installing the app (manifest, icons, service worker).
+//   2. With the network cut, the app reloads, opens a chapter, and searches.
+//   3. A note written offline says "Offline, kept here", and reaches the server once back online.
+import { chromium } from 'playwright';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import https from 'node:https';
+import http from 'node:http';
+
+const BASE = new URL(process.env.BASE_URL || 'http://localhost:8080');
+const USER = process.env.SMOKE_USER || 'smoke';
+const PASSWORD = process.env.SMOKE_PASSWORD || 'smoke test password';
+const HOST = process.env.OFFLINE_HOST || '127.0.0.1';
+const PORT = 8443;
+const ORIGIN = `https://${HOST}:${PORT}`;
+
+// A throwaway certificate.
+const dir = mkdtempSync(join(tmpdir(), 'sb-offline-'));
+execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1', '-subj', `/CN=${HOST}`,
+  '-addext', `subjectAltName=${/^[\d.]+$/.test(HOST) ? 'IP' : 'DNS'}:${HOST}`, '-keyout', join(dir, 'key.pem'), '-out', join(dir, 'cert.pem')], { stdio: 'ignore' });
+
+// The proxy passes everything through, as Caddy does, and adds the forwarded headers.
+const proxy = https.createServer({ key: readFileSync(join(dir, 'key.pem')), cert: readFileSync(join(dir, 'cert.pem')) }, (req, res) => {
+  const up = http.request({ host: BASE.hostname, port: BASE.port || 80, path: req.url, method: req.method,
+    headers: { ...req.headers, 'x-forwarded-proto': 'https', 'x-forwarded-host': `${HOST}:${PORT}` } }, (r) => {
+    res.writeHead(r.statusCode ?? 502, r.headers);
+    r.pipe(res);
+  });
+  up.on('error', () => { res.writeHead(502); res.end(); });
+  req.pipe(up);
+});
+await new Promise((r) => proxy.listen(PORT, '127.0.0.1', r));
+
+const browser = await chromium.launch({ args: ['--ignore-certificate-errors', '--no-proxy-server'] });
+const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, ignoreHTTPSErrors: true });
+const page = await ctx.newPage();
+page.setDefaultTimeout(30000);
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+
+const step = async (name, fn) => {
+  process.stdout.write(`- ${name} ... `);
+  await fn();
+  console.log('ok');
+};
+const go = (path) => page.evaluate((p) => { history.pushState({}, '', p); dispatchEvent(new PopStateEvent('popstate')); }, path);
+const note = `Written offline ${Date.now()}`;
+
+try {
+  await step('signs in over HTTPS', async () => {
+    await page.goto(ORIGIN);
+    await page.fill('input[autocomplete=username]', USER);
+    await page.fill('input[autocomplete=current-password]', PASSWORD);
+    await page.click('button:has-text("Sign in")');
+    await page.waitForSelector('nav >> text=Read');
+    if (!(await page.evaluate(() => window.isSecureContext))) throw new Error('The page is not a secure context');
+  });
+
+  await step('the service worker takes over and the Bible is kept on the device', async () => {
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    // The first visit is not controlled by the worker yet; a reload is, as on a phone.
+    await page.reload();
+    await page.waitForSelector('nav >> text=Read');
+    await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+    await go('/map');
+    await page.waitForSelector('.place-map .pm-place');
+    await go('/read/john/1');
+    await page.waitForSelector('article.scripture #v1');
+  });
+
+  await step('Chrome finds nothing stopping an install', async () => {
+    const cdp = await ctx.newCDPSession(page);
+    const { installabilityErrors } = await cdp.send('Page.getInstallabilityErrors');
+    if (installabilityErrors.length) throw new Error(installabilityErrors.map((e) => e.errorId).join(', '));
+    const { url, errors: manifestErrors } = await cdp.send('Page.getAppManifest');
+    if (!url || manifestErrors.length) throw new Error(`Manifest problems: ${JSON.stringify(manifestErrors)}`);
+  });
+
+  await step('with the network cut, the app reloads and opens a chapter', async () => {
+    await ctx.setOffline(true);
+    await page.reload();
+    await page.waitForSelector('nav >> text=Read');
+    await go('/read/romans/8');
+    await page.waitForSelector('article.scripture #v28');
+    const t = await page.textContent('#v28');
+    if (!t?.includes('all things work together for good')) throw new Error(`Romans 8:28 reads "${t}"`);
+  });
+
+  await step('the Bible places map opens offline', async () => {
+    await go('/map?b=GEN&c=12');
+    await page.waitForSelector('.place-map .pm-place');
+  });
+
+  await step('search works offline', async () => {
+    await go('/search?q=living%20water');
+    await page.waitForSelector('text=John 4:10');
+  });
+
+  await step('a note written offline is kept on the device', async () => {
+    await go('/read/romans/8');
+    await page.waitForSelector('#v28');
+    await page.click('#v28');
+    await page.waitForSelector('.tools');
+    await page.click('.tools >> text=Note');
+    await page.waitForSelector('.pinned');
+    await page.click('.ProseMirror');
+    await page.keyboard.type(note);
+    await page.locator('.sheet').getByRole('button', { name: 'Done', exact: true }).click();
+    await page.waitForSelector('.pinned', { state: 'detached' });
+    await page.waitForSelector('text=Offline, kept here');
+  });
+
+  await step('back online, the note reaches the server', async () => {
+    await ctx.setOffline(false);
+    await page.evaluate(() => dispatchEvent(new Event('online')));
+    // A second device (a fresh browser) signs in and must see the note.
+    const other = await browser.newContext({ ignoreHTTPSErrors: true });
+    const p2 = await other.newPage();
+    p2.setDefaultTimeout(30000);
+    const login = await p2.request.post(`${ORIGIN}/api/v1/auth/login`, { data: { login: USER, password: PASSWORD }, headers: { 'x-sb': '1' } });
+    if (!login.ok()) throw new Error(`The second device could not sign in (${login.status()})`);
+    let seen = false;
+    for (let i = 0; i < 15 && !seen; i++) {
+      await page.waitForTimeout(1000);
+      const pull = await p2.request.get(`${ORIGIN}/api/v1/sync/pull?since=0&limit=2000`, { headers: { 'x-sb': '1' } });
+      seen = (await pull.text()).includes(note);
+    }
+    await other.close();
+    if (!seen) throw new Error('The note did not reach the server within 15 seconds');
+  });
+
+  if (errors.length) throw new Error(`The page threw errors:\n${errors.join('\n')}`);
+  console.log('Offline test passed.');
+} catch (e) {
+  console.log('FAILED');
+  console.error(e instanceof Error ? e.message : e);
+  process.exitCode = 1;
+} finally {
+  await browser.close();
+  proxy.closeAllConnections();
+  proxy.close();
+  // The service worker's open event stream can keep the proxy's sockets alive; nothing is left to wait for.
+  process.exit(process.exitCode ?? 0);
+}

@@ -189,7 +189,7 @@ export function BibleMap() {
                     const done = v.finished.has(b.id);
                     return (
                       <button key={b.id} type="button" className={`tile ${done ? 'is-done' : ''}`} style={{ '--p': (n / b.chapters).toFixed(3) } as React.CSSProperties}
-                        onClick={() => setBook(b)} aria-label={`${b.name}, ${n} of ${b.chapters} chapters read${done ? ', finished' : ''}`}>
+                        onClick={() => setBook(b)} aria-label={`${b.short === b.name ? b.name : `${b.short}, ${b.name}`}, ${n} of ${b.chapters} chapters read${done ? ', finished' : ''}`}>
                         {b.short}
                       </button>
                     );

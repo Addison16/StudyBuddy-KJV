@@ -1,10 +1,13 @@
-import { createReadStream, existsSync, statSync } from 'node:fs';
+import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
 import type { FastifyInstance } from 'fastify';
 import { formatPassage, formatVerse, parseRef } from '@sb/shared';
 import { requireUser } from '../auth';
 import { dict } from '../dict';
 import { library } from '../library';
 import { bad, notFound } from '../util';
+
+let placesGz: Buffer | undefined;
 
 export async function bibleRoutes(app: FastifyInstance) {
   app.get('/api/v1/bible/passage', async (req) => {
@@ -104,6 +107,40 @@ export async function bibleRoutes(app: FastifyInstance) {
   });
 
   // ---------------------------------------------------------------- offline packs
+
+  /** Which LibriVox recording reads each chapter, and where. The recordings themselves stream from archive.org. */
+  app.get('/api/v1/audio', async (req, reply) => {
+    requireUser(req);
+    const file = library.audioFile();
+    if (!file) throw notFound('The recordings list');
+    reply.header('content-type', 'application/json; charset=utf-8');
+    reply.header('cache-control', 'private, max-age=0, must-revalidate');
+    return reply.send(createReadStream(file));
+  });
+
+  /** The Bible timeline, dated by Archbishop Ussher's Annals of the World. */
+  app.get('/api/v1/timeline', async (req, reply) => {
+    requireUser(req);
+    const file = library.timelineFile();
+    if (!file) throw notFound('The timeline');
+    reply.header('content-type', 'application/json; charset=utf-8');
+    reply.header('cache-control', 'private, max-age=0, must-revalidate');
+    return reply.send(createReadStream(file));
+  });
+
+  /** Places the KJV names, where they were, and the outline of the Bible lands, for the offline map. */
+  app.get('/api/v1/places', async (req, reply) => {
+    requireUser(req);
+    const file = library.placesFile();
+    if (!file) throw notFound('The places map');
+    placesGz ??= gzipSync(readFileSync(file));
+    reply.header('content-type', 'application/json; charset=utf-8');
+    reply.header('cache-control', 'private, max-age=0, must-revalidate');
+    reply.header('vary', 'accept-encoding');
+    if (!/\bgzip\b/.test(String(req.headers['accept-encoding'] ?? ''))) return reply.send(createReadStream(file));
+    reply.header('content-encoding', 'gzip');
+    return reply.send(placesGz);
+  });
 
   app.get('/api/v1/packs', async (req) => {
     requireUser(req);

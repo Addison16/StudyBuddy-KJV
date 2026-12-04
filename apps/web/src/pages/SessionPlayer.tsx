@@ -84,7 +84,7 @@ export function Player({ studyId, title, session, index, total, preview, depth =
       {!preview && <BackLink to={`/studies/${studyId}`}>{title}</BackLink>}
       <p className="eyebrow mt">Session {index + 1} of {total}{session.minutes ? ` · about ${session.minutes} minutes` : ''}</p>
       <h1>{session.title}</h1>
-      <div className="dots mt mb" aria-label={`Step ${step + 1} of ${steps.length}`}>
+      <div className="dots mt mb" role="img" aria-label={`Step ${step + 1} of ${steps.length}`}>
         {steps.map((_, i) => <i key={i} className={i < step ? 'on' : i === step ? 'cur' : ''} />)}
       </div>
       {!b ? (

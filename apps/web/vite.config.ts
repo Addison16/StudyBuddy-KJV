@@ -30,6 +30,22 @@ export default defineConfig({
         navigateFallbackDenylist: [/^\/api\//, /^\/healthz/],
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
         cleanupOutdatedCaches: true,
+        // Recordings a person chose to keep (Listen, "Keep for offline") are answered from the device,
+        // including the range requests a player makes. Others stream from archive.org as usual.
+        runtimeCaching: [
+          {
+            // The Bible places map and the timeline: kept after they are first fetched, refreshed in the background.
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && (url.pathname === '/api/v1/places' || url.pathname === '/api/v1/timeline'),
+            handler: 'StaleWhileRevalidate',
+            options: { cacheName: 'sb-places', cacheableResponse: { statuses: [200] } },
+          },
+          {
+            urlPattern: ({ url }) => /(^|\.)archive\.org$/.test(url.hostname) && url.pathname.startsWith('/download/'),
+            handler: 'CacheFirst',
+            // Only whole files saved by "Keep for offline" are kept; the player's own partial responses never are.
+            options: { cacheName: 'sb-audio', rangeRequests: true, plugins: [{ cacheWillUpdate: async () => null }] },
+          },
+        ],
       },
     }),
   ],

@@ -21,13 +21,13 @@ No. Thousands of ancient manuscripts let scholars check the text carefully, and 
 - We have far more ancient copies of the Bible than of any other ancient book, and some are very early. That lets scholars, Christian or not, reconstruct the original wording with great confidence.
 - Most differences between manuscripts are spelling, word order or obvious slips. A small number make a difference to meaning, and these are openly marked in many Bibles' notes.
 - No central Christian teaching depends on a disputed passage. The deity of Christ, his death and resurrection, salvation by grace: all are taught in many undisputed places.
-- Translation is a different question from copying. Translations differ in style, but they come from the same ancient texts.
+- Translation is a different question from copying. The KJV translators worked from the Hebrew and Greek texts handed down and used in the churches for centuries. Most modern versions use a Greek text built mainly on a few older manuscripts, which is why they leave out or question verses the KJV keeps, such as Mark 16:9-20, John 7:53-8:11 and 1 John 5:7.
 
 ## The evidence
 - Established | The Dead Sea Scrolls, found from 1947 onward, include parts of every Old Testament book except Esther, copied up to a thousand years earlier than the medieval Hebrew manuscripts used before. The Great Isaiah Scroll agrees closely with the later standard text. | Emanuel Tov, Textual Criticism of the Hebrew Bible, 3rd ed. (Fortress Press, 2012)
 - Established | More than 5,000 Greek manuscripts of the New Testament survive, in whole or in part, along with thousands of early translations and quotations by early Christian writers. No other ancient book comes close. | Bruce M. Metzger and Bart D. Ehrman, The Text of the New Testament, 4th ed. (Oxford University Press, 2005)
 - Majority view | The great majority of differences between New Testament manuscripts are minor, and textual scholars across the spectrum agree that no core Christian belief rests on a disputed reading. | Bruce M. Metzger and Bart D. Ehrman, The Text of the New Testament, 4th ed. (Oxford University Press, 2005); Bart D. Ehrman, Misquoting Jesus (HarperSanFrancisco, 2005), appendix
-- Debated | Christians differ on which family of Greek manuscripts best preserves the original New Testament: the printed texts behind the King James Version, or the older manuscripts favored by most modern editions. | D. A. Carson, The King James Version Debate (Baker, 1979); Edward F. Hills, The King James Version Defended, 4th ed. (Christian Research Press, 1984)
+- Debated | Christians differ on which family of Greek manuscripts best preserves the original New Testament: the printed texts behind the King James Version, or the older manuscripts favored by most modern editions. | Edward F. Hills, The King James Version Defended, 4th ed. (Christian Research Press, 1984), for the KJV's text; D. A. Carson, The King James Version Debate (Baker, 1979), for the modern-version view
 
 ## Common pushbacks
 ### We don't have the original documents, so we can't know what they said.
@@ -40,18 +40,16 @@ That number sounds alarming, but it counts every spelling difference in every co
 The Council of Nicaea in AD 325 did not change or choose the Bible's books. It discussed the deity of Christ. And manuscripts from before Nicaea, such as early papyri, show the same text.
 
 ## Where Christians differ
-All Bible-believing Christians agree that God has preserved his word and that we can trust the Bible we read. They differ on how preservation works.
+All Bible-believing Christians agree that God has preserved his word and that we can trust the Bible. They differ on where that preserved word is found.
 
-Some believe God preserved the original wording in the traditional printed Greek text (the Textus Receptus) and Hebrew text behind the King James Version, and that the KJV is the most faithful English translation. Some go further and hold the KJV itself to be the preserved word for English speakers.
+This app holds that God kept his promise to preserve his words (Psalm 12:6-7; Matthew 24:35) in the traditional Hebrew text and the Greek text received in the churches (the Textus Receptus), and that the King James Bible is that preserved word in English. Many King James believers, including Gene Kim, whose notes are in this app, go further and hold the KJV itself to be God's perfect word for English speakers.
 
-Others believe God preserved his word across the whole body of manuscripts, and that comparing the oldest ones gets us closest to the originals. They value the KJV but use modern editions too.
-
-Both sides agree that the KJV faithfully conveys the message of Scripture, and that this question should not divide Christians in fellowship.
+Others believe the oldest surviving manuscripts get closest to the originals, and so use modern versions built on them. Those versions leave out or bracket a number of verses the KJV keeps. We believe the KJV's text is the one God has used and kept, and we encourage you to compare for yourself.
 
 ## How to say it
 Actually, the Bible is one of the best-preserved books from the ancient world. We have thousands of manuscripts, some very early, and scholars can compare them to see what the originals said. The differences are mostly small, and none of them changes what Christians believe about Jesus.
 
 ## Go deeper
 read: Isaiah 40:6-8; Psalm 119:89-96; 2 Timothy 3:14-17; 2 Peter 1:16-21
-- F. F. Bruce, The New Testament Documents: Are They Reliable? (Inter-Varsity Press, 1943; many later editions)
-- Peter J. Williams, Can We Trust the Gospels? (Crossway, 2018)
+- Edward F. Hills, The King James Version Defended, 4th ed. (Christian Research Press, 1984)
+- D. A. Waite, Defending the King James Bible (Bible For Today, 1992)

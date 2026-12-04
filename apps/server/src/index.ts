@@ -7,6 +7,7 @@ import { closeDb, one, openDb } from './db';
 import { loadLibrary } from './library';
 import { registerAuth, createResetToken } from './auth';
 import { HttpError, serverSecret } from './util';
+import { mailNeedsPublicUrl, mailOn, sendReminders } from './mail';
 import { accountRoutes } from './routes/account';
 import { adminRoutes } from './routes/admin';
 import { aiRoutes } from './routes/ai';
@@ -25,10 +26,11 @@ const CSP = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
-  "connect-src 'self'",
+  // Human-voice recordings stream from archive.org, where LibriVox keeps them.
+  "connect-src 'self' https://archive.org https://*.archive.org",
   "worker-src 'self' blob:",
   "manifest-src 'self'",
-  "media-src 'self' blob:",
+  "media-src 'self' blob: https://archive.org https://*.archive.org",
   "object-src 'none'",
   "frame-ancestors 'none'",
   "base-uri 'self'",
@@ -133,6 +135,9 @@ async function main() {
   };
   setInterval(daily, 6 * 60 * 60 * 1000).unref();
   daily();
+  // Reading reminders, for people who asked for them, checked every 10 minutes.
+  if (mailNeedsPublicUrl()) app.log.warn('SMTP_URL is set but PUBLIC_URL is not, so email stays off. Set PUBLIC_URL to the address people use.');
+  if (mailOn()) setInterval(() => void sendReminders(config.publicUrl).catch((e) => app.log.warn(e)), 10 * 60 * 1000).unref();
   await app.listen({ port: config.port, host: config.host });
   app.log.info(`Study Buddy ${config.version} is listening on port ${config.port}. Data folder: ${config.dataDir}`);
   if (!hasWeb()) app.log.warn(`The web app was not found in ${config.webDir}. Run "pnpm build" first.`);

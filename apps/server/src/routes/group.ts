@@ -11,7 +11,7 @@ import {
 import { requireAdmin, requireUser } from '../auth';
 import { all, one, run, tx } from '../db';
 import { library } from '../library';
-import { audit, getSettings, notFound, now, parse } from '../util';
+import { HttpError, audit, getSettings, notFound, now, parse } from '../util';
 
 interface GoalRow { id: string; name: string; target: number; start_day: string; end_day: string | null; carried: number; reached_day: string | null; credits: string }
 interface MemberRow { user_id: string; display_name: string; points: number; points_seq: number; counted: number }
@@ -254,6 +254,73 @@ export async function groupRoutes(app: FastifyInstance) {
       run('DELETE FROM group_left WHERE goal_id = ?', cur.id);
     });
     audit(req, 'group.goal_ended', { id: cur.id, name: cur.name });
+    return { ok: true };
+  });
+
+  // ---------------------------------------------------------------- prayer requests
+
+  /** Whether this person may see and share prayer requests: the page is on and they joined it. */
+  function prayerMember(userId: string) {
+    if (!groupOn()) throw notFound('The group page');
+    if (!one('SELECT 1 FROM group_members WHERE user_id = ?', userId)) throw new HttpError(403, 'not_joined', 'Join the group page to see and share prayer requests.');
+  }
+
+  app.get('/api/v1/group/prayers', async (req) => {
+    const u = requireUser(req);
+    prayerMember(u.id);
+    const today = dayParam(req);
+    const rows = all<{ id: string; user_id: string; display_name: string; text: string; ref: string | null; created_at: number; updated_at: number; answered_at: number | null; answer: string | null; prayed: number; mine_today: number }>(
+      `SELECT p.*, u.display_name,
+        (SELECT COUNT(DISTINCT user_id) FROM group_prayed WHERE prayer_id = p.id) AS prayed,
+        (SELECT COUNT(*) FROM group_prayed WHERE prayer_id = p.id AND user_id = ? AND day = ?) AS mine_today
+       FROM group_prayers p JOIN users u ON u.id = p.user_id JOIN group_members m ON m.user_id = p.user_id
+       ORDER BY (p.answered_at IS NOT NULL), p.updated_at DESC LIMIT 200`,
+      u.id, today,
+    );
+    return {
+      prayers: rows.map((r) => ({
+        id: r.id, name: r.display_name, mine: r.user_id === u.id, text: r.text, ref: r.ref, createdAt: r.created_at, answeredAt: r.answered_at, answer: r.answer, prayed: r.prayed, prayedToday: r.mine_today > 0,
+      })),
+    };
+  });
+
+  // Share one of my prayers, or update it. The id is the prayer's id in my own list, so changes follow it.
+  app.put('/api/v1/group/prayers/:id', async (req) => {
+    const u = requireUser(req);
+    prayerMember(u.id);
+    const { id } = req.params as { id: string };
+    if (!/^[\w-]{6,60}$/.test(id)) throw notFound('That prayer');
+    const body = parse(z.object({ text: z.string().trim().min(1).max(600), ref: z.string().trim().max(80).nullish(), answeredAt: z.number().int().nullish(), answer: z.string().trim().max(600).nullish() }), req.body);
+    const owner = one<{ user_id: string }>('SELECT user_id FROM group_prayers WHERE id = ?', id);
+    if (owner && owner.user_id !== u.id) throw notFound('That prayer');
+    const at = now();
+    run(
+      `INSERT INTO group_prayers(id, user_id, text, ref, created_at, updated_at, answered_at, answer) VALUES(?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(id) DO UPDATE SET text = excluded.text, ref = excluded.ref, updated_at = excluded.updated_at, answered_at = excluded.answered_at, answer = excluded.answer`,
+      id, u.id, body.text, body.ref ?? null, at, at, body.answeredAt ?? null, body.answer ?? null,
+    );
+    return { ok: true };
+  });
+
+  // Stop sharing a prayer. Its writer can, and so can an admin.
+  app.delete('/api/v1/group/prayers/:id', async (req) => {
+    const u = requireUser(req);
+    const { id } = req.params as { id: string };
+    const row = one<{ user_id: string; text: string }>('SELECT user_id, text FROM group_prayers WHERE id = ?', id);
+    if (!row) return { ok: true };
+    if (row.user_id !== u.id && u.role !== 'admin') throw notFound('That prayer');
+    run('DELETE FROM group_prayers WHERE id = ?', id);
+    if (row.user_id !== u.id) audit(req, 'group.prayer_removed', { id });
+    return { ok: true };
+  });
+
+  // "I prayed": once a day for each person, and never shown with names.
+  app.post('/api/v1/group/prayers/:id/prayed', async (req) => {
+    const u = requireUser(req);
+    prayerMember(u.id);
+    const { id } = req.params as { id: string };
+    if (!one('SELECT 1 FROM group_prayers WHERE id = ?', id)) throw notFound('That prayer');
+    run('INSERT INTO group_prayed(prayer_id, user_id, day) VALUES(?, ?, ?) ON CONFLICT DO NOTHING', id, u.id, dayParam(req));
     return { ok: true };
   });
 }

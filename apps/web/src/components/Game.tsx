@@ -239,7 +239,8 @@ export function SealIcon({ seal, earned, fresh, size = 52 }: { seal: SealDef; ea
         <circle className="seal-ring" cx="24" cy="24" r="22.6" transform="rotate(-90 24 24)" />
         {ticks && <path className="seal-ticks" d={ticks} />}
       </svg>
-      <span className={`seal-mark ${mark.length >= 6 ? 'is-long' : mark.length === 5 ? 'is-mid' : ''}`}>{mark}</span>
+      {/* Drawn by CSS, so the mark stays a picture and the button's name is the seal's name. */}
+      <span className={`seal-mark ${mark.length >= 6 ? 'is-long' : mark.length === 5 ? 'is-mid' : ''}`} data-mark={mark} />
     </span>
   );
 }
@@ -341,7 +342,7 @@ export function YourTreeCard() {
   if (!game || !game.show) return null;
   const v = game.view;
   return (
-    <Link to="/me/progress" className="card link tree-card" aria-label={`Your tree. ${treeLabel(v)} Open Progress.`}>
+    <Link to="/me/progress" className="card link tree-card">
       <div className="row between">
         <p className="eyebrow" style={{ margin: 0 }}>Your tree</p>
         <ArrowRight aria-hidden size={18} style={{ color: 'var(--quiet)' }} />

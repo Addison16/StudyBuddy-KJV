@@ -5,9 +5,9 @@ import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Placeholder from '@tiptap/extension-placeholder';
 import {
-  Bold, Bookmark, Copy, Flag, Italic, Link2, List, ListOrdered, NotebookPen, Quote, Share2, Sparkles, Trash2, Underline, X, Network, Languages,
+  Bold, Bookmark, Image as ImageIcon, HandHeart, Copy, Flag, Italic, Link2, List, ListOrdered, NotebookPen, Quote, Share2, Sparkles, Trash2, Underline, X, Network, Languages,
 } from 'lucide-react';
-import { HIGHLIGHT_COLORS, editionById, formatPassage, formatVerse, newId, readerPath, vBook, vChapter, vVerse, type BiblePack, type Book, type StrongsEntry } from '@sb/shared';
+import { HIGHLIGHT_COLORS, editionById, partId, partsOverlapping, rawText, type Chapter, type PartMark, formatPassage, formatVerse, newId, readerPath, vBook, vChapter, vVerse, type BiblePack, type Book, type StrongsEntry } from '@sb/shared';
 import { bibleNow, passageVerses, relatedVerses, strongsEntry, useContent, verseTextOf } from '../lib/library';
 import { deleteRecord, getRecord, putRecord, useCollection, useRecord } from '../lib/sync';
 import { setPrefs, usePrefs } from '../lib/prefs';
@@ -16,7 +16,9 @@ import { useAsk } from './Ask';
 import type { Highlight } from './Reader';
 import { VerseTopics } from '../components/Dictionary';
 import { ReferenceNotes } from './ReferenceNotes';
+import { PlacesTab } from './Places';
 import { logFirst, logWords } from '../lib/game';
+import type { TextRange } from '../lib/selection';
 
 export interface Note { v: number; end?: number; html: string; text: string; tags?: string[]; followup?: string | null; createdAt: number; _conflict?: { data: Note; updatedAt: number } }
 
@@ -26,7 +28,11 @@ const COLOR_NAMES: Record<string, string> = { sun: 'Sun', leaf: 'Leaf', sky: 'Sk
 
 export function VerseTools(props: {
   verses: number[]; hl: Map<number, Highlight>; bookmarked: boolean; aiEnabled: boolean;
+  /** Highlights on part of a verse, by verse. */
+  parts?: Map<number, PartMark[]>;
   onClose: () => void; onNote: () => void; onRelated: () => void; onWords: () => void;
+  /** Make a picture of the verses: their words and their reference with the Bible's short name. */
+  onPicture?: (p: { text: string; ref: string }) => void;
   /** The Bible on screen, when it is not the KJV: copy and share use its text and name. Word meanings need the KJV's Strong's numbers. */
   edition?: { pack: BiblePack; short: string; strongs: boolean };
 }) {
@@ -34,6 +40,7 @@ export function VerseTools(props: {
   const reduce = useReducedMotion();
   const wide = useMedia('(min-width: 1024px)');
   const ask = useAsk();
+  const navigate = useNavigate();
   const ref = formatPassage({ start: verses[0], end: verses[verses.length - 1] });
   const all = verses.map((v) => hl.get(v));
   const color = all.every((h) => h?.color && h.color === all[0]?.color) ? all[0]?.color : null;
@@ -61,6 +68,14 @@ export function VerseTools(props: {
       });
     }
   }
+  const partMarks = verses.flatMap((v) => props.parts?.get(v) ?? []);
+  async function clearParts() {
+    for (const m of partMarks) await deleteRecord('highlights', partId(m));
+    toast(partMarks.length === 1 ? 'Marked words cleared.' : `${partMarks.length} marked words cleared.`, {
+      label: 'Undo',
+      run: () => partMarks.forEach((m) => void putRecord('highlights', partId(m), m)),
+    });
+  }
   async function toggleBookmark() {
     for (const v of verses) {
       if (props.bookmarked) await deleteRecord('bookmarks', String(v));
@@ -69,12 +84,13 @@ export function VerseTools(props: {
     if (!props.bookmarked) void logFirst('bookmark');
     toast(props.bookmarked ? 'Bookmark removed.' : `Bookmarked ${ref}.`);
   }
-  function text() {
+  function words() {
     const b = bibleNow();
     if (!b) return '';
     const from = props.edition?.pack ?? b;
-    return `${passageVerses(from, { start: verses[0], end: verses[verses.length - 1] }).map((v) => v.text).join(' ')}\n${ref} ${props.edition?.short ?? 'KJV'}`;
+    return passageVerses(from, { start: verses[0], end: verses[verses.length - 1] }).map((v) => v.text).join(' ');
   }
+  const text = () => `${words()}\n${ref} ${props.edition?.short ?? 'KJV'}`;
   async function copy() {
     await navigator.clipboard?.writeText(text()).catch(() => undefined);
     toast('Copied.');
@@ -126,6 +142,9 @@ export function VerseTools(props: {
         <button className={`tool ${underlined ? 'on' : ''}`} aria-pressed={underlined} onClick={() => void setHighlight({ underline: !underlined })}>
           <Underline aria-hidden />Underline
         </button>
+        {partMarks.length > 0 && (
+          <button className="tool" onClick={() => void clearParts()}><Trash2 aria-hidden />Clear marked words</button>
+        )}
       </div>
       <div className="tools-row wrap" role="group" aria-label="Markers">
         <button className="tool" onClick={props.onNote}><NotebookPen aria-hidden />Note</button>
@@ -134,10 +153,72 @@ export function VerseTools(props: {
         {(props.edition?.strongs ?? true) && <button className="tool" onClick={props.onWords}><Languages aria-hidden />Words</button>}
         <button className="tool" onClick={() => void copy()}><Copy aria-hidden />Copy</button>
         <button className="tool" onClick={() => void share()}><Share2 aria-hidden />Share</button>
+        {props.onPicture && <button className="tool" onClick={() => props.onPicture!({ text: words(), ref: `${ref} ${props.edition?.short ?? 'KJV'}` })}><ImageIcon aria-hidden />Picture</button>}
         <button className="tool" onClick={() => void followUp()}><Flag aria-hidden />Later</button>
+        <button className="tool" onClick={() => navigate(`/me/prayers?verse=${verses[0]}`)}><HandHeart aria-hidden />Pray</button>
         {props.aiEnabled && (
           <button className="tool" onClick={() => ask.open({ ref, mode: 'explain' })}><Sparkles aria-hidden />Ask</button>
         )}
+      </div>
+    </motion.div>
+  );
+}
+
+// ---------------------------------------------------------------- highlighting part of a verse
+
+/** Shown while words are selected in the reader: highlighters and an underline for just those words. */
+export function SelectionBar({ ranges, parts, chapter, base, onDone }: {
+  ranges: TextRange[]; parts: Map<number, PartMark[]>; chapter: Chapter; base: number; onDone: () => void;
+}) {
+  const reduce = useReducedMotion();
+  const words = ranges.map((r) => r.text).join(' … ');
+  const label = words.length > 48 ? `${words.slice(0, 46).trimEnd()}…` : words;
+  const textOf = (v: number) => rawText(chapter.v[v - base - 1]?.t ?? []);
+  const touching = ranges.flatMap((r) => partsOverlapping(textOf(r.v), parts.get(r.v) ?? [], r.from, r.to));
+
+  async function mark(patch: { color?: string; underline?: boolean }) {
+    const now = Date.now();
+    for (const r of ranges) {
+      const id = partId(r);
+      const same = (parts.get(r.v) ?? []).find((m) => partId(m) === id);
+      await putRecord('highlights', id, { ...(same ?? {}), v: r.v, from: r.from, to: r.to, text: r.text, ...patch, createdAt: now });
+    }
+    void logFirst('highlight');
+    onDone();
+  }
+  async function remove() {
+    const gone = [...new Map(touching.map((m) => [partId(m), m])).values()];
+    for (const m of gone) await deleteRecord('highlights', partId(m));
+    toast(gone.length === 1 ? 'Mark removed.' : `${gone.length} marks removed.`, {
+      label: 'Undo',
+      run: () => gone.forEach((m) => void putRecord('highlights', partId(m), m)),
+    });
+    onDone();
+  }
+
+  return (
+    <motion.div
+      className="tools selection-bar"
+      role="toolbar"
+      aria-label={`Mark the words “${label}”`}
+      onMouseDown={(e) => e.preventDefault()}
+      initial={reduce ? { opacity: 0 } : { opacity: 0, y: 24 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={reduce ? { opacity: 0 } : { opacity: 0, y: 24 }}
+      transition={reduce ? { duration: 0.1 } : { type: 'spring', stiffness: 520, damping: 40, duration: 0.16 }}
+    >
+      <div className="row between">
+        <span className="ref">“{label}”</span>
+        <button className="icon-btn" style={{ width: 36, height: 36 }} onClick={onDone} aria-label="Close">
+          <X size={18} />
+        </button>
+      </div>
+      <div className="tools-row wrap" role="group" aria-label="Highlighters for these words">
+        {HIGHLIGHT_COLORS.map((c) => (
+          <button key={c} className="swatch" style={{ background: `var(--hl-${c})` }} aria-label={`${COLOR_NAMES[c]} highlighter`} onClick={() => void mark({ color: c })} />
+        ))}
+        <button className="tool" onClick={() => void mark({ underline: true })}><Underline aria-hidden />Underline</button>
+        {touching.length > 0 && <button className="tool" onClick={() => void remove()}><Trash2 aria-hidden />Remove</button>}
       </div>
     </motion.div>
   );
@@ -352,7 +433,7 @@ function useAskButton() {
 // ---------------------------------------------------------------- study panel: related verses, notes, intro, words
 
 export function StudyPanel({ book, ch, verse, initial = 'related', onWord, onOpenNote }: {
-  book: Book; ch: number; verse: number; initial?: 'related' | 'reference' | 'topics' | 'notes' | 'intro' | 'words';
+  book: Book; ch: number; verse: number; initial?: 'related' | 'reference' | 'topics' | 'notes' | 'intro' | 'words' | 'places';
   onWord: (text: string, strongs: string | undefined, verse: number) => void; onOpenNote: (n: Note & { id: string }) => void;
 }) {
   const [tab, setTab] = useState(initial);
@@ -394,6 +475,7 @@ export function StudyPanel({ book, ch, verse, initial = 'related', onWord, onOpe
         { id: 'reference', label: 'Reference' },
         { id: 'topics', label: 'Topics' },
         { id: 'words', label: 'Words' },
+        { id: 'places', label: 'Places' },
         { id: 'notes', label: `Notes${chNotes.length ? ` (${chNotes.length})` : ''}` },
         { id: 'intro', label: 'Book' },
       ]} />
@@ -416,6 +498,7 @@ export function StudyPanel({ book, ch, verse, initial = 'related', onWord, onOpe
       )}
       {tab === 'reference' && <ReferenceNotes book={book} ch={ch} verse={verse} />}
       {tab === 'topics' && <VerseTopics verse={verse} />}
+      {tab === 'places' && <PlacesTab book={book} ch={ch} />}
       {tab === 'words' && words && (
         <div className="stack">
           {!edition.strongs && (

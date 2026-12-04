@@ -24,7 +24,9 @@ Read the KJV, mark it up, keep notes, work through guided studies, write your ow
 
 ### Read
 - The full **King James Version** (1769 standard text), with paragraph or verse-by-verse layout, a book font or a plain one, Parchment, Sepia and Night themes, adjustable text size, and the words of Christ in red.
-- Tap a verse for **highlighters in six colors, underlines, bookmarks, notes, copy and share**. A note keeps its verse pinned on top while you write.
+- Tap a verse for **highlighters in six colors, underlines, bookmarks, notes, copy and share**. To mark just a few words, press and hold (or drag) across them and pick a color. A note keeps its verse pinned on top while you write.
+- **Compare two Bibles** verse by verse: the KJV, the Cambridge edition or the 1611, any two at a time, with the words that differ marked. Side by side on a computer, one under the other on a phone.
+- **Listen to a person read the KJV.** Every chapter plays from public-domain LibriVox recordings, with the reader named, back and forward 15 seconds, speed, and the next chapter following on by itself. Keep a book on the device for offline listening, with a progress bar while it downloads. The device's own voice is still there in Settings.
 - A **study panel** beside the text: plain meanings of old KJV words, **Strong's Hebrew and Greek**, related verses (cross references), translators' notes and a short introduction to every book.
 - **Reference notes** you can switch between like translations: the 1611 translators' margin notes, the Scofield Reference Notes (1917), the full Treasury of Scripture Knowledge, John Gill, Matthew Henry (concise and complete), Jamieson-Fausset-Brown, Barnes, Adam Clarke, John Wesley, Spurgeon's Treasury of David, Dr. Gene Kim's verse-by-verse commentary, J. C. Ryle on Matthew, links to Dr. Kent Hovind's creation seminars and his seminar notebook, and **links to 3,413 of Spurgeon's sermons** on the verses they preach on. **Every note is shown as a quotation with who said it, which work, and where it came from**, with links to the original article or sermon. Each set can be downloaded for offline reading.
 - The text is **checked word for word** against the Pure Cambridge Edition and two other copies. See [how accurate the text is](docs/kjv-accuracy.md).
@@ -37,6 +39,12 @@ Read the KJV, mark it up, keep notes, work through guided studies, write your ow
 - Each session mixes reading, teaching, questions with explained answers, memory verses, prayer and a step to take.
 - **"Where Christians differ"** sections where Bible-believing churches disagree, such as baptism, spiritual gifts and the millennium.
 - **6 reading plans**, **5 memory verse sets** with spaced review, and **follow-up reminders** for questions you park while reading.
+- **Optional email**: with an SMTP account and the server's address set (`SMTP_URL` and `PUBLIC_URL`), people can get a password reset link by email, admins can email invites and reset links, and anyone can turn on a reading reminder for days they have not read. Off by default.
+- **Export my study**: notes, highlights, bookmarks and prayers as one document in Bible order with the words of each verse, downloaded as Markdown or printed and saved as a PDF (Settings, Your data). The full JSON download is still there too.
+- **Verse pictures**: tap a verse, then Picture, to make an image of it to save or send, in six quiet backgrounds, three shapes and the reader's own fonts. It is drawn on the device, so it works offline.
+- A **Bible timeline** from the creation (4004 BC) to Paul in Rome, in Archbishop Ussher's seven ages of the world, with the dates from his Annals of the World (1650). Every date is checked against the Annals when the app is built, and a chapter with an event links to it from the top of the page.
+- A **map of Bible places**: the study panel's Places tab maps every place named in the chapter, and the Bible places page finds any of 1,189 places by name with every KJV verse that names it. It is drawn from a bundled outline, so it works offline, and marks places whose location scholars still dispute. Data from OpenBible.info (CC BY 4.0) and Natural Earth.
+- A **prayer list** in My Study: add a prayer (or tap Pray on a verse), mark the days you prayed, and mark it answered with how God answered. Share one with the group page if you like, and others who joined can tell you they prayed.
 
 ### Grow as you read
 - **Levels and achievements.** Every verse read or heard earns a point, and studies, memory verses and practice add more. Levels grow a **tree** on your Home page, and there are **200 seals** to earn, from your first chapter to every book of the Bible.
@@ -141,6 +149,8 @@ Set these in `compose.yaml` under `environment:`. Everything else is set in the 
 | Variable | Default | What it does |
 |---|---|---|
 | `PUBLIC_URL` | empty | The address people use, such as `https://study.example.org`. Used in invite and reset links. Set it when a proxy sits in front. |
+| `SMTP_URL` | empty | Turns on email, together with `PUBLIC_URL`. An SMTP account, such as `smtps://user:password@smtp.example.com:465` (or `smtp://...:587`). See Email below. |
+| `SMTP_FROM` | `Study Buddy <no-reply@your-domain>` | The sender, such as `Grace Church Bible <bible@example.org>`. |
 | `TRUST_PROXY` | `false` | Set to `true` behind Caddy or another reverse proxy. |
 | `TZ` | `America/Chicago` | The time zone for nightly backups. |
 | `BACKUP_HOUR` | `3` | The hour (0 to 23) for the nightly backup. |
@@ -193,6 +203,8 @@ pnpm dev:web       # web app on http://localhost:5173, talking to the API
 | `pnpm build` | Builds the web app and the server bundle |
 | `pnpm start` | Runs the built server |
 | `node e2e/smoke.mjs` | Clicks through a running server in a real browser (needs Playwright) |
+| `node e2e/a11y.mjs` | Checks every main page with axe (WCAG 2.1 AA) in all three themes, on a phone and a computer |
+| `node e2e/offline.mjs` | Serves the app over HTTPS through a proxy, then checks it installs, works with the network cut, and syncs a note written offline |
 
 ### Built with
 
