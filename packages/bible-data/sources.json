@@ -198,6 +198,14 @@
       "credit": "Coastlines, lakes and rivers of the Bible lands, cut and simplified from Natural Earth 1:10m data by packages/bible-data/snapshot-map.ts."
     },
     {
+      "id": "timeline-ussher",
+      "file": "ussher-annals.txt",
+      "url": "https://archive.org/download/AnnalsOfTheWorld/Annals_djvu.txt",
+      "sha256": "222f128758691ddcf0f51ebe1aa11272dc22195a91880d204a0a50c7dd8c5b97",
+      "license": "Public domain (James Ussher died 1656; the file is marked 'This work is in the Public Domain. Copy Freely'). Only the dates are used; none of its wording is shipped.",
+      "credit": "James Ussher, The Annals of the World (London: E. Tyler, 1658), the English edition of Annales Veteris Testamenti (1650). Text from archive.org (AnnalsOfTheWorld)."
+    },
+    {
       "id": "doc-hovind-notebook",
       "file": "hovind-creation-seminar-notebook-2003.pdf",
       "url": "https://archive.org/download/26071880-kent-hovind-creation-vs-evolution-notebook/26071880-Kent-Hovind-Creation-vs-Evolution-Notebook.pdf",
