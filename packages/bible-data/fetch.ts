@@ -18,11 +18,14 @@ type Source = { id: string; file: string; url: string; sha256: string };
 const sources = JSON.parse(readFileSync(join(here, 'sources.json'), 'utf8')) as { files: Source[]; verify: Source[] };
 const list = process.argv.includes('--verify') ? [...sources.files, ...sources.verify] : sources.files;
 
+// Zenodo answers 403 to Node's default user agent ("node"), and the Docker build has no curl to fall back on.
+const HEADERS = { 'user-agent': 'StudyBuddy-KJV-data-fetch', 'accept-encoding': 'identity' };
+
 /** The bytes exactly as the server sends them: node:https never undoes a Content-Encoding. */
 function rawGet(url: string, hops = 5): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     const get = url.startsWith('https:') ? httpsGet : httpGet;
-    get(url, (res) => {
+    get(url, { headers: HEADERS }, (res) => {
       if (res.statusCode && res.statusCode >= 300 && res.statusCode < 400 && res.headers.location && hops > 0) {
         res.resume();
         return resolve(rawGet(new URL(res.headers.location, url).toString(), hops - 1));
@@ -38,7 +41,7 @@ function rawGet(url: string, hops = 5): Promise<Buffer> {
 
 async function download(url: string): Promise<Buffer> {
   try {
-    const res = await fetch(url, { headers: { 'accept-encoding': 'identity' } });
+    const res = await fetch(url, { headers: HEADERS });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     // Some servers label a .gz file "Content-Encoding: gzip", and fetch then hands back the unpacked
     // bytes, which can never match the pinned checksum. curl keeps the bytes exactly as sent.
