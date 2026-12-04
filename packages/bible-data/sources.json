@@ -85,6 +85,98 @@
       "sha256": "f65f5117eed0e21aa9e97e1fbb3a175e5c8eb8c456a6c751685603e4537ed43d",
       "license": "Public domain (John Gill died 1771; first published 1746-1766)",
       "credit": "John Gill's Exposition of the Entire Bible. Digital edition by Costas Stergiou (theWord), version 1.1.2, distributed by MySword."
+    },
+    {
+      "id": "notes-jfb",
+      "file": "jfb.cmt.mybible.gz",
+      "url": "https://mysword-bible.info/download/getfile.php?file=jfb.cmt.mybible.gz",
+      "sha256": "6556f16c73a871296cd8978933e9830f24617cddfe3fd7e9f5ac45a45e13f2c0",
+      "contentSha256": "db5c0ebb7ef44892fa88ffb3a23e29d7f4dfd05720ed077f4a57178d48c5e21f",
+      "license": "Public domain (published 1871)",
+      "credit": "Robert Jamieson, A. R. Fausset and David Brown, Commentary Critical and Explanatory on the Whole Bible (1871). Digital edition by Costas Stergiou (theWord) and MySword volunteers, version 1.2.3 (2026-06-16).",
+      "originName": "MySword (theWord edition)",
+      "originUrl": "https://mysword-bible.info/download-mysword/commentaries"
+    },
+    {
+      "id": "notes-barnes",
+      "file": "barnes.cmt.mybible.gz",
+      "url": "https://mysword-bible.info/download/getfile.php?file=barnes.cmt.mybible.gz",
+      "sha256": "90d5070037c6a52e32ffd8e59caee462be6423d2488851893b5de4641903f38d",
+      "contentSha256": "3155f29cfe38e8c729d9b70f884ce57982dc1f964d2ae60efc213de57cdfaadb",
+      "license": "Public domain (Albert Barnes died 1870)",
+      "credit": "Albert Barnes, Notes on the Bible (1832-1872). MySword edition, version 1.5 (2020-07-08).",
+      "originName": "MySword",
+      "originUrl": "https://mysword-bible.info/download-mysword/commentaries"
+    },
+    {
+      "id": "notes-clarke",
+      "file": "clarke.cmt.mybible.gz",
+      "url": "https://mysword-bible.info/download/getfile.php?file=clarke.cmt.mybible.gz",
+      "sha256": "e371672f0dcf83dcbce08a3a106f32524c6205a38b9cd668aa1e280684c3a635",
+      "contentSha256": "5c6fe50faecd0d354fce9ae734321969f145caaeb6cf5b8564107e1c60ced826",
+      "license": "Public domain (Adam Clarke died 1832)",
+      "credit": "Adam Clarke, The Holy Bible with a Commentary and Critical Notes (1810-1825). Digital edition by Costas Stergiou (theWord) and MySword volunteers, version 1.7.1 (2022-07-18).",
+      "originName": "MySword (theWord edition)",
+      "originUrl": "https://mysword-bible.info/download-mysword/commentaries"
+    },
+    {
+      "id": "notes-wesley",
+      "file": "Wesley.zip",
+      "url": "https://www.crosswire.org/ftpmirror/pub/sword/packages/rawzip/Wesley.zip",
+      "sha256": "c2af0c65f7da2019f711923808efeb487747baf2b3150147d7c990098bb3e9fb",
+      "contentSha256": "8864ecf802b5ca69b10bde4af1e101dfa8a0d278cabcbe41119a1da844eaa708",
+      "license": "Public domain (John Wesley died 1791)",
+      "credit": "John Wesley, Explanatory Notes upon the Old and New Testaments (1755-1766). CrossWire SWORD module Wesley 2.0, from the CCEL text.",
+      "dataPath": "modules/comments/zcom4/wesley/",
+      "originName": "CrossWire SWORD module Wesley",
+      "originUrl": "https://www.crosswire.org/sword/modules/ModInfo.jsp?modName=Wesley"
+    },
+    {
+      "id": "notes-tdavid",
+      "file": "TDavid.zip",
+      "url": "https://www.crosswire.org/ftpmirror/pub/sword/packages/rawzip/TDavid.zip",
+      "sha256": "d0081cba094f399ceb95f372e13068a4d76814de4529bc6794eab0f2ed6e89cc",
+      "contentSha256": "0712bea476ed03208f4314cac7eded51a8197dff70b361adcb3c373e99e43787",
+      "license": "Public domain (C. H. Spurgeon died 1892)",
+      "credit": "C. H. Spurgeon, The Treasury of David (1869-1885). CrossWire SWORD module TDavid 2.1, from the Spurgeon Archive text.",
+      "dataPath": "modules/comments/zcom/tdavid/",
+      "originName": "CrossWire SWORD module TDavid",
+      "originUrl": "https://www.crosswire.org/sword/modules/ModInfo.jsp?modName=TDavid"
+    },
+    {
+      "id": "notes-mhc",
+      "file": "MHC.zip",
+      "url": "https://www.crosswire.org/ftpmirror/pub/sword/packages/rawzip/MHC.zip",
+      "sha256": "6bcb936873ca144e317805e5c1677940fd86e2403f7c14517752e44f25c8882b",
+      "contentSha256": "fa69c292c2a6ed390dee2fe258c687748c46574a2a82f5e2ebf78a6a255124da",
+      "license": "Public domain (Matthew Henry died 1714)",
+      "credit": "Matthew Henry, An Exposition of the Old and New Testaments (1708-1714, completed by others after his death). CrossWire SWORD module MHC 2.2, from the CCEL text.",
+      "dataPath": "modules/comments/zcom4/mhc/",
+      "originName": "CrossWire SWORD module MHC",
+      "originUrl": "https://www.crosswire.org/sword/modules/ModInfo.jsp?modName=MHC"
+    },
+    {
+      "id": "notes-genekim",
+      "file": "genekim-commentary.json.gz",
+      "local": "snapshots/genekim-commentary.json.gz",
+      "url": "https://realbiblebelievers.com/",
+      "sha256": "e7754db4b5473007bf9a5f43cc0a74503dd82d93999d8b6ec50718b8354bba7f",
+      "license": "Creative Commons Attribution-ShareAlike (Real Bible Believers' copyright statement: articles and videos are under this licence unless otherwise stated). Reformatted for the app: web layout removed, Bible references linked; the words are unchanged.",
+      "licenseUrl": "https://realbiblebelievers.com/copyright-statements",
+      "credit": "Dr. Gene Kim's verse-by-verse commentary, written up from his sermons by Real Bible Believers (Bible Baptist Church, San Jose). Snapshot taken 2026-12-04 by packages/bible-data/snapshot-genekim.ts and kept with the code.",
+      "originName": "Real Bible Believers (realbiblebelievers.com)",
+      "originUrl": "https://realbiblebelievers.com/"
+    },
+    {
+      "id": "notes-hovind",
+      "file": "hovind-seminars.json",
+      "local": "hovind-seminars.json",
+      "url": "https://www.blueletterbible.org/audio_video/hovind_kent/creation/Creation.cfm",
+      "sha256": "25b8a596b6df0999a1e27ad3419dd1b06b6f4c53182ffd95c848274bf6af6cf7",
+      "license": "Links only: no text of Dr. Hovind's is copied into the app. The videos stay on Blue Letter Bible and his own channels.",
+      "credit": "Dr. Kent Hovind's Creation Seminar Series (2003), listed on the verses Blue Letter Bible gives for each seminar.",
+      "originName": "Blue Letter Bible",
+      "originUrl": "https://www.blueletterbible.org/audio_video/hovind_kent/creation/Creation.cfm"
     }
   ],
   "verify": [
@@ -145,6 +237,73 @@
       "url": "https://archive.org/download/bim_early-english-books-1475-1640_the-holy-bible-conteyni_bible-english_1611_0/bim_early-english-books-1475-1640_the-holy-bible-conteyni_bible-english_1611_0_djvu.txt",
       "sha256": "75d9aae738a651bf206d2537ee5b8d38251292998ef82164ccb2b1cce26b8361",
       "credit": "Machine-read text (OCR) of a microfilm of a 1611 first edition (STC 2216), Internet Archive: a noisy but independent witness used to look up suspected transcription errors"
+    },
+    {
+      "id": "crosswire-jfb",
+      "file": "JFB.zip",
+      "url": "https://www.crosswire.org/ftpmirror/pub/sword/packages/rawzip/JFB.zip",
+      "sha256": "8c7a01d51b6a30939e5dfdea43b91914e7a5ac513b0a15122bdad0f0ea184695",
+      "contentSha256": "8f9fcbdc9c87960ac17c3d978b9bc8f3da7ce69236ac212bfbe604b74feb8093",
+      "credit": "Jamieson-Fausset-Brown, CrossWire SWORD module JFB 3.0: a second copy to check the notes against",
+      "dataPath": "modules/comments/zcom/jfb/"
+    },
+    {
+      "id": "crosswire-clarke",
+      "file": "Clarke.zip",
+      "url": "https://www.crosswire.org/ftpmirror/pub/sword/packages/rawzip/Clarke.zip",
+      "sha256": "56bb33d3bf0f50c1609f4dd10ac81e7450bb0e8aae93bf340074ccb5e207a44f",
+      "contentSha256": "e3eb28dca276c81153c17be33e865c803ecde595ea144bf34dd74fbc5e107b48",
+      "credit": "Adam Clarke, CrossWire SWORD module Clarke 2.0 (from Wikisource): a second copy to check the notes against",
+      "dataPath": "modules/comments/zcom/clarke/"
+    },
+    {
+      "id": "ccel-wesley",
+      "file": "wesley-notes.txt",
+      "url": "https://ccel.org/ccel/w/wesley/notes/cache/notes.txt",
+      "sha256": "3b5e216b0a0955151f0242e451066d611efb876c9a275e7d68d29cedc88b80c7",
+      "credit": "John Wesley's Notes, plain text from the Christian Classics Ethereal Library: a second copy to check the notes against"
+    },
+    {
+      "id": "ccel-mhc1",
+      "file": "mhc1.txt",
+      "url": "https://ccel.org/ccel/h/henry/mhc1/cache/mhc1.txt",
+      "sha256": "63ad5f200460b049488afc7b0e90dc87fa739f2f34ffbba75a4e5ef013cfe727",
+      "credit": "Matthew Henry's Complete Commentary, volume 1, plain text from the Christian Classics Ethereal Library: a second copy to check the notes against"
+    },
+    {
+      "id": "ccel-mhc2",
+      "file": "mhc2.txt",
+      "url": "https://ccel.org/ccel/h/henry/mhc2/cache/mhc2.txt",
+      "sha256": "b53ca73cf69947ab4f815a54998811167d412253b4595340a057d5b87766acb7",
+      "credit": "Matthew Henry's Complete Commentary, volume 2, plain text from the Christian Classics Ethereal Library: a second copy to check the notes against"
+    },
+    {
+      "id": "ccel-mhc3",
+      "file": "mhc3.txt",
+      "url": "https://ccel.org/ccel/h/henry/mhc3/cache/mhc3.txt",
+      "sha256": "676a2f0b7bc8317639a54d0dced5fcaf087458357a1d8b6e934bcb9170da5eef",
+      "credit": "Matthew Henry's Complete Commentary, volume 3, plain text from the Christian Classics Ethereal Library: a second copy to check the notes against"
+    },
+    {
+      "id": "ccel-mhc4",
+      "file": "mhc4.txt",
+      "url": "https://ccel.org/ccel/h/henry/mhc4/cache/mhc4.txt",
+      "sha256": "c15670be62822c4d5678b5a5cf18d91061017d37a7233893e5b81ee2f6be9b2e",
+      "credit": "Matthew Henry's Complete Commentary, volume 4, plain text from the Christian Classics Ethereal Library: a second copy to check the notes against"
+    },
+    {
+      "id": "ccel-mhc5",
+      "file": "mhc5.txt",
+      "url": "https://ccel.org/ccel/h/henry/mhc5/cache/mhc5.txt",
+      "sha256": "8b4c34ba8dc9abdafc5d15d711ace78b4e3ac86ceca4056c38cf4f4469ef3080",
+      "credit": "Matthew Henry's Complete Commentary, volume 5, plain text from the Christian Classics Ethereal Library: a second copy to check the notes against"
+    },
+    {
+      "id": "ccel-mhc6",
+      "file": "mhc6.txt",
+      "url": "https://ccel.org/ccel/h/henry/mhc6/cache/mhc6.txt",
+      "sha256": "d6d0cdf15d3edbac8982e8c9b50e0c1dfaecc660af62b6d8e53d910516eb9fb7",
+      "credit": "Matthew Henry's Complete Commentary, volume 6, plain text from the Christian Classics Ethereal Library: a second copy to check the notes against"
     }
   ]
 }

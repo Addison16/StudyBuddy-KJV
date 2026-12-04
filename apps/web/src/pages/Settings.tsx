@@ -242,7 +242,7 @@ function NotesDownloads() {
             <div className="row between wrap">
               <div className="grow">
                 <h3>{n.name}</h3>
-                <p className="small quiet" style={{ margin: 0 }}>{n.description} {fmtBytes(n.bytes)} download.</p>
+                <p className="small quiet" style={{ margin: 0 }}>{n.description}{n.coverage ? ` Covers ${n.coverage.replace(/ only$/, '')} only.` : ''} {fmtBytes(n.bytes)} download.</p>
               </div>
               {s?.status === 'ready' ? (
                 <div className="row">
@@ -265,7 +265,7 @@ function NotesDownloads() {
               </>
             )}
             {s?.status === 'error' && <p className="small" style={{ color: '#b42318' }}>{s.error}</p>}
-            <p className="tiny quiet" style={{ margin: '8px 0 0' }}>{n.credit} {n.license}.</p>
+            <p className="tiny quiet" style={{ margin: '8px 0 0' }}>By {n.author}. {n.credit} {n.license}{/[.)]$/.test(n.license) ? '' : '.'} Copy from <a className="outlink" href={n.origin.url} target="_blank" rel="noopener noreferrer">{n.origin.name}</a>.</p>
           </div>
         );
       })}

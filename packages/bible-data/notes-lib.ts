@@ -133,11 +133,13 @@ export function parseOsisRef(ref: string): [number, number] | null {
   return [vid(book.n, c, v), e];
 }
 
-/** MySword links: "#b18.38.6", "#b47.5.19-47.5.21", "#c1.2.3" (a link to another commentary entry). */
+/** MySword links: "#b18.38.6", "#b47.5.19-47.5.21", "#b1.3.0" (a whole chapter), "#c1.2.3" (a link to another commentary entry). */
 export function parseMySwordHref(href: string): [number, number] | null {
   const m = href.match(/^#[bc](\d+)\.(\d+)\.(\d+)(?:-(\d+)\.(\d+)\.(\d+))?/);
   if (!m) return null;
   const [b, c, v] = [1, 2, 3].map((i) => Number(m[i]));
+  // Verse 0 is a link to a whole chapter ("#b1.3.0", Genesis 3).
+  if (v === 0 && !m[4]) return validVerse(b, c, 1) ? [vid(b, c, 1), vid(b, c, verseCount(b, c))] : null;
   if (!validVerse(b, c, v)) return null;
   let e = vid(b, c, v);
   if (m[4] && validVerse(Number(m[4]), Number(m[5]), Number(m[6]))) e = Math.max(e, vid(Number(m[4]), Number(m[5]), Number(m[6])));

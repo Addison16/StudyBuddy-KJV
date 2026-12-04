@@ -1,9 +1,15 @@
 // The reference notes tab of the study panel: a picker of note sources (switched the way other Bible
 // apps switch translations) and the notes for the verse in view, with its chapter and book introductions.
+//
+// Every note says whose words it is. A note is shown as a quotation, followed by a line naming the
+// person, the work and (for articles and sermons) the piece it was taken from, with a link to the
+// original. The foot of the panel says where the app's copy came from and under what licence.
+import { useState } from 'react';
 import { Link } from 'react-router';
-import { formatPassage, readerPath, vVerse, type Book, type NoteBody, type NoteEntry } from '@sb/shared';
+import { ExternalLink, PlayCircle } from 'lucide-react';
+import { formatPassage, readerPath, vVerse, type Book, type NoteBody, type NoteEntry, type NotesSource } from '@sb/shared';
 import { bibleNow } from '../lib/library';
-import { MARGIN_SOURCE, notesFor, useNotesBook, useNotesSources } from '../lib/notes';
+import { MARGIN_SOURCE, NOTE_KINDS, notesFor, useNotesBook, useNotesSources } from '../lib/notes';
 import { setPrefs, usePrefs } from '../lib/prefs';
 import { Lines } from '../components/ui';
 
@@ -25,12 +31,91 @@ export function NoteBodyView({ body }: { body: NoteBody }) {
   );
 }
 
-function Entry({ e, label }: { e: NoteEntry; label?: string }) {
+/** A link that leaves the app: opens in a new tab and says so. */
+export function OutLink({ href, children, className }: { href: string; children: React.ReactNode; className?: string }) {
+  return (
+    <a className={className ?? 'outlink'} href={href} target="_blank" rel="noopener noreferrer">
+      {children}<ExternalLink aria-hidden className="out-icon" /><span className="sr-only"> (opens a new tab)</span>
+    </a>
+  );
+}
+
+/** Who said it: "— John Gill, Exposition of the Entire Bible, 1746-1766", or the sermon a note comes from. */
+export function NoteCitation({ source, e }: { source: NotesSource; e?: NoteEntry }) {
+  const a = e?.a;
+  if (source.linksOnly && a) {
+    return (
+      <footer className="ref-cite">
+        <OutLink href={a.u}><PlayCircle aria-hidden className="cite-icon" /> Watch on {source.origin.name}</OutLink>
+      </footer>
+    );
+  }
+  return (
+    <footer className="ref-cite">
+      <span aria-hidden>— </span>
+      <strong>{source.author}</strong>
+      {a ? (
+        <>
+          , <cite>“{a.t}”</cite>
+          {a.d && <>, {fmtDate(a.d)}</>}
+          {a.w && <span className="quiet">. Written up by {a.w}</span>}
+          <span className="cite-links">
+            <OutLink href={a.u}>Read the original</OutLink>
+            {a.v && <OutLink href={a.v}><PlayCircle aria-hidden className="cite-icon" /> Watch the sermon</OutLink>}
+          </span>
+        </>
+      ) : (
+        <>, <cite>{source.work}</cite></>
+      )}
+    </footer>
+  );
+}
+
+const fmtDate = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+
+/** Long notes (whole sermons, Henry's full exposition) open at their start, with the rest a tap away. */
+const LONG = 2400;
+function Entry({ e, label, source }: { e: NoteEntry; label?: string; source: NotesSource }) {
+  const [all, setAll] = useState(false);
+  const chars = e.b.reduce((n, p) => n + p.reduce((m, r) => m + (typeof r === 'string' ? r.length : r[1].length), 0), 0);
+  let body = e.b;
+  if (!all && chars > LONG) {
+    let n = 0, i = 0;
+    while (i < e.b.length && n < LONG * 0.6) n += e.b[i++].reduce((m, r) => m + (typeof r === 'string' ? r.length : r[1].length), 0);
+    body = e.b.slice(0, Math.max(1, i));
+  }
+  const heading = e.a && !source.linksOnly ? e.a.t : undefined;
   return (
     <article className="ref-note">
-      {label && <h4 className="ref-note-label">{label}</h4>}
-      <div className="prose small-prose"><NoteBodyView body={e.b} /></div>
+      {(heading || label || e.a?.p) && (
+        <h4 className="ref-note-label">
+          {heading && <span className="ref-note-title">{heading}</span>}
+          {!heading && (e.a?.p || label) && <span className="ref-note-range">{e.a?.p ?? label}</span>}
+        </h4>
+      )}
+      <blockquote className={`ref-quote${source.linksOnly ? ' links-only' : ''}`} cite={e.a?.u ?? source.origin.url}>
+        <div className="prose small-prose"><NoteBodyView body={body} /></div>
+        {body !== e.b && (
+          <button type="button" className="btn small ghost" onClick={() => setAll(true)}>Show the whole note</button>
+        )}
+      </blockquote>
+      <NoteCitation source={source} e={e} />
     </article>
+  );
+}
+
+/** Where the app's copy came from, and its licence: the foot of the panel. */
+export function SourceCredit({ source }: { source: NotesSource }) {
+  return (
+    <div className="ref-source tiny quiet">
+      <p>
+        <strong>{source.name}</strong> by {source.author}. {source.credit}
+      </p>
+      <p>
+        Copy from <OutLink href={source.origin.url}>{source.origin.name}</OutLink>. {source.license}
+        {source.licenseUrl && <> <OutLink href={source.licenseUrl}>Read the licence</OutLink></>}
+      </p>
+    </div>
   );
 }
 
@@ -40,7 +125,7 @@ export function ReferenceNotes({ book, ch, verse }: { book: Book; ch: number; ve
   const id = prefs.notesSource || MARGIN_SOURCE.id;
   const source = sources?.find((s) => s.id === id);
   const { data, error, loading } = useNotesBook(source ? id : null, book.id);
-  const all = [MARGIN_SOURCE, ...(sources ?? [])];
+  const here = formatPassage({ start: verse, end: verse });
 
   let body: React.ReactNode;
   if (id === MARGIN_SOURCE.id || !source) {
@@ -55,27 +140,32 @@ export function ReferenceNotes({ book, ch, verse }: { book: Book; ch: number; ve
         })}
       </ul>
     ) : (
-      <p className="quiet">The translators printed no margin note on {formatPassage({ start: verse, end: verse })}.</p>
+      <p className="quiet">The translators printed no margin note on {here}.</p>
     );
   } else if (loading) body = <Lines n={6} />;
   else if (error) body = <p className="quiet">{navigator.onLine ? error : `These notes are not on this device yet. Connect once, or download ${source.short} in Settings, Offline.`}</p>;
   else if (data) {
     const n = notesFor(data, verse);
+    const none = !n.verse.length && !n.chapterIntro.length && !n.bookIntro.length;
     body = (
       <div className="stack">
-        {n.verse.length ? n.verse.map((e, i) => <Entry key={i} e={e} label={e.e > e.s ? `${book.name} ${ch}:${e.s % 1000}-${e.e % 1000}` : undefined} />) : (
-          <p className="quiet">{source.short} has no note on {formatPassage({ start: verse, end: verse })}.{n.chapterIntro.length ? ' The chapter introduction is below.' : ''}</p>
+        {n.verse.length ? n.verse.map((e, i) => <Entry key={i} e={e} source={source} label={e.e > e.s ? `${book.name} ${ch}:${e.s % 1000}-${e.e % 1000}` : undefined} />) : (
+          <p className="quiet">
+            {source.short} has no note on {here}.
+            {none && source.coverage ? ` It covers ${source.coverage.replace(/ only$/, '')} only.` : ''}
+            {n.chapterIntro.length ? ' The chapter introduction is below.' : ''}
+          </p>
         )}
         {n.chapterIntro.length > 0 && (
           <details className="ref-intro">
             <summary>About {book.name} {ch}</summary>
-            {n.chapterIntro.map((e, i) => <Entry key={i} e={e} />)}
+            {n.chapterIntro.map((e, i) => <Entry key={i} e={e} source={source} />)}
           </details>
         )}
         {n.bookIntro.length > 0 && (
           <details className="ref-intro">
             <summary>About the book of {book.name}</summary>
-            {n.bookIntro.map((e, i) => <Entry key={i} e={e} />)}
+            {n.bookIntro.map((e, i) => <Entry key={i} e={e} source={source} />)}
           </details>
         )}
       </div>
@@ -87,13 +177,23 @@ export function ReferenceNotes({ book, ch, verse }: { book: Book; ch: number; ve
       <label className="field">
         <span>Notes from</span>
         <select className="select" value={id} onChange={(e) => setPrefs({ notesSource: e.target.value })} aria-describedby="notes-source-about">
-          {all.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+          <option value={MARGIN_SOURCE.id}>{MARGIN_SOURCE.name}</option>
+          {NOTE_KINDS.map(({ kind, label }) => {
+            const group = (sources ?? []).filter((s) => (s.kind ?? 'commentary') === kind);
+            return group.length ? (
+              <optgroup key={kind} label={label}>
+                {group.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+              </optgroup>
+            ) : null;
+          })}
         </select>
-        <small id="notes-source-about">{(source ?? MARGIN_SOURCE).description}</small>
+        <small id="notes-source-about">
+          {source ? <>{source.author}, <cite>{source.work}</cite>. {source.description}{source.coverage ? ` Covers ${source.coverage.replace(/ only$/, '')} only.` : ''}</> : MARGIN_SOURCE.description}
+        </small>
       </label>
-      <h3 className="small" style={{ margin: 0 }}>{formatPassage({ start: verse, end: verse })}</h3>
+      <h3 className="small" style={{ margin: 0 }}>{here}</h3>
       {body}
-      <p className="tiny quiet">{source ? `${source.credit} ${source.license}.` : 'From the 1611 translators, as printed in the 1769 text. Public domain.'}</p>
+      {source ? <SourceCredit source={source} /> : <p className="tiny quiet">From the 1611 translators, as printed in the 1769 text. Public domain.</p>}
     </div>
   );
 }

@@ -3,6 +3,11 @@
 // each source:
 //   Scofield  -> MySword's Scofield;      Treasury -> CrossWire's TSK (references resolved independently)
 //   Henry     -> CCEL's plain text;       Gill     -> biblehub.com (one chapter of every book, with --online)
+//   Henry (complete) -> CCEL's six volumes;  JFB -> CrossWire's JFB;  Clarke -> CrossWire's Clarke
+//   Wesley    -> CCEL's plain text;  Barnes -> no second copy (CrossWire's has only the New Testament, in an old format)
+//   Treasury of David -> no second copy (converted letter for letter, split on Spurgeon's own headings)
+//   Gene Kim  -> the KJV itself (every verse he quotes) and each post's own video title (YouTube)
+//   Hovind    -> Blue Letter Bible's seminar page (with --online)
 // Writes docs/reports/notes-check.md.   pnpm data:fetch --verify && pnpm data:notes && pnpm data:verify
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -13,14 +18,16 @@ import { BOOKS } from '../shared/src/books';
 import type { BiblePack, NoteEntry, NotesBook } from '../shared/src/types';
 import { NoteBuilder, bodyText, parseOsisRef, stripTags, treasuryList, validVerse } from './notes-lib';
 import { myswordEntries } from './build-notes';
+import { KIM_CHANNELS, readSnapshot, titlePassage } from './genekim';
 import { readSwordZip } from './sword';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '../..');
 const cache = join(here, '.cache');
 const lib = join(root, 'apps/server/library');
-const sources = JSON.parse(readFileSync(join(here, 'sources.json'), 'utf8')) as { verify: { id: string; file: string; dataPath?: string }[] };
+const sources = JSON.parse(readFileSync(join(here, 'sources.json'), 'utf8')) as { files: { id: string; file: string }[]; verify: { id: string; file: string; dataPath?: string }[] };
 const vsrc = (id: string) => sources.verify.find((s) => s.id === id)!;
+const manifest = JSON.parse(readFileSync(join(lib, 'notes.json'), 'utf8')).sources as { id: string; name: string; author: string; work: string; origin: { name: string; url: string }; license: string }[];
 const online = process.argv.includes('--online');
 
 const pack = JSON.parse(gunzipSync(readFileSync(join(lib, 'kjv.json.gz'))).toString('utf8')) as BiblePack;
@@ -77,7 +84,7 @@ L();
 L('| Source | Notes | Book introductions | Chapter introductions | Verse notes | Outside the KJV |');
 L('| --- | --- | --- | --- | --- | --- |');
 const all: Record<string, NoteEntry[]> = {};
-for (const id of ['scofield', 'tsk', 'gill', 'mhcc']) {
+for (const { id } of manifest) {
   const list = (all[id] = load(id));
   let bookIntro = 0, chIntro = 0, verse = 0;
   const bad: string[] = [];
@@ -100,9 +107,10 @@ L();
 L("A note's lead words must be found in the KJV text of the verses it is attached to:");
 L("Gill opens each note with the verse's words in bold, Scofield heads each note with the word it explains in bold, the Treasury lists the verse's words one by one, and Henry heads each note \"Verses x-y\".");
 L();
-const misplaced: Record<string, string[]> = { gill: [], scofield: [], tsk: [], mhcc: [] };
-const unclear: Record<string, string[]> = { gill: [], scofield: [], tsk: [], mhcc: [] };
-const checked: Record<string, number> = { gill: 0, scofield: 0, tsk: 0, mhcc: 0 };
+const LEAD = ['gill', 'scofield', 'tsk', 'mhcc', 'mhc', 'jfb', 'barnes', 'clarke', 'wesley'];
+const misplaced: Record<string, string[]> = Object.fromEntries(LEAD.map((k) => [k, []]));
+const unclear: Record<string, string[]> = Object.fromEntries(LEAD.map((k) => [k, []]));
+const checked: Record<string, number> = Object.fromEntries(LEAD.map((k) => [k, 0]));
 const firstBold = (n: NoteEntry) => n.b.flat().find((r) => Array.isArray(r) && r[0] === 2) as [2, string] | undefined;
 const wordsOf = (s: string) => s.toLowerCase().replace(/æ/g, 'ae').split(/[^a-z]+/).filter(Boolean);
 /** The share of the lead words (up to an ellipsis) that occur in a stretch of text. */
@@ -155,6 +163,30 @@ for (const n of all.mhcc) {
   if (!h) continue;
   checked.mhcc++;
   if (Number(h[1]) !== n.s % 1000 || Number(h[2] ?? h[1]) !== n.e % 1000) misplaced.mhcc.push(`${ref(n.s)}-${n.e % 1000} is headed "${h[0]}"`);
+}
+// The newer commentaries open each note the same ways: JFB, Barnes and Clarke with the verse's words in
+// bold (as Gill does), Wesley with the verse's words before " - ", and the complete Henry by printing the
+// passage, which must start at the note's first verse.
+for (const id of ['jfb', 'barnes', 'clarke']) {
+  for (const n of all[id]) {
+    if (n.s % 1000 === 0) continue;
+    const lead = firstBold(n);
+    if (lead && !/^(Verse|Chapter|CHAPTER|Introduction)/.test(lead[1]) && lead[1] !== lead[1].toUpperCase()) place(id, n, lead[1].replace(/^\d+\.\s*/, ''));
+  }
+}
+for (const n of all.wesley) {
+  if (n.s % 1000 === 0) continue;
+  const first = n.b[0]?.map((r) => (typeof r === 'string' ? r : r[1])).join('') ?? '';
+  const m = first.match(/^([^-–(]{3,80}?) - /);
+  if (m) place('wesley', n, m[1]);
+}
+for (const n of all.mhc) {
+  if (n.s % 1000 === 0) continue;
+  const p = n.b.find((para) => /^\d+ [A-Z]/.test(para.map((r) => (typeof r === 'string' ? r : r[1])).join('')));
+  if (!p) continue;
+  checked.mhc++;
+  const first = Number(p.map((r) => (typeof r === 'string' ? r : r[1])).join('').match(/^(\d+)/)![1]);
+  if (first !== n.s % 1000) misplaced.mhc.push(`${ref(n.s)}-${n.e % 1000}: the printed passage starts at verse ${first}`);
 }
 L('| Source | Checked | On its own verse | Better match on the verse before or after | Unclear (paraphrase or other spelling) |');
 L('| --- | --- | --- | --- | --- |');
@@ -241,6 +273,82 @@ L();
   if (off.length) { L(`  <details><summary>${off.length} not found</summary>`); L(); off.forEach((o) => L(`  - ${o}`)); L(); L('  </details>'); }
 }
 
+/**
+ * Letters only, for comparing two copies, with British and American spellings read as the same: CrossWire's
+ * Clarke (from Wikisource) prints "honor", "labor", "theater" and "etc." where Clarke (and MySword's copy)
+ * has "honour", "labour", "theatre" and "&c.".
+ */
+const same = (x: string) =>
+  letters(x.replace(/(?:&amp;c|&c|\betc)\./g, ' ').replace(/\b(\w+?)our(s|ed|ing|able|ably|er|ers|ite|ites)?\b/gi, '$1or$2').replace(/\b(\w{2,})tre(s)?\b/gi, '$1ter$2'));
+/** Every stretch of a note's own words, as letters, for comparing against another copy. */
+function segments(n: NoteEntry, norm: (x: string) => string = letters): string[] {
+  const parts: string[] = [];
+  for (const p of n.b) {
+    let cur = '';
+    for (const r of p) {
+      if (Array.isArray(r) && r[0] === 3) { parts.push(cur); cur = ''; }
+      else cur += typeof r === 'string' ? r : r[1];
+    }
+    parts.push(cur);
+  }
+  return parts.map(norm).filter((x) => x.length >= 20);
+}
+/** A SWORD module's text, as letters, one string per chapter (book introductions go with chapter 0). */
+function swordByChapter(id: string, norm: (x: string) => string = letters) {
+  const s = vsrc(id);
+  const map = readSwordZip(readFileSync(join(cache, s.file)), s.dataPath!);
+  const out = new Map<number, string>();
+  for (const [k, raw] of map) {
+    const ch = Math.floor(k / 1000);
+    out.set(ch, (out.get(ch) ?? '') + norm(stripTags(raw)));
+  }
+  return out;
+}
+/** Compares a source with a second copy held one chapter at a time. */
+function compareByChapter(id: string, label: string, theirs: Map<number, string>, norm: (x: string) => string = letters) {
+  let total = 0, found = 0;
+  const off: string[] = [];
+  for (const n of all[id]) {
+    const segs = segments(n, norm);
+    if (!segs.length) continue;
+    total++;
+    // A note may be kept with a neighbouring chapter's introduction in the other copy: look there too.
+    const ch = Math.floor(n.s / 1000);
+    const text = (theirs.get(ch) ?? '') + (theirs.get(ch - 1) ?? '') + (theirs.get(ch + 1) ?? '') + (theirs.get(ch - (ch % 1000)) ?? '');
+    if (segs.every((x) => text.includes(x))) found++;
+    else off.push(`${ref(n.s)}: "${bodyText(n.b).slice(0, 70)}"`);
+  }
+  L(`- ${label}: ${total} notes; every stretch of their own words is found in the same chapter of the other copy for ${found} (${pct(found, total)}).`);
+  if (off.length) { L(`  <details><summary>${off.length} not found</summary>`); L(); off.slice(0, 400).forEach((o) => L(`  - ${o}`)); if (off.length > 400) L(`  - and ${off.length - 400} more`); L(); L('  </details>'); }
+  return { total, found };
+}
+/** Compares a source with a plain-text second copy, held as one string per volume. */
+function compareWithText(id: string, label: string, volumes: { text: string; books: [number, number] }[], norm: (x: string) => string = letters) {
+  let total = 0, found = 0;
+  const off: string[] = [];
+  for (const n of all[id]) {
+    const segs = segments(n, norm);
+    if (!segs.length) continue;
+    total++;
+    const b = Math.floor(n.s / 1_000_000);
+    const vol = volumes.find((v) => b >= v.books[0] && b <= v.books[1]);
+    // At most 12 stretches per note are looked up, spread through the note, to keep the check quick.
+    const step = Math.max(1, Math.ceil(segs.length / 12));
+    if (vol && segs.filter((_, i) => i % step === 0).every((x) => vol.text.includes(x))) found++;
+    else off.push(`${ref(n.s)}: "${bodyText(n.b).slice(0, 70)}"`);
+  }
+  L(`- ${label}: ${total} notes; their own words are found word for word in the other copy for ${found} (${pct(found, total)}).`);
+  if (off.length) { L(`  <details><summary>${off.length} not found</summary>`); L(); off.slice(0, 400).forEach((o) => L(`  - ${o}`)); if (off.length > 400) L(`  - and ${off.length - 400} more`); L(); L('  </details>'); }
+}
+
+compareByChapter('jfb', 'Jamieson-Fausset-Brown (MySword) against CrossWire\'s JFB', swordByChapter('crosswire-jfb'));
+compareByChapter('clarke', 'Clarke (MySword) against CrossWire\'s Clarke (British and American spellings read as the same)', swordByChapter('crosswire-clarke', same), same);
+compareWithText('wesley', "Wesley (CrossWire) against CCEL's plain text", [{ text: letters(readFileSync(join(cache, vsrc('ccel-wesley').file), 'utf8')), books: [1, 66] }]);
+compareWithText('mhc', "Matthew Henry, complete (CrossWire), against CCEL's six volumes", ([[1, 1, 5], [2, 6, 17], [3, 18, 22], [4, 23, 39], [5, 40, 43], [6, 44, 66]] as const).map(([v, a, b]) => ({ text: letters(readFileSync(join(cache, vsrc(`ccel-mhc${v}`).file), 'utf8')), books: [a, b] as [number, number] })));
+L(`- Barnes: no second copy that the check can read (CrossWire's has only the New Testament, in an older format). Converted letter for letter from MySword's edition; ${all.barnes.length} notes.`);
+L(`- Treasury of David: no second copy was found that can be read verse by verse. Each psalm was converted letter for letter and split only at Spurgeon's own "Verse N." headings; ${all.tdavid.length} notes.`);
+L();
+
 // Gill: one chapter of every book, from biblehub.com.
 if (online) {
   let checkedV = 0, found = 0;
@@ -266,6 +374,70 @@ if (online) {
   L(`- Gill: one chapter of every book compared with biblehub.com: ${checkedV} notes, ${found} (${pct(found, checkedV)}) with every stretch of their own words found there.`);
   if (off.length) { L(`  <details><summary>${off.length} not found</summary>`); L(); off.forEach((o) => L(`  - ${o}`)); L(); L('  </details>'); }
 } else L('- Gill: run with --online to compare one chapter of every book with biblehub.com.');
+L();
+
+// ---------------------------------------------------------------- Gene Kim
+
+L('## Dr. Gene Kim');
+L();
+{
+  const snap = readSnapshot(join(cache, sources.files.find((f) => f.id === 'notes-genekim')!.file));
+  const onChannel = snap.posts.filter((p) => p.video && KIM_CHANNELS.includes(p.video.channel)).length;
+  const sameTitle = snap.posts.filter((p) => p.video && /gene kim/i.test(p.video.title)).length;
+  let samePassage = 0, comparable = 0;
+  const passageOff: string[] = [];
+  for (const p of snap.posts) {
+    if (!p.video?.title) continue;
+    const a = titlePassage(p.title), b = titlePassage(p.video.title);
+    if (!a || !b) continue;
+    comparable++;
+    if (JSON.stringify(a.spans) === JSON.stringify(b.spans)) samePassage++;
+    else passageOff.push(`"${p.title}": the video is titled "${p.video.title}"`);
+  }
+  L(`- Snapshot taken ${snap.taken}: ${snap.posts.length} posts from realbiblebelievers.com, the site of Dr. Kim's ministry. ${onChannel} have their sermon video on the ministry's YouTube channels (${KIM_CHANNELS.join(', ')}), and ${sameTitle} of those videos carry "Dr. Gene Kim" in their own title. ${snap.posts.filter((p) => !p.video).length} posts have no video.`);
+  L(`- Where both name one, the post and its video name the same passage in ${samePassage} of ${comparable} posts.`);
+  if (passageOff.length) { L(`  <details><summary>${passageOff.length} name different verses</summary>`); L(); passageOff.forEach((o) => L(`  - ${o}`)); L(); L('  </details>'); }
+  // Every verse he quotes, against the KJV: the posts print a verse as "Revelation 12:7: “...”".
+  let quotes = 0, exact = 0;
+  const differ: string[] = [];
+  for (const n of all.genekim) {
+    for (const para of n.b) {
+      const r0 = para[0];
+      if (!Array.isArray(r0) || r0[0] !== 3) continue;
+      const rest = para.slice(1).map((r) => (typeof r === 'string' ? r : r[1])).join('');
+      const m = rest.match(/^[\s:]*[“"](.+)[”"]\s*$/s);
+      if (!m) continue;
+      const span = r0 as [3, string, number, number];
+      quotes++;
+      const said = letters(m[1].replace(/\.\.\.|…/g, ' ')), kjv = letters(rangeText(span[2], span[3]));
+      if (said === kjv || (said.length > 20 && kjv.includes(said))) exact++;
+      else differ.push(`${span[1]} (in "${n.a?.t}"): quoted "${m[1].slice(0, 90)}"`);
+    }
+  }
+  L(`- Verses quoted in full: ${quotes}. Word for word the KJV: ${exact} (${pct(exact, quotes)}). The rest differ from the KJV text of the verse they name (a spelling, a missing word, or the wrong verse number in the write-up). They are left as written, because they are Dr. Kim's notes, not the Bible text; the Bible text in the app is not affected.`);
+  if (differ.length) { L(`  <details><summary>${differ.length} quotes that differ</summary>`); L(); differ.forEach((o) => L(`  - ${o}`)); L(); L('  </details>'); }
+  const outside = all.genekim.filter((n) => n.s % 1000 && n.a?.p && !titlePassage(n.a.t)).length;
+  if (outside) problems.push(`genekim: ${outside} notes are on verses but their post title names no passage`);
+}
+L();
+
+// ---------------------------------------------------------------- Kent Hovind
+
+L('## Dr. Kent Hovind (links only)');
+L();
+{
+  const list = JSON.parse(readFileSync(join(cache, sources.files.find((f) => f.id === 'notes-hovind')!.file), 'utf8')) as { page: string; seminars: { n: number; title: string }[] };
+  L(`- ${all.hovind.length} listings for ${list.seminars.length} seminars. None of Dr. Hovind's words are in the app; each listing links to [Blue Letter Bible](${list.page}), where the videos are published.`);
+  if (online) {
+    let page = '';
+    try { page = execFileSync('curl', ['-sSfL', '-A', 'Mozilla/5.0', list.page], { maxBuffer: 16 * 1024 * 1024 }).toString('utf8'); } catch { /* reported below */ }
+    const text = stripTags(page);
+    const gone = list.seminars.filter((s) => !text.includes(s.title));
+    if (!page) L('- The Blue Letter Bible page could not be fetched.');
+    else L(`- The Blue Letter Bible page lists ${list.seminars.length - gone.length} of the ${list.seminars.length} seminar titles.`);
+    for (const g of gone) problems.push(`hovind: Blue Letter Bible no longer lists "${g.title}"`);
+  } else L('- Run with --online to check that Blue Letter Bible still lists every seminar.');
+}
 L();
 
 mkdirSync(join(root, 'docs/reports'), { recursive: true });

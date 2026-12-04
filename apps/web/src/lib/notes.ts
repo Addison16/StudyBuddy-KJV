@@ -1,4 +1,5 @@
-// Reference notes: Scofield, the Treasury, Gill and Matthew Henry, plus the 1611 translators' margin notes
+// Reference notes: the classic commentaries, the Treasury, Dr. Gene Kim's teaching and Dr. Kent Hovind's
+// seminar links (see packages/bible-data/build-notes.ts), plus the 1611 translators' margin notes
 // that come with the Bible text. Each source is fetched one book at a time and kept on the device,
 // so a book read once stays readable offline. A whole source can also be downloaded from Settings,
 // with real progress, the same way as the other downloads.
@@ -10,16 +11,26 @@ import { shared } from './db';
 import { usePackState } from './library';
 
 /** The 1611 translators' margin notes are always available: they are part of the Bible download. */
-export const MARGIN_SOURCE = { id: 'kjv1611', name: "Translators' margin notes (1611)", short: '1611 margin', description: 'The notes the King James translators printed in the margin: other possible renderings, and the literal Hebrew or Greek.' };
+export const MARGIN_SOURCE = { id: 'kjv1611', name: "Translators' margin notes (1611)", short: '1611 margin', author: 'The King James translators', work: 'margin notes of the 1611 edition', description: 'The notes the King James translators printed in the margin: other possible renderings, and the literal Hebrew or Greek.' };
+
+/** The groups of the notes picker, in the order they are shown. */
+export const NOTE_KINDS: { kind: NotesSource['kind']; label: string }[] = [
+  { kind: 'commentary', label: 'Classic commentaries' },
+  { kind: 'cross-references', label: 'Cross references' },
+  { kind: 'teaching', label: 'Teachers today' },
+  { kind: 'links', label: 'Where to watch' },
+];
 
 let sources: NotesSource[] | null = null;
+/** A list saved by an older version of the app lacks who, what and where: filled in so nothing breaks until it refreshes. */
+const complete = (s: NotesSource): NotesSource => ({ ...s, author: s.author ?? s.name, work: s.work ?? s.name, kind: s.kind ?? 'commentary', origin: s.origin ?? { name: 'the Study Buddy server', url: '/' } });
 export async function notesSources(): Promise<NotesSource[]> {
   if (sources) return sources;
   try {
-    sources = (await get<{ sources: NotesSource[] }>('/notes')).sources;
+    sources = (await get<{ sources: NotesSource[] }>('/notes')).sources.map(complete);
     localStorage.setItem('sb-notes-sources', JSON.stringify(sources));
   } catch {
-    sources = JSON.parse(localStorage.getItem('sb-notes-sources') ?? '[]');
+    sources = (JSON.parse(localStorage.getItem('sb-notes-sources') ?? '[]') as NotesSource[]).map(complete);
   }
   return sources!;
 }

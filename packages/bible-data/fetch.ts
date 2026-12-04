@@ -10,11 +10,14 @@ import { get as httpGet } from 'node:http';
 import { get as httpsGet } from 'node:https';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { contentSha256 } from './content-sha';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const cache = join(here, '.cache');
 mkdirSync(cache, { recursive: true });
-type Source = { id: string; file: string; url: string; sha256: string };
+// local: a file kept with the code (a snapshot or a hand-made list), copied instead of downloaded.
+// contentSha256: see content-sha.ts. A re-packed download with the same contents is accepted.
+type Source = { id: string; file: string; url: string; sha256: string; local?: string; contentSha256?: string; dataPath?: string };
 const sources = JSON.parse(readFileSync(join(here, 'sources.json'), 'utf8')) as { files: Source[]; verify: Source[] };
 const list = process.argv.includes('--verify') ? [...sources.files, ...sources.verify] : sources.files;
 
@@ -59,9 +62,24 @@ const sha = (b: Buffer) => createHash('sha256').update(b).digest('hex');
 const bad: string[] = [];
 for (const s of list) {
   const target = join(cache, s.file);
+  if (s.local) {
+    const bytes = readFileSync(join(here, s.local));
+    if (sha(bytes) !== s.sha256) bad.push(`${s.local}: checksum ${sha(bytes)} differs from the pinned ${s.sha256}. It is kept with the code, so it was changed here: check it, then update its sha256.`);
+    else {
+      writeFileSync(target, bytes);
+      console.log(`  ${s.file} ok (kept with the code)`);
+    }
+    continue;
+  }
   if (!existsSync(target)) {
     console.log(`Downloading ${s.id} from ${s.url}`);
     const bytes = await download(s.url);
+    if (sha(bytes) !== s.sha256 && s.contentSha256 && contentSha256(s.file, bytes, s.dataPath) === s.contentSha256) {
+      console.log(`  ${s.file}: the publisher re-packed the file (new checksum ${sha(bytes)}), but every file inside is the same as the checked copy. Accepted.`);
+      writeFileSync(`${target}.part`, bytes);
+      renameSync(`${target}.part`, target);
+      continue;
+    }
     if (sha(bytes) !== s.sha256) {
       // Keep the new file beside the cache for review, but never where the build will read it.
       writeFileSync(`${target}.unverified`, bytes);
@@ -71,8 +89,10 @@ for (const s of list) {
     writeFileSync(`${target}.part`, bytes);
     renameSync(`${target}.part`, target);
   }
-  const sum = sha(readFileSync(target));
-  if (sum !== s.sha256) bad.push(`${s.file}: checksum ${sum} differs from the pinned ${s.sha256}.`);
+  const have = readFileSync(target);
+  const sum = sha(have);
+  if (sum !== s.sha256 && s.contentSha256 && contentSha256(s.file, have, s.dataPath) === s.contentSha256) console.log(`  ${s.file} ok (re-packed, same contents)`);
+  else if (sum !== s.sha256) bad.push(`${s.file}: checksum ${sum} differs from the pinned ${s.sha256}.`);
   else console.log(`  ${s.file} ok`);
 }
 if (bad.length) {

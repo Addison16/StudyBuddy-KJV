@@ -3,7 +3,7 @@
 This page explains, in plain words, how the King James text and the reference notes in Study Buddy were checked, what was found, and what was fixed. The full lists behind every number are in two generated reports:
 
 - [reports/kjv-check.md](reports/kjv-check.md) covers the Bible text, italics, red letters and the 1611 margin notes.
-- [reports/notes-check.md](reports/notes-check.md) covers the Scofield, Treasury, Gill and Henry notes.
+- [reports/notes-check.md](reports/notes-check.md) covers every set of reference notes.
 - [reports/editions-check.md](reports/editions-check.md) covers the two other Bibles you can choose on the reader: the KJV Cambridge edition and the AV 1611.
 
 Both reports are rebuilt by `pnpm data:verify`, which also runs in CI. That step **fails** if any difference turns up that is not already explained here, so a new error cannot slip in quietly.
@@ -125,11 +125,28 @@ The reader can also show the King James text as Cambridge printed it around 1920
 | John Gill's Exposition | 1746–1766 | theWord edition by Costas Stergiou, v1.1.2, as shared by MySword ([file](https://mysword-bible.info/download/getfile.php?file=gill.cmt.mybible.gz)) | Gill died in 1771 | A sample of one chapter in every book from [biblehub.com](https://biblehub.com/commentaries/gill/) |
 | Matthew Henry's Concise Commentary | 1706–1721, abridged | CrossWire *MHCC* 2.0, made from the CCEL text ([module page](https://www.crosswire.org/sword/modules/ModInfo.jsp?modName=MHCC)) | Henry died in 1714 | CCEL's own plain text ([ccel.org](https://ccel.org/ccel/henry/mhcc)) |
 
+**Added in December 2026** (each checked the same way; see below):
+
+| Notes | Written | Copy used | Why it may be shared | Checked against |
+| --- | --- | --- | --- | --- |
+| Matthew Henry's Complete Commentary | 1708–1714 (finished by others after his death) | CrossWire *MHC* 2.2, from CCEL ([module page](https://www.crosswire.org/sword/modules/ModInfo.jsp?modName=MHC)) | Henry died in 1714 | CCEL's six volumes, plain text ([ccel.org](https://ccel.org/ccel/henry/mhc1)) |
+| Jamieson-Fausset-Brown | 1871 | theWord/MySword edition 1.2.3 (2026-06-16) ([file](https://mysword-bible.info/download/getfile.php?file=jfb.cmt.mybible.gz)) | Published 1871 | CrossWire *JFB* 3.0 |
+| Albert Barnes' Notes | 1832–1872 | MySword edition 1.5 ([file](https://mysword-bible.info/download/getfile.php?file=barnes.cmt.mybible.gz)) | Barnes died in 1870 | None that the check can read (see below) |
+| Adam Clarke's Commentary | 1810–1825 | theWord/MySword edition 1.7.1 ([file](https://mysword-bible.info/download/getfile.php?file=clarke.cmt.mybible.gz)) | Clarke died in 1832 | CrossWire *Clarke* 2.0 (from Wikisource) |
+| John Wesley's Notes | 1755–1766 | CrossWire *Wesley* 2.0, from CCEL ([module page](https://www.crosswire.org/sword/modules/ModInfo.jsp?modName=Wesley)) | Wesley died in 1791 | CCEL's plain text ([ccel.org](https://ccel.org/ccel/wesley/notes)) |
+| Spurgeon's Treasury of David | 1869–1885 | CrossWire *TDavid* 2.1 ([module page](https://www.crosswire.org/sword/modules/ModInfo.jsp?modName=TDavid)) | Spurgeon died in 1892 | None found that can be read verse by verse |
+| Dr. Gene Kim's verse-by-verse commentary | 2020 onwards | A snapshot of the 185 posts in the "commentary" series on [realbiblebelievers.com](https://realbiblebelievers.com/), kept with the code (`packages/bible-data/snapshots/`) | **Not public domain.** Real Bible Believers' [copyright statement](https://realbiblebelievers.com/copyright-statements) puts its articles and videos under Creative Commons Attribution-ShareAlike unless otherwise stated. Each note credits Dr. Kim, the post, its writer and its video, and the notes stay under the same licence. | The KJV (every verse he quotes) and each post's own video title |
+| Dr. Kent Hovind's creation seminars | 2003 | **Links only.** Seven seminars listed on the verses [Blue Letter Bible](https://www.blueletterbible.org/audio_video/hovind_kent/creation/Creation.cfm) gives for each, plus 4 passages Study Buddy chose (labelled in the app) | No words of his are copied. His current site gives no permission to reuse his material, and his 2003 seminar notebook allows only unedited copies of the whole book. | Blue Letter Bible's page still lists every seminar (`--online`) |
+
+Gene Kim's posts are fixed in a snapshot, because the website changes and every source must have a pinned checksum. `pnpm tsx packages/bible-data/snapshot-genekim.ts` takes a new one; it is checked like any re-issued download before its checksum goes into `sources.json`.
+
 The Treasury comes from MySword instead of CrossWire because CrossWire's copy has lost the accented letters in about 360 of its longer notes: 950 letters were replaced with "�". The MySword copy has them all.
 
 Gill's MySword file has no license line of its own. The text itself is out of copyright: Gill died in 1771. The Ruckman Reference Bible and the Common Man's Reference Bible are still under copyright, so neither is included.
 
 Every downloaded file is pinned by its SHA-256 checksum in [`sources.json`](../packages/bible-data/sources.json). **If a checksum no longer matches, the fetch now stops**, instead of printing a warning and carrying on. A changed file is kept aside as `.unverified` so it can be looked at.
+
+The newer sources also pin the checksum of what is **inside** the download (`contentSha256`). CrossWire re-zipped its Matthew Henry file on 2026-12-03 without changing a single note, and the new zip's checksum stopped every build. For a source with a `contentSha256`, a re-packed zip or .gz whose files are byte-for-byte the same is accepted, and anything else still stops the fetch.
 
 ### What was checked for each set
 
@@ -148,6 +165,16 @@ Every downloaded file is pinned by its SHA-256 checksum in [`sources.json`](../p
 | Scofield | 93.9% | 5 | 181 | 95.2% (96 verses have a note only in CrossWire's copy) |
 | Treasury | 98.1% | 45 | 993 | 99.7% of verses link exactly the same verses |
 | Henry | 100% | 0 | 0 | 95.8% word for word with CCEL |
+| Henry (complete) | 99.9% of the passages it prints start on its own first verse | 6 | 0 | 99.7% word for word with CCEL |
+| Jamieson-Fausset-Brown | 96.9% | 88 | 414 | 87.1% (same chapter of CrossWire's JFB) |
+| Barnes | 99.3% | 4 | 110 | no second copy |
+| Clarke | 99.5% | 11 | 100 | 76.7% (same chapter of CrossWire's Clarke) |
+| Wesley | 94.5% | 70 | 846 | 89.6% word for word with CCEL |
+| Treasury of David | split only at Spurgeon's own "Verse N." headings | | | no second copy |
+
+**Why Clarke and JFB agree less often with their second copies.** The copies are different digital editions of the same book, not the same file. In a sample of the differences, Clarke's are almost all CrossWire (from Wikisource) modernising the 1825 text: "honor" for *honour*, "theater" for *theatre*, "etc." for *&c.*, and the Hebrew and Syriac words left out. The app uses the MySword copies, which keep Clarke's own spelling and the Hebrew; MySword's change log also lists corrections made to its JFB as recently as June 2026. Every difference is listed in the report.
+
+**Dr. Gene Kim.** All 185 posts were placed: 180 on the passage their title names (a passage that runs into the next chapter is shown on both chapters), and 5 with no passage in the title as book or chapter introductions. 180 of the posts' videos are on his ministry's YouTube channels, and the post and its video name the same verses in 174 of the 176 where both name one. Of the 970 verses he quotes in full, 946 (97.5%) are word for word the KJV. The other 24 are listed in the report; they are left as written, since they are his notes, and the Bible text in the app is not affected.
 
 **What "unclear" means.** Usually a note quotes a word in a different spelling or paraphrases it, so the check cannot match it either way. Examples are the Treasury's "Phares, Esrom" for the KJV's *Pharez, Hezron*, and Scofield's doctrinal headings.
 
@@ -166,6 +193,8 @@ All of these are listed in the reports. Here is what the reader will see:
 - **References to verses that do not exist**, such as "Mt 19.51", are shown as plain text rather than as a broken link: 27 in Scofield, 92 in the Treasury and 8 in Gill.
 - **One unreadable character** in Gill on Ezekiel 45:1 is in every copy found.
 - **One broken Strong's link remnant** in the Treasury ("<See definition …") is removed by the build, and the words around it are kept.
+- **25 verse numbers in the complete Henry** were marked up by CrossWire as Bible references ("taken out of Man. 24 Therefore" linked to the Prayer of Manasseh, "whose name was John. 7" to John 7). The build shows them as plain text.
+- **Spurgeon's Treasury of David** keeps each psalm as one long note in CrossWire's copy (Psalm 119's is 1.8 MB). The build splits it at Spurgeon's own "Verse N." headings, so each part shows on its verse and the overview shows as the psalm's introduction. Three headings name a verse the psalm does not have (Ps 13 "Verse 8", Ps 78 "Verses 39, 35", Ps 127 "Verse 6"); those parts stay with the introduction.
 - **Two Henry notes** were attached by CrossWire to more verses than their own heading covers: 1 Sam 25:32–44 for "Verses 32–39", and Ps 95:1–11 for "Verses 1–7". These are narrowed to the heading.
 
 ## Running the checks yourself
