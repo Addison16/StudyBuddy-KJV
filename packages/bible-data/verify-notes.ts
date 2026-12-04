@@ -11,6 +11,7 @@
 // Writes docs/reports/notes-check.md.   pnpm data:fetch --verify && pnpm data:notes && pnpm data:verify
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
@@ -46,7 +47,8 @@ const ref = (id: number) => `${BOOKS[Math.floor(id / 1_000_000) - 1]?.id} ${Math
 
 function load(source: string): NoteEntry[] {
   const dir = join(lib, 'notes', source);
-  return readdirSync(dir).flatMap((f) => (JSON.parse(gunzipSync(readFileSync(join(dir, f))).toString('utf8')) as NotesBook).entries);
+  // Only the books: a source can also carry whole documents (Dr. Hovind's notebook PDF).
+  return readdirSync(dir).filter((f) => f.endsWith('.json.gz')).flatMap((f) => (JSON.parse(gunzipSync(readFileSync(join(dir, f))).toString('utf8')) as NotesBook).entries);
 }
 
 /**
@@ -437,6 +439,14 @@ L();
     else L(`- The Blue Letter Bible page lists ${list.seminars.length - gone.length} of the ${list.seminars.length} seminar titles.`);
     for (const g of gone) problems.push(`hovind: Blue Letter Bible no longer lists "${g.title}"`);
   } else L('- Run with --online to check that Blue Letter Bible still lists every seminar.');
+  // His seminar notebook may be given away only whole and unedited: the app's copy must be the download, byte for byte.
+  const docs = (JSON.parse(readFileSync(join(lib, 'notes.json'), 'utf8')).sources as { id: string; documents?: { name: string; sha256: string; title: string }[] }[]).flatMap((s) => (s.documents ?? []).map((d) => ({ ...d, id: s.id })));
+  for (const d of docs) {
+    let sha = '';
+    try { sha = createHash('sha256').update(readFileSync(join(lib, 'notes', d.id, d.name))).digest('hex'); } catch { /* reported below */ }
+    if (sha === d.sha256) L(`- ${d.title}: the app's copy is byte for byte the pinned download (sha256 ${d.sha256.slice(0, 12)}…), unedited.`);
+    else problems.push(`${d.id}: ${d.name} ${sha ? 'differs from its pinned download' : 'is missing'}`);
+  }
 }
 L();
 

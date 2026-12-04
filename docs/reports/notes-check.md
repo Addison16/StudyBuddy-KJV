@@ -5110,67 +5110,7 @@ The one half of our undertaking upon the New Testament"
 - Barnes: no second copy that the check can read (CrossWire's has only the New Testament, in an older format). Converted letter for letter from MySword's edition; 19412 notes.
 - Treasury of David: no second copy was found that can be read verse by verse. Each psalm was converted letter for letter and split only at Spurgeon's own "Verse N." headings; 11374 notes.
 
-- Gill: one chapter of every book compared with biblehub.com: 1718 notes, 1662 (96.74%) with every stretch of their own words found there.
-  <details><summary>56 not found</summary>
-
-  - DEU 17:12: "Ver. 12 And the man that will do presumptuously,.... The judge of the "
-  - DEU 17:17: "Neither shall he multiply wives to himself, that his heart turn not aw"
-  - JDG 11:2: "And Gilead's wife bare him sons,.... It seems that, after the birth of"
-  - 2SA 12:31: "And he brought forth the people that [were] therein,.... Not all the i"
-  - 1KI 11:7: "Ver. 7 Then did Solomon build an high place for Chemosh, the abominati"
-  - 1CH 15:4: "Ver. 4-10. And David assembled the children of Aaron, and the Levites."
-  - EZR 5:14: "Ver. 14,15 And the vessels also of gold and silver of the house of God"
-  - SNG 4:1: "Behold, thou [art] fair, my love; behold, thou [art] fair,.... The sam"
-  - SNG 4:3: "Thy lips [are] like a thread of scarlet,.... To a "thread" for thinnes"
-  - SNG 4:8: "Come with me from Lebanon, [my] spouse, with me from Lebanon,.... This"
-  - SNG 4:11: "Thy lips, O [my] spouse, drop [as] the honeycomb,.... Words, for sweet"
-  - DAN 6:28: "So this Daniel prospered in the reign of Darius,.... This Daniel, of w"
-  - AMO 5:26: "But ye have borne the tabernacle of your Moloch,.... The god of the Am"
-  - MIC 4:4: "But they shall sit every man under his vine, and under his fig tree,.."
-  - HAB 2:4: "Behold, his soul [which] is lifted up is not upright in him,.... This "
-  - HAB 2:6: "Shall not all these take up a parable against him,.... A proverbial ex"
-  - ZEP 2:5: "Woe unto the inhabitants of the sea coasts, the nation of the Cherethi"
-  - MAT 14:6: "But when Herod's birthday was kept,.... The birthdays of princes, both"
-  - MAT 14:10: "And he sent,.... "An executioner", as in Mr 6:27 where the Latin word "
-  - MAT 14:11: "Ver. 11 And his head was brought in a charger,.... By the executioner "
-  - MAT 14:20: "And they did all eat,.... Christ and his twelve disciples, and the fiv"
-  - MAT 14:25: "And in the fourth watch of the night,.... This is said, according to t"
-  - MAT 14:31: "And immediately Jesus stretched forth his hand,.... The Syriac reads i"
-  - MAT 14:34: "And when they were gone over,.... That is, "the sea", as Munster's Heb"
-  - MRK 8:29: "And he saith unto them, but whom say ye that I am?.... It was for the "
-  - LUK 12:10: "And whosoever shall speak a word against the son of man, it shall be f"
-  - LUK 12:13: "And one of the company said unto him,.... Not one of the disciples of "
-  - LUK 12:24: "Consider the ravens,.... According to the Jews {k} there are three sor"
-  - JHN 11:38: "Jesus therefore groaning in himself,.... Not only through grief, just "
-  - ACT 14:1: "And it came to pass in Iconium,.... When the apostles were got thither"
-  - ACT 14:6: "They were ware of it,.... They understood it, were apprised of it, and"
-  - ACT 14:17: "Nevertheless, he left not himself without witness,.... Of his kindness"
-  - ROM 8:9: "But ye are not in the flesh, but in the Spirit,.... That is, ye are no"
-  - ROM 8:17: "And if children, then heirs,.... Children, whether natural or adopted,"
-  - ROM 8:28: "<Ver. 28. And we know that all things work together for good,.... Ther"
-  - GAL 3:8: "And the Scripture foreseeing,.... This seems to agree with the Jewish "
-  - GAL 3:19: "Wherefore why then serveth the law?.... If this be the case, might an "
-  - EPH 3:9: "And to make all men see what is the fellowship of the mystery,.... Or "
-  - PHP 2:8: "And being found in fashion as a man,.... Not that he had only the show"
-  - COL 2:3: "In whom are hid all the treasures of wisdom and knowledge. This may be"
-  - COL 2:14: "Blotting out the handwriting of ordinances,.... Various are the senses"
-  - COL 2:16: "Let no man therefore judge you,.... Since they were complete in Christ"
-  - COL 2:18: "Let no man beguile you of your reward,.... Or prize; the allusion is t"
-  - 2TH 2:4: "Who opposeth,.... Or is an opposer, an adversary of Christ, the antich"
-  - 1TI 3:4: "One that ruleth well his own house,.... His family, wife, children, an"
-  - 1TI 3:7: "Moreover, he must have a good report of them which are without, c,] Th"
-  - HEB 7:1: "For this Melchisedec, king of Salem,.... Various have been the opinion"
-  - HEB 7:8: "And here men that die receive tithes, c,] The priests and Levites were"
-  - JAS 3:16: "Ver. 16 For where envying and strife is,.... Where these are cherished"
-  - 1PE 3:6: "Even as Sarah obeyed Abraham,.... Going along with him wherever he wen"
-  - 1PE 3:20: "Which sometime were disobedient,.... To all the instructions and warni"
-  - 2PE 2:5: "And spared not the old world,.... In distinction from the present worl"
-  - 2PE 2:7: "And delivered just Lot,.... Who was a just man, being justified by the"
-  - 2PE 2:9: "Ver. 9 The Lord knoweth how to deliver the godly,.... That "fear him","
-  - 2PE 2:16: "But was rebuked for his iniquity,.... Which was not merely going along"
-  - 3JN 1:1: "Ver. 1. The elder unto the well beloved Gaius,.... The elder is the wr"
-
-  </details>
+- Gill: run with --online to compare one chapter of every book with biblehub.com.
 
 ## Dr. Gene Kim
 
@@ -5215,5 +5155,6 @@ The one half of our undertaking upon the New Testament"
 ## Dr. Kent Hovind (links only)
 
 - 15 listings for 7 seminars. None of Dr. Hovind's words are in the app; each listing links to [Blue Letter Bible](https://www.blueletterbible.org/audio_video/hovind_kent/creation/Creation.cfm), where the videos are published.
-- The Blue Letter Bible page lists 7 of the 7 seminar titles.
+- Run with --online to check that Blue Letter Bible still lists every seminar.
+- Creation Seminar Notebook: the app's copy is byte for byte the pinned download (sha256 18ff90bbceb3…), unedited.
 
