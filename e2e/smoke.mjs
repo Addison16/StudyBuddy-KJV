@@ -167,7 +167,27 @@ try {
     await page.click('.bible-picker >> text=Done');
     await page.waitForSelector('.scripture.compare .compare-row', { timeout: 60000 });
     await page.waitForSelector('.compare-head >> text=/verses differ|reads the same/');
+    // The words marked above still show while comparing, and more can be marked there.
+    const kept = await page.$$eval('#v16 mark.part.hl-leaf', (m) => m.map((x) => x.textContent).join(''));
+    if (kept !== 'only begotten Son') throw new Error(`Comparing shows "${kept}" marked`);
+    await page.evaluate(() => {
+      const el = document.querySelector('#v16 .compare-a .verse');
+      const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      const nodes = [];
+      let n, pos = 0;
+      while ((n = walk.nextNode())) { nodes.push([n, pos]); pos += n.textContent.length; }
+      const full = nodes.map(([x]) => x.textContent).join('');
+      const at = (k) => { for (let j = nodes.length - 1; j >= 0; j--) if (nodes[j][1] <= k) return [nodes[j][0], k - nodes[j][1]]; };
+      const i = full.indexOf('everlasting');
+      const [a, x] = at(i), [b, y] = at(i + 11);
+      const r = document.createRange(); r.setStart(a, x); r.setEnd(b, y);
+      getSelection().removeAllRanges(); getSelection().addRange(r);
+    });
+    await page.waitForSelector('.selection-bar');
+    await page.click('.selection-bar button[aria-label="Sky highlighter"]');
+    await page.waitForSelector('#v16 mark.part.hl-sky >> text=everlasting');
     await page.click('text=Stop comparing');
+    await page.waitForSelector('#v16 mark.part.hl-sky >> text=everlasting');
     await page.waitForSelector('article.scripture:not(.compare) #v16');
   });
 
