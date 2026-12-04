@@ -1,0 +1,313 @@
+{
+  "cambridge": {
+    "spellings": [
+      {
+        "kjv": "enquire",
+        "cambridge": "inquire",
+        "note": "Oxford prints enquire, Cambridge inquire."
+      },
+      {
+        "kjv": "enquired",
+        "cambridge": "inquired",
+        "note": "As above."
+      },
+      {
+        "kjv": "enquirest",
+        "cambridge": "inquirest",
+        "note": "As above."
+      },
+      {
+        "kjv": "enquiry",
+        "cambridge": "inquiry",
+        "note": "As above."
+      },
+      {
+        "kjv": "counsellor",
+        "cambridge": "counseller",
+        "note": "Cambridge keeps the older spelling."
+      },
+      {
+        "kjv": "counsellors",
+        "cambridge": "counsellers",
+        "note": "As above."
+      },
+      {
+        "kjv": "LORD's",
+        "cambridge": "LORD'S",
+        "note": "Cambridge sets the whole word in capitals."
+      }
+    ],
+    "readings": [
+      {
+        "ref": "Genesis 25:4",
+        "kjv": "Abidah",
+        "cambridge": "Abida",
+        "note": "Spelling of a name."
+      },
+      {
+        "ref": "Exodus 23:23",
+        "kjv": "Canaanites, the Hivites",
+        "cambridge": "Canaanites, and the Hivites",
+        "note": "Cambridge adds “and” before “the Hivites”; the 1611 and the 1769 Oxford do not have it."
+      },
+      {
+        "ref": "Numbers 6:5",
+        "kjv": "razor",
+        "cambridge": "rasor",
+        "note": "Older spelling."
+      },
+      {
+        "ref": "1 Samuel 28:7",
+        "kjv": "Endor",
+        "cambridge": "En-dor",
+        "note": "Spelling of a name."
+      },
+      {
+        "ref": "2 Kings 19:37",
+        "kjv": "Esar-haddon",
+        "cambridge": "Esarhaddon",
+        "note": "Spelling of a name."
+      },
+      {
+        "ref": "1 Chronicles 27:12",
+        "kjv": "Abi-ezer",
+        "cambridge": "Abiezer",
+        "note": "Spelling of a name."
+      },
+      {
+        "ref": "Ezra 2:26",
+        "kjv": "Gaba",
+        "cambridge": "Geba",
+        "note": "Spelling of a name."
+      },
+      {
+        "ref": "Psalms 83:10",
+        "kjv": "Endor",
+        "cambridge": "En-dor",
+        "note": "Spelling of a name."
+      },
+      {
+        "ref": "Jeremiah 32:5",
+        "kjv": "prosper.",
+        "cambridge": "prosper?",
+        "note": "Punctuation."
+      },
+      {
+        "ref": "Mark 2:1",
+        "kjv": "Capernaum after",
+        "cambridge": "Capernaum, after",
+        "note": "Punctuation."
+      },
+      {
+        "ref": "1 Corinthians 4:15",
+        "kjv": "instructers",
+        "cambridge": "instructors",
+        "note": "Spelling. The 1611 reads instructors; the 1769 Oxford instructers."
+      },
+      {
+        "ref": "1 Corinthians 16:22",
+        "kjv": "Maranatha",
+        "cambridge": "Maran-atha",
+        "note": "Spelling."
+      }
+    ],
+    "titles": [
+      {
+        "where": "Psalms 9 title",
+        "kjv": "Muthlabben",
+        "cambridge": "Muth-labben",
+        "note": "Spelling of a name."
+      },
+      {
+        "where": "Psalms 80 title",
+        "kjv": "Shoshannim-eduth",
+        "cambridge": "Shoshannim-Eduth",
+        "note": "Capital letter."
+      },
+      {
+        "where": "Philemon 1 subscription",
+        "kjv": "Onesimus, a servant",
+        "cambridge": "Onesimus a servant",
+        "note": "Punctuation."
+      }
+    ]
+  },
+  "av1611": {
+    "spot": [
+      {
+        "ref": "GEN 1:1",
+        "text": "In the beginning God created the Heauen, and the Earth.",
+        "note": "Original spelling and capitals."
+      },
+      {
+        "ref": "PSA 23:1",
+        "text": "The LORD is my shepheard, I shall not want.",
+        "note": "LORD in capitals, as printed."
+      },
+      {
+        "ref": "JHN 3:16",
+        "text": "For God so loued þe world, that he gaue his only begotten Sonne: that whosoeuer beleeueth in him, should not perish, but haue euerlasting life.",
+        "note": "“þe” for “the”, as printed."
+      },
+      {
+        "ref": "JHN 11:35",
+        "text": "Iesus wept.",
+        "note": "I for J."
+      },
+      {
+        "ref": "GEN 10:16",
+        "text": "the Emorite",
+        "note": "1611 Emorite; later Amorite (Scrivener, The Authorized Edition of the English Bible (1611), 1884, Appendix A)."
+      },
+      {
+        "ref": "RUT 3:15",
+        "text": "and he went into the citie",
+        "note": "The “He Bible” reading; later “she” (Scrivener, The Authorized Edition of the English Bible (1611), 1884, Appendix A)."
+      },
+      {
+        "ref": "PSA 69:32",
+        "text": "that seeke good",
+        "note": "1611 “seeke good”; later “seek God” (Scrivener, The Authorized Edition of the English Bible (1611), 1884, Appendix A)."
+      },
+      {
+        "ref": "MAT 12:23",
+        "text": "Is this the sonne of Dauid?",
+        "note": "1611 has no “not”; added later (Scrivener, The Authorized Edition of the English Bible (1611), 1884, Appendix A)."
+      },
+      {
+        "ref": "1JN 5:12",
+        "text": "hee that hath not the Sonne, hath not life",
+        "note": "1611 has no “of God”; added 1629 (Scrivener, The Authorized Edition of the English Bible (1611), 1884, Appendix A)."
+      },
+      {
+        "ref": "ACT 12:4",
+        "text": "intending after Easter",
+        "note": "As in every edition."
+      },
+      {
+        "ref": "TOB 12:9",
+        "text": "shall purge away all sinne",
+        "note": "Quoted in the Apocrypha caution."
+      },
+      {
+        "ref": "SIR 3:30",
+        "text": "almes maketh an attonement for sinnes",
+        "note": "Quoted in the Apocrypha caution."
+      },
+      {
+        "ref": "2MA 15:38",
+        "text": "slenderly, and meanly, it is that which I could attaine vnto",
+        "note": "Quoted in the Apocrypha caution."
+      },
+      {
+        "ref": "2MA 12:45",
+        "text": "he made a reconciliation for the dead",
+        "note": "Cited in the Apocrypha caution."
+      },
+      {
+        "ref": "WIS 8:20",
+        "text": "I came into a body vndefiled",
+        "note": "Cited in the Apocrypha caution."
+      },
+      {
+        "ref": "JDT 1:7",
+        "text": "Nabuchodonosor king of the Assyrians",
+        "note": "Cited in the Apocrypha caution."
+      },
+      {
+        "ref": "BAR 1:1",
+        "text": "wrote in Babylon",
+        "note": "Cited in the Apocrypha caution."
+      },
+      {
+        "ref": "1MA 4:46",
+        "text": "vntill there should come a Prophet",
+        "note": "Cited in the Apocrypha caution."
+      },
+      {
+        "ref": "1MA 9:27",
+        "text": "a Prophet was not seene amongst them",
+        "note": "Cited in the Apocrypha caution."
+      },
+      {
+        "ref": "TOB 5:12",
+        "text": "I am Azarias",
+        "note": "Cited in the Apocrypha caution."
+      },
+      {
+        "ref": "TOB 6:7",
+        "text": "we must make a smoke thereof",
+        "note": "Cited in the Apocrypha caution."
+      }
+    ],
+    "readings": [],
+    "numbering": [
+      {
+        "book": "S3Y",
+        "note": "The 1611 prints the first two verses of eBible's numbering as one verse (its verse 1 begins with the bracketed “And they walked in the midst of the fire…”), so it has 67 verses to eBible's 68."
+      },
+      {
+        "book": "MAN",
+        "note": "The 1611 prints the Prayer of Manasses as one block without verse numbers; it is shown as one verse."
+      }
+    ],
+    "corrections": [
+      {
+        "ref": "NUM 10:24",
+        "from": "soune",
+        "to": "sonne",
+        "scan": "abidan the sonne of gideoni"
+      },
+      {
+        "ref": "JOS 5:13",
+        "from": "dawen",
+        "to": "drawen",
+        "scan": "his sword drawen in his"
+      },
+      {
+        "ref": "EZK 44:5",
+        "from": "ehe",
+        "to": "the",
+        "scan": "house of the lord and"
+      },
+      {
+        "ref": "MAT 8:17",
+        "from": "which which",
+        "to": "which",
+        "scan": "be fulfilled which was spoken"
+      }
+    ],
+    "misprints": [
+      {
+        "ref": "LEV 25:31",
+        "text": "they may ee redeemed",
+        "scan": "they may ee redeemed and"
+      },
+      {
+        "ref": "JDG 9:19",
+        "text": "aud let him",
+        "scan": "in abimelech aud let him"
+      },
+      {
+        "ref": "2KI 15:2",
+        "text": "two aud fifty",
+        "scan": "reigned two aud fifty yeeres"
+      },
+      {
+        "ref": "HAB 2:3",
+        "text": "at the the end",
+        "scan": "but at the the end it"
+      },
+      {
+        "ref": "MAT 16:25",
+        "text": "his his life",
+        "scan": "will lose his his life for"
+      },
+      {
+        "ref": "ACT 12:15",
+        "text": "It it his Angel",
+        "scan": "then laidthey it it hi"
+      }
+    ]
+  }
+}

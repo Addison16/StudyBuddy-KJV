@@ -10,7 +10,7 @@
     "node": ">=22.13"
   },
   "scripts": {
-    "data": "pnpm data:fetch && pnpm data:bible && pnpm data:notes && pnpm data:content",
+    "data": "pnpm data:fetch && pnpm data:bible && pnpm data:editions && pnpm data:notes && pnpm data:content",
     "data:fetch": "tsx packages/bible-data/fetch.ts",
     "data:bible": "tsx packages/bible-data/build-bible.ts",
     "data:content": "tsx packages/bible-data/build-content.ts",
@@ -21,8 +21,9 @@
     "start": "node apps/server/dist/server.mjs",
     "test": "vitest run",
     "typecheck": "pnpm -r typecheck",
-    "data:verify": "pnpm data:fetch --verify && tsx packages/bible-data/verify-kjv.ts && tsx packages/bible-data/verify-notes.ts",
-    "data:notes": "tsx packages/bible-data/build-notes.ts"
+    "data:verify": "pnpm data:fetch --verify && tsx packages/bible-data/verify-kjv.ts && tsx packages/bible-data/verify-editions.ts && tsx packages/bible-data/verify-notes.ts",
+    "data:notes": "tsx packages/bible-data/build-notes.ts",
+    "data:editions": "tsx packages/bible-data/build-editions.ts"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

@@ -10,6 +10,25 @@
       "credit": "King James Version (1769 standard text) with Strong's numbers, from eBible.org"
     },
     {
+      "id": "kjv-cambridge",
+      "file": "KJV-cambridge-studylamp.zip",
+      "url": "https://www.studylamp.com/downloads/KJV.zip",
+      "sha256": "853cad7db188b1261c3a4ab1cecf94e4cf27605c6d383dbe3dc547507ff1dc9b",
+      "innerFile": "KJV.csv",
+      "innerSha256": "68453c9756f1c8d74c3afe27dee2ac8ab4720c83d89205650379491eb73991aa",
+      "license": "Public domain",
+      "credit": "Text of the King James Bible, as published by Cambridge University Press, circa 1920. From studylamp.com (KJV.zip, file dated 2025-03-06)."
+    },
+    {
+      "id": "av1611",
+      "file": "KJV_1611-1.0.zip",
+      "url": "https://zenodo.org/api/records/1285692/files/lb42/KJV_1611-1.0.zip/content",
+      "sha256": "fcbe85d1d0eb1d2e49969e0552490b7a43f702c170e6ddcc8ca12e64d5c5cda3",
+      "dataPath": "lb42-KJV_1611-c62d87f/chaps/",
+      "license": "Public domain text (1611). Transcription archived openly by Lou Burnard on Zenodo (doi:10.5281/zenodo.1285692).",
+      "credit": "The Holy Bible, 1611 edition, original spelling. TEI transcription by Lou Burnard (github.com/lb42/KJV_1611, release 1.0, 2018), made from the kingjamesbibleonline.org transcription of the 1611 first edition."
+    },
+    {
       "id": "strongs-hebrew",
       "file": "strongs-hebrew-dictionary.js",
       "url": "https://raw.githubusercontent.com/openscriptures/strongs/master/hebrew/strongs-hebrew-dictionary.js",
@@ -112,6 +131,20 @@
       "sha256": "6784c7099465995a8e66f02ead82b0bca66603c1bdeaf8332949774b7bfd4293",
       "credit": "Treasury of Scripture Knowledge, CrossWire SWORD module TSK 1.4: a second copy to check the notes against",
       "dataPath": "modules/comments/zcom/tsk/"
+    },
+    {
+      "id": "kjv-apocrypha",
+      "file": "eng-kjv_usfm.zip",
+      "url": "https://ebible.org/Scriptures/eng-kjv_usfm.zip",
+      "sha256": "9d37aa78180ceefd5e4aeeaedceccf16f21484e5eb17d5662e8beff31bc3d8a5",
+      "credit": "King James Version with the Apocrypha (1769 standard text), from eBible.org: used to check the 1611 Apocrypha's chapters, verses and words"
+    },
+    {
+      "id": "av1611-scan-ocr",
+      "file": "1611-scan-ocr.txt",
+      "url": "https://archive.org/download/bim_early-english-books-1475-1640_the-holy-bible-conteyni_bible-english_1611_0/bim_early-english-books-1475-1640_the-holy-bible-conteyni_bible-english_1611_0_djvu.txt",
+      "sha256": "75d9aae738a651bf206d2537ee5b8d38251292998ef82164ccb2b1cce26b8361",
+      "credit": "Machine-read text (OCR) of a microfilm of a 1611 first edition (STC 2216), Internet Archive: a noisy but independent witness used to look up suspected transcription errors"
     }
   ]
 }

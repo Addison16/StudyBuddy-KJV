@@ -7,3 +7,4 @@ export * from './game';
 export * from './rounds';
 export * from './together';
 export * from './password';
+export * from './editions';
