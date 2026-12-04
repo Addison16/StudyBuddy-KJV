@@ -5,8 +5,8 @@ import { useNavigate, useParams } from 'react-router';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { BookOpenText, ChevronDown, ChevronLeft, ChevronRight, Languages, PanelRight, Pause, Volume2, AlignLeft, List, TriangleAlert } from 'lucide-react';
 import {
-  APOCRYPHA, APOCRYPHA_BY_ID, APOCRYPHA_CAUTION, BOOKS, BOOK_BY_ID, FLAG_ADD, FLAG_ND, FLAG_WJ, bookByNumber, editionById, formatPassage, isApocrypha, readerPath, vid, vVerse, verseText,
-  type ApocryphaBook, type Book, type Chapter, type Edition, type Token,
+  APOCRYPHA, APOCRYPHA_BY_ID, APOCRYPHA_CAUTION, BOOKS, BOOK_BY_ID, FLAG_ADD, FLAG_ND, FLAG_WJ, bookByNumber, editionById, formatPassage, isApocrypha, isPart, readerPath, segmentTokens, vid, vVerse, verseText,
+  type ApocryphaBook, type PartMark, type Segment, type Book, type Chapter, type Edition, type Token,
 } from '@sb/shared';
 import { fmtBytes } from '../lib/api';
 import { useBible, useEditionText, usePackState } from '../lib/library';
@@ -14,13 +14,15 @@ import { usePrefs, setPrefs } from '../lib/prefs';
 import { putRecord, useCollection } from '../lib/sync';
 import { useSession } from '../lib/session';
 import { Hint, Lines, Sheet, useMedia, useTitle } from '../components/ui';
-import { NoteEditor, StudyPanel, VerseTools, WordCard, type Note } from './ReaderTools';
+import { NoteEditor, SelectionBar, StudyPanel, VerseTools, WordCard, type Note } from './ReaderTools';
+import { useTextSelection } from '../lib/selection';
 import { ChapterEnd } from '../components/ChapterEnd';
 import { BiblePicker } from '../components/BiblePicker';
 import { useGame } from '../components/Game';
 import { chapterAct, logActs, logFirst } from '../lib/game';
 
-export interface Highlight { v: number; color?: string | null; underline?: boolean }
+/** A highlight on a whole verse (id is the verse id), or on part of one (it also has from, to and text; see PartMark). */
+export interface Highlight { v: number; color?: string | null; underline?: boolean; from?: number; to?: number; text?: string; createdAt?: number }
 
 export function Reader() {
   const params = useParams();
@@ -67,7 +69,20 @@ export function Reader() {
   const bookmarks = useCollection<{ v: number }>('bookmarks');
   const notes = useCollection<Note>('notes');
   const base = book ? vid(book.n, ch, 0) : 0;
-  const hlMap = useMemo(() => new Map((highlights ?? []).filter((h) => h.v > base && h.v < base + 1000).map((h) => [h.v, h])), [highlights, base]);
+  const inChapter = useMemo(() => (highlights ?? []).filter((h) => h.v > base && h.v < base + 1000), [highlights, base]);
+  const hlMap = useMemo(() => new Map(inChapter.filter((h) => !isPart(h)).map((h) => [h.v, h])), [inChapter]);
+  // Highlights on part of a verse, by verse.
+  const partMap = useMemo(() => {
+    const m = new Map<number, PartMark[]>();
+    for (const h of inChapter) if (isPart(h)) m.set(h.v, [...(m.get(h.v) ?? []), h]);
+    return m;
+  }, [inChapter]);
+  // Words picked with a long press or a drag, ready for a highlighter.
+  const { ranges: textSel, clear: clearTextSel } = useTextSelection(chapter, base);
+  // Picking words closes the verse tools, so the highlighters for those words show.
+  useEffect(() => {
+    if (textSel) setSel([]);
+  }, [textSel]);
   const bmSet = useMemo(() => new Set((bookmarks ?? []).map((b) => b.v)), [bookmarks]);
   const noteSet = useMemo(() => {
     const s = new Set<number>();
@@ -298,7 +313,7 @@ export function Reader() {
         </div>
         {apocrypha && <ApocryphaCaution book={book as ApocryphaBook} first={ch === 1} />}
         {chapter.s && <p className="chapter-contents">{chapter.s}</p>}
-        <Hint id="reader-tap">Tap a verse to highlight it, bookmark it or write a note. Tap more verses to mark several at once.</Hint>
+        <Hint id="reader-tap">Tap a verse to highlight it, bookmark it or write a note. Tap more verses to mark several at once. To mark just a few words, press and hold (or drag across them) and pick a color.</Hint>
         <ChapterText
           chapter={chapter}
           book={book}
@@ -307,6 +322,7 @@ export function Reader() {
           redLetters={prefs.redLetters}
           sel={sel}
           hl={hlMap}
+          parts={partMap}
           bm={bmSet}
           noted={noteSet}
           wordsMode={wordsMode && edition.strongs}
@@ -337,11 +353,15 @@ export function Reader() {
       )}
 
       <AnimatePresence>
+        {textSel && !apocrypha && (
+          <SelectionBar key="selbar" ranges={textSel} parts={partMap} chapter={chapter} base={base} onDone={clearTextSel} />
+        )}
         {sel.length > 0 && (
           <VerseTools
             key="tools"
             verses={selIds}
             hl={hlMap}
+            parts={partMap}
             bookmarked={selIds.every((v) => bmSet.has(v))}
             aiEnabled={!!me?.ai.enabled}
             edition={edition.id !== 'kjv' && shown.pack ? { pack: shown.pack, short: edition.short, strongs: edition.strongs } : undefined}
@@ -391,7 +411,7 @@ export function Reader() {
 
 interface TextProps {
   chapter: Chapter; book: Book; ch: number; layout: 'paragraph' | 'verse'; redLetters: boolean; sel: number[];
-  hl: Map<number, Highlight>; bm: Set<number>; noted: Set<number>; wordsMode: boolean; edition: Edition;
+  hl: Map<number, Highlight>; parts: Map<number, PartMark[]>; bm: Set<number>; noted: Set<number>; wordsMode: boolean; edition: Edition;
   onVerse: (n: number) => void; onWord: (text: string, strongs: string | undefined, verse: number) => void; onNote: (n: string) => void;
 }
 
@@ -402,8 +422,11 @@ const ChapterText = memo(function ChapterText(p: TextProps) {
     const n = i + 1;
     const id = base + n;
     const h = p.hl.get(id);
-    const cls = ['verse', h?.color ? `hl-${h.color}` : '', h?.underline ? 'ul' : '', p.sel.includes(n) ? 'sel' : ''].filter(Boolean).join(' ');
+    const cls = ['verse', h?.color ? `hl-${h.color}` : '', h?.underline ? 'ul' : '', p.sel.includes(n) ? 'sel' : '', p.parts.get(id)?.length ? 'has-parts' : ''].filter(Boolean).join(' ');
     const notes = notesByToken(v.f);
+    const parts = p.parts.get(id);
+    const seg = parts?.length ? segmentTokens(v.t, parts) : null;
+    const lost = !!seg?.unplaced.length;
     return {
       n,
       p: !!v.p,
@@ -441,11 +464,12 @@ const ChapterText = memo(function ChapterText(p: TextProps) {
             </span>
           )}
           {v.t.map((t, ti) => (
-            <TokenView key={ti} t={t} red={p.redLetters} after={notes.get(ti)} onNote={p.onNote} />
+            <TokenView key={ti} t={t} red={p.redLetters} after={notes.get(ti)} onNote={p.onNote} segs={seg?.pieces[ti]} />
           ))}
+          {lost && <span className="part-lost" title="Part of this verse is marked in another Bible, where the words read differently" aria-hidden>◦</span>}
           {/* The verse's own words are its name for screen readers; its marks are read after them. */}
-          {(h?.color || h?.underline || p.bm.has(id) || p.noted.has(id)) && (
-            <span className="sr-only">{`(${[h?.color ? `highlighted ${h.color}` : '', h?.underline ? 'underlined' : '', p.bm.has(id) ? 'bookmarked' : '', p.noted.has(id) ? 'has a note' : ''].filter(Boolean).join(', ')})`}</span>
+          {(h?.color || h?.underline || p.bm.has(id) || p.noted.has(id) || parts?.length) && (
+            <span className="sr-only">{`(${[h?.color ? `highlighted ${h.color}` : '', h?.underline ? 'underlined' : '', parts?.length ? 'part highlighted' : '', p.bm.has(id) ? 'bookmarked' : '', p.noted.has(id) ? 'has a note' : ''].filter(Boolean).join(', ')})`}</span>
           )}{' '}
         </span>
       ),
@@ -502,7 +526,19 @@ function notesByToken(f: [number, string][] | undefined): Map<number, string[]> 
   return m;
 }
 
-function TokenView({ t, red, after, onNote }: { t: Token; red: boolean; after?: string[]; onNote?: (n: string) => void }) {
+/** A token's text, split into the pieces that highlights on part of the verse cover. */
+function Pieces({ text, segs }: { text: string; segs?: Segment[] }) {
+  if (!segs || (segs.length === 1 && !segs[0].color && !segs[0].underline)) return <>{text}</>;
+  return (
+    <>
+      {segs.map((g, i) =>
+        g.color || g.underline ? <mark key={i} className={`part ${g.color ? `hl-${g.color}` : ''} ${g.underline ? 'ul' : ''}`}>{g.text}</mark> : g.text,
+      )}
+    </>
+  );
+}
+
+function TokenView({ t, red, after, onNote, segs }: { t: Token; red: boolean; after?: string[]; onNote?: (n: string) => void; segs?: Segment[] }) {
   const mark = after?.length ? (
     <>
       {after.map((note, i) => (
@@ -510,13 +546,13 @@ function TokenView({ t, red, after, onNote }: { t: Token; red: boolean; after?: 
       ))}
     </>
   ) : null;
-  if (typeof t === 'string') return <>{t}{mark}</>;
+  if (typeof t === 'string') return <><Pieces text={t} segs={segs} />{mark}</>;
   const [text, strongs, flags] = t;
   const cls = ['w', strongs ? 'tagged' : '', flags & FLAG_WJ && red ? 'wj' : '', flags & FLAG_ADD ? 'add' : '', flags & FLAG_ND ? 'nd' : ''].filter(Boolean).join(' ');
-  if (cls === 'w') return <>{text}{mark}</>;
+  if (cls === 'w') return <><Pieces text={text} segs={segs} />{mark}</>;
   return (
     <>
-      <span className={cls} data-s={strongs || undefined}>{text}</span>
+      <span className={cls} data-s={strongs || undefined}><Pieces text={text} segs={segs} /></span>
       {mark}
     </>
   );

@@ -371,6 +371,19 @@ a.list-item:hover { background: var(--tint); }
 /* On a highlight the quiet grey of a verse number is too faint in sepia and night, so it takes the text color. */
 .verse[class*='hl-'] .vnum { color: var(--text); }
 .verse.ul { text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 0.22em; }
+/* Highlights on part of a verse: the same colours, drawn only behind the marked words. */
+mark.part { color: inherit; background: transparent; border-radius: 3px; padding: 0.06em 0; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+mark.part.hl-sun { background: var(--hl-sun); }
+mark.part.hl-leaf { background: var(--hl-leaf); }
+mark.part.hl-sky { background: var(--hl-sky); }
+mark.part.hl-rose { background: var(--hl-rose); }
+mark.part.hl-plum { background: var(--hl-plum); }
+mark.part.hl-clay { background: var(--hl-clay); }
+mark.part.ul { text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 0.22em; }
+/* A part marked in another Bible whose words read differently here: a small ring after the verse. */
+.part-lost { font: 600 0.7em/1 var(--sans); color: var(--accent); vertical-align: 0.4em; margin-left: 0.15em; user-select: none; -webkit-user-select: none; }
+.scripture { -webkit-touch-callout: default; }
+.selection-bar .ref { font-family: var(--serif); font-style: italic; font-weight: 400; font-size: 15px; color: var(--text); }
 .verse.sweep { background-size: 200% 100%; animation: sweep 240ms var(--ease); }
 @keyframes sweep { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
 .wj { color: var(--wj); }

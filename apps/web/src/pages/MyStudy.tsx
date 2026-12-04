@@ -76,12 +76,12 @@ function Notes() {
 }
 
 function Highlights() {
-  const hl = useCollection<{ v: number; color?: string; underline?: boolean }>('highlights');
+  const hl = useCollection<{ v: number; color?: string; underline?: boolean; from?: number; text?: string }>('highlights');
   const { bible } = useBible();
   const [color, setColor] = useState('');
   if (!hl) return <Lines />;
   if (!hl.length) return <Empty title="No highlights yet" action={<Link className="btn primary" to="/read">Open the reader</Link>}>Tap a verse in the reader and choose a color.</Empty>;
-  const shown = hl.filter((h) => !color || h.color === color).sort((a, b) => a.v - b.v);
+  const shown = hl.filter((h) => !color || h.color === color).sort((a, b) => a.v - b.v || (a.from ?? -1) - (b.from ?? -1));
   return (
     <>
       <div className="row wrap mb" role="group" aria-label="Filter by color">
@@ -98,7 +98,8 @@ function Highlights() {
             <span style={{ width: 6, alignSelf: 'stretch', borderRadius: 3, background: h.color ? `var(--hl-${h.color})` : 'transparent', borderBottom: h.underline ? '2px solid var(--accent)' : undefined }} aria-hidden />
             <div className="grow">
               <Link className="ref" to={readerPath(h.v)}>{formatVerse(h.v)}</Link>
-              <div className="text">{bible ? verseTextOf(bible, h.v) : ''}</div>
+              {/* A highlight on part of a verse shows its words marked inside the verse. */}
+              <div className="text">{bible ? <MarkedVerse text={verseTextOf(bible, h.v)} words={h.text} color={h.color} underline={h.underline} /> : ''}</div>
             </div>
           </div>
         ))}
@@ -290,5 +291,18 @@ function Memory() {
         </div>
       </section>
     </div>
+  );
+}
+
+function MarkedVerse({ text, words, color, underline }: { text: string; words?: string; color?: string; underline?: boolean }) {
+  const at = words ? text.indexOf(words) : -1;
+  if (!words) return <>{text}</>;
+  if (at === -1) return <>“{words}” <span className="quiet">· {text}</span></>;
+  return (
+    <>
+      {text.slice(0, at)}
+      <mark className={`part ${color ? `hl-${color}` : ''} ${underline ? 'ul' : ''}`}>{words}</mark>
+      {text.slice(at + words.length)}
+    </>
   );
 }

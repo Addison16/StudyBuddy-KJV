@@ -138,6 +138,29 @@ try {
     await page.waitForSelector('.pinned', { state: 'detached' });
   });
 
+  await step('highlight a few words inside a verse', async () => {
+    // Select "only begotten Son" in John 3:16, the way a drag or a long press does.
+    await page.evaluate(() => {
+      const el = document.querySelector('#v16');
+      const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      const nodes = [];
+      let n, pos = 0;
+      while ((n = walk.nextNode())) { nodes.push([n, pos]); pos += n.textContent.length; }
+      const full = nodes.map(([x]) => x.textContent).join('');
+      const at = (k) => { for (let j = nodes.length - 1; j >= 0; j--) if (nodes[j][1] <= k) return [nodes[j][0], k - nodes[j][1]]; };
+      const i = full.indexOf('only begotten Son');
+      // Start and stop mid-word: the app widens the pick to whole words.
+      const [a, x] = at(i + 1), [b, y] = at(i + 15);
+      const r = document.createRange(); r.setStart(a, x); r.setEnd(b, y);
+      getSelection().removeAllRanges(); getSelection().addRange(r);
+    });
+    await page.waitForSelector('.selection-bar');
+    await page.click('.selection-bar button[aria-label="Leaf highlighter"]');
+    await page.waitForSelector('#v16 mark.part.hl-leaf');
+    const marked = await page.$$eval('#v16 mark.part', (m) => m.map((x) => x.textContent).join(''));
+    if (marked !== 'only begotten Son') throw new Error(`Marked "${marked}"`);
+  });
+
   await step('note shows in My Study', async () => {
     await page.goto(`${BASE}/me/notes`);
     await page.waitForSelector('text=Smoke test note.');
