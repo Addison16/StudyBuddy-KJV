@@ -25,10 +25,11 @@ const CSP = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
-  "connect-src 'self'",
+  // Human-voice recordings stream from archive.org, where LibriVox keeps them.
+  "connect-src 'self' https://archive.org https://*.archive.org",
   "worker-src 'self' blob:",
   "manifest-src 'self'",
-  "media-src 'self' blob:",
+  "media-src 'self' blob: https://archive.org https://*.archive.org",
   "object-src 'none'",
   "frame-ancestors 'none'",
   "base-uri 'self'",

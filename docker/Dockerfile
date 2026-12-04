@@ -17,6 +17,7 @@ COPY . .
 RUN if [ ! -f apps/server/library/kjv.json.gz ]; then pnpm data:fetch && pnpm data:bible; fi \
  && if [ ! -f apps/server/library/av1611.json.gz ]; then pnpm data:fetch && pnpm data:editions; fi \
  && if [ ! -f apps/server/library/notes.json ]; then pnpm data:fetch && pnpm data:notes; fi \
+ && pnpm data:audio \
  && pnpm data:content \
  && pnpm build \
  && pnpm --filter @sb/server deploy --prod --legacy /out

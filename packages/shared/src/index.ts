@@ -10,3 +10,4 @@ export * from './password';
 export * from './editions';
 export * from './marks';
 export * from './diff';
+export * from './audio';
