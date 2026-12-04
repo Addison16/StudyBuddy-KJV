@@ -631,3 +631,28 @@ details.push > div { padding: 0 0 14px 22px; }
   .tabbar, .topbar, .tools, .side-panel, .chapter-nav, .reader-bar { display: none !important; }
   body { background: #fff; color: #000; }
 }
+
+/* Comparing two Bibles: one verse per row; the second Bible under the first on a phone, beside it on a wide screen. */
+.scripture.compare { display: block; }
+.compare-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 14px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--raised); font-family: var(--sans); }
+.compare-cols { display: none; }
+.compare-row { padding: 10px 8px; margin: 0 -8px; border-radius: 10px; cursor: pointer; border-bottom: 1px solid var(--line); transition: background 200ms var(--ease); }
+.compare-row:hover { background: var(--tint); }
+.compare-row.sel { background: var(--tint); box-shadow: inset 3px 0 0 var(--accent); }
+.compare-row p { margin: 0; }
+.compare-row .verse { cursor: inherit; padding: 0.06em 0; }
+.compare-row .verse:not([class*='hl-']):hover { background: transparent; }
+.compare-extra { cursor: default; font-style: italic; }
+.compare-extra:hover { background: transparent; }
+.compare-b { margin-top: 6px !important; padding-left: 10px; border-left: 2px solid var(--line); color: var(--quiet); }
+.compare-row.differs .compare-b { border-left-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.compare-tag { font: 600 11px/1 var(--sans); letter-spacing: 0.04em; text-transform: uppercase; color: var(--quiet); margin-right: 6px; vertical-align: 0.15em; }
+mark.diff { background: color-mix(in srgb, var(--hl-sun) 45%, transparent); color: inherit; border-radius: 3px; padding: 0 1px; text-decoration: underline dotted color-mix(in srgb, var(--accent) 60%, transparent); text-underline-offset: 0.2em; }
+@media (min-width: 760px) {
+  .compare-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; width: 100%; font: 600 12px/1 var(--sans); letter-spacing: 0.04em; text-transform: uppercase; color: var(--quiet); order: -1; }
+  .compare-row { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .compare-b { margin-top: 0 !important; padding-left: 0; border-left: 0; color: var(--text); }
+  .compare-row.differs .compare-b { border-left: 0; }
+  .compare-tag { display: none; }
+}
+@media (min-width: 1100px) { .reader:has(.scripture.compare) { max-width: 64em; } }

@@ -18,6 +18,8 @@ export interface Prefs {
   notesSource: string;
   /** Which Bible the reader shows: 'kjv' (the default), 'kjv-cambridge' or 'av1611'. Everything else uses the KJV. */
   edition: string;
+  /** A second Bible shown beside the first, verse by verse, or '' for none. Any two editions can be compared. */
+  compare: string;
 }
 
 const DEFAULTS: Prefs = {
@@ -33,6 +35,7 @@ const DEFAULTS: Prefs = {
   panel: true,
   notesSource: 'kjv1611',
   edition: 'kjv',
+  compare: '',
 };
 
 let prefs: Prefs = { ...DEFAULTS, ...safeParse(localStorage.getItem('sb-prefs')) };

@@ -64,6 +64,8 @@ export function BiblePicker({ onDone }: { onDone: () => void }) {
         <p className="tiny quiet">Your highlights, notes and bookmarks stay on the same verses whichever Bible you read. Search, studies and quotes use the KJV.</p>
       </section>
 
+      <CompareChoice />
+
       <section className="stack tight" aria-labelledby="bp-notes">
         <h3 id="bp-notes" className="picker-h">Notes beside the text</h3>
         <div className="choice-list" role="radiogroup" aria-labelledby="bp-notes">
@@ -88,5 +90,19 @@ export function BiblePicker({ onDone }: { onDone: () => void }) {
       </section>
       <button className="btn primary block" onClick={onDone}>Done</button>
     </div>
+  );
+}
+
+/** Compare: a second Bible shown beside the first, verse by verse. Always two at a time, so it stays readable however many Bibles the server has. */
+function CompareChoice() {
+  const prefs = usePrefs();
+  const others = EDITIONS.filter((e) => e.id !== prefs.edition);
+  const value = others.some((e) => e.id === prefs.compare) ? prefs.compare : '';
+  return (
+    <section className="stack tight" aria-labelledby="bp-compare">
+      <h3 id="bp-compare" className="picker-h">Compare with</h3>
+      <Seg<string> label="Compare with" value={value} onChange={(id) => setPrefs({ compare: id })} items={[{ id: '', label: 'Off' }, ...others.map((e) => ({ id: e.id, label: e.short }))]} />
+      <p className="tiny quiet">{value ? `Each verse shows in the ${editionById(prefs.edition).short} and the ${editionById(value).short}, with the words that differ marked.` : 'Show a second Bible under each verse, with the words that differ marked.'}</p>
+    </section>
   );
 }
