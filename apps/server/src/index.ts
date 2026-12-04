@@ -7,7 +7,7 @@ import { closeDb, one, openDb } from './db';
 import { loadLibrary } from './library';
 import { registerAuth, createResetToken } from './auth';
 import { HttpError, serverSecret } from './util';
-import { mailOn, sendReminders } from './mail';
+import { mailNeedsPublicUrl, mailOn, sendReminders } from './mail';
 import { accountRoutes } from './routes/account';
 import { adminRoutes } from './routes/admin';
 import { aiRoutes } from './routes/ai';
@@ -136,11 +136,8 @@ async function main() {
   setInterval(daily, 6 * 60 * 60 * 1000).unref();
   daily();
   // Reading reminders, for people who asked for them, checked every 10 minutes.
-  if (mailOn()) {
-    const origin = config.publicUrl || `http://localhost:${config.port}`;
-    if (!config.publicUrl) app.log.warn('Email is on but PUBLIC_URL is not set, so links in reminders will point at localhost.');
-    setInterval(() => void sendReminders(origin).catch((e) => app.log.warn(e)), 10 * 60 * 1000).unref();
-  }
+  if (mailNeedsPublicUrl()) app.log.warn('SMTP_URL is set but PUBLIC_URL is not, so email stays off. Set PUBLIC_URL to the address people use.');
+  if (mailOn()) setInterval(() => void sendReminders(config.publicUrl).catch((e) => app.log.warn(e)), 10 * 60 * 1000).unref();
   await app.listen({ port: config.port, host: config.host });
   app.log.info(`Study Buddy ${config.version} is listening on port ${config.port}. Data folder: ${config.dataDir}`);
   if (!hasWeb()) app.log.warn(`The web app was not found in ${config.webDir}. Run "pnpm build" first.`);

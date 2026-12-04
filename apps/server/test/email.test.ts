@@ -12,6 +12,7 @@ const dataDir = mkdtempSync(join(tmpdir(), 'sb-email-test-'));
 process.env.DATA_DIR = dataDir;
 process.env.LOG_LEVEL = 'silent';
 process.env.SMTP_URL = 'memory';
+process.env.PUBLIC_URL = 'https://bible.example';
 
 let app: FastifyInstance;
 let mail: typeof import('../src/mail');
@@ -101,5 +102,13 @@ describe.skipIf(!existsSync(library))('optional email', () => {
     const noon = Date.UTC(2026, 11, 8, 12, 0);
     run("INSERT INTO records(user_id, collection, id, data, version, updated_at, seq) VALUES(?, 'activity', 'a1', '{}', 1, ?, 1)", ruthId, noon);
     expect(await mail.sendReminders('https://bible.example', Date.UTC(2026, 11, 8, 20, 0))).toBe(0);
+
+    // Reading is counted by her own day: read just after midnight, she is not reminded that evening.
+    await ruth('PUT', '/api/v1/me/reminders', { on: true, hour: 23, tz: 'America/Chicago' });
+    run("INSERT INTO records(user_id, collection, id, data, version, updated_at, seq) VALUES(?, 'activity', 'a0', '{}', 1, ?, 1)", ruthId, Date.UTC(2026, 11, 9, 7, 0)); // 1 AM in Chicago
+    expect(await mail.sendReminders('https://bible.example', Date.UTC(2026, 11, 10, 5, 30))).toBe(0); // 11:30 PM
+    // And reading yesterday does not count for today.
+    expect(await mail.sendReminders('https://bible.example', Date.UTC(2026, 11, 11, 5, 30))).toBe(1);
+    expect(mail.localNow('America/Chicago', Date.UTC(2026, 11, 10, 5, 30))).toMatchObject({ day: '2026-12-09', hour: 23, dayStart: Date.UTC(2026, 11, 9, 6, 0) });
   });
 });

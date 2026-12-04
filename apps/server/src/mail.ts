@@ -1,6 +1,9 @@
-// Optional email. Off unless the server is given an SMTP server in its environment:
+// Optional email. Off unless the server is given an SMTP server and its own address in its environment:
 //   SMTP_URL=smtps://user:password@smtp.example.com:465   (or smtp://...:587, which upgrades with STARTTLS)
 //   SMTP_FROM="Study Buddy <bible@example.com>"
+//   PUBLIC_URL=https://study.example.org
+// PUBLIC_URL is required because links in emails (reset links above all) must never be built from a
+// request's Host header, which anyone can set.
 // With it on, people can ask for a password reset link by email, admins can email invites and reset links,
 // and anyone who chooses can get a short reading reminder on days they have not read. Nothing else is sent.
 // SMTP_URL=memory keeps messages in memory instead of sending them (for tests).
@@ -15,7 +18,10 @@ export const sentMail: Mail[] = [];
 
 let transport: Transporter | null | undefined;
 const url = () => process.env.SMTP_URL?.trim() ?? '';
-export const mailOn = () => !!url();
+/** Email is on when an SMTP server and PUBLIC_URL are both set. */
+export const mailOn = () => !!url() && !!config.publicUrl;
+/** SMTP is set but PUBLIC_URL is not, so email stays off. */
+export const mailNeedsPublicUrl = () => !!url() && !config.publicUrl;
 export const mailFrom = () => process.env.SMTP_FROM?.trim() || `Study Buddy <no-reply@${new URL(config.publicUrl || 'http://localhost').hostname}>`;
 
 function transporter(): Transporter | null {
@@ -62,21 +68,25 @@ export function checkStopToken(userId: string, t: string): boolean {
   return want.length === got.length && timingSafeEqual(want, got);
 }
 
-/** The local date and hour in a time zone. */
-export function localNow(tz: string, at = now()): { day: string; hour: number } {
+/** The local date and hour in a time zone, and when that local day began (ms since 1970). */
+export function localNow(tz: string, at = now()): { day: string; hour: number; dayStart: number } {
   let parts: Intl.DateTimeFormatPart[];
   try {
-    parts = new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' }).formatToParts(at);
+    parts = new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).formatToParts(at);
   } catch {
     return localNow('UTC', at);
   }
-  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? '';
-  return { day: `${get('year')}-${get('month')}-${get('day')}`, hour: Number(get('hour')) };
+  const n = (t: string) => Number(parts.find((p) => p.type === t)?.value ?? 0);
+  const [y, mo, d, h, mi, se] = [n('year'), n('month'), n('day'), n('hour'), n('minute'), n('second')];
+  // The zone's offset now, from the local clock read as if it were UTC.
+  const offset = Date.UTC(y, mo - 1, d, h, mi, se) - Math.floor(at / 1000) * 1000;
+  const pad = (x: number) => String(x).padStart(2, '0');
+  return { day: `${y}-${pad(mo)}-${pad(d)}`, hour: h, dayStart: Date.UTC(y, mo - 1, d) - offset };
 }
 
 /**
  * Sends today's reminders: to each person who turned them on, has an email address, has reached their
- * chosen hour, has not been reminded today, and has read nothing in the last 20 hours.
+ * chosen hour, has not been reminded today, and has read nothing yet today, by their own clock.
  */
 export async function sendReminders(origin: string, at = now()): Promise<number> {
   if (!mailOn()) return 0;
@@ -88,7 +98,7 @@ export async function sendReminders(origin: string, at = now()): Promise<number>
   for (const r of rows) {
     const t = localNow(r.tz, at);
     if (t.hour < r.hour || r.last_day === t.day) continue;
-    const read = one<{ n: number }>("SELECT COUNT(*) AS n FROM records WHERE user_id = ? AND collection = 'activity' AND updated_at > ?", r.user_id, at - 20 * 60 * 60 * 1000)?.n ?? 0;
+    const read = one<{ n: number }>("SELECT COUNT(*) AS n FROM records WHERE user_id = ? AND collection = 'activity' AND updated_at >= ?", r.user_id, t.dayStart)?.n ?? 0;
     run('UPDATE email_prefs SET last_day = ? WHERE user_id = ?', t.day, r.user_id);
     if (read > 0) continue;
     try {

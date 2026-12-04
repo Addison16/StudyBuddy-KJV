@@ -151,15 +151,13 @@ export async function accountRoutes(app: FastifyInstance) {
     );
     if (!u?.email || u.status !== 'active') return done;
     const t = createResetToken(u.id, 2);
-    try {
-      await sendMail({
-        to: u.email,
-        subject: 'Reset your Study Buddy password',
-        text: `Hello ${u.display_name},\n\nSomeone asked to reset the password for your account. If it was you, choose a new password here (the link works for 2 hours, once):\n${publicOrigin(req)}/reset/${t}\n\nIf it was not you, you can ignore this email. Your password has not changed.`,
-      });
-    } catch (e) {
-      req.log.warn(e, 'reset email failed');
-    }
+    // Sent without waiting, so the answer takes as long whether or not the account exists. The link
+    // is built from PUBLIC_URL (email is off without it), never from this request's Host header.
+    void sendMail({
+      to: u.email,
+      subject: 'Reset your Study Buddy password',
+      text: `Hello ${u.display_name},\n\nSomeone asked to reset the password for your account. If it was you, choose a new password here (the link works for 2 hours, once):\n${config.publicUrl}/reset/${t}\n\nIf it was not you, you can ignore this email. Your password has not changed.`,
+    }).catch((e) => req.log.warn(e, 'reset email failed'));
     run('INSERT INTO audit_log(at, actor_id, actor_name, action, detail) VALUES(?, ?, ?, ?, ?)', now(), u.id, u.display_name, 'user.reset_emailed', '{}');
     return done;
   });
