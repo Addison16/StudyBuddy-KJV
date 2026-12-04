@@ -16,6 +16,8 @@ export interface Prefs {
   panel: boolean;
   /** Which reference notes the study panel shows: 'kjv1611' (the translators' margin notes), 'scofield', 'tsk', 'gill' or 'mhcc'. */
   notesSource: string;
+  /** Which Bible the reader shows: 'kjv' (the default), 'kjv-cambridge' or 'av1611'. Everything else uses the KJV. */
+  edition: string;
 }
 
 const DEFAULTS: Prefs = {
@@ -30,6 +32,7 @@ const DEFAULTS: Prefs = {
   seenHints: [],
   panel: true,
   notesSource: 'kjv1611',
+  edition: 'kjv',
 };
 
 let prefs: Prefs = { ...DEFAULTS, ...safeParse(localStorage.getItem('sb-prefs')) };

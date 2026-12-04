@@ -7,10 +7,10 @@ import Placeholder from '@tiptap/extension-placeholder';
 import {
   Bold, Bookmark, Copy, Flag, Italic, Link2, List, ListOrdered, NotebookPen, Quote, Share2, Sparkles, Trash2, Underline, X, Network, Languages,
 } from 'lucide-react';
-import { HIGHLIGHT_COLORS, formatPassage, formatVerse, newId, readerPath, vBook, vChapter, vVerse, type Book, type StrongsEntry } from '@sb/shared';
+import { HIGHLIGHT_COLORS, editionById, formatPassage, formatVerse, newId, readerPath, vBook, vChapter, vVerse, type BiblePack, type Book, type StrongsEntry } from '@sb/shared';
 import { bibleNow, passageVerses, relatedVerses, strongsEntry, useContent, verseTextOf } from '../lib/library';
 import { deleteRecord, getRecord, putRecord, useCollection, useRecord } from '../lib/sync';
-import { usePrefs } from '../lib/prefs';
+import { setPrefs, usePrefs } from '../lib/prefs';
 import { Lines, RefText, Tabs, toast, useMedia } from '../components/ui';
 import { useAsk } from './Ask';
 import type { Highlight } from './Reader';
@@ -26,6 +26,8 @@ const COLOR_NAMES: Record<string, string> = { sun: 'Sun', leaf: 'Leaf', sky: 'Sk
 export function VerseTools(props: {
   verses: number[]; hl: Map<number, Highlight>; bookmarked: boolean; aiEnabled: boolean;
   onClose: () => void; onNote: () => void; onRelated: () => void; onWords: () => void;
+  /** The Bible on screen, when it is not the KJV: copy and share use its text and name. Word meanings need the KJV's Strong's numbers. */
+  edition?: { pack: BiblePack; short: string; strongs: boolean };
 }) {
   const { verses, hl } = props;
   const reduce = useReducedMotion();
@@ -69,7 +71,8 @@ export function VerseTools(props: {
   function text() {
     const b = bibleNow();
     if (!b) return '';
-    return `${passageVerses(b, { start: verses[0], end: verses[verses.length - 1] }).map((v) => v.text).join(' ')}\n${ref} KJV`;
+    const from = props.edition?.pack ?? b;
+    return `${passageVerses(from, { start: verses[0], end: verses[verses.length - 1] }).map((v) => v.text).join(' ')}\n${ref} ${props.edition?.short ?? 'KJV'}`;
   }
   async function copy() {
     await navigator.clipboard?.writeText(text()).catch(() => undefined);
@@ -127,7 +130,7 @@ export function VerseTools(props: {
         <button className="tool" onClick={props.onNote}><NotebookPen aria-hidden />Note</button>
         <button className={`tool ${props.bookmarked ? 'on' : ''}`} aria-pressed={props.bookmarked} onClick={() => void toggleBookmark()}><Bookmark aria-hidden />Bookmark</button>
         <button className="tool" onClick={props.onRelated}><Network aria-hidden />Related</button>
-        <button className="tool" onClick={props.onWords}><Languages aria-hidden />Words</button>
+        {(props.edition?.strongs ?? true) && <button className="tool" onClick={props.onWords}><Languages aria-hidden />Words</button>}
         <button className="tool" onClick={() => void copy()}><Copy aria-hidden />Copy</button>
         <button className="tool" onClick={() => void share()}><Share2 aria-hidden />Share</button>
         <button className="tool" onClick={() => void followUp()}><Flag aria-hidden />Later</button>
@@ -353,6 +356,7 @@ export function StudyPanel({ book, ch, verse, initial = 'related', onWord, onOpe
 }) {
   const [tab, setTab] = useState(initial);
   useEffect(() => setTab(initial), [initial]);
+  const edition = editionById(usePrefs().edition);
   const content = useContent();
   const notes = useCollection<Note>('notes');
   const navigate = useNavigate();
@@ -411,6 +415,12 @@ export function StudyPanel({ book, ch, verse, initial = 'related', onWord, onOpe
       {tab === 'reference' && <ReferenceNotes book={book} ch={ch} verse={verse} />}
       {tab === 'words' && words && (
         <div className="stack">
+          {!edition.strongs && (
+            <div className="note-box small">
+              The {edition.name} has no Strong’s numbers, so its words cannot be looked up. These are the same words in the KJV.{' '}
+              <button className="reflink" onClick={() => setPrefs({ edition: 'kjv' })}>Read the KJV</button>
+            </div>
+          )}
           <p className="small quiet">Words in {formatVerse(verse)}. Tap one to see what it means in Hebrew or Greek.</p>
           {words[0]?.length ? (
             <div className="stack tight">

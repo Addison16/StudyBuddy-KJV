@@ -1,0 +1,82 @@
+// One place on the reader to choose what you read: the Bible (KJV, the Cambridge edition or the AV 1611)
+// and the notes the study panel shows beside it. Switching works the way other Bible apps switch
+// translations: one tap, and the chapter you are on stays open.
+import { useEffect, useState } from 'react';
+import { Check, Minus } from 'lucide-react';
+import { EDITIONS, editionById, type EditionId } from '@sb/shared';
+import { fmtBytes } from '../lib/api';
+import { getManifest, usePackState, type PackInfo } from '../lib/library';
+import { MARGIN_SOURCE, useNotesSources } from '../lib/notes';
+import { setPrefs, usePrefs } from '../lib/prefs';
+import { Seg } from './ui';
+
+export function BiblePicker({ onDone }: { onDone: () => void }) {
+  const prefs = usePrefs();
+  const packs = usePackState();
+  const sources = useNotesSources();
+  const [manifest, setManifest] = useState<PackInfo[] | null>(null);
+  useEffect(() => {
+    void getManifest().then(setManifest).catch(() => setManifest([]));
+  }, []);
+  const edition = editionById(prefs.edition);
+  const info = manifest?.find((p) => p.id === edition.pack);
+  const state = packs[edition.pack];
+  const pct = state?.progress ? Math.round((state.progress.loaded / state.progress.total) * 100) : 0;
+  const notes = [MARGIN_SOURCE, ...(sources ?? [])];
+  const noteId = prefs.notesSource || MARGIN_SOURCE.id;
+
+  let status: string;
+  if (edition.id === 'kjv' || state?.status === 'ready') status = 'On this device';
+  else if (state?.status === 'downloading') status = `Downloading, ${pct}%`;
+  else if (manifest && !info) status = 'Not on this server yet. An admin can add it by updating Study Buddy.';
+  else status = info ? `Downloads once (${fmtBytes(info.bytes)}), then works offline` : '';
+
+  const feature = (on: boolean, label: string) => (
+    <li className={on ? 'on' : 'off'}>{on ? <Check aria-hidden /> : <Minus aria-hidden />}<span>{label}{on ? '' : ': not in this edition'}</span></li>
+  );
+
+  return (
+    <div className="stack bible-picker">
+      <section className="stack tight" aria-labelledby="bp-bible">
+        <h3 id="bp-bible" className="picker-h">Bible</h3>
+        <Seg<EditionId> label="Bible" value={edition.id} onChange={(id) => setPrefs({ edition: id })} items={EDITIONS.map((e) => ({ id: e.id, label: e.short }))} />
+        <div className="edition-card" aria-live="polite">
+          <div className="row between wrap" style={{ alignItems: 'baseline' }}>
+            <strong>{edition.name}</strong>
+            <span className="tiny quiet">{edition.year}</span>
+          </div>
+          <p className="small" style={{ margin: '4px 0 8px' }}>{edition.description}</p>
+          <ul className="features">
+            {feature(edition.italics, 'Supplied words in italics')}
+            {feature(edition.strongs, 'Word meanings (Strong’s)')}
+            {feature(edition.marginMarks, 'Margin note marks in the text')}
+            {feature(edition.redLetters, 'Words of Christ in red')}
+            {edition.apocrypha && <li className="warn"><span aria-hidden>!</span><span>Includes the Apocrypha, clearly marked as not Scripture</span></li>}
+          </ul>
+          {state?.status === 'downloading' && (
+            <div className="progress mt" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`${edition.name} download`}><i style={{ width: `${pct}%` }} /></div>
+          )}
+          <p className="tiny quiet" style={{ margin: '8px 0 0' }}>{status}</p>
+        </div>
+        <p className="tiny quiet">Your highlights, notes and bookmarks stay on the same verses whichever Bible you read. Search, studies and quotes use the KJV.</p>
+      </section>
+
+      <section className="stack tight" aria-labelledby="bp-notes">
+        <h3 id="bp-notes" className="picker-h">Notes beside the text</h3>
+        <div className="choice-list" role="radiogroup" aria-labelledby="bp-notes">
+          {notes.map((s) => (
+            <button key={s.id} type="button" role="radio" aria-checked={noteId === s.id} className="choice" onClick={() => setPrefs({ notesSource: s.id })}>
+              <span className="dot" aria-hidden />
+              <span className="grow">
+                <strong>{s.name}</strong>
+                <span className="tiny quiet block">{s.description}</span>
+              </span>
+            </button>
+          ))}
+        </div>
+        <p className="tiny quiet">They open in the study panel, under Reference.</p>
+      </section>
+      <button className="btn primary block" onClick={onDone}>Done</button>
+    </div>
+  );
+}

@@ -4,12 +4,12 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { gunzipSync, strFromU8 } from 'fflate';
 import {
   BOOKS, BOOK_BY_ID, bookByNumber, formatPassage, formatVerse, vBook, vChapter, vVerse, verseText,
-  type AnswerDoc, type BiblePack, type PoolPassage, type Chapter, type StrongsEntry, type StudyDoc, type TemplateDoc,
+  type AnswerDoc, type BiblePack, type Edition, type PoolPassage, type Chapter, type StrongsEntry, type StudyDoc, type TemplateDoc,
 } from '@sb/shared';
 import { api, get } from './api';
 import { shared } from './db';
 
-export interface PackInfo { id: string; name: string; required: boolean; description: string; bytes: number; raw: number; sha256: string; license: string; credit: string }
+export interface PackInfo { id: string; name: string; required: boolean; edition?: string; description: string; bytes: number; raw: number; sha256: string; license: string; credit: string }
 export interface Content {
   generated: string;
   studies: (StudyDoc & { id: string; order: number })[];
@@ -230,6 +230,31 @@ export function searchBible(b: BiblePack, query: string, opts: { testament?: 'OT
     );
   }
   return { total, results };
+}
+
+// ---------------------------------------------------------------- the other Bibles the reader can show
+
+/**
+ * The text of the Bible chosen in the reader. The KJV is the one loaded above; another edition is its
+ * own download, fetched (with progress) the first time it is chosen and kept on the device after.
+ */
+export function useEditionText(edition: Edition): { pack: BiblePack | null; error?: string } {
+  const { bible, error } = useBible();
+  const [other, setOther] = useState<{ id: string; pack?: BiblePack; error?: string }>({ id: '' });
+  useEffect(() => {
+    if (edition.pack === 'kjv') return;
+    let live = true;
+    setOther((o) => (o.id === edition.pack ? o : { id: edition.pack }));
+    loadPack<BiblePack>(edition.pack).then(
+      (pack) => live && setOther({ id: edition.pack, pack }),
+      (e) => live && setOther({ id: edition.pack, error: (e as Error).message }),
+    );
+    return () => {
+      live = false;
+    };
+  }, [edition.pack]);
+  if (edition.pack === 'kjv') return { pack: bible, error };
+  return other.id === edition.pack ? { pack: other.pack ?? null, error: other.error } : { pack: null };
 }
 
 // ---------------------------------------------------------------- word meanings and related verses

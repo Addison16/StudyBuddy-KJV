@@ -416,6 +416,48 @@ a.list-item:hover { background: var(--tint); }
 .picker-chapters button { text-align: center; padding: 0; }
 .group-label { font: 600 12px/1 var(--sans); letter-spacing: 0.08em; text-transform: uppercase; color: var(--quiet); margin: 16px 0 8px; }
 
+/* ---- Choosing the Bible and the notes (reader) */
+.edition-btn { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 10px 0 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--raised); cursor: pointer; font: 650 13px/1 var(--sans); letter-spacing: 0.02em; color: var(--text); white-space: nowrap; transition: border-color 0.15s, background 0.15s; }
+.edition-btn:hover { border-color: var(--quiet); }
+.edition-btn svg { width: 15px; height: 15px; color: var(--quiet); }
+.bible-picker { padding-bottom: 4px; }
+.bible-picker .picker-h { font: 600 12px/1 var(--sans); letter-spacing: 0.08em; text-transform: uppercase; color: var(--quiet); margin: 4px 0 2px; }
+.bible-picker .seg { align-self: flex-start; }
+.edition-card { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: var(--raised); }
+.edition-card .features { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; font-size: 14px; }
+.edition-card .features li { display: flex; gap: 8px; align-items: flex-start; }
+.edition-card .features svg { width: 16px; height: 16px; flex: none; margin-top: 2px; }
+.edition-card .features li.on svg { color: var(--ok); }
+.edition-card .features li.off { color: var(--quiet); }
+.edition-card .features li.warn { color: var(--warn); font-weight: 550; }
+.edition-card .features li.warn span[aria-hidden] { width: 16px; text-align: center; font-weight: 800; }
+.choice-list { display: grid; gap: 6px; }
+.choice { display: flex; gap: 12px; align-items: flex-start; width: 100%; text-align: left; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--raised); color: var(--text); cursor: pointer; font: inherit; transition: border-color 0.15s, background 0.15s; }
+.choice:hover { border-color: var(--quiet); }
+.choice[aria-checked='true'] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 6%, var(--raised)); }
+.choice .dot { flex: none; width: 18px; height: 18px; margin-top: 2px; border-radius: 50%; border: 2px solid var(--quiet); }
+.choice[aria-checked='true'] .dot { border-color: var(--accent); background: radial-gradient(circle, var(--accent) 0 4px, transparent 5px); }
+.choice .block { display: block; margin-top: 2px; }
+[data-theme='night'] .choice[aria-checked='true'] { background: color-mix(in srgb, var(--accent) 16%, var(--raised)); }
+
+/* ---- The 1611's chapter contents, and the Apocrypha's marking */
+.chapter-contents { font: italic 0.92em/1.5 var(--serif); color: var(--quiet); margin: 0 0 14px; padding-left: 12px; border-left: 2px solid var(--line); font-size: calc(var(--text-size) * 0.82); }
+.apocrypha-caution { border: 1px solid color-mix(in srgb, var(--warn) 45%, var(--line)); background: color-mix(in srgb, var(--warn) 8%, var(--raised)); border-radius: 12px; padding: 12px 14px; margin: 0 0 16px; font-size: 15px; line-height: 1.5; }
+.apocrypha-caution p { margin: 0 0 8px; }
+.apocrypha-caution p:last-child { margin-bottom: 0; }
+.apocrypha-caution .ac-label { display: flex; align-items: center; gap: 8px; color: var(--warn); font-family: var(--sans); text-transform: uppercase; letter-spacing: 0.06em; font-size: 13px; }
+.apocrypha-caution .ac-label svg { width: 18px; height: 18px; flex: none; }
+.apocrypha-caution .ac-book { font-weight: 550; }
+.apocrypha-caution .btn { margin-left: -12px; }
+[data-theme='night'] .apocrypha-caution { border-color: color-mix(in srgb, #e0b25a 40%, var(--line)); background: color-mix(in srgb, #e0b25a 8%, var(--raised)); }
+[data-theme='night'] .apocrypha-caution .ac-label, [data-theme='night'] .edition-card .features li.warn { color: #e0b25a; }
+.apocrypha-group { margin-top: 8px; padding: 2px 12px 10px; border-radius: 12px; border: 1px dashed color-mix(in srgb, var(--warn) 50%, var(--line)); background: color-mix(in srgb, var(--warn) 5%, transparent); }
+.apocrypha-group .group-label { display: flex; align-items: center; gap: 6px; color: var(--warn); }
+.apocrypha-group .group-label svg { width: 14px; height: 14px; }
+[data-theme='night'] .apocrypha-group .group-label { color: #e0b25a; }
+.picker-books button.apocrypha { font-style: italic; }
+.picker-books button:disabled { opacity: 0.45; cursor: not-allowed; text-decoration: line-through; }
+
 /* ------------------------------------------------------------------ rich text (notes, teaching) */
 
 .prose { font-size: 17px; line-height: 1.65; }
@@ -533,6 +575,9 @@ details.push > div { padding: 0 0 14px 22px; }
 .table-wrap { overflow-x: auto; }
 /* Phones: a .table.phone-cards turns each row into a labelled card. */
 @media (max-width: 639px) {
+  .reader-bar .chapter-btn { font-size: 18px; padding: 0 6px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .reader-bar .edition-btn { padding: 0 8px 0 10px; }
+  .reader-bar .icon-btn { flex: none; }
   .table.phone-cards thead { display: none; }
   .table.phone-cards, .table.phone-cards tbody, .table.phone-cards tr, .table.phone-cards td { display: block; width: 100%; }
   .table.phone-cards tr { padding: 12px 0; border-bottom: 1px solid var(--line); }

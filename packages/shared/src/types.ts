@@ -21,11 +21,15 @@ export interface Chapter {
   v: Verse[];
   /** A closing note printed after the last verse (the subscriptions of Paul's letters). */
   post?: Token[];
+  /** The chapter's contents line, as the 1611 printed it above the chapter. */
+  s?: string;
 }
 
 export interface BiblePack {
   format: 1;
   source: string;
+  /** Which Bible this is (see editions.ts). Missing on the default KJV pack built before editions existed. */
+  edition?: string;
   /** Book id → chapters. */
   text: Record<string, Chapter[]>;
 }

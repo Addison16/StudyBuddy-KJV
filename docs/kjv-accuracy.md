@@ -4,6 +4,7 @@ This page explains, in plain words, how the King James text and the reference no
 
 - [reports/kjv-check.md](reports/kjv-check.md) covers the Bible text, italics, red letters and the 1611 margin notes.
 - [reports/notes-check.md](reports/notes-check.md) covers the Scofield, Treasury, Gill and Henry notes.
+- [reports/editions-check.md](reports/editions-check.md) covers the two other Bibles you can choose on the reader: the KJV Cambridge edition and the AV 1611.
 
 Both reports are rebuilt by `pnpm data:verify`, which also runs in CI. That step **fails** if any difference turns up that is not already explained here, so a new error cannot slip in quietly.
 
@@ -96,6 +97,21 @@ All 6,959 notes match CrossWire's copy on the same verse. 6,895 are pinned to th
 - Job 8:20
 - Jer 8:12
 - Ezek 47:18
+
+## The other Bibles: Cambridge and the AV 1611
+
+The reader can also show the King James text as Cambridge printed it around 1920, and the first edition of 1611 in its original spelling. Each one went through the same kind of check as the default text before it was added, and `pnpm data:verify` repeats it every time. The full lists are in [reports/editions-check.md](reports/editions-check.md).
+
+**KJV Cambridge edition.** From studylamp.com's KJV.zip (checksums in the report). Every verse in the app is exactly the file's text, with the bracketed supplied words shown in italics. Compared word for word with the default text: 30,455 verses are identical, 355 differ only in which words are italic, and 292 differ in wording. Every one of the 292 is a known Cambridge spelling or reading, such as *inquire* for *enquire* or *LORD'S* for *LORD's*, and each is listed. **None are unexplained.**
+
+**AV 1611.** From Lou Burnard's TEI edition of the 1611 text (Zenodo record 1285692, checksum in the report), which was made from the kingjamesbibleonline.org transcription. What was checked:
+
+- Every chapter has the same number of verses as the default text: 1,189 chapters, 31,102 verses.
+- Every verse was compared word for word with the default text with spelling set aside (*vnto* and *unto* count as the same word). 29,810 verses match. Every other place is listed in the report, and they are mostly the changes later printings made, such as Ruth 3:15, where the 1611 reads "he went into the city" and later editions "she".
+- 21 readings were spot-checked against what the 1611 is known to print, including 5 places where it differs from later editions, taken from F. H. A. Scrivener's *The Authorized Edition of the English Bible* (1884), Appendix A, and every passage the Apocrypha warnings quote.
+- Words that look like typing mistakes were checked against an independent reading of a scan of a 1611 printing on archive.org. 4 were mistakes in the transcription and are corrected (Numbers 10:24, Joshua 5:13, Ezekiel 44:5, Matthew 8:17). 6 were real misprints in the 1611 itself, such as "the the" in Habakkuk 2:3, and are kept as printed.
+- The transcription has lost the titles of Psalms 77 and 78. They are left out, not filled in from another edition.
+- The Apocrypha was compared with eBible's KJV Apocrypha. The transcription has lost most of the Rest of Esther, so that book is listed but cannot be opened.
 
 ## The reference notes
 

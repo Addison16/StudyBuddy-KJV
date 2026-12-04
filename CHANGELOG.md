@@ -4,6 +4,17 @@ Every release of Study Buddy KJV, newest first. The Docker image for each one is
 
 To update a running server: make a backup (Admin, Storage and backups), then run `docker compose pull && docker compose up -d`. The database upgrades itself when the new version starts.
 
+## Unreleased
+
+### New
+
+- **Choose your Bible on the reader.** A new button beside the chapter name opens "Bible and notes", where you switch between the **KJV** (the default, 1769 Oxford text), the **KJV Cambridge edition** (Cambridge University Press, about 1920) and the **AV 1611** in its original spelling, and choose the notes shown beside the text. One tap switches, and the chapter you are on stays open. Each Bible downloads once and then works offline. Highlights, notes and bookmarks stay on the same verses whichever Bible you read. Word meanings (Strong's) are only in the KJV, so the word tools say so plainly in the other two.
+- **The Apocrypha, clearly marked.** The AV 1611 printed the Apocrypha, so its books are listed in their own group, set apart from the Bible. Every book opens with a warning that it is not part of the Bible and why it was removed, with a sentence on that book's own problems. The Rest of Esther is listed but closed, because the public transcription has lost most of it.
+
+### Better
+
+- **Both new Bibles were checked like the KJV.** Cambridge: every verse compared word for word with the default text, with no unexplained difference. AV 1611: every chapter has the right number of verses, every wording difference is listed, 21 known 1611 readings were spot-checked, and 4 transcription mistakes were corrected after checking a scan of a 1611 printing. The full report is in [docs/reports/editions-check.md](docs/reports/editions-check.md).
+
 ## 0.3.0 (2026-12-03)
 
 ### New
