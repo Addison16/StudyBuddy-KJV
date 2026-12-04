@@ -103,6 +103,7 @@ export function Reader() {
       let b: Book = book;
       let c = ch + dir;
       // The Apocrypha is read in its own order, between Malachi and Matthew as the 1611 printed it.
+      // Next and Previous never step from Scripture into it, so it is only opened on purpose from the book picker.
       const step = (from: Book, d: 1 | -1): Book | undefined => {
         if (!isApocrypha(from)) return bookByNumber(from.n + d);
         const list = APOCRYPHA.filter((a) => !a.missing);
@@ -175,7 +176,7 @@ export function Reader() {
   }, []);
 
   const selIds = sel.map((n) => base + n);
-  const showPanel = wide && prefs.panel && prefs.tools === 'full';
+  const showPanel = wide && prefs.panel && prefs.tools === 'full' && !apocrypha;
   const kjv = packs.kjv;
 
   if (!bible) {
@@ -285,13 +286,15 @@ export function Reader() {
               <Languages />
             </button>
           )}
-          <button
-            className={`icon-btn ${showPanel || panel ? 'active' : ''}`}
-            onClick={() => (wide && prefs.tools === 'full' ? setPrefs({ panel: !prefs.panel }) : setPanel(panel ? null : 'related'))}
-            aria-label="Study panel"
-          >
-            {wide ? <PanelRight /> : <BookOpenText />}
-          </button>
+          {!apocrypha && (
+            <button
+              className={`icon-btn ${showPanel || panel ? 'active' : ''}`}
+              onClick={() => (wide && prefs.tools === 'full' ? setPrefs({ panel: !prefs.panel }) : setPanel(panel ? null : 'related'))}
+              aria-label="Study panel"
+            >
+              {wide ? <PanelRight /> : <BookOpenText />}
+            </button>
+          )}
         </div>
         {apocrypha && <ApocryphaCaution book={book as ApocryphaBook} first={ch === 1} />}
         {chapter.s && <p className="chapter-contents">{chapter.s}</p>}
@@ -323,7 +326,7 @@ export function Reader() {
         </nav>
       </div>
 
-      {showPanel && !apocrypha && (
+      {showPanel && (
         <aside className="side-panel" aria-label="Study panel">
           {noteFor ? (
             <NoteEditor key={`${noteFor.v}-${noteFor.id ?? ''}`} target={noteFor} onClose={() => setNoteFor(null)} inline />
