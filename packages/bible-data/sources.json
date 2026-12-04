@@ -73,7 +73,7 @@
       "id": "notes-mhcc",
       "file": "MHCC.zip",
       "url": "https://www.crosswire.org/ftpmirror/pub/sword/packages/rawzip/MHCC.zip",
-      "sha256": "f9fb05836216b0cf08b93085cab3012ddddda1e2c53a8dcd22edd79762a84d78",
+      "sha256": "ab45bbdd23ee7907df56a10d8e7ff778e2cd84d893892160dcc23101a0c35033",
       "license": "Public domain",
       "credit": "Matthew Henry's Concise Commentary on the Whole Bible (1706-1721, abridged). CrossWire SWORD module MHCC 2.0, from the CCEL text.",
       "dataPath": "modules/comments/zcom/mhcc/"

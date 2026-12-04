@@ -20,7 +20,7 @@ Gill opens each note with the verse's words in bold, Scofield heads each note wi
 | --- | --- | --- | --- | --- |
 | gill | 29692 | 29655 (99.88%) | 0 | 37 |
 | scofield | 3058 | 2872 (93.92%) | 5 | 181 |
-| tsk | 53488 | 52450 (98.06%) | 45 | 993 |
+| tsk | 53488 | 52448 (98.06%) | 45 | 995 |
 | mhcc | 3680 | 3680 (100.00%) | 0 | 0 |
 
 <details><summary>scofield: 5 better match on a neighbouring verse</summary>
@@ -311,7 +311,7 @@ Gill opens each note with the verse's words in bold, Scofield heads each note wi
 
 </details>
 
-<details><summary>tsk: 993 unclear</summary>
+<details><summary>tsk: 995 unclear</summary>
 
 - 1CH 1:1: "Enos"
 - 1CH 1:2: "Jared"
@@ -814,6 +814,8 @@ Gill opens each note with the verse's words in bold, Scofield heads each note wi
 - EZR 4:2: "Asshur"
 - EZR 4:20: "mighty king"
 - EZR 5:6: "Apharsathchites"
+- EZR 6:4: "the expenses"
+- EZR 7:28: "his counsellors"
 - EZR 8:3: "Parosh"
 - EZR 10:2: "Compare"
 - EZR 10:31: "Malchijah"
@@ -879,6 +881,7 @@ Gill opens each note with the verse's words in bold, Scofield heads each note wi
 - ISA 8:2: "Uria"
 - ISA 8:6: "Siloam"
 - ISA 8:8: "Emmanuel"
+- ISA 9:6: "Counsellor"
 - ISA 10:9: "Calneh"
 - ISA 10:28: "Aija"
 - ISA 10:31: "Madmannah"
@@ -909,7 +912,6 @@ Gill opens each note with the verse's words in bold, Scofield heads each note wi
 - ISA 61:11: "praises"
 - JAS 4:8: "purity"
 - JDG 8:2: "Abiezer"
-- JDG 13:5: "no rasor"
 - JDG 14:1: "aw"
 - JER 2:3: "the first-fruits"
 - JER 2:14: "he a home-born"
