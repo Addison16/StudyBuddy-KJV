@@ -6,6 +6,17 @@ To update a running server: make a backup (Admin, Storage and backups), then run
 
 ## Unreleased
 
+### New
+
+- **Bible dictionaries.** A new page, reached from Search, looks up a person, place or word in Easton's Bible Dictionary, Smith's Bible Dictionary, Nave's Topical Bible and Torrey's New Topical Textbook. Every reference opens its verse, "see" links open the other article, and an article that is in more than one work links to the others. In the reader, the study panel's new **Topics** tab shows where these works cite the verse you tapped.
+- **J. C. Ryle on Matthew.** His *Expository Thoughts on Matthew* (1856) is a new notes set, passage by passage.
+- **Spurgeon's sermons, on their texts.** 3,413 of Spurgeon's sermons are listed on the verse each one preaches on, with its title and when it was preached, and a link to read it on the Christian Classics Ethereal Library.
+- **Larkin and Bullinger.** Clarence Larkin's *Dispensational Truth*, *The Book of Revelation* and *The Book of Daniel*, and Bullinger's *Companion Bible* appendixes, open as PDFs from the notes panel. Bullinger's set carries a Study Buddy warning, like the other sets that question the KJV, because he often corrects its wording and teaches the "gap theory".
+
+### Better
+
+- Every new work was checked like the others: every reference points at a verse that exists, the dictionaries' words were compared with a second copy from CCEL, Ryle with a reading of the 1857 printing, and each sermon's printed text with its verse. See [docs/kjv-accuracy.md](docs/kjv-accuracy.md).
+
 ### Changed
 
 - **Creation and the King James Bible, stated plainly.** The hard question on evolution and the age of the earth now teaches six-day creation about six thousand years ago and a worldwide flood, with creation arguments credited by name (Kent Hovind, Henry Morris, the ICR's RATE project) and honest about where mainstream scientists disagree. Books by authors who teach evolution or long ages (Francis Collins, Hugh Ross, John Lennox, William Lane Craig, Alister McGrath) were replaced with creation authors. The Genesis study teaches six ordinary days and a global flood. 1 John 5:7, Daniel 3:25 and the authorship of Genesis, Isaiah and Daniel now follow the King James Bible and the Bible's own words. ([#19](https://github.com/Addison16/StudyBuddy-KJV/pull/19))

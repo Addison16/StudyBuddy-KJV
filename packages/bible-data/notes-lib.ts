@@ -45,6 +45,13 @@ export class NoteBuilder {
     this.cur.push([3, display.replace(/\s+/g, ' '), span[0], span[1]]);
   }
 
+  /** A "see" link to another article of the same dictionary (Bible dictionaries only, never in notes). */
+  term(display: string, key: string) {
+    if (!display.trim()) return;
+    if (!this.cur.length) display = display.replace(/^\s+/, '');
+    this.cur.push([4, display.replace(/\s+/g, ' '), key] as unknown as NoteRun);
+  }
+
   br() {
     // Trim the paragraph's edges and keep it if anything is left.
     const p = this.cur;
@@ -151,7 +158,7 @@ export function parseMySwordHref(href: string): [number, number] | null {
  * the context of the verse it annotates. A bare number is a verse of the current chapter; "c:v" moves the
  * chapter; a book name moves the book. Each reference is linked; everything else stays as text.
  */
-export function treasuryList(nb: NoteBuilder, list: string, ctxBook: number, ctxChapter: number) {
+export function treasuryList(nb: NoteBuilder, list: string, ctxBook: number, ctxChapter: number): { book: number; chapter: number } {
   let book = ctxBook, chapter = ctxChapter, bookOnly = false;
   const re = /((?:[1-3]\s?)?[A-Z][a-z]+)\.?(?=\s+\d)|(\d+)(?::(\d+))?(?:\s*[-–]\s*(\d+)(?::(\d+))?)?|([^\dA-Z]+|[A-Z][a-z]*\.?|\d)/g;
   for (const m of list.matchAll(re)) {
@@ -185,4 +192,5 @@ export function treasuryList(nb: NoteBuilder, list: string, ctxBook: number, ctx
     }
     nb.text(m[0]);
   }
+  return { book, chapter };
 }

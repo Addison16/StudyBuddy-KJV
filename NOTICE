@@ -21,4 +21,11 @@ Third-party material that is not covered by the license above:
   license. Changes made: only places the KJV names are kept, each at its best identification, with the
   KJV's own spelling. Some coordinates in that data come from OpenStreetMap contributors (ODbL 1.0).
   The map outline is cut from Natural Earth data, which is in the public domain.
-- The Bible texts and the other reference notes are in the public domain; see docs/kjv-accuracy.md.
+- Clarence Larkin's Dispensational Truth (1918/1920), The Book of Revelation (1919) and The Book of Daniel
+  (1929), and E. W. Bullinger's Companion Bible appendixes, are included as unedited scans from the Internet
+  Archive (downloaded at build time). They were published in the United States in 1929 or earlier and are
+  in the public domain there; they may still be under copyright in some other countries.
+- Spurgeon's sermons are not copied: the app keeps each sermon's title, text and a link to read it at the
+  Christian Classics Ethereal Library (ccel.org).
+- The Bible texts, the Bible dictionaries and the other reference notes are in the public domain;
+  see docs/kjv-accuracy.md.

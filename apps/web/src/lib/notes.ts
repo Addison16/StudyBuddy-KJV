@@ -18,7 +18,8 @@ export const NOTE_KINDS: { kind: NotesSource['kind']; label: string }[] = [
   { kind: 'commentary', label: 'Classic commentaries' },
   { kind: 'cross-references', label: 'Cross references' },
   { kind: 'teaching', label: 'Teachers today' },
-  { kind: 'links', label: 'Where to watch' },
+  { kind: 'links', label: 'Where to watch or read' },
+  { kind: 'books', label: 'Books and charts (PDF)' },
 ];
 
 let sources: NotesSource[] | null = null;

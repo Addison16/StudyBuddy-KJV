@@ -232,7 +232,7 @@ function NotesDownloads() {
   const state = useNotesDownloads();
   const [list, setList] = useState<NotesSource[]>([]);
   useEffect(() => {
-    void refreshNotesState().then(setList).catch(() => undefined);
+    void refreshNotesState().then((l) => setList(l.filter((n) => n.kind !== 'books'))).catch(() => undefined);
   }, []);
   if (!list.length) return null;
   return (

@@ -5,6 +5,7 @@ This page explains, in plain words, how the King James text and the reference no
 - [reports/kjv-check.md](reports/kjv-check.md) covers the Bible text, italics, red letters and the 1611 margin notes.
 - [reports/notes-check.md](reports/notes-check.md) covers every set of reference notes.
 - [reports/editions-check.md](reports/editions-check.md) covers the two other Bibles you can choose on the reader: the KJV Cambridge edition and the AV 1611.
+- [reports/dicts-check.md](reports/dicts-check.md) covers the four Bible dictionaries and topical indexes: Easton, Smith, Nave and Torrey.
 
 Both reports are rebuilt by `pnpm data:verify`, which also runs in CI. That step **fails** if any difference turns up that is not already explained here, so a new error cannot slip in quietly.
 
@@ -139,6 +140,26 @@ The reader can also show the King James text as Cambridge printed it around 1920
 | Dr. Kent Hovind's creation seminars | 2003 | **Links only.** Seven seminars listed on the verses [Blue Letter Bible](https://www.blueletterbible.org/audio_video/hovind_kent/creation/Creation.cfm) gives for each, plus 4 passages Study Buddy chose (labelled in the app) | No words of his are copied. His current site gives no permission to reuse his material, and his 2003 seminar notebook allows only unedited copies of the whole book. | Blue Letter Bible's page still lists every seminar (`--online`) |
 | Dr. Kent Hovind's *Creation Seminar Notebook* | 2003 | A scan of the printed book on the [Internet Archive](https://archive.org/details/26071880-kent-hovind-creation-vs-evolution-notebook), shipped **whole and unedited** as a PDF beside the seminar links (Addison's choice, 2026-12-04) | **Not public domain.** The book's own copyright page: "Copyright © 2003 by CSE Ministry. Permission is granted to duplicate as is (unedited) for free distribution only." Study Buddy is free and noncommercial; anyone who sells it must leave this file out. | Pinned checksum; the copyright page and permission were read in the scan's text |
 
+**Added later in December 2026** (each checked the same way; see below):
+
+| Work | Written | Copy used | Why it may be shared | Checked against |
+| --- | --- | --- | --- | --- |
+| J. C. Ryle's *Expository Thoughts on Matthew* | 1856 | CCEL's plain text ([ccel.org](https://ccel.org/ccel/ryle/matthew)) | Ryle died in 1900 | The Internet Archive's machine reading of the 1857 printing ([archive.org](https://archive.org/details/expositorythough01ryle)) |
+| C. H. Spurgeon's sermons | 1855–1917 (63 volumes, *New Park Street* and *Metropolitan Tabernacle Pulpit*) | **Links only.** A snapshot of the number, title, text and page of each sermon in CCEL's 63 volumes ([ccel.org](https://ccel.org/ccel/spurgeon)), kept with the code | Spurgeon died in 1892. Only titles, texts and links are kept: the sermons themselves are about 120 MB, too large to ship, and are read on CCEL | The KJV words of each sermon's text; a sample of links opened (`--online`) |
+| Clarence Larkin's *Dispensational Truth*, *The Book of Revelation* and *The Book of Daniel* | 1918–1929 | Scans of the printed books on the Internet Archive ([Dispensational Truth](https://archive.org/details/dispensationaltr0000lark), [Revelation](https://archive.org/details/bookofrevelation00lark), [Daniel](https://archive.org/details/bookofdaniel00lark)), shipped whole as PDFs | Published in the US in 1918/1920, 1919 and 1929. Works published in 1929 or earlier are public domain in the US (Daniel since 1 January 2025). Larkin died in 1924. | Pinned checksum; each book's copyright page was read in the scan |
+| E. W. Bullinger's *Companion Bible* appendixes | 1909–1922 | A scan of the 198 appendixes on the Internet Archive ([archive.org](https://archive.org/details/appendixes_202504)), shipped whole as a PDF | Published before 1929; Bullinger died in 1913 | Pinned checksum |
+| Easton's *Illustrated Bible Dictionary* | 1897 | CrossWire *Easton* ([module page](https://www.crosswire.org/sword/modules/ModInfo.jsp?modName=Easton)) | Easton died in 1894 | CCEL's plain text ([ccel.org](https://ccel.org/ccel/easton/ebd2)) |
+| Smith's *Bible Dictionary* | 1884 (revised edition) | CrossWire *Smith* ([module page](https://www.crosswire.org/sword/modules/ModInfo.jsp?modName=Smith)) | Smith died in 1893 | CCEL's plain text ([ccel.org](https://ccel.org/ccel/smith_w/bibledict)) |
+| Nave's *Topical Bible* | 1896 | CrossWire *Nave* ([module page](https://www.crosswire.org/sword/modules/ModInfo.jsp?modName=Nave)) | Published 1896; Nave died in 1917 | CCEL's plain text ([ccel.org](https://ccel.org/ccel/nave/bible)) |
+| R. A. Torrey's *New Topical Textbook* | 1897 | CrossWire *Torrey* ([module page](https://www.crosswire.org/sword/modules/ModInfo.jsp?modName=Torrey)) | Published 1897; Torrey died in 1928 | CCEL's plain text ([ccel.org](https://ccel.org/ccel/torrey/ttt)) |
+
+**Asked for, and left out:**
+
+- **The Companion Bible's own notes** (Bullinger). The book is public domain, but there is no clean, free digital text of the notes to check against the KJV: only paid Bible-software modules and very large page scans (2.4 GB). The appendixes are included; the notes can be added if a good free text turns up.
+- **Ryle on Mark, Luke and John.** Only page scans with machine-read text exist for these, with too many misreadings to check word for word. LibriVox has free recordings of them that could be linked later.
+- **Bullinger's *Commentary on Revelation*.** It is public domain and on CCEL, but it is not laid out verse by verse, so it cannot be placed on verses reliably.
+- **Recent teachers** such as Samuel Gipp, David Cloud and Peter Ruckman (who died in 2016) are still under copyright, so their work is not used without permission.
+
 Gene Kim's posts are fixed in a snapshot, because the website changes and every source must have a pinned checksum. `pnpm tsx packages/bible-data/snapshot-genekim.ts` takes a new one; it is checked like any re-issued download before its checksum goes into `sources.json`.
 
 The Treasury comes from MySword instead of CrossWire because CrossWire's copy has lost the accented letters in about 360 of its longer notes: 950 letters were replaced with "�". The MySword copy has them all.
@@ -177,6 +198,18 @@ The newer sources also pin the checksum of what is **inside** the download (`con
 
 **Dr. Gene Kim.** All 185 posts were placed: 180 on the passage their title names (a passage that runs into the next chapter is shown on both chapters), and 5 with no passage in the title as book or chapter introductions. 180 of the posts' videos are on his ministry's YouTube channels, and the post and its video name the same verses in 174 of the 176 where both name one. Of the 970 verses he quotes in full, 946 (97.5%) are word for word the KJV. The other 24 are listed in the report; they are left as written, since they are his notes, and the Bible text in the app is not affected.
 
+**J. C. Ryle on Matthew.** All 93 passages are placed on the verses they head. The words were compared with the Internet Archive's machine reading of the 1857 printing, in stretches of 16 letters: 87.9% of 11,465 stretches are found, and every passage has at least 60% of its stretches found. The misses are the machine's misreadings of the old print (its italics most of all: "who" read as "ivlio"), not differences in the text.
+
+**Spurgeon's sermons.** CCEL lists 3,539 sermons. 3,413 are listed in the app on the verse they preach on, each with its title, when it was preached and a link to read it on CCEL. Where the words printed above a sermon are a quotation, they were compared with the KJV words of the verse it is listed on: all 3,226 match. (CCEL's later volumes print some texts in modern words, such as "you" for *ye*, so those forms count as the same word.) Left out: 63 sermons whose marked verse does not hold the text printed above them, 2 that share a page with another sermon (Nos. 165 and 220), 9 whose reference cannot be read, and 69 with no text marked at all.
+
+**The Bible dictionaries.** Easton, Smith, Nave and Torrey are a separate part of the app (Search, then Bible dictionaries, and a Topics tab in the reader's study panel). For each:
+
+- every one of 157,700 Bible references points at a verse that exists, and every "see" link points at an article of the same work;
+- every stretch of 20 letters or more between references was looked for in CCEL's copy: 100% found for Easton, Smith and Nave, and 99.2% for Torrey, whose CCEL copy prints references differently;
+- the build compares every converted article letter for letter with the module it came from, and stops if any differ.
+
+For Easton and Nave the CrossWire modules were made from CCEL's text, so this checks the conversion more than the source. For Smith and Torrey CCEL's copy is a separate one.
+
 **What "unclear" means.** Usually a note quotes a word in a different spelling or paraphrases it, so the check cannot match it either way. Examples are the Treasury's "Phares, Esrom" for the KJV's *Pharez, Hezron*, and Scofield's doctrinal headings.
 
 **What "fits the next verse better" means.** These 50 notes are about a word in the verse just before or after. All of them are listed by verse in the report. They are the same in the other copies, so they are left where the source puts them.
@@ -198,12 +231,17 @@ All of these are listed in the reports. Here is what the reader will see:
 - **Spurgeon's Treasury of David** keeps each psalm as one long note in CrossWire's copy (Psalm 119's is 1.8 MB). The build splits it at Spurgeon's own "Verse N." headings, so each part shows on its verse and the overview shows as the psalm's introduction. Three headings name a verse the psalm does not have (Ps 13 "Verse 8", Ps 78 "Verses 39, 35", Ps 127 "Verse 6"); those parts stay with the introduction.
 - **Two Henry notes** were attached by CrossWire to more verses than their own heading covers: 1 Sam 25:32–44 for "Verses 32–39", and Ps 95:1–11 for "Verses 1–7". These are narrowed to the heading.
 
+- **Easton's continuation references.** In CrossWire's Easton, a reference written as a bare number after another ("Rev. 1:8, 11; 21:6") is marked as Genesis. The build puts 827 of these back in the book of the reference before them. Nave and Smith mark theirs correctly and are left as they are.
+- **154 references in Smith** that its markup does not make readable are shown as plain text.
+- **"See" links to an article the work does not have** are pointed at the nearest article that exists (for example "RIGHTEOUS, UNION OF" at *Righteous*), or shown as plain text.
+- **One Nave line label** reads "0F MAN" with a zero; that is how the source prints it.
+
 ## Running the checks yourself
 
 ```sh
 pnpm data:fetch      # downloads the sources; stops on any checksum mismatch
 pnpm data            # builds the Bible, notes and content
-pnpm data:verify     # downloads the comparison copies and rebuilds both reports; fails on anything unexplained
+pnpm data:verify     # downloads the comparison copies and rebuilds the reports; fails on anything unexplained
 ```
 
 To refresh the Gill sample from biblehub.com, run `npx tsx packages/bible-data/verify-notes.ts --online`. This needs network access to biblehub.com.

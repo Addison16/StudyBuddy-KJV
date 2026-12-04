@@ -208,12 +208,126 @@
     {
       "id": "doc-hovind-notebook",
       "file": "hovind-creation-seminar-notebook-2003.pdf",
+      "title": "Creation Seminar Notebook (2003)",
       "url": "https://archive.org/download/26071880-kent-hovind-creation-vs-evolution-notebook/26071880-Kent-Hovind-Creation-vs-Evolution-Notebook.pdf",
       "sha256": "18ff90bbceb35b9c63b818f436a5702da9587f9c1cd1ee7db483c28847dfb3e5",
       "license": "Copyright © 2003 by CSE Ministry. Its own permission, printed on the copyright page: \"Permission is granted to duplicate as is (unedited) for free distribution only.\" Shipped whole and unedited, never sold; anyone who sells Study Buddy must leave it out.",
       "credit": "Dr. Kent Hovind, Creation Seminar Notebook (Creation Science Evangelism, 2003, ISBN 1-58468-018-0), the notebook for his seven-part creation seminar. A scan of the printed book, as archived on the Internet Archive.",
       "originName": "Internet Archive",
       "originUrl": "https://archive.org/details/26071880-kent-hovind-creation-vs-evolution-notebook"
+    },
+    {
+      "id": "dict-easton",
+      "file": "Easton.zip",
+      "url": "https://www.crosswire.org/ftpmirror/pub/sword/packages/rawzip/Easton.zip",
+      "sha256": "f6dd054554764e2e97d5d189a697eb26039054578a9ccf98ce668ab810341c6e",
+      "contentSha256": "ed23abdc254d32bd347b916edd04f4af1db197e3e4a46c2200fc21e4c5f06263",
+      "license": "Public domain (published 1897; M. G. Easton died 1894)",
+      "credit": "M. G. Easton, Illustrated Bible Dictionary, third edition (Thomas Nelson, 1897), without its illustrations. CrossWire SWORD module Easton 2.0.1, from the Christian Classics Ethereal Library text.",
+      "dataPath": "modules/lexdict/zld/easton/",
+      "originName": "CrossWire SWORD module Easton",
+      "originUrl": "https://www.crosswire.org/sword/modules/ModInfo.jsp?modName=Easton"
+    },
+    {
+      "id": "dict-smith",
+      "file": "Smith.zip",
+      "url": "https://www.crosswire.org/ftpmirror/pub/sword/packages/rawzip/Smith.zip",
+      "sha256": "88a2c2d11f70b2484fa39d61a8e821849dca799d51e1593e8a2839f6313a8f9a",
+      "contentSha256": "0b34c550e6b868d38193bf6b878ffb4e76ab16746edc1241fa6c522a41e6477f",
+      "license": "Public domain (published 1884; William Smith died 1893)",
+      "credit": "William Smith, A Dictionary of the Bible (1884 edition). CrossWire SWORD module Smith 1.3.",
+      "dataPath": "modules/lexdict/rawld/smith/",
+      "originName": "CrossWire SWORD module Smith",
+      "originUrl": "https://www.crosswire.org/sword/modules/ModInfo.jsp?modName=Smith"
+    },
+    {
+      "id": "dict-nave",
+      "file": "Nave.zip",
+      "url": "https://www.crosswire.org/ftpmirror/pub/sword/packages/rawzip/Nave.zip",
+      "sha256": "52d9b7cde04c2abb5187ae804bcb97d93c7344a1358539f50ebc178ac0c945f0",
+      "contentSha256": "2d174343155f2538a6d8ee9cb988101735ab45286c8e6086a6ba8ddda0ff051b",
+      "license": "Public domain (published 1896; Orville J. Nave died 1917)",
+      "credit": "Orville J. Nave, Nave's Topical Bible (1896). CrossWire SWORD module Nave 3.0, from the Christian Classics Ethereal Library text.",
+      "dataPath": "modules/lexdict/zld/nave/",
+      "originName": "CrossWire SWORD module Nave",
+      "originUrl": "https://www.crosswire.org/sword/modules/ModInfo.jsp?modName=Nave"
+    },
+    {
+      "id": "dict-torrey",
+      "file": "Torrey.zip",
+      "url": "https://www.crosswire.org/ftpmirror/pub/sword/packages/rawzip/Torrey.zip",
+      "sha256": "9db6e3f1720f868cc9d68cf030db53d157f9726883f0afd49553d05ab4cb7c80",
+      "contentSha256": "b50fc898dc6f961aabbbf5ecdc7381610c365de2c71b3a2ded37d2c1680b221f",
+      "license": "Public domain (published 1897; R. A. Torrey died 1928)",
+      "credit": "R. A. Torrey, The New Topical Text Book (1897). CrossWire SWORD module Torrey 1.3, from the Bible Foundation text.",
+      "dataPath": "modules/lexdict/rawld/torrey/",
+      "originName": "CrossWire SWORD module Torrey",
+      "originUrl": "https://www.crosswire.org/sword/modules/ModInfo.jsp?modName=Torrey"
+    },
+    {
+      "id": "notes-ryle",
+      "file": "ryle-matthew.txt",
+      "url": "https://ccel.org/ccel/r/ryle/matthew/cache/matthew.txt",
+      "sha256": "4c428c2492c2577702097ad96e41ef20ade3068dca9294722e0baaf3b17578e6",
+      "license": "Public domain (first published 1856; J. C. Ryle died 1900)",
+      "credit": "J. C. Ryle, Expository Thoughts on the Gospels: St. Matthew (1856), plain text from the Christian Classics Ethereal Library (print basis: New York, Robert Carter, 1860).",
+      "originName": "Christian Classics Ethereal Library",
+      "originUrl": "https://ccel.org/ccel/ryle/matthew"
+    },
+    {
+      "id": "notes-spurgeon",
+      "file": "spurgeon-sermons.json.gz",
+      "local": "snapshots/spurgeon-sermons.json.gz",
+      "url": "https://ccel.org/ccel/spurgeon",
+      "sha256": "b416470254acaef39d2038fb3533e895f46b1622a474829f614b803277b17cbf",
+      "license": "Public domain (C. H. Spurgeon died 1892). Only each sermon's title, text and link are in the app; the sermons are read on the Christian Classics Ethereal Library.",
+      "credit": "C. H. Spurgeon's sermons in The New Park Street Pulpit and The Metropolitan Tabernacle Pulpit (1855-1917), listed from the Christian Classics Ethereal Library's 63 volumes (snapshot in snapshots/spurgeon-sermons.json.gz).",
+      "originName": "Christian Classics Ethereal Library",
+      "originUrl": "https://ccel.org/ccel/spurgeon"
+    },
+    {
+      "id": "doc-larkin-dt",
+      "file": "larkin-dispensational-truth-1920.pdf",
+      "title": "Dispensational Truth (1920)",
+      "url": "https://archive.org/download/dispensationaltr0000lark/dispensationaltr0000lark.pdf",
+      "sha256": "f9e75a3368bf35ef48e0dac542a38f8a68967a6b10f5cf826f6a6b512146d5bb",
+      "license": "Public domain in the United States (copyrighted 1918 and 1920; Clarence Larkin died 1924).",
+      "credit": "Clarence Larkin, Dispensational Truth, or God's Plan and Purpose in the Ages (enlarged and revised edition, 1920), with all its charts. A scan of the printed book (Claremont School of Theology library copy), as archived on the Internet Archive.",
+      "originName": "Internet Archive",
+      "originUrl": "https://archive.org/details/dispensationaltr0000lark"
+    },
+    {
+      "id": "doc-larkin-rev",
+      "file": "larkin-book-of-revelation-1919.pdf",
+      "title": "The Book of Revelation (1919)",
+      "url": "https://archive.org/download/bookofrevelation00lark/bookofrevelation00lark.pdf",
+      "sha256": "b5516409bffb17bb1c8d9765cf881cda3566997e8017811488c4a8528d086d0e",
+      "license": "Public domain in the United States (copyrighted 1919; Clarence Larkin died 1924).",
+      "credit": "Clarence Larkin, The Book of Revelation: A Study of the Last Prophetic Book of Holy Scripture (1919), with its charts. A scan of the printed book (Princeton Theological Seminary library copy), as archived on the Internet Archive.",
+      "originName": "Internet Archive",
+      "originUrl": "https://archive.org/details/bookofrevelation00lark"
+    },
+    {
+      "id": "doc-larkin-dan",
+      "file": "larkin-book-of-daniel-1929.pdf",
+      "title": "The Book of Daniel (1929)",
+      "url": "https://archive.org/download/bookofdaniel00lark/bookofdaniel00lark.pdf",
+      "sha256": "0ebff8be3a5308bff5c3d5da603acdb1778feecf94460d9fda17c7d382802fae",
+      "license": "Public domain in the United States (copyrighted 1929, which entered the public domain on 1 January 2025; Clarence Larkin died 1924).",
+      "credit": "Clarence Larkin, The Book of Daniel (1929, published by his estate), with its charts. A scan of the printed book (Princeton Theological Seminary library copy), as archived on the Internet Archive.",
+      "originName": "Internet Archive",
+      "originUrl": "https://archive.org/details/bookofdaniel00lark"
+    },
+    {
+      "id": "doc-bullinger-appendixes",
+      "file": "bullinger-companion-bible-appendixes.pdf",
+      "title": "The Companion Bible: the 198 Appendixes",
+      "url": "https://archive.org/download/appendixes_202504/57.%20Appendixes_text.pdf",
+      "sha256": "189fa19481701512c47a2978ec79b48a7dbc0ccc0b5f758ee4ba703394d1415e",
+      "license": "Public domain (published with The Companion Bible, 1909-1922; E. W. Bullinger died 1913).",
+      "credit": "E. W. Bullinger, The 198 Appendixes to The Companion Bible, with their charts and tables. A scan of the printed pages, as archived on the Internet Archive.",
+      "originName": "Internet Archive",
+      "originUrl": "https://archive.org/details/appendixes_202504"
     }
   ],
   "verify": [
@@ -341,6 +455,41 @@
       "url": "https://ccel.org/ccel/h/henry/mhc6/cache/mhc6.txt",
       "sha256": "d6d0cdf15d3edbac8982e8c9b50e0c1dfaecc660af62b6d8e53d910516eb9fb7",
       "credit": "Matthew Henry's Complete Commentary, volume 6, plain text from the Christian Classics Ethereal Library: a second copy to check the notes against"
+    },
+    {
+      "id": "ccel-easton",
+      "file": "ebd2.txt",
+      "url": "https://ccel.org/ccel/e/easton/ebd2/cache/ebd2.txt",
+      "sha256": "291260d29a0ddef706aa9dc8457e601b66dab755597ca090b72e63a394062310",
+      "credit": "Easton's Bible Dictionary, plain text from the Christian Classics Ethereal Library: a second copy to check the articles against"
+    },
+    {
+      "id": "ccel-smith",
+      "file": "bibledict.txt",
+      "url": "https://ccel.org/ccel/s/smith_w/bibledict/cache/bibledict.txt",
+      "sha256": "9594ece06ce8237c44b8d8eeb81c59db292fdb98d28316dd01c33804533dcd03",
+      "credit": "Smith's Bible Dictionary, plain text from the Christian Classics Ethereal Library: a second copy to check the articles against"
+    },
+    {
+      "id": "ccel-nave",
+      "file": "nave.txt",
+      "url": "https://ccel.org/ccel/n/nave/bible/cache/bible.txt",
+      "sha256": "d78906aead3f71b8c49970fae3c4f983a51ffdbf7ef740f5e7c4dacd3c59cb9b",
+      "credit": "Nave's Topical Bible, plain text from the Christian Classics Ethereal Library: a second copy to check the topics against"
+    },
+    {
+      "id": "ccel-torrey",
+      "file": "ttt.txt",
+      "url": "https://ccel.org/ccel/t/torrey/ttt/cache/ttt.txt",
+      "sha256": "0999ab464a05a1d1e1b014444fcbb3eee6b7429fdbb7b7d34ec24b41082055ad",
+      "credit": "Torrey's New Topical Textbook, plain text from the Christian Classics Ethereal Library: a second copy to check the topics against"
+    },
+    {
+      "id": "ryle-ocr",
+      "file": "ryle-matthew-1857-ocr.txt",
+      "url": "https://archive.org/download/expositorythough01ryle/expositorythough01ryle_djvu.txt",
+      "sha256": "dd61c09c3f456394568489c94314ecea8612ab963d116238c463713075d5495d",
+      "credit": "J. C. Ryle, Expository Thoughts on the Gospels, volume 1 (Matthew), 1857: the Internet Archive's machine reading (OCR) of a printed copy, a second copy to check the notes against"
     }
   ]
 }

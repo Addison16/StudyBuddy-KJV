@@ -14,6 +14,7 @@ import { setPrefs, usePrefs } from '../lib/prefs';
 import { Lines, RefText, Tabs, toast, useMedia } from '../components/ui';
 import { useAsk } from './Ask';
 import type { Highlight } from './Reader';
+import { VerseTopics } from '../components/Dictionary';
 import { ReferenceNotes } from './ReferenceNotes';
 import { PlacesTab } from './Places';
 import { logFirst, logWords } from '../lib/game';
@@ -432,7 +433,7 @@ function useAskButton() {
 // ---------------------------------------------------------------- study panel: related verses, notes, intro, words
 
 export function StudyPanel({ book, ch, verse, initial = 'related', onWord, onOpenNote }: {
-  book: Book; ch: number; verse: number; initial?: 'related' | 'reference' | 'notes' | 'intro' | 'words' | 'places';
+  book: Book; ch: number; verse: number; initial?: 'related' | 'reference' | 'topics' | 'notes' | 'intro' | 'words' | 'places';
   onWord: (text: string, strongs: string | undefined, verse: number) => void; onOpenNote: (n: Note & { id: string }) => void;
 }) {
   const [tab, setTab] = useState(initial);
@@ -472,6 +473,7 @@ export function StudyPanel({ book, ch, verse, initial = 'related', onWord, onOpe
       <Tabs label="Study panel" value={tab} onChange={setTab} items={[
         { id: 'related', label: 'Related' },
         { id: 'reference', label: 'Reference' },
+        { id: 'topics', label: 'Topics' },
         { id: 'words', label: 'Words' },
         { id: 'places', label: 'Places' },
         { id: 'notes', label: `Notes${chNotes.length ? ` (${chNotes.length})` : ''}` },
@@ -495,6 +497,7 @@ export function StudyPanel({ book, ch, verse, initial = 'related', onWord, onOpe
         </div>
       )}
       {tab === 'reference' && <ReferenceNotes book={book} ch={ch} verse={verse} />}
+      {tab === 'topics' && <VerseTopics verse={verse} />}
       {tab === 'places' && <PlacesTab book={book} ch={ch} />}
       {tab === 'words' && words && (
         <div className="stack">

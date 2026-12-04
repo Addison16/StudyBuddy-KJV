@@ -21,15 +21,16 @@ import { fileURLToPath } from 'node:url';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { DatabaseSync } from 'node:sqlite';
 import { BOOKS } from '../shared/src/books';
-import type { NoteBody, NoteEntry, NoteOrigin, NotesBook, NotesDocument, NotesSource } from '../shared/src/types';
+import type { BiblePack, NoteBody, NoteEntry, NoteOrigin, NotesBook, NotesDocument, NotesSource } from '../shared/src/types';
 import { readSwordZip } from './sword';
 import { NoteBuilder, bodyText, parseMySwordHref, parseOsisRef, stripTags, tokens, treasuryList, validVerse, vid, type Tag } from './notes-lib';
-import { KIM_CHANNELS, categoryPlace, fromPostHtml, origin, readSnapshot, titlePassage } from './genekim';
+import { KIM_CHANNELS, categoryPlace, fromPostHtml, origin, readSnapshot, textWithRefs, titlePassage } from './genekim';
+import { isQuotation, sermonUrl, textMatches, type SpurgeonSnapshot } from './snapshot-spurgeon';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const cache = join(here, '.cache');
 const out = join(here, '../../apps/server/library');
-const sources = JSON.parse(readFileSync(join(here, 'sources.json'), 'utf8')).files as { id: string; file: string; url: string; license: string; licenseUrl?: string; credit: string; dataPath?: string; originName?: string; originUrl?: string }[];
+const sources = JSON.parse(readFileSync(join(here, 'sources.json'), 'utf8')).files as { id: string; file: string; title?: string; url: string; license: string; licenseUrl?: string; credit: string; dataPath?: string; originName?: string; originUrl?: string }[];
 const src = (id: string) => sources.find((s) => s.id === id)!;
 
 function fail(msg: string): never {
@@ -163,7 +164,7 @@ export function fromHtml(raw: string): Converted {
  * One note before conversion. 'post' is a web article (Gene Kim). 'made' is a note this project wrote
  * itself (the Hovind seminar listings): its body is given and there is no source text to compare.
  */
-interface Raw { s: number; e: number; raw: string; kind: 'osis' | 'thml' | 'html' | 'post' | 'made'; a?: NoteOrigin; made?: NoteBody }
+interface Raw { s: number; e: number; raw: string; kind: 'osis' | 'thml' | 'html' | 'post' | 'made' | 'text'; a?: NoteOrigin; made?: NoteBody }
 
 /** SWORD commentary entries, with linked verses (one note stored for a range) joined into one note. */
 export function swordEntries(id: string, kind: Raw['kind']): Raw[] {
@@ -350,6 +351,95 @@ export function hovindEntries(): Raw[] {
   return out.sort((x, y) => x.s - y.s || x.e - y.e);
 }
 
+/** Plain text, paragraphs separated by blank lines (CCEL's text editions), with its Bible references linked. */
+export function fromPlain(raw: string): Converted {
+  const nb = new NoteBuilder();
+  for (const p of raw.split(/\n\s*\n/)) {
+    textWithRefs(nb, p.replace(/\s+/g, ' ').trim());
+    nb.br();
+  }
+  return { body: nb.done(), linked: nb.refs.linked, unresolved: nb.refs.unresolved };
+}
+
+/**
+ * J. C. Ryle's Expository Thoughts on Matthew, from CCEL's text: each "Matthew 5:1-12" heading starts the
+ * thoughts on that passage. Only Matthew is in a clean text; Mark, Luke and John exist only as page scans.
+ */
+export const ryleReport = { sections: 0 };
+export function ryleEntries(): Raw[] {
+  const text = readFileSync(join(cache, src('notes-ryle').file), 'utf8').replace(/\r/g, '');
+  const end = text.search(/^Index of Scripture References/m);
+  if (end < 0) fail('ryle: the index that ends the book is missing: CCEL\'s text may have changed');
+  const out: Raw[] = [];
+  let cur: { s: number; e: number; label: string; lines: string[] } | null = null;
+  const flush = () => {
+    if (cur && cur.lines.join('').trim()) out.push({ s: cur.s, e: cur.e, raw: cur.lines.join('\n').trim(), kind: 'text', a: { t: `Expository Thoughts on ${cur.label}`, u: 'https://ccel.org/ccel/ryle/matthew', p: cur.label } });
+    cur = null;
+  };
+  for (const line of text.slice(0, end).split('\n')) {
+    const h = line.match(/^Matthew (\d+)(?::(\d+)-(\d+))?\s*$/);
+    if (h) {
+      flush();
+      if (h[2]) {
+        const c = Number(h[1]), v1 = Number(h[2]), v2 = Number(h[3]);
+        if (!validVerse(40, c, v1) || !validVerse(40, c, v2)) fail(`ryle: "${line.trim()}" is not a passage of Matthew`);
+        cur = { s: vid(40, c, v1), e: vid(40, c, v2), label: `Matthew ${c}:${v1}-${v2}`, lines: [] };
+        ryleReport.sections++;
+      }
+      continue;
+    }
+    if (/^\s*_{10,}\s*$/.test(line)) continue;
+    cur?.lines.push(line);
+  }
+  flush();
+  return out;
+}
+
+/** The KJV words of a range of verses, from the built Bible (pnpm data:bible runs first). */
+let kjvPack: BiblePack | null = null;
+function kjvRange(s: number, e: number): string {
+  kjvPack ??= JSON.parse(gunzipSync(readFileSync(join(out, 'kjv.json.gz'))).toString('utf8')) as BiblePack;
+  let text = '';
+  for (let id = s; id <= e; id++) {
+    const b = BOOKS[Math.floor(id / 1_000_000) - 1];
+    const v = b && kjvPack.text[b.id]?.[Math.floor(id / 1000) % 1000 - 1]?.v[(id % 1000) - 1];
+    if (v) text += ' ' + v.t.map((t) => (typeof t === 'string' ? t : t[0])).join('');
+  }
+  return text;
+}
+
+/** C. H. Spurgeon's sermons: each listed on its text, with the text as printed and a link to read it. */
+export const spurgeonReport = { sermons: 0, noText: [] as string[], unread: [] as string[], wrongVerse: [] as string[], samePage: [] as string[] };
+export function spurgeonEntries(): Raw[] {
+  const snap = JSON.parse(gunzipSync(readFileSync(join(cache, src('notes-spurgeon').file))).toString('utf8')) as SpurgeonSnapshot;
+  const out: Raw[] = [];
+  // Two sermons can carry the same page id in CCEL's volume (sermons 165 and 220 in volume 4): the link
+  // could open either, so neither is listed.
+  const pages = new Map<string, number>();
+  for (const sm of snap.sermons) pages.set(sermonUrl(sm), (pages.get(sermonUrl(sm)) ?? 0) + 1);
+  for (const sm of snap.sermons) {
+    spurgeonReport.sermons++;
+    if (pages.get(sermonUrl(sm))! > 1) { spurgeonReport.samePage.push(`No. ${sm.n}`); continue; }
+    if (!sm.texts.length) { spurgeonReport.noText.push(`No. ${sm.n} ${sm.title}`); continue; }
+    for (const [label, osis] of sm.texts) {
+      const span = parseOsisRef(osis);
+      if (!span) { spurgeonReport.unread.push(`No. ${sm.n}: ${osis}`); continue; }
+      // CCEL marks a few texts with the wrong verse ("scales" from his eyes marked Acts 11:18, not 9:18):
+      // a sermon whose printed text is not in the verse it is marked on is left out rather than misplaced.
+      // A sermon on several texts prints one of them: it must be in one of the verses marked.
+      const all = sm.texts.map(([, o]) => parseOsisRef(o)).filter((x): x is [number, number] => !!x).map(([a, b]) => kjvRange(a, b + 1)).join(' ');
+      if (isQuotation(sm.quote) && !textMatches(sm.quote, sm.texts.length === 1 ? kjvRange(span[0], span[1] + 1) : all)) { spurgeonReport.wrongVerse.push(`No. ${sm.n} (${label})`); continue; }
+      // CCEL's later volumes print the text in modern words ("You are bought with a price"), so the app
+      // shows the reference, which opens the KJV words, rather than the text as printed.
+      const made: NoteBody = [[[2, `Sermon No. ${sm.n}: ${sm.title}`]], ['Text: ', [3, label, span[0], span[1]]]];
+      if (sm.delivered) made.push([sm.delivered]);
+      made.push([[1, 'The sermon is not in the app: follow the link to read it in full.']]);
+      out.push({ s: span[0], e: span[1], raw: '', kind: 'made', made, a: { t: `Sermon No. ${sm.n}, ${sm.title}`, u: sermonUrl(sm), p: label } });
+    }
+  }
+  return out.sort((x, y) => x.s - y.s || x.e - y.e);
+}
+
 interface SourceDef {
   id: string;
   name: string;
@@ -363,6 +453,8 @@ interface SourceDef {
   /** Books it covers, when not the whole Bible. Every other source must have notes in all 66 books. */
   coverage?: string;
   linksOnly?: boolean;
+  /** What the link under a links-only note says, before the site's name ("Watch on", the default). */
+  linkLabel?: string;
   /** Study Buddy's warning for the whole set, and for particular notes (see CAUTIONS). */
   caution?: string;
   verseCautions?: { s: number; e: number; text: string }[];
@@ -395,6 +487,10 @@ const CAUTIONS: Record<string, { caution: string; verseCautions: { s: number; e:
     verseCautions: [at(1, 1, 1, 2, 'Study Buddy note: these notes allow for long geological ages before the six days. Study Buddy holds to a creation in six ordinary days (Exodus 20:11).'), COMMA],
   },
   clarke: { caution: KJV_CAUTION, verseCautions: [COMMA] },
+  bullinger: {
+    caution: `${KJV_CAUTION} Some appendixes (on Genesis 1:2 and on "the foundation of the world") also teach the "gap theory", a ruined earlier world between Genesis 1:1 and 1:2. Study Buddy holds to a creation in six ordinary days (Exodus 20:11).`,
+    verseCautions: [],
+  },
   wesley: { caution: "In the New Testament, Wesley's notes quote his own revised wording of the text in places, so a heading may not match the KJV word for word. Study Buddy follows the King James Bible.", verseCautions: [] },
 };
 export const SOURCES: SourceDef[] = [
@@ -409,6 +505,10 @@ export const SOURCES: SourceDef[] = [
   { id: 'wesley', name: "John Wesley's Notes", short: 'Wesley', description: 'Short explanatory notes on the whole Bible.', author: 'John Wesley', work: 'Explanatory Notes upon the Old and New Testaments, 1755-1766', kind: 'commentary', entries: () => swordEntries('notes-wesley', 'osis') },
   { id: 'tdavid', name: "Spurgeon's Treasury of David", short: 'Treasury of David', description: "C. H. Spurgeon's exposition of the Psalms, psalm by psalm.", author: 'C. H. Spurgeon', work: 'The Treasury of David, 1869-1885', kind: 'commentary', coverage: 'Psalms only', entries: tdavidEntries },
   { id: 'genekim', name: "Dr. Gene Kim's Verse-by-Verse Commentary", short: 'Gene Kim', description: 'Written-up sermons from his verse-by-verse teaching, each with a link to the sermon video.', author: 'Dr. Gene Kim', work: 'Verse-by-verse commentary, Real Bible Believers (Bible Baptist Church, San Jose), 2020 onwards', kind: 'teaching', coverage: 'Genesis 1-2, Galatians 5, Ephesians and Revelation', entries: geneKimEntries },
+  { id: 'ryle', name: "J. C. Ryle's Expository Thoughts on Matthew", short: 'Ryle', description: 'Plain, warm thoughts for family reading, passage by passage through Matthew.', author: 'J. C. Ryle', work: 'Expository Thoughts on the Gospels: St. Matthew, 1856', kind: 'commentary', coverage: 'Matthew only', entries: ryleEntries },
+  { id: 'spurgeon', name: "Spurgeon's Sermons (links)", short: 'Spurgeon sermons', description: 'His printed sermons, each listed on the verse it preaches on, with a link to read it in full.', author: 'C. H. Spurgeon', work: 'The New Park Street Pulpit and The Metropolitan Tabernacle Pulpit, 1855-1917', kind: 'links', linksOnly: true, linkLabel: 'Read the sermon on', entries: spurgeonEntries },
+  { id: 'larkin', name: "Clarence Larkin's Books and Charts", short: 'Larkin', description: 'His books with the famous dispensational charts: scans of the printed books (PDF) to read beside the Bible.', author: 'Clarence Larkin', work: 'Dispensational Truth (1920), The Book of Revelation (1919) and The Book of Daniel (1929)', kind: 'books', documents: ['doc-larkin-dt', 'doc-larkin-rev', 'doc-larkin-dan'], entries: () => [] },
+  { id: 'bullinger', name: "E. W. Bullinger's Companion Bible Appendixes", short: 'Bullinger', description: 'The 198 appendixes of The Companion Bible, with their charts and tables: a scan of the printed pages (PDF).', author: 'E. W. Bullinger', work: 'The Companion Bible, Appendixes 1-198, 1909-1922', kind: 'books', documents: ['doc-bullinger-appendixes'], entries: () => [] },
   { id: 'hovind', name: "Dr. Kent Hovind's Creation Seminars (links)", short: 'Hovind', description: 'Where to watch the creation seminar that covers a passage, and his seminar notebook (PDF) to read. The videos are not in the app.', author: 'Dr. Kent Hovind', work: 'Creation Seminar Series, 2003', kind: 'links', coverage: '15 passages from his seven creation seminars', linksOnly: true, documents: ['doc-hovind-notebook'], entries: hovindEntries },
 ];
 
@@ -416,6 +516,7 @@ export function convert(r: Raw): Converted {
   const b = Math.floor(r.s / 1_000_000), c = Math.floor(r.s / 1000) % 1000;
   if (r.kind === 'made') return { body: r.made!, linked: 0, unresolved: [] };
   if (r.kind === 'post') return fromPostHtml(r.raw);
+  if (r.kind === 'text') return fromPlain(r.raw);
   return r.kind === 'osis' ? fromOsis(r.raw) : r.kind === 'thml' ? fromThml(r.raw, b, c) : fromHtml(r.raw);
 }
 
@@ -424,7 +525,8 @@ if (isMain) {
   rmSync(join(out, 'notes'), { recursive: true, force: true });
   const manifest: NotesSource[] = [];
   for (const def of SOURCES) {
-    const s = src(`notes-${def.id}`);
+    // A source made only of whole books has no file of its own: its credit and licence are its books'.
+    const s = sources.find((x) => x.id === `notes-${def.id}`) ?? { id: def.id, file: '', url: '', credit: (def.documents ?? []).map((d) => src(d).credit.split('. A scan')[0] + '.').join(' '), license: [...new Set((def.documents ?? []).map((d) => src(d).license))].join(' '), originName: src(def.documents![0]).originName, originUrl: 'https://archive.org' };
     const raws = def.entries();
     const byBook = new Map<string, NoteEntry[]>();
     let linked = 0, garbled = 0;
@@ -460,7 +562,7 @@ if (isMain) {
     mkdirSync(join(out, 'notes', def.id), { recursive: true });
     const books: NotesSource['books'] = {};
     let total = 0, count = 0;
-    for (const book of BOOKS) {
+    for (const book of def.kind === 'books' ? [] : BOOKS) {
       const entries = (byBook.get(book.id) ?? []).sort((x, y) => x.s - y.s || x.e - y.e);
       const doc: NotesBook = { format: 1, source: def.id, book: book.id, entries };
       const gz = gzipSync(Buffer.from(JSON.stringify(doc)), { level: 9 });
@@ -476,7 +578,8 @@ if (isMain) {
       const bytes = readFileSync(join(cache, d.file));
       if (!d.originName || !d.originUrl) fail(`${docId}: no origin given`);
       writeFileSync(join(out, 'notes', def.id, d.file), bytes);
-      documents.push({ name: d.file, title: d.credit.split(' (')[0].replace(/^Dr\. Kent Hovind, /, ''), type: d.file.endsWith('.pdf') ? 'application/pdf' : 'application/octet-stream', bytes: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex'), credit: d.credit, license: d.license, origin: { name: d.originName!, url: d.originUrl! } });
+      if (!d.title) fail(`${docId}: no title given`);
+      documents.push({ name: d.file, title: d.title!, type: d.file.endsWith('.pdf') ? 'application/pdf' : 'application/octet-stream', bytes: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex'), credit: d.credit, license: d.license, origin: { name: d.originName!, url: d.originUrl! } });
       console.log(`  with ${d.file}, ${(bytes.length / 1024 / 1024).toFixed(1)} MB, unedited`);
     }
     const from = def.origin ?? (s.originName && s.originUrl ? { name: s.originName, url: s.originUrl } : null);
@@ -485,14 +588,22 @@ if (isMain) {
       id: def.id, name: def.name, short: def.short, description: def.description, credit: s.credit, license: s.license,
       author: def.author, work: def.work, kind: def.kind, origin: from,
       ...(CAUTIONS[def.id] ? { caution: CAUTIONS[def.id].caution, ...(CAUTIONS[def.id].verseCautions.length ? { verseCautions: CAUTIONS[def.id].verseCautions } : {}) } : {}),
-      ...(s.licenseUrl ? { licenseUrl: s.licenseUrl } : {}), ...(def.coverage ? { coverage: def.coverage } : {}), ...(def.linksOnly ? { linksOnly: true } : {}), ...(documents.length ? { documents } : {}),
+      ...(s.licenseUrl ? { licenseUrl: s.licenseUrl } : {}), ...(def.coverage ? { coverage: def.coverage } : {}), ...(def.linksOnly ? { linksOnly: true } : {}), ...(def.linkLabel ? { linkLabel: def.linkLabel } : {}), ...(documents.length ? { documents } : {}),
       books, bytes: total,
     });
     console.log(`${def.name}: ${count} notes, ${linked} references linked, ${unresolved.length} left as text, ${(total / 1024 / 1024).toFixed(2)} MB`);
     if (unresolved.length) console.log(`  examples left as text: ${[...new Set(unresolved)].slice(0, 8).join(' | ')}`);
     const missing = BOOKS.filter((b) => !byBook.get(b.id)?.length).map((b) => b.id);
-    if (missing.length && !def.coverage) fail(`${def.id}: no notes at all for ${missing.join(', ')}`);
+    // A list of links (Spurgeon's sermons) covers the books it covers: no sermon of his is on 2 John.
+    if (missing.length && !def.coverage && def.kind !== 'books' && def.kind !== 'links') fail(`${def.id}: no notes at all for ${missing.join(', ')}`);
     if (def.id === 'mhc') console.log(`  repaired: ${mhcRepairs.length} verse numbers that were marked up as references, left as text`);
+    if (def.id === 'ryle') console.log(`  ${ryleReport.sections} passages of Matthew`);
+    if (def.id === 'spurgeon') {
+      console.log(`  ${spurgeonReport.sermons} sermons; ${spurgeonReport.noText.length} have no text marked in CCEL's copy and are not listed${spurgeonReport.noText.length ? ` (e.g. ${spurgeonReport.noText.slice(0, 3).join('; ')})` : ''}`);
+      if (spurgeonReport.samePage.length) console.log(`  left out because CCEL gives them the same page: ${spurgeonReport.samePage.join(', ')}`);
+      if (spurgeonReport.wrongVerse.length) console.log(`  ${spurgeonReport.wrongVerse.length} left out because the verse CCEL marks does not hold the text printed above the sermon: ${spurgeonReport.wrongVerse.join('; ')}`);
+      if (spurgeonReport.unread.length) console.log(`  ${spurgeonReport.unread.length} texts marked with a verse that does not exist in CCEL's copy, left out: ${spurgeonReport.unread.join('; ')}`);
+    }
     if (def.id === 'tdavid') console.log(`  ${tdavidReport.psalms} psalms split into ${tdavidReport.parts} verse parts${tdavidReport.kept.length ? `; kept with the introduction: ${tdavidReport.kept.join('; ')}` : ''}`);
     if (def.id === 'genekim') {
       console.log(`  ${kimReport.posts} posts: ${kimReport.placedByTitle} on the passage their title names, ${kimReport.introductions.length} as introductions`);

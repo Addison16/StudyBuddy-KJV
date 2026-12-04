@@ -95,7 +95,7 @@ export interface NotesSource {
   /** The work, with its date ("Exposition of the Entire Bible, 1746-1766"). */
   work: string;
   /** What kind of source this is, for grouping in the picker. */
-  kind: 'commentary' | 'cross-references' | 'teaching' | 'links';
+  kind: 'commentary' | 'cross-references' | 'teaching' | 'links' | 'books';
   /** Where the copy in the app came from: a name and a link a reader can follow. */
   origin: { name: string; url: string };
   /** A link to the licence or the permission, when there is one to read. */
@@ -108,6 +108,8 @@ export interface NotesSource {
   verseCautions?: { s: number; e: number; text: string }[];
   /** True when the source's own text is not in the app, only links to where it is (Kent Hovind's videos). */
   linksOnly?: boolean;
+  /** What the link under a links-only note says before the site's name ("Watch on" when not given). */
+  linkLabel?: string;
   /** Whole documents shipped with the source, unedited (Dr. Hovind's seminar notebook), at /api/v1/notes/:source/files/:name. */
   documents?: NotesDocument[];
   /** Book id -> size of that book's download. */
@@ -125,6 +127,49 @@ export interface NotesDocument {
   credit: string;
   license: string;
   origin: { name: string; url: string };
+}
+
+// ---------- Bible dictionaries and topical indexes (Easton, Smith, Nave, Torrey) ----------
+
+/** A run of article text: a note run, or [4, text, headword], a "see" link to another article of the same work. */
+export type DictRun = NoteRun | [4, string, string];
+export type DictBody = DictRun[][];
+/** One article. Two articles can share a headword (Easton has two called Kadesh); they are shown together. */
+export interface DictArticle {
+  /** The headword as the work prints it, used as the article's key ("AARON"). */
+  k: string;
+  /** The headword for reading ("Aaron"). */
+  h: string;
+  b: DictBody;
+}
+/** A whole work, as stored on the server. */
+export interface DictBook {
+  format: 1;
+  source: string;
+  articles: DictArticle[];
+}
+/** A dictionary or topical index as the server lists it. */
+export interface DictSource {
+  id: string;
+  name: string;
+  short: string;
+  description: string;
+  author: string;
+  work: string;
+  kind: 'dictionary' | 'topical';
+  credit: string;
+  license: string;
+  origin: { name: string; url: string };
+  articles: number;
+}
+/** One place a verse is cited in a dictionary or topical index. */
+export interface DictCitation {
+  source: string;
+  /** The article's key and its readable headword. */
+  k: string;
+  h: string;
+  /** For a topical index, the line of the topic that cites the verse ("Is a fruit of the Spirit"). */
+  line?: string;
 }
 
 export interface StrongsEntry {
