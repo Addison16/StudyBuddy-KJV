@@ -21,12 +21,12 @@ No. Science studies how God's world works. Many of its founders were Christians,
 - Some questions are outside what science can test: why there is something rather than nothing, whether life has purpose, what is right and wrong. Science cannot answer these, and it does not need to.
 - The Bible tells us who made the world and why, and what has gone wrong and how God is putting it right. It describes nature in ordinary language, the way we still say "the sun rises".
 - So most supposed conflicts are not science against the Bible. They are a particular reading of the Bible against a particular scientific theory, or a scientific claim stretched into a philosophy that says only matter exists.
-- Where real tension remains, as with questions about the age of the earth, Christians take both Scripture and the evidence seriously and work carefully (see question 4).
+- Where a scientific theory does contradict Scripture, as evolution and billions of years do, the theory is the part to question. Theories about the unobserved past change; God's word does not (see question 4).
 
 ## The evidence
 - Majority view | Historians of science now largely reject the old story that science and Christianity have always been at war. Many famous episodes, such as the claim that medieval Christians thought the earth was flat, turn out to be myths. | Ronald L. Numbers, editor, Galileo Goes to Jail and Other Myths about Science and Religion (Harvard University Press, 2009)
 - Established | Many pioneers of modern science, including Johannes Kepler, Robert Boyle, Isaac Newton, Michael Faraday and James Clerk Maxwell, were sincere believers who saw their work as exploring God's creation. | John Hedley Brooke, Science and Religion: Some Historical Perspectives (Cambridge University Press, 1991)
-- Established | Leading scientists today include committed Christians, such as Francis Collins, who directed the Human Genome Project. | Francis S. Collins, The Language of God (Free Press, 2006)
+- Established | Working scientists today include many who believe in a literal six-day creation, among them geneticists, geologists, physicists and engineers. | John F. Ashton, editor, In Six Days: Why Fifty Scientists Choose to Believe in Creation (Master Books, 2001)
 - Established | Surveys of scientists at top American universities find that a substantial minority believe in God or a higher power, and many religious scientists see no conflict between their faith and their work. | Elaine Howard Ecklund, Science vs. Religion: What Scientists Really Think (Oxford University Press, 2010)
 
 ## Common pushbacks
@@ -34,15 +34,15 @@ No. Science studies how God's world works. Many of its founders were Christians,
 Explaining how something works does not rule out someone who made it. Knowing how a car engine works does not prove there was no Henry Ford. In fact, the very fact that the universe follows reliable laws that minds can understand is one of the things belief in a Creator explains well.
 
 ### The Galileo affair proves the church opposes science.
-The Galileo affair was real, and church leaders acted wrongly. But historians point out it involved academic rivalry, politics and Galileo's own provocations, as well as theology. Galileo himself remained a believer. In his letter to the Grand Duchess Christina (1615) he approvingly quoted a churchman who said the Bible teaches "how one goes to heaven, not how heaven goes." It was not a simple battle between faith and science.
+The Galileo affair was real, and church leaders acted wrongly. But historians point out it involved academic rivalry, politics and Galileo's own provocations, as well as theology. Galileo himself remained a believer. It was not a simple battle between faith and science.
 
 ### The Bible contains pre-scientific ideas.
-The Bible uses the language of everyday observation, as we still do. It was not written to teach modern science. Its aim is to reveal God and his purposes. Reading poetry or ordinary description as a science textbook leads to misunderstanding in either direction.
+The Bible uses the language of everyday observation, as we still do when we say "the sun rises". It is not a science textbook, but whatever it says about history and the natural world is true, including creation and the flood. It spoke of "the circle of the earth" (Isaiah 40:22) and said God "hangeth the earth upon nothing" (Job 26:7) long before anyone could see it from space.
 
 ## How to say it
 I love science, and I think it is one of the best ways to explore what God has made. Science tells us how things work. The Bible tells us who made them and why. Many great scientists, past and present, have been Christians. Is there a specific scientific claim you feel conflicts with the Bible?
 
 ## Go deeper
 read: Psalm 19; Psalm 104; Job 38-39; Colossians 1:15-20
-- John Lennox, God's Undertaker: Has Science Buried God? (Lion, 2009)
-- Alister McGrath, Science and Religion: A New Introduction, 3rd ed. (Wiley-Blackwell, 2020)
+- Henry M. Morris, Men of Science, Men of God (Master Books, 1982), on great scientists who believed the Bible
+- John F. Ashton, editor, In Six Days: Why Fifty Scientists Choose to Believe in Creation (Master Books, 2001)

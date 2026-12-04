@@ -451,6 +451,12 @@ a.list-item:hover { background: var(--tint); }
 .apocrypha-caution .btn { margin-left: -12px; }
 [data-theme='night'] .apocrypha-caution { border-color: color-mix(in srgb, #e0b25a 40%, var(--line)); background: color-mix(in srgb, #e0b25a 8%, var(--raised)); }
 [data-theme='night'] .apocrypha-caution .ac-label, [data-theme='night'] .edition-card .features li.warn { color: #e0b25a; }
+.source-caution { display: flex; gap: 10px; align-items: flex-start; border: 1px solid color-mix(in srgb, var(--warn) 45%, var(--line)); background: color-mix(in srgb, var(--warn) 8%, var(--raised)); border-radius: 10px; padding: 10px 12px; margin: 0 0 10px; font-size: 14px; line-height: 1.5; }
+.source-caution svg { width: 18px; height: 18px; flex: none; color: var(--warn); margin-top: 2px; }
+.source-caution.compact { font-size: 13px; padding: 8px 10px; }
+.source-caution-line { color: var(--warn); }
+[data-theme='night'] .source-caution { border-color: color-mix(in srgb, #e0b25a 40%, var(--line)); background: color-mix(in srgb, #e0b25a 8%, var(--raised)); }
+[data-theme='night'] .source-caution svg, [data-theme='night'] .source-caution-line { color: #e0b25a; }
 .apocrypha-group { margin-top: 8px; padding: 2px 12px 10px; border-radius: 12px; border: 1px dashed color-mix(in srgb, var(--warn) 50%, var(--line)); background: color-mix(in srgb, var(--warn) 5%, transparent); }
 .apocrypha-group .group-label { display: flex; align-items: center; gap: 6px; color: var(--warn); }
 .apocrypha-group .group-label svg { width: 14px; height: 14px; }

@@ -27,7 +27,7 @@ The Bible teaches there is one God, and that the Father, the Son and the Holy Sp
 
 ## The evidence
 - Established | The church's classic wording of the Trinity was set out at the Councils of Nicaea (AD 325) and Constantinople (AD 381), in response to teachings that denied the full deity of the Son and the Spirit. The teaching itself was drawn from Scripture and from earlier Christian worship. | J. N. D. Kelly, Early Christian Doctrines, revised ed. (Harper & Row, 1978)
-- Established | The words in 1 John 5:7-8 that name "the Father, the Word, and the Holy Ghost" are found in Latin manuscripts and in printed Greek editions from the 1500s, but are absent from nearly all earlier Greek manuscripts. | Bruce M. Metzger, A Textual Commentary on the Greek New Testament, 2nd ed. (United Bible Societies, 1994)
+- Established | The words of 1 John 5:7 that name "the Father, the Word, and the Holy Ghost" are in the Latin Bible tradition and in the Greek text behind the KJV. Around AD 251 Cyprian of Carthage wrote that it is written "of the Father, and of the Son, and of the Holy Spirit" that "these three are one". Most surviving Greek manuscripts lack the words, which is why modern versions leave them out. | Cyprian, On the Unity of the Church, section 6 (about AD 251); Edward F. Hills, The King James Version Defended, 4th ed. (Christian Research Press, 1984); Bruce M. Metzger, A Textual Commentary on the Greek New Testament, 2nd ed. (United Bible Societies, 1994)
 
 ## Common pushbacks
 ### The word "Trinity" isn't in the Bible.
@@ -42,7 +42,7 @@ Nicaea used philosophical words to defend what Christians had already believed a
 ## Where Christians differ
 All Bible-believing churches confess the Trinity. It is the boundary of historic Christianity, held by Catholic, Orthodox and Protestant Christians alike.
 
-They differ on 1 John 5:7. Christians who hold that the KJV's underlying Greek text is the preserved original defend these words as genuine, noting early Latin evidence and their fit with the passage. Most textual scholars, including many conservative evangelicals, believe the words were added in the Latin tradition and are not original. Either way, the doctrine of the Trinity does not depend on this verse. It rests on the whole witness of Scripture.
+Some differ over 1 John 5:7. This app follows the King James Bible and holds these words to be genuine Scripture. Defenders of the verse point to early Latin witnesses such as Cyprian, to the way verse 8 reads more naturally after verse 7, and to God's promise to preserve his words (Psalm 12:6-7). Most modern textual scholars believe the words were added in the Latin tradition, and modern versions leave them out. Even without this verse, the Trinity is taught throughout Scripture.
 
 ## How to say it
 The Bible teaches there's one God, and that the Father, Jesus and the Holy Spirit are each fully God, but they're not the same person. It's hard to picture, but I'd expect God to be beyond my full understanding. What I love about it is that it means God has always been love, even before he made anything.

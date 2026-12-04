@@ -6,7 +6,7 @@
 // original. The foot of the panel says where the app's copy came from and under what licence.
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { ExternalLink, FileText, PlayCircle } from 'lucide-react';
+import { ExternalLink, FileText, PlayCircle, TriangleAlert } from 'lucide-react';
 import { formatPassage, readerPath, vVerse, type Book, type NoteBody, type NoteEntry, type NotesSource } from '@sb/shared';
 import { fmtBytes } from '../lib/api';
 import { bibleNow } from '../lib/library';
@@ -76,6 +76,16 @@ const fmtDate = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString(und
 
 /** Long notes (whole sermons, Henry's full exposition) open at their start, with the rest a tap away. */
 const LONG = 2400;
+/** Study Buddy's own warning beside a note set or a note. The note's words are never changed. */
+export function SourceCaution({ text, compact }: { text: string; compact?: boolean }) {
+  return (
+    <aside className={`source-caution${compact ? ' compact' : ''}`} aria-label="Study Buddy note">
+      <TriangleAlert aria-hidden />
+      <span>{text}</span>
+    </aside>
+  );
+}
+
 function Entry({ e, label, source }: { e: NoteEntry; label?: string; source: NotesSource }) {
   const [all, setAll] = useState(false);
   const chars = e.b.reduce((n, p) => n + p.reduce((m, r) => m + (typeof r === 'string' ? r.length : r[1].length), 0), 0);
@@ -86,8 +96,10 @@ function Entry({ e, label, source }: { e: NoteEntry; label?: string; source: Not
     body = e.b.slice(0, Math.max(1, i));
   }
   const heading = e.a && !source.linksOnly ? e.a.t : undefined;
+  const cautions = (source.verseCautions ?? []).filter((c) => c.s <= e.e && c.e >= e.s);
   return (
     <article className="ref-note">
+      {cautions.map((c, i) => <SourceCaution key={i} text={c.text} />)}
       {(heading || label || e.a?.p) && (
         <h4 className="ref-note-label">
           {heading && <span className="ref-note-title">{heading}</span>}
@@ -209,6 +221,7 @@ export function ReferenceNotes({ book, ch, verse }: { book: Book; ch: number; ve
           {source ? <>{source.author}, <cite>{source.work}</cite>. {source.description}{source.coverage ? ` Covers ${source.coverage.replace(/ only$/, '')} only.` : ''}</> : MARGIN_SOURCE.description}
         </small>
       </label>
+      {source?.caution && <SourceCaution text={source.caution} compact />}
       <h3 className="small" style={{ margin: 0 }}>{here}</h3>
       {body}
       {source && <SourceDocuments source={source} />}
