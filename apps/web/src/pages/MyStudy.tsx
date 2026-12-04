@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { Bookmark, Check, Flag, RotateCcw, Trash2 } from 'lucide-react';
-import { HIGHLIGHT_COLORS, activityId, formatPassage, formatVerse, parseRef, readerPath } from '@sb/shared';
+import { HIGHLIGHT_COLORS, activityId, placePart, formatPassage, formatVerse, parseRef, readerPath } from '@sb/shared';
 import { logActs, logFirst, planTicked, stamp } from '../lib/game';
-import { passageVerses, useBible, useContent, verseTextOf } from '../lib/library';
+import { passageVerses, useBible, useContent, verseRawOf, verseTextOf } from '../lib/library';
 import { deleteRecord, patchRecord, putRecord, useCollection } from '../lib/sync';
 import { Empty, Lines, Tabs, toast, useTitle } from '../components/ui';
 import type { Note } from './ReaderTools';
@@ -76,7 +76,7 @@ function Notes() {
 }
 
 function Highlights() {
-  const hl = useCollection<{ v: number; color?: string; underline?: boolean; from?: number; text?: string }>('highlights');
+  const hl = useCollection<{ v: number; color?: string; underline?: boolean; from?: number; to?: number; text?: string }>('highlights');
   const { bible } = useBible();
   const [color, setColor] = useState('');
   if (!hl) return <Lines />;
@@ -99,7 +99,7 @@ function Highlights() {
             <div className="grow">
               <Link className="ref" to={readerPath(h.v)}>{formatVerse(h.v)}</Link>
               {/* A highlight on part of a verse shows its words marked inside the verse. */}
-              <div className="text">{bible ? <MarkedVerse text={verseTextOf(bible, h.v)} words={h.text} color={h.color} underline={h.underline} /> : ''}</div>
+              <div className="text">{bible ? <MarkedVerse text={h.text ? verseRawOf(bible, h.v) : verseTextOf(bible, h.v)} part={h} color={h.color} underline={h.underline} /> : ''}</div>
             </div>
           </div>
         ))}
@@ -294,15 +294,17 @@ function Memory() {
   );
 }
 
-function MarkedVerse({ text, words, color, underline }: { text: string; words?: string; color?: string; underline?: boolean }) {
-  const at = words ? text.indexOf(words) : -1;
+/** A verse with the marked words shown where they were marked: by the saved offsets, then by finding the words. */
+function MarkedVerse({ text, part, color, underline }: { text: string; part: { from?: number; to?: number; text?: string }; color?: string; underline?: boolean }) {
+  const words = part.text;
   if (!words) return <>{text}</>;
-  if (at === -1) return <>“{words}” <span className="quiet">· {text}</span></>;
+  const at = placePart(text, { from: part.from ?? 0, to: part.to ?? 0, text: words });
+  if (!at) return <>“{words}” <span className="quiet">· {text.trim()}</span></>;
   return (
     <>
-      {text.slice(0, at)}
-      <mark className={`part ${color ? `hl-${color}` : ''} ${underline ? 'ul' : ''}`}>{words}</mark>
-      {text.slice(at + words.length)}
+      {text.slice(0, at[0]).trimStart()}
+      <mark className={`part ${color ? `hl-${color}` : ''} ${underline ? 'ul' : ''}`}>{text.slice(at[0], at[1])}</mark>
+      {text.slice(at[1]).trimEnd()}
     </>
   );
 }
