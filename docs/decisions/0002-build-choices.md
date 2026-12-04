@@ -21,7 +21,7 @@ The plan's technical tab named libraries and features. A few changed during the 
 
 - **No commentaries or Bible dictionary yet.** Matthew Henry, Jamieson-Fausset-Brown and a Bible dictionary are not included. The study panel has words, Strong's, related verses, translators' notes and book introductions. Commentaries need a careful import and their own review.
 - **No email.** There is no SMTP setting. Admins make password reset links in Admin, People, and a locked-out admin runs `reset-admin` on the server (see the [admin guide](../admin-guide.md)). Invites are links the admin sends however they like.
-- **Highlights are per verse.** A highlight or underline covers whole verses, not part of a verse. Notes can cover a range of verses.
+- **Highlights were per verse at first.** Since the upgrade after 0.4.0, a highlight or underline can also cover just a few words: press and hold, or drag, and pick a color. Notes can cover a range of verses.
 - **AI answers that a Claude model declines** are retried on a fallback model where the API supports it, so a person gets an answer instead of a refusal on ordinary Bible questions.
 - **The AI never quotes Scripture from memory.** It looks verses up with tools that read the KJV on the server, and it reads a person's notes only when they ask it to.
 

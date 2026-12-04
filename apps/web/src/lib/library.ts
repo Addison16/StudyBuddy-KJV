@@ -3,7 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { gunzipSync, strFromU8 } from 'fflate';
 import {
-  BOOKS, BOOK_BY_ID, bookByNumber, formatPassage, formatVerse, vBook, vChapter, vVerse, verseText,
+  BOOKS, BOOK_BY_ID, bookByNumber, formatPassage, formatVerse, rawText, vBook, vChapter, vVerse, verseText,
   type AnswerDoc, type BiblePack, type Edition, type PoolPassage, type Chapter, type StrongsEntry, type StudyDoc, type TemplateDoc,
 } from '@sb/shared';
 import { api, get } from './api';
@@ -187,6 +187,12 @@ export function verseTextOf(b: BiblePack, id: number): string {
   const c = chapterOf(b, vBook(id), vChapter(id));
   const v = c?.v[vVerse(id) - 1];
   return v ? verseText(v) : '';
+}
+
+/** A verse's text exactly as the reader draws it (its tokens joined), which part-highlight offsets count into. */
+export function verseRawOf(b: BiblePack, id: number): string {
+  const v = chapterOf(b, vBook(id), vChapter(id))?.v[vVerse(id) - 1];
+  return v ? rawText(v.t) : '';
 }
 
 export function passageVerses(b: BiblePack, p: { start: number; end: number }, max = 400): { id: number; text: string }[] {
