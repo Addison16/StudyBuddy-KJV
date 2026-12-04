@@ -161,6 +161,16 @@ try {
     if (marked !== 'only begotten Son') throw new Error(`Marked "${marked}"`);
   });
 
+  await step('compare two Bibles, then stop', async () => {
+    await page.click('.edition-btn');
+    await page.click('[aria-label="Compare with"] button:has-text("Cambridge")');
+    await page.click('.bible-picker >> text=Done');
+    await page.waitForSelector('.scripture.compare .compare-row', { timeout: 60000 });
+    await page.waitForSelector('.compare-head >> text=/verses differ|reads the same/');
+    await page.click('text=Stop comparing');
+    await page.waitForSelector('article.scripture:not(.compare) #v16');
+  });
+
   await step('note shows in My Study', async () => {
     await page.goto(`${BASE}/me/notes`);
     await page.waitForSelector('text=Smoke test note.');

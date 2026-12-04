@@ -9,3 +9,4 @@ export * from './together';
 export * from './password';
 export * from './editions';
 export * from './marks';
+export * from './diff';

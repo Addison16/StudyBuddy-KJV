@@ -23,6 +23,12 @@ const PAGES = [
   { name: 'home', path: '/' },
   { name: 'reader', path: '/read/john/3' },
   { name: 'verse-tools', path: '/read/john/3', open: async (p) => { await p.click('#v16'); await p.waitForSelector('.tools'); } },
+  { name: 'compare', path: '/read/john/3', open: async (p) => {
+    await p.click('.edition-btn');
+    await p.click('[aria-label="Compare with"] button:has-text("1611")');
+    await p.click('.bible-picker >> text=Done');
+    await p.waitForSelector('.compare-row.differs', { timeout: 90000 });
+  }, after: async (p) => { await p.click('text=Stop comparing'); } },
   { name: 'search', path: '/search?q=living%20water', wait: 'text=John 4:10' },
   { name: 'studies', path: '/studies' },
   { name: 'study', path: '/studies/meet-jesus' },
@@ -87,6 +93,7 @@ try {
           window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] } }),
         );
         checked++;
+        if (pg.after) await pg.after(page);
         for (const v of result.violations) {
           for (const n of v.nodes) {
             const key = `${v.id} ${n.target.join(' ')}`;
