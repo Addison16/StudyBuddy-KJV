@@ -80,11 +80,12 @@ export function ListenBar(props: {
     };
   }); // eslint-disable-line react-hooks/exhaustive-deps
 
-  function finish(heard: boolean) {
+  /** Moves on to the next chapter. `ended` is true when the file itself ran out: the player is paused by then, but it was playing, so the next chapter plays on. */
+  function finish(heard: boolean, ended = false) {
     if (done.current) return;
     done.current = true;
     if (heard && fromStart.current) props.onHeard(book.id, ch);
-    autoplay.current = !audio.current?.paused;
+    autoplay.current = ended || !audio.current?.paused;
     if (!props.onNext()) {
       audio.current?.pause();
       setPlaying(false);
@@ -133,7 +134,7 @@ export function ListenBar(props: {
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
         onTimeUpdate={onTime}
-        onEnded={() => finish(true)}
+        onEnded={() => finish(true, true)}
         onError={() => setError(navigator.onLine ? 'This recording could not be played.' : 'You are offline, and this book is not kept on this device.')}
       />
       <div className="row between" style={{ gap: 8 }}>

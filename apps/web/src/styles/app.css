@@ -645,6 +645,10 @@ details.push > div { padding: 0 0 14px 22px; }
 .compare-row:hover { background: var(--tint); }
 .compare-row.sel { background: var(--tint); box-shadow: inset 3px 0 0 var(--accent); }
 .compare-row p { margin: 0; }
+.compare-row .verse { cursor: inherit; padding: 0.06em 0; }
+.compare-row .verse:not([class*='hl-']):hover { background: transparent; }
+.compare-extra { cursor: default; font-style: italic; }
+.compare-extra:hover { background: transparent; }
 .compare-b { margin-top: 6px !important; padding-left: 10px; border-left: 2px solid var(--line); color: var(--quiet); }
 .compare-row.differs .compare-b { border-left-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
 .compare-tag { font: 600 11px/1 var(--sans); letter-spacing: 0.04em; text-transform: uppercase; color: var(--quiet); margin-right: 6px; vertical-align: 0.15em; }
