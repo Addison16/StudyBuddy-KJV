@@ -66,7 +66,12 @@ if (isMain) {
   type WpPost = { id: number; link: string; date_gmt: string; modified_gmt: string; author: number; categories: number[]; title: { rendered: string }; content: { rendered: string } };
   const posts: WpPost[] = [];
   for (let page = 1; ; page++) {
-    const batch = await json<WpPost[]>(`${API}/posts?categories=${COMMENTARY_CATEGORY}&per_page=100&page=${page}&orderby=id&order=asc&_fields=id,link,date_gmt,modified_gmt,author,categories,title,content`).catch(() => []);
+    const batch = await json<WpPost[]>(`${API}/posts?categories=${COMMENTARY_CATEGORY}&per_page=100&page=${page}&orderby=id&order=asc&_fields=id,link,date_gmt,modified_gmt,author,categories,title,content`).catch((err: Error) => {
+      // WordPress answers 400 for a page past the last one (when the post count is a multiple of 100).
+      // Any other failure stops the refresh, so a bad network never overwrites the snapshot with fewer posts.
+      if (page > 1 && /HTTP 400 /.test(err.message)) return [] as WpPost[];
+      throw err;
+    });
     posts.push(...batch);
     if (batch.length < 100) break;
   }
