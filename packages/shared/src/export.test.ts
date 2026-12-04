@@ -30,7 +30,7 @@ describe('exporting my study', () => {
       { text: 'For the church', createdAt: Date.UTC(2026, 1, 5) },
     ],
     verse,
-    parse: (r) => (r === 'John 14:13' ? vid(43, 14, 13) : null),
+    parse: (r) => (r === 'John 14:13' ? { start: vid(43, 14, 13), end: vid(43, 14, 13) } : null),
     date,
     now: Date.UTC(2026, 11, 4),
   });
@@ -64,5 +64,13 @@ describe('exporting my study', () => {
 
   it('finds marked words that moved', () => {
     expect(markWords('In the beginning God created', [{ from: 0, to: 3, text: 'God' }])).toBe('In the beginning **God** created');
+  });
+
+  it('marks the occurrence that was marked, and joins overlapping marks', () => {
+    const t = 'And God said, Let there be light: and there was light.';
+    const last = t.lastIndexOf('light');
+    expect(markWords(t, [{ from: last, to: last + 5, text: 'light' }])).toBe('And God said, Let there be light: and there was **light**.');
+    expect(markWords(t, [{ from: 27, to: 32, text: 'light' }, { from: last, to: last + 5, text: 'light' }])).toBe('And God said, Let there be **light**: and there was **light**.');
+    expect(markWords('In the beginning God', [{ from: 0, to: 6, text: 'In the' }, { from: 3, to: 16, text: 'the beginning' }])).toBe('**In the beginning** God');
   });
 });
