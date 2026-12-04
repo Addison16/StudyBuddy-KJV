@@ -59,13 +59,20 @@ try {
     await page.waitForSelector('nav >> text=Read');
 
     for (const theme of THEMES) {
+      // Choose the theme in Settings, as a reader would. That saves it to the account, so the app keeps it
+      // on every page below; a theme written only to localStorage is replaced by the account's saved one.
+      await page.goto(BASE + '/settings');
+      await page.click(`[aria-label="Theme"] button:has-text("${theme[0].toUpperCase() + theme.slice(1)}")`);
+      await page.waitForFunction((t) => document.documentElement.dataset.theme === t, theme);
       for (const pg of PAGES) {
-        await page.evaluate((t) => {
+        await page.evaluate(() => {
           const p = JSON.parse(localStorage.getItem('sb-prefs') || '{}');
-          localStorage.setItem('sb-prefs', JSON.stringify({ ...p, theme: t, welcomed: true, hints: false }));
-        }, theme);
+          localStorage.setItem('sb-prefs', JSON.stringify({ ...p, welcomed: true, hints: false }));
+        });
         await page.goto(BASE + pg.path);
         await page.waitForSelector(pg.wait || 'main');
+        const shown = await page.evaluate(() => document.documentElement.dataset.theme);
+        if (shown !== theme) throw new Error(`${pg.name} showed the ${shown} theme while checking ${theme}`);
         // Let celebration cards and fades finish, then close any card that is showing.
         await page.waitForTimeout(400);
         for (let i = 0; i < 10 && (await page.$('.cel-go')); i++) {

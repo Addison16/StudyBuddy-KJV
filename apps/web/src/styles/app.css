@@ -368,6 +368,8 @@ a.list-item:hover { background: var(--tint); }
 .verse.hl-rose { background: var(--hl-rose); }
 .verse.hl-plum { background: var(--hl-plum); }
 .verse.hl-clay { background: var(--hl-clay); }
+/* On a highlight the quiet grey of a verse number is too faint in sepia and night, so it takes the text color. */
+.verse[class*='hl-'] .vnum { color: var(--text); }
 .verse.ul { text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 0.22em; }
 .verse.sweep { background-size: 200% 100%; animation: sweep 240ms var(--ease); }
 @keyframes sweep { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
