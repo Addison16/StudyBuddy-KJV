@@ -52,16 +52,22 @@ jobs:
           mkdir -p "$RUNNER_TEMP/smoke"
           cd "$RUNNER_TEMP/smoke"
           npm init -y > /dev/null
-          npm install --no-audit --no-fund playwright@1
+          npm install --no-audit --no-fund playwright@1 axe-core@4
           npx playwright install --with-deps chromium
 
-      - name: Smoke test in a real browser
+      - name: Smoke, accessibility and offline tests in a real browser
         run: |
           mkdir -p "$RUNNER_TEMP/data"
           DATA_DIR="$RUNNER_TEMP/data" LOG_LEVEL=warn pnpm start &
           for i in $(seq 1 30); do curl -sf http://localhost:8080/healthz && break; sleep 1; done
-          cp e2e/smoke.mjs "$RUNNER_TEMP/smoke/"
+          cp e2e/smoke.mjs e2e/a11y.mjs e2e/offline.mjs "$RUNNER_TEMP/smoke/"
           node "$RUNNER_TEMP/smoke/smoke.mjs"
+          echo "::group::Accessibility (axe, WCAG 2.1 AA, three themes, phone and computer)"
+          node "$RUNNER_TEMP/smoke/a11y.mjs"
+          echo "::endgroup::"
+          echo "::group::Offline over HTTPS"
+          node "$RUNNER_TEMP/smoke/offline.mjs"
+          echo "::endgroup::"
 
   image:
     name: Docker image builds

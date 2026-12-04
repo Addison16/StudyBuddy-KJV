@@ -271,7 +271,7 @@ export function Reader() {
           <button className="chapter-btn" onClick={() => setPicker(true)} aria-label={`${book.name} ${ch}. Choose a book and chapter`}>
             {book.name} {ch} <ChevronDown aria-hidden />
           </button>
-          <button className="edition-btn" onClick={() => setBiblePicker(true)} aria-label={`Reading the ${edition.name}. Choose a Bible and notes`}>
+          <button className="edition-btn" onClick={() => setBiblePicker(true)} aria-label={`${edition.short}: reading the ${edition.name}. Choose a Bible and notes`}>
             {edition.short} <ChevronDown aria-hidden />
           </button>
           <span className="spacer" style={{ flex: 1 }} />
@@ -417,7 +417,6 @@ const ChapterText = memo(function ChapterText(p: TextProps) {
           role="button"
           tabIndex={0}
           aria-pressed={p.sel.includes(n)}
-          aria-label={`Verse ${n}${h?.color ? `, highlighted ${h.color}` : ''}${p.bm.has(id) ? ', bookmarked' : ''}${p.noted.has(id) ? ', has a note' : ''}`}
           onClick={(e) => {
             const w = (e.target as HTMLElement).closest('.w.tagged') as HTMLElement | null;
             if (p.wordsMode && w) return p.onWord(w.textContent ?? '', w.dataset.s, id);
@@ -434,7 +433,7 @@ const ChapterText = memo(function ChapterText(p: TextProps) {
             }
           }}
         >
-          {n === 1 && p.layout === 'paragraph' ? <span className="chapter-num" aria-hidden>{p.ch}</span> : <sup className="vnum">{n}</sup>}
+          {n === 1 && p.layout === 'paragraph' ? <><span className="chapter-num" aria-hidden>{p.ch}</span><span className="sr-only">1 </span></> : <sup className="vnum">{n}</sup>}
           {(p.bm.has(id) || p.noted.has(id)) && (
             <span className="marks" aria-hidden>
               {p.bm.has(id) && <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 3h12v18l-6-4-6 4z" /></svg>}
@@ -443,7 +442,11 @@ const ChapterText = memo(function ChapterText(p: TextProps) {
           )}
           {v.t.map((t, ti) => (
             <TokenView key={ti} t={t} red={p.redLetters} after={notes.get(ti)} onNote={p.onNote} />
-          ))}{' '}
+          ))}
+          {/* The verse's own words are its name for screen readers; its marks are read after them. */}
+          {(h?.color || h?.underline || p.bm.has(id) || p.noted.has(id)) && (
+            <span className="sr-only">{`(${[h?.color ? `highlighted ${h.color}` : '', h?.underline ? 'underlined' : '', p.bm.has(id) ? 'bookmarked' : '', p.noted.has(id) ? 'has a note' : ''].filter(Boolean).join(', ')})`}</span>
+          )}{' '}
         </span>
       ),
     };

@@ -191,6 +191,8 @@ pnpm dev:web       # web app on http://localhost:5173, talking to the API
 | `pnpm build` | Builds the web app and the server bundle |
 | `pnpm start` | Runs the built server |
 | `node e2e/smoke.mjs` | Clicks through a running server in a real browser (needs Playwright) |
+| `node e2e/a11y.mjs` | Checks every main page with axe (WCAG 2.1 AA) in all three themes, on a phone and a computer |
+| `node e2e/offline.mjs` | Serves the app over HTTPS through a proxy, then checks it installs, works with the network cut, and syncs a note written offline |
 
 ### Built with
 

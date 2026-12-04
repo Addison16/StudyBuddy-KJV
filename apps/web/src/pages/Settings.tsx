@@ -57,9 +57,9 @@ function Reading() {
       <Row label="Theme"><Seg label="Theme" value={p.theme} onChange={(theme) => setPrefs({ theme })} items={[{ id: 'parchment', label: 'Parchment' }, { id: 'sepia', label: 'Sepia' }, { id: 'night', label: 'Night' }]} /></Row>
       <Row label="Text size" hint={`${p.textSize} px`}>
         <div className="row">
-          <button className="btn small" aria-label="Smaller text" onClick={() => setPrefs({ textSize: Math.max(14, p.textSize - 1) })}>A−</button>
+          <button className="btn small" aria-label="A− (smaller text)" onClick={() => setPrefs({ textSize: Math.max(14, p.textSize - 1) })}>A−</button>
           <input type="range" min={14} max={32} value={p.textSize} onChange={(e) => setPrefs({ textSize: Number(e.target.value) })} aria-label="Text size" style={{ accentColor: 'var(--accent)' }} />
-          <button className="btn small" aria-label="Larger text" onClick={() => setPrefs({ textSize: Math.min(32, p.textSize + 1) })}>A+</button>
+          <button className="btn small" aria-label="A+ (larger text)" onClick={() => setPrefs({ textSize: Math.min(32, p.textSize + 1) })}>A+</button>
         </div>
       </Row>
       <Row label="Typeface" hint="Atkinson Hyperlegible is drawn for low vision, with wider spacing.">
