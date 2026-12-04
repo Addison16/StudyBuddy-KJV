@@ -14,3 +14,4 @@ export * from './audio';
 export * from './places';
 export * from './picture';
 export * from './export';
+export * from './timeline';

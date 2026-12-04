@@ -10,7 +10,7 @@
     "node": ">=22.13"
   },
   "scripts": {
-    "data": "pnpm data:fetch && pnpm data:bible && pnpm data:editions && pnpm data:notes && pnpm data:audio && pnpm data:places && pnpm data:content",
+    "data": "pnpm data:fetch && pnpm data:bible && pnpm data:editions && pnpm data:notes && pnpm data:audio && pnpm data:places && pnpm data:timeline && pnpm data:content",
     "data:fetch": "tsx packages/bible-data/fetch.ts",
     "data:bible": "tsx packages/bible-data/build-bible.ts",
     "data:content": "tsx packages/bible-data/build-content.ts",
@@ -26,7 +26,8 @@
     "data:editions": "tsx packages/bible-data/build-editions.ts",
     "data:audio": "tsx packages/bible-data/build-audio.ts",
     "data:audio-index": "tsx packages/bible-data/index-audio.ts",
-    "data:places": "tsx packages/bible-data/build-places.ts"
+    "data:places": "tsx packages/bible-data/build-places.ts",
+    "data:timeline": "tsx packages/bible-data/build-timeline.ts"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

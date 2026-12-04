@@ -87,6 +87,16 @@ export async function bibleRoutes(app: FastifyInstance) {
     return reply.send(createReadStream(file));
   });
 
+  /** The Bible timeline, dated by Archbishop Ussher's Annals of the World. */
+  app.get('/api/v1/timeline', async (req, reply) => {
+    requireUser(req);
+    const file = library.timelineFile();
+    if (!file) throw notFound('The timeline');
+    reply.header('content-type', 'application/json; charset=utf-8');
+    reply.header('cache-control', 'private, max-age=0, must-revalidate');
+    return reply.send(createReadStream(file));
+  });
+
   /** Places the KJV names, where they were, and the outline of the Bible lands, for the offline map. */
   app.get('/api/v1/places', async (req, reply) => {
     requireUser(req);

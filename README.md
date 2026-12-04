@@ -39,6 +39,7 @@ Read the KJV, mark it up, keep notes, work through guided studies, write your ow
 - **6 reading plans**, **5 memory verse sets** with spaced review, and **follow-up reminders** for questions you park while reading.
 - **Export my study**: notes, highlights, bookmarks and prayers as one document in Bible order with the words of each verse, downloaded as Markdown or printed and saved as a PDF (Settings, Your data). The full JSON download is still there too.
 - **Verse pictures**: tap a verse, then Picture, to make an image of it to save or send, in six quiet backgrounds, three shapes and the reader's own fonts. It is drawn on the device, so it works offline.
+- A **Bible timeline** from the creation (4004 BC) to Paul in Rome, in Archbishop Ussher's seven ages of the world, with the dates from his Annals of the World (1650). Every date is checked against the Annals when the app is built, and a chapter with an event links to it from the top of the page.
 - A **map of Bible places**: the study panel's Places tab maps every place named in the chapter, and the Bible places page finds any of 1,189 places by name with every KJV verse that names it. It is drawn from a bundled outline, so it works offline, and marks places whose location scholars still dispute. Data from OpenBible.info (CC BY 4.0) and Natural Earth.
 - A **prayer list** in My Study: add a prayer (or tap Pray on a verse), mark the days you prayed, and mark it answered with how God answered. Share one with the group page if you like, and others who joined can tell you they prayed.
 

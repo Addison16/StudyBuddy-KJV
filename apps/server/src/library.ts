@@ -86,6 +86,11 @@ export const library = {
     const f = join(config.libraryDir, 'audio.json');
     return existsSync(f) ? f : null;
   },
+  /** The Bible timeline, dated by Ussher's Annals (timeline.json), or null when this build has none. */
+  timelineFile(): string | null {
+    const f = join(config.libraryDir, 'timeline.json');
+    return existsSync(f) ? f : null;
+  },
   /** Bible places and the map outline (places.json), or null when this build has none. */
   placesFile(): string | null {
     const f = join(config.libraryDir, 'places.json');

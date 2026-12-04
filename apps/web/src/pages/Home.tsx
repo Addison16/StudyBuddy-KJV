@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import { ArrowRight, BookOpen, Check, Flag, Brain, MapPin } from 'lucide-react';
+import { ArrowRight, BookOpen, Check, Flag, Brain, MapPin, Hourglass } from 'lucide-react';
 import { BOOK_BY_ID, parseRef, readerPath } from '@sb/shared';
 import { passageVerses, useBible, useContent } from '../lib/library';
 import { useMe } from '../lib/session';
@@ -133,6 +133,11 @@ export function Home() {
         <Link to="/map" className="card link row">
           <MapPin aria-hidden style={{ color: 'var(--accent)' }} />
           <span className="grow"><strong>Bible places</strong><span className="small quiet" style={{ display: 'block' }}>Where the towns, lands and seas of the Bible were</span></span>
+          <ArrowRight aria-hidden />
+        </Link>
+        <Link to="/timeline" className="card link row" style={{ marginTop: 8 }}>
+          <Hourglass aria-hidden style={{ color: 'var(--accent)' }} />
+          <span className="grow"><strong>Bible timeline</strong><span className="small quiet" style={{ display: 'block' }}>From the creation to Paul in Rome, by Ussher's dates</span></span>
           <ArrowRight aria-hidden />
         </Link>
       </section>

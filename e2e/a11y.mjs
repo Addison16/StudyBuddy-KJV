@@ -30,6 +30,7 @@ const PAGES = [
     await p.waitForSelector('.compare-row.differs', { timeout: 90000 });
   }, after: async (p) => { await p.click('text=Stop comparing'); } },
   { name: 'verse-picture', path: '/read/john/3', open: async (p) => { await p.click('#v16'); await p.click('.tools >> text=Picture'); await p.waitForSelector('.vp-frame canvas.ready'); } },
+  { name: 'timeline', path: '/timeline?v=2014021', wait: '.tl-event.on' },
   { name: 'map', path: '/map?b=GEN&c=12&p=a64f355', wait: '.place-map svg' },
   { name: 'search', path: '/search?q=living%20water', wait: 'text=John 4:10' },
   { name: 'studies', path: '/studies' },

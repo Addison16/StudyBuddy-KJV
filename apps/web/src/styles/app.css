@@ -752,3 +752,20 @@ mark.diff { background: color-mix(in srgb, var(--hl-sun) 45%, transparent); colo
 .export-item blockquote { margin: 0 0 6px; padding-left: 14px; border-left: 3px solid var(--line); font-family: var(--scripture); font-size: 16px; line-height: 1.55; }
 .export-item blockquote strong { background: var(--hl-sun); font-weight: inherit; padding: 0 2px; border-radius: 3px; }
 .export-body { margin: 0 0 4px; white-space: pre-wrap; }
+
+/* ---------------------------------------------------------------- Bible timeline */
+.tl-age { margin-top: 28px; }
+.tl-age h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0 0 8px; }
+.tl-list { list-style: none; margin: 0; padding: 0 0 0 4px; border-left: 2px solid var(--line); }
+.tl-event { position: relative; display: grid; grid-template-columns: 6.5em 1fr; gap: 4px 14px; padding: 12px 0 12px 18px; border-radius: 0 10px 10px 0; outline-offset: 2px; }
+.tl-event::before { content: ''; position: absolute; left: -7px; top: 18px; width: 12px; height: 12px; border-radius: 50%; background: var(--raised); border: 2px solid var(--accent); }
+.tl-event.on { background: var(--tint); }
+.tl-event.on::before { background: var(--accent); }
+.tl-when { display: flex; flex-direction: column; font-family: var(--sans); padding-top: 2px; }
+.tl-when strong { font-size: 15px; color: var(--accent); }
+.tl-what h3 { margin: 0; font-size: 17px; }
+.tl-ref { font: 600 13px/1.6 var(--sans); color: var(--quiet); }
+.tl-text { margin: 4px 0 0; font-family: var(--scripture); font-size: 15px; line-height: 1.5; color: var(--text); }
+@media (max-width: 520px) { .tl-event { grid-template-columns: 1fr; } .tl-when { flex-direction: row; gap: 10px; align-items: baseline; } }
+.on-timeline { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: -4px 0 14px; font-family: var(--sans); color: var(--quiet); }
+.on-timeline a { color: var(--accent); }

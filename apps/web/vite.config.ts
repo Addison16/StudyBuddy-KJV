@@ -34,8 +34,8 @@ export default defineConfig({
         // including the range requests a player makes. Others stream from archive.org as usual.
         runtimeCaching: [
           {
-            // The Bible places map: kept after it is first fetched, refreshed in the background.
-            urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname === '/api/v1/places',
+            // The Bible places map and the timeline: kept after they are first fetched, refreshed in the background.
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && (url.pathname === '/api/v1/places' || url.pathname === '/api/v1/timeline'),
             handler: 'StaleWhileRevalidate',
             options: { cacheName: 'sb-places', cacheableResponse: { statuses: [200] } },
           },

@@ -260,6 +260,13 @@ try {
     await page.waitForSelector('text=John 4:10');
   });
 
+  await step('the timeline opens at a chapter\'s event', async () => {
+    await page.goto(`${BASE}/read/exodus/14`);
+    await page.click('.on-timeline a');
+    await page.waitForSelector('.tl-event.on >> text=1491 BC');
+    await page.waitForSelector('.tl-event >> text=4004 BC');
+  });
+
   await step('export my study as a document', async () => {
     await page.goto(`${BASE}/export`);
     await page.waitForSelector('.export-doc >> text=Highlights');

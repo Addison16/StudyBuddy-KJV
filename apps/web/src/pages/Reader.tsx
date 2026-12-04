@@ -1,11 +1,11 @@
 // The reader: Scripture first. Tapping a verse opens a slim bar of highlighters and markers beside it;
 // a note opens over the text with its verse pinned on top.
 import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { useNavigate, useParams } from 'react-router';
+import { Link, useNavigate, useParams } from 'react-router';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { BookOpenText, ChevronDown, ChevronLeft, ChevronRight, Languages, PanelRight, Pause, Volume2, AlignLeft, List, TriangleAlert } from 'lucide-react';
+import { BookOpenText, ChevronDown, ChevronLeft, ChevronRight, Hourglass, Languages, PanelRight, Pause, Volume2, AlignLeft, List, TriangleAlert } from 'lucide-react';
 import {
-  APOCRYPHA, APOCRYPHA_BY_ID, APOCRYPHA_CAUTION, BOOKS, BOOK_BY_ID, FLAG_ADD, FLAG_ND, FLAG_WJ, bookByNumber, diffWords, editionById, formatPassage, isApocrypha, isPart, placePart, rawText, readerPath, segmentTokens, tokenText, vid, vVerse, verseText,
+  APOCRYPHA, APOCRYPHA_BY_ID, APOCRYPHA_CAUTION, BOOKS, BOOK_BY_ID, eventsInChapter, fmtYear, FLAG_ADD, FLAG_ND, FLAG_WJ, bookByNumber, diffWords, editionById, formatPassage, isApocrypha, isPart, placePart, rawText, readerPath, segmentTokens, tokenText, vid, vVerse, verseText,
   type ApocryphaBook, type DiffPart, type PartMark, type Segment, type Book, type Chapter, type Edition, type Token,
 } from '@sb/shared';
 import { fmtBytes } from '../lib/api';
@@ -23,10 +23,25 @@ import { ListenBar } from '../components/ListenBar';
 import { VersePicture } from '../components/VersePicture';
 import { audioFor, useAudioIndex } from '../lib/audio';
 import { warmPlaces } from '../lib/places';
+import { useTimeline } from '../lib/timeline';
 import { chapterAct, logActs, logFirst } from '../lib/game';
 
 /** A highlight on a whole verse (id is the verse id), or on part of one (it also has from, to and text; see PartMark). */
 export interface Highlight { v: number; color?: string | null; underline?: boolean; from?: number; to?: number; text?: string; createdAt?: number }
+
+/** A line under the chapter heading when the timeline has an event told here. */
+function OnTimeline({ book, ch }: { book: number; ch: number }) {
+  const { timeline } = useTimeline();
+  const here = timeline ? eventsInChapter(timeline, book, ch) : [];
+  if (!here.length) return null;
+  const e = here[0];
+  return (
+    <p className="small on-timeline">
+      <Hourglass size={14} aria-hidden /> <Link to={`/timeline?v=${e.v}`}>{e.title}, {fmtYear(e.year)}</Link>
+      <span className="quiet"> (Ussher)</span>
+    </p>
+  );
+}
 
 export function Reader() {
   const params = useParams();
@@ -330,6 +345,7 @@ export function Reader() {
         </div>
         {apocrypha && <ApocryphaCaution book={book as ApocryphaBook} first={ch === 1} />}
         {chapter.s && <p className="chapter-contents">{chapter.s}</p>}
+        {!apocrypha && <OnTimeline book={book.n} ch={ch} />}
         <Hint id="reader-tap">Tap a verse to highlight it, bookmark it or write a note. Tap more verses to mark several at once. To mark just a few words, press and hold (or drag across them) and pick a color.</Hint>
         {compareEd ? (
           <CompareText
