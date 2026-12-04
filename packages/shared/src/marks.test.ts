@@ -35,6 +35,9 @@ describe('part highlights', () => {
     const t1611 = 'For God so loued ye world, that he gaue his onely begotten Sonne, that whosoeuer';
     const at = placePart(t1611, { ...m, text: 'only begotten Son' });
     expect(at && t1611.slice(at[0], at[1])).toBe('onely begotten Sonne');
+    // A single word is matched whole, not inside a longer spelling.
+    const son = placePart(t1611, { from: 0, to: 3, text: 'Son' });
+    expect(son && t1611.slice(son[0], son[1])).toBe('Sonne');
   });
 
   it('splits tokens at part edges, newest colour on top, underline kept', () => {
