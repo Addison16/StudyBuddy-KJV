@@ -81,6 +81,11 @@ export const library = {
     const s = notesSources.find((x) => x.id === source);
     return s && s.books[book] ? join(config.libraryDir, 'notes', s.id, `${book}.json.gz`) : null;
   },
+  /** The index of human-voice recordings (audio.json), or null when this build has none. Read once. */
+  audioFile(): string | null {
+    const f = join(config.libraryDir, 'audio.json');
+    return existsSync(f) ? f : null;
+  },
   packFile: (id: string) => (id === 'content' ? join(config.libraryDir, 'content.json') : join(config.libraryDir, `${id}.json.gz`)),
   content: () => content,
   verse: (id: number) => plain.get(id),

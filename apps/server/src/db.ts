@@ -229,6 +229,26 @@ export const MIGRATIONS: string[] = [
     PRIMARY KEY (goal_id, user_id)
   );
   `,
+  // Prayer requests shared with the group page. Only people who joined the page see them, and only while their writer is a member.
+  `
+  CREATE TABLE group_prayers (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    text TEXT NOT NULL,
+    ref TEXT,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    answered_at INTEGER,
+    answer TEXT
+  );
+  CREATE INDEX group_prayers_user ON group_prayers(user_id);
+  CREATE TABLE group_prayed (
+    prayer_id TEXT NOT NULL REFERENCES group_prayers(id) ON DELETE CASCADE,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    day TEXT NOT NULL,
+    PRIMARY KEY (prayer_id, user_id, day)
+  );
+  `,
 ];
 
 export function openDb(file = paths.db): DatabaseSync {

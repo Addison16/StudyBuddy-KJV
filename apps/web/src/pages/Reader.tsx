@@ -1,12 +1,12 @@
 // The reader: Scripture first. Tapping a verse opens a slim bar of highlighters and markers beside it;
 // a note opens over the text with its verse pinned on top.
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { BookOpenText, ChevronDown, ChevronLeft, ChevronRight, Languages, PanelRight, Pause, Volume2, AlignLeft, List, TriangleAlert } from 'lucide-react';
 import {
-  APOCRYPHA, APOCRYPHA_BY_ID, APOCRYPHA_CAUTION, BOOKS, BOOK_BY_ID, FLAG_ADD, FLAG_ND, FLAG_WJ, bookByNumber, editionById, formatPassage, isApocrypha, isPart, readerPath, segmentTokens, vid, vVerse, verseText,
-  type ApocryphaBook, type PartMark, type Segment, type Book, type Chapter, type Edition, type Token,
+  APOCRYPHA, APOCRYPHA_BY_ID, APOCRYPHA_CAUTION, BOOKS, BOOK_BY_ID, FLAG_ADD, FLAG_ND, FLAG_WJ, bookByNumber, diffWords, editionById, formatPassage, isApocrypha, isPart, placePart, rawText, readerPath, segmentTokens, tokenText, vid, vVerse, verseText,
+  type ApocryphaBook, type DiffPart, type PartMark, type Segment, type Book, type Chapter, type Edition, type Token,
 } from '@sb/shared';
 import { fmtBytes } from '../lib/api';
 import { useBible, useEditionText, usePackState } from '../lib/library';
@@ -19,6 +19,8 @@ import { useTextSelection } from '../lib/selection';
 import { ChapterEnd } from '../components/ChapterEnd';
 import { BiblePicker } from '../components/BiblePicker';
 import { useGame } from '../components/Game';
+import { ListenBar } from '../components/ListenBar';
+import { audioFor, useAudioIndex } from '../lib/audio';
 import { chapterAct, logActs, logFirst } from '../lib/game';
 
 /** A highlight on a whole verse (id is the verse id), or on part of one (it also has from, to and text; see PartMark). */
@@ -32,6 +34,9 @@ export function Reader() {
   const { bible, error } = useBible();
   const edition = editionById(prefs.edition);
   const shown = useEditionText(edition);
+  // A second Bible to compare with, verse by verse: any one other than the first.
+  const compareEd = prefs.compare && prefs.compare !== edition.id ? editionById(prefs.compare) : null;
+  const second = useEditionText(compareEd ?? edition);
   const packs = usePackState();
   const wide = useMedia('(min-width: 1024px)');
   const last = useCollection<{ book: string; ch: number }>('reading');
@@ -52,6 +57,7 @@ export function Reader() {
   const focusVerse = Number(params.verse) || 0;
   // The chapter as the chosen Bible prints it. Verse numbers, and so highlights and notes, are the same in every edition.
   const chapter: Chapter | undefined = shown.pack && book ? shown.pack.text[book.id]?.[ch - 1] : undefined;
+  const chapterB: Chapter | undefined = compareEd && second.pack && book ? second.pack.text[book.id]?.[ch - 1] : undefined;
   useTitle(book ? `${book.name} ${ch}` : 'Read');
 
   const [sel, setSel] = useState<number[]>([]);
@@ -64,6 +70,9 @@ export function Reader() {
   const [speaking, setSpeaking] = useState(false);
   const [fnote, setFnote] = useState<string | null>(null);
   const speakRun = useRef(0);
+  // Human-voice reading (LibriVox), shown as a player above the tab bar.
+  const [listening, setListening] = useState(false);
+  const audioIdx = useAudioIndex();
 
   const highlights = useCollection<Highlight>('highlights');
   const bookmarks = useCollection<{ v: number }>('bookmarks');
@@ -164,9 +173,12 @@ export function Reader() {
     speechSynthesis?.cancel();
     setSpeaking(false);
   }
+  const recording = book && !isApocrypha(book) && prefs.voice !== 'device' ? audioFor(audioIdx, book.id, ch) : null;
   function readAloud() {
     if (!chapter || !book) return;
     if (speaking) return stopSpeaking();
+    if (listening) return setListening(false);
+    if (recording) return setListening(true);
     const u = new SpeechSynthesisUtterance(`${book.name} chapter ${ch}. ` + chapter.v.map(verseText).join(' '));
     u.rate = 0.95;
     // Listening to the end counts the chapter. Stopping early, or turning the page, does not.
@@ -286,12 +298,12 @@ export function Reader() {
           <button className="chapter-btn" onClick={() => setPicker(true)} aria-label={`${book.name} ${ch}. Choose a book and chapter`}>
             {book.name} {ch} <ChevronDown aria-hidden />
           </button>
-          <button className="edition-btn" onClick={() => setBiblePicker(true)} aria-label={`${edition.short}: reading the ${edition.name}. Choose a Bible and notes`}>
-            {edition.short} <ChevronDown aria-hidden />
+          <button className="edition-btn" onClick={() => setBiblePicker(true)} aria-label={`${edition.short}${compareEd ? ` + ${compareEd.short}` : ''}: reading the ${edition.name}${compareEd ? `, compared with the ${compareEd.name}` : ''}. Choose a Bible and notes`}>
+            {edition.short}{compareEd ? ` + ${compareEd.short}` : ''} <ChevronDown aria-hidden />
           </button>
           <span className="spacer" style={{ flex: 1 }} />
-          <button className="icon-btn" onClick={readAloud} aria-label={speaking ? 'Stop reading aloud' : 'Read this chapter aloud'} aria-pressed={speaking}>
-            {speaking ? <Pause /> : <Volume2 />}
+          <button className="icon-btn" onClick={readAloud} aria-label={speaking || listening ? 'Stop reading aloud' : 'Read this chapter aloud'} aria-pressed={speaking || listening}>
+            {speaking || listening ? <Pause /> : <Volume2 />}
           </button>
           <button className="icon-btn" onClick={() => setPrefs({ layout: prefs.layout === 'paragraph' ? 'verse' : 'paragraph' })} aria-label={prefs.layout === 'paragraph' ? 'Show one verse per line' : 'Show paragraphs'}>
             {prefs.layout === 'paragraph' ? <List /> : <AlignLeft />}
@@ -314,6 +326,25 @@ export function Reader() {
         {apocrypha && <ApocryphaCaution book={book as ApocryphaBook} first={ch === 1} />}
         {chapter.s && <p className="chapter-contents">{chapter.s}</p>}
         <Hint id="reader-tap">Tap a verse to highlight it, bookmark it or write a note. Tap more verses to mark several at once. To mark just a few words, press and hold (or drag across them) and pick a color.</Hint>
+        {compareEd ? (
+          <CompareText
+            a={chapter}
+            b={chapterB}
+            edA={edition}
+            edB={compareEd}
+            loadingB={!second.pack && !second.error}
+            errorB={second.error}
+            book={book}
+            ch={ch}
+            sel={sel}
+            hl={hlMap}
+            parts={partMap}
+            bm={bmSet}
+            noted={noteSet}
+            onVerse={apocrypha ? noop : toggleVerse}
+            onStop={() => setPrefs({ compare: '' })}
+          />
+        ) : (
         <ChapterText
           chapter={chapter}
           book={book}
@@ -331,6 +362,7 @@ export function Reader() {
           onWord={onWord}
           onNote={setFnote}
         />
+        )}
         {!apocrypha && <ChapterEnd key={`${book.id}-${ch}`} book={book} ch={ch} chapter={chapter} />}
         <nav className="chapter-nav" aria-label="Chapters">
           <button className="btn" onClick={() => go(-1)} disabled={book.n === 1 && ch === 1}>
@@ -353,6 +385,22 @@ export function Reader() {
       )}
 
       <AnimatePresence>
+        {listening && recording && book && (
+          <ListenBar
+            key="listen"
+            tucked={sel.length > 0 || !!textSel}
+            book={book}
+            ch={ch}
+            entry={recording}
+            onHeard={(b, c) => void logActs([chapterAct(b, c, 'listen')])}
+            onNext={() => {
+              if (book.n === 66 && ch === book.chapters) return false;
+              go(1);
+              return true;
+            }}
+            onClose={() => setListening(false)}
+          />
+        )}
         {textSel && !apocrypha && (
           <SelectionBar key="selbar" ranges={textSel} parts={partMap} chapter={chapter} base={base} onDone={clearTextSel} />
         )}
@@ -405,6 +453,159 @@ export function Reader() {
       </Sheet>
     </div>
   );
+}
+
+// ---------------------------------------------------------------- comparing two Bibles
+
+/** The chapter in two Bibles, verse by verse: side by side on a wide screen, one under the other on a phone. Words that differ are marked in both. */
+function CompareText(p: {
+  a: Chapter; b?: Chapter; edA: Edition; edB: Edition; loadingB: boolean; errorB?: string; book: Book; ch: number; sel: number[];
+  hl: Map<number, Highlight>; parts: Map<number, PartMark[]>; bm: Set<number>; noted: Set<number>;
+  onVerse: (n: number) => void; onStop: () => void;
+}) {
+  const [marks, setMarks] = useState(true);
+  const base = vid(p.book.n, p.ch, 0);
+  const rows = useMemo(() => {
+    const n = Math.max(p.a.v.length, p.b?.v.length ?? 0);
+    return Array.from({ length: n }, (_, i) => {
+      // The first Bible's verse is kept exactly as the reader draws it, so a selection in it gives
+      // the same offsets as in the plain reader and part highlights land on the same words.
+      const ta = p.a.v[i] ? rawText(p.a.v[i].t) : '';
+      const tb = p.b?.v[i] ? verseText(p.b.v[i]) : '';
+      return { n: i + 1, ta, tb, d: p.b && ta.trim() && tb ? diffWords(ta, tb) : null };
+    });
+  }, [p.a, p.b]);
+  const differ = rows.filter((r) => r.d && !r.d.same).length;
+  const plain = (t: Token[] | undefined) => (t ? t.map(tokenText).join('').replace(/\s+/g, ' ').trim() : '');
+  const extras = (key: 'd' | 'post') => {
+    const ta = plain(p.a[key]);
+    const tb = plain(p.b?.[key]);
+    if (!ta && !tb) return null;
+    const d = ta && tb ? diffWords(ta, tb) : null;
+    return (
+      <div className={`compare-row compare-extra ${key === 'd' ? 'psalm-title' : 'post'}`}>
+        <p className="compare-a" lang="en">{ta ? <MarkedText text={ta} diff={marks ? d?.a : undefined} /> : <span className="quiet">Not in the {p.edA.short}</span>}</p>
+        <p className="compare-b" lang="en">
+          <span className="compare-tag" aria-hidden>{p.edB.short}</span>
+          <span className="sr-only">{p.edB.short}: </span>
+          {p.b ? (tb ? <MarkedText text={tb} diff={marks ? d?.b : undefined} /> : <span className="quiet">Not in the {p.edB.short}</span>) : <span className="quiet">…</span>}
+        </p>
+      </div>
+    );
+  };
+  return (
+    <article className="scripture compare" aria-label={`${p.book.name} ${p.ch} in the ${p.edA.name} and the ${p.edB.name}`}>
+      <div className="compare-head">
+        <span className="compare-cols" aria-hidden>
+          <b>{p.edA.short}</b>
+          <b>{p.edB.short}</b>
+        </span>
+        <span className="tiny quiet">
+          {p.b ? (differ ? `${differ} of ${rows.length} verses differ` : 'Every verse reads the same') : p.errorB ? `The ${p.edB.short} could not be opened: ${p.errorB}` : p.loadingB ? `Opening the ${p.edB.short}…` : `The ${p.edB.short} does not print this chapter.`}
+        </span>
+        <span className="row" style={{ gap: 6 }}>
+          {p.b && <button type="button" className="btn small" aria-pressed={marks} onClick={() => setMarks(!marks)}>{marks ? 'Hide differences' : 'Show differences'}</button>}
+          <button type="button" className="btn small" onClick={p.onStop}>Stop comparing</button>
+        </span>
+      </div>
+      {extras('d')}
+      {rows.map((r) => {
+        const id = base + r.n;
+        const h = p.hl.get(id);
+        const parts = p.parts.get(id);
+        const placed = parts?.length && r.ta ? placeParts(r.ta, parts) : null;
+        const said = [h?.color ? `highlighted ${h.color}` : '', h?.underline ? 'underlined' : '', parts?.length ? 'part highlighted' : '', p.bm.has(id) ? 'bookmarked' : '', p.noted.has(id) ? 'has a note' : ''].filter(Boolean);
+        return (
+          <div
+            key={r.n}
+            id={`v${r.n}`}
+            className={`compare-row ${p.sel.includes(r.n) ? 'sel' : ''} ${r.d && !r.d.same ? 'differs' : ''}`}
+            role="button"
+            tabIndex={0}
+            aria-pressed={p.sel.includes(r.n)}
+            onClick={() => !window.getSelection()?.toString() && p.onVerse(r.n)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                p.onVerse(r.n);
+              }
+            }}
+          >
+            {/* The first Bible's verse is a .verse, so pressing and dragging across words marks part of it, as in the plain reader. */}
+            <p className="compare-a" lang="en">
+              <span className={['verse', h?.color ? `hl-${h.color}` : '', h?.underline ? 'ul' : ''].filter(Boolean).join(' ')} data-v={r.n}>
+                <sup className="vnum">{r.n}</sup>
+                {(p.bm.has(id) || p.noted.has(id)) && (
+                  <span className="marks" aria-hidden>
+                    {p.bm.has(id) && <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 3h12v18l-6-4-6 4z" /></svg>}
+                    {p.noted.has(id) && <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4"><path d="M4 20h4L19 9l-4-4L4 16z" /></svg>}
+                  </span>
+                )}
+                {r.ta ? <MarkedText text={r.ta} diff={marks ? r.d?.a : undefined} parts={placed?.placed} /> : <span className="quiet">Not in the {p.edA.short}</span>}
+                {!!placed?.lost && <span className="part-lost" title="Part of this verse is marked in another Bible, where the words read differently" aria-hidden>◦</span>}
+                {said.length > 0 && <span className="sr-only">{` (${said.join(', ')})`}</span>}
+              </span>
+            </p>
+            <p className="compare-b" lang="en">
+              <span className="compare-tag" aria-hidden>{p.edB.short}</span>
+              <span className="sr-only">{p.edB.short}: </span>
+              {p.b ? (r.tb ? <MarkedText text={r.tb} diff={marks ? r.d?.b : undefined} /> : <span className="quiet">Not in the {p.edB.short}</span>) : <span className="quiet">…</span>}
+            </p>
+          </div>
+        );
+      })}
+      {extras('post')}
+    </article>
+  );
+}
+
+/** Where each part highlight sits in a verse's text, oldest first so the newest colour wins; and how many could not be placed. */
+function placeParts(text: string, parts: PartMark[]): { placed: { a: number; b: number; m: PartMark }[]; lost: number } {
+  const placed: { a: number; b: number; m: PartMark }[] = [];
+  let lost = 0;
+  for (const m of [...parts].sort((x, y) => (x.createdAt ?? 0) - (y.createdAt ?? 0))) {
+    const at = placePart(text, m);
+    if (at && at[1] > at[0]) placed.push({ a: at[0], b: at[1], m });
+    else lost++;
+  }
+  return { placed, lost };
+}
+
+/** Text with the words that differ marked and part highlights drawn over it. Draws every character of the text, so offsets in it stay true. */
+function MarkedText({ text, diff, parts }: { text: string; diff?: DiffPart[]; parts?: { a: number; b: number; m: PartMark }[] }) {
+  const changed: [number, number][] = [];
+  if (diff) {
+    // diffWords drops leading spaces; count from where its words begin.
+    let pos = text.length - text.trimStart().length;
+    for (const d of diff) {
+      const core = d.text.trimEnd().length;
+      if (d.changed) changed.push([pos, pos + core]);
+      pos += d.text.length;
+    }
+  }
+  if (!changed.length && !parts?.length) return <>{text}</>;
+  const cuts = new Set([0, text.length]);
+  for (const [a, b] of changed) cuts.add(a).add(b);
+  for (const x of parts ?? []) cuts.add(x.a).add(x.b);
+  const edges = [...cuts].filter((x) => x >= 0 && x <= text.length).sort((x, y) => x - y);
+  const out: ReactNode[] = [];
+  for (let i = 0; i + 1 < edges.length; i++) {
+    const a = edges[i];
+    const b = edges[i + 1];
+    let node: ReactNode = text.slice(a, b);
+    if (changed.some(([x, y]) => x <= a && y >= b)) node = <mark className="diff">{node}</mark>;
+    let color: string | null | undefined;
+    let underline = false;
+    for (const x of parts ?? []) {
+      if (x.a <= a && x.b >= b) {
+        if (x.m.color) color = x.m.color;
+        if (x.m.underline) underline = true;
+      }
+    }
+    if (color || underline) node = <mark className={`part ${color ? `hl-${color}` : ''} ${underline ? 'ul' : ''}`}>{node}</mark>;
+    out.push(<Fragment key={i}>{node}</Fragment>);
+  }
+  return <>{out}</>;
 }
 
 // ---------------------------------------------------------------- the text itself

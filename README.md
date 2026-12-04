@@ -25,6 +25,8 @@ Read the KJV, mark it up, keep notes, work through guided studies, write your ow
 ### Read
 - The full **King James Version** (1769 standard text), with paragraph or verse-by-verse layout, a book font or a plain one, Parchment, Sepia and Night themes, adjustable text size, and the words of Christ in red.
 - Tap a verse for **highlighters in six colors, underlines, bookmarks, notes, copy and share**. To mark just a few words, press and hold (or drag) across them and pick a color. A note keeps its verse pinned on top while you write.
+- **Compare two Bibles** verse by verse: the KJV, the Cambridge edition or the 1611, any two at a time, with the words that differ marked. Side by side on a computer, one under the other on a phone.
+- **Listen to a person read the KJV.** Every chapter plays from public-domain LibriVox recordings, with the reader named, back and forward 15 seconds, speed, and the next chapter following on by itself. Keep a book on the device for offline listening, with a progress bar while it downloads. The device's own voice is still there in Settings.
 - A **study panel** beside the text: plain meanings of old KJV words, **Strong's Hebrew and Greek**, related verses (cross references), translators' notes and a short introduction to every book.
 - **Reference notes** you can switch between like translations: the 1611 translators' margin notes, the Scofield Reference Notes (1917), the full Treasury of Scripture Knowledge, John Gill, Matthew Henry (concise and complete), Jamieson-Fausset-Brown, Barnes, Adam Clarke, John Wesley, Spurgeon's Treasury of David, Dr. Gene Kim's verse-by-verse commentary, links to Dr. Kent Hovind's creation seminars and his seminar notebook. **Every note is shown as a quotation with who said it, which work, and where it came from**, with links to the original article or sermon. Each set can be downloaded for offline reading.
 - The text is **checked word for word** against the Pure Cambridge Edition and two other copies. See [how accurate the text is](docs/kjv-accuracy.md).
@@ -35,6 +37,7 @@ Read the KJV, mark it up, keep notes, work through guided studies, write your ow
 - Each session mixes reading, teaching, questions with explained answers, memory verses, prayer and a step to take.
 - **"Where Christians differ"** sections where Bible-believing churches disagree, such as baptism, spiritual gifts and the millennium.
 - **6 reading plans**, **5 memory verse sets** with spaced review, and **follow-up reminders** for questions you park while reading.
+- A **prayer list** in My Study: add a prayer (or tap Pray on a verse), mark the days you prayed, and mark it answered with how God answered. Share one with the group page if you like, and others who joined can tell you they prayed.
 
 ### Grow as you read
 - **Levels and achievements.** Every verse read or heard earns a point, and studies, memory verses and practice add more. Levels grow a **tree** on your Home page, and there are **200 seals** to earn, from your first chapter to every book of the Bible.

@@ -161,6 +161,56 @@ try {
     if (marked !== 'only begotten Son') throw new Error(`Marked "${marked}"`);
   });
 
+  await step('compare two Bibles, then stop', async () => {
+    await page.click('.edition-btn');
+    await page.click('[aria-label="Compare with"] button:has-text("Cambridge")');
+    await page.click('.bible-picker >> text=Done');
+    await page.waitForSelector('.scripture.compare .compare-row', { timeout: 60000 });
+    await page.waitForSelector('.compare-head >> text=/verses differ|reads the same/');
+    // The words marked above still show while comparing, and more can be marked there.
+    const kept = await page.$$eval('#v16 mark.part.hl-leaf', (m) => m.map((x) => x.textContent).join(''));
+    if (kept !== 'only begotten Son') throw new Error(`Comparing shows "${kept}" marked`);
+    await page.evaluate(() => {
+      const el = document.querySelector('#v16 .compare-a .verse');
+      const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      const nodes = [];
+      let n, pos = 0;
+      while ((n = walk.nextNode())) { nodes.push([n, pos]); pos += n.textContent.length; }
+      const full = nodes.map(([x]) => x.textContent).join('');
+      const at = (k) => { for (let j = nodes.length - 1; j >= 0; j--) if (nodes[j][1] <= k) return [nodes[j][0], k - nodes[j][1]]; };
+      const i = full.indexOf('everlasting');
+      const [a, x] = at(i), [b, y] = at(i + 11);
+      const r = document.createRange(); r.setStart(a, x); r.setEnd(b, y);
+      getSelection().removeAllRanges(); getSelection().addRange(r);
+    });
+    await page.waitForSelector('.selection-bar');
+    await page.click('.selection-bar button[aria-label="Sky highlighter"]');
+    await page.waitForSelector('#v16 mark.part.hl-sky >> text=everlasting');
+    await page.click('text=Stop comparing');
+    await page.waitForSelector('#v16 mark.part.hl-sky >> text=everlasting');
+    await page.waitForSelector('article.scripture:not(.compare) #v16');
+  });
+
+  await step('add a prayer from a verse and mark it answered', async () => {
+    await page.click('#v16');
+    await page.waitForSelector('.tools');
+    await page.click('.tools >> text=Pray');
+    await page.waitForSelector('.prayer-editor');
+    // Leaving the chapter can bring a seal's card; close it first.
+    await page.waitForTimeout(600);
+    await closeCards();
+    if ((await page.inputValue('.prayer-editor input.input')) !== 'John 3:16') throw new Error('The verse was not filled in');
+    await page.fill('.prayer-editor textarea', 'Smoke test prayer.');
+    await page.click('.prayer-editor button[type=submit]');
+    await page.click('.prayer >> text=I prayed today');
+    await page.waitForSelector('.prayer >> text=Prayed today');
+    await page.click('.prayer >> button:has-text("Answered")');
+    await page.click('.prayer >> text=Mark answered');
+    await page.waitForSelector('.prayer.is-answered >> text=Smoke test prayer.');
+    await page.goto(`${BASE}/read/john/3`);
+    await page.waitForSelector('article.scripture #v16');
+  });
+
   await step('note shows in My Study', async () => {
     await page.goto(`${BASE}/me/notes`);
     await page.waitForSelector('text=Smoke test note.');
