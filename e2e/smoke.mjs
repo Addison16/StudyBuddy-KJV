@@ -191,6 +191,16 @@ try {
     await page.waitForSelector('article.scripture:not(.compare) #v16');
   });
 
+  await step('make a picture of a verse', async () => {
+    await page.click('#v16');
+    await page.waitForSelector('.tools');
+    await page.click('.tools >> text=Picture');
+    await page.waitForSelector('.vp-frame canvas.ready');
+    const size = await page.$eval('.vp-frame canvas', (c) => [c.width, c.height].join('x'));
+    if (size !== '1080x1080') throw new Error(`picture is ${size}`);
+    await page.keyboard.press('Escape');
+  });
+
   await step('find a place on the Bible map', async () => {
     await page.goto(`${BASE}/map?b=GEN&c=12`);
     await page.waitForSelector('.place-map svg .pm-place');
