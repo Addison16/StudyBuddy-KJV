@@ -111,6 +111,7 @@
 .seal-mark { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; font-family: var(--serif); font-weight: 600; font-size: 11.5px; line-height: 1; color: var(--quiet); padding: 0 9px; }
 .seal-mark.is-mid { font-size: 10.5px; }
 .seal-mark.is-long { font-size: 9.5px; padding: 0 10px; }
+.seal-mark::after { content: attr(data-mark); }
 .seal.is-earned .seal-disc { fill: var(--accent); }
 .seal.is-earned .seal-ring, .seal.is-earned .seal-ticks { stroke: var(--accent); }
 .seal.is-earned .seal-ring { stroke-width: 1.6; }

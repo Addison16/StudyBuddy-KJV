@@ -105,6 +105,7 @@ img { max-width: 100%; }
 :focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
 ::selection { background: var(--hl-sky); color: var(--text); }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.verse .sr-only { user-select: none; -webkit-user-select: none; }
 .skip { position: absolute; left: 12px; top: -60px; z-index: 100; background: var(--accent); color: var(--accent-ink); padding: 10px 16px; border-radius: 8px; }
 .skip:focus { top: 12px; }
 .quiet { color: var(--quiet); }
@@ -367,6 +368,8 @@ a.list-item:hover { background: var(--tint); }
 .verse.hl-rose { background: var(--hl-rose); }
 .verse.hl-plum { background: var(--hl-plum); }
 .verse.hl-clay { background: var(--hl-clay); }
+/* On a highlight the quiet grey of a verse number is too faint in sepia and night, so it takes the text color. */
+.verse[class*='hl-'] .vnum { color: var(--text); }
 .verse.ul { text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 0.22em; }
 .verse.sweep { background-size: 200% 100%; animation: sweep 240ms var(--ease); }
 @keyframes sweep { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
