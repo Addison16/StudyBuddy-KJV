@@ -25,7 +25,7 @@ Yes. The universe's beginning, its order, the moral law we all feel and above al
 - None of these steps proves the God of the Bible on its own. Together they point to a Creator who is powerful, wise and good. Jesus' life, death and resurrection show us who that Creator is.
 
 ## The evidence
-- Established | The universe expanded from an extremely hot, dense state about 13.8 billion years ago. The leftover heat of that early universe, the cosmic microwave background, was detected in 1965. | Arno Penzias and Robert Wilson, "A Measurement of Excess Antenna Temperature at 4080 Mc/s", Astrophysical Journal 142 (1965); Planck Collaboration, "Planck 2018 results. VI. Cosmological parameters", Astronomy and Astrophysics 641 (2020)
+- Majority view | Most astronomers today agree that the universe had a beginning and has not existed forever. Most also place that beginning in a big bang about 13.8 billion years ago. Creation astronomers accept the beginning but not the big bang or its age, which they argue rest on assumptions that contradict Genesis 1. | Planck Collaboration, "Planck 2018 results. VI. Cosmological parameters", Astronomy and Astrophysics 641 (2020); Jason Lisle, Taking Back Astronomy (Master Books, 2006)
 - Debated | Whether the universe had an absolute beginning, rather than emerging from an earlier state, is still argued. One theorem shows that any universe that has on average been expanding cannot be eternal into the past. | Arvind Borde, Alan Guth and Alexander Vilenkin, "Inflationary Spacetimes Are Incomplete in Past Directions", Physical Review Letters 90 (2003)
 - Majority view | Physicists widely agree that small changes to several constants of nature would make life impossible. How to explain this is debated: design, a multiverse, or chance. | Luke A. Barnes, "The Fine-Tuning of the Universe for Intelligent Life", Publications of the Astronomical Society of Australia 29 (2012); Martin Rees, Just Six Numbers (Basic Books, 1999)
 
@@ -45,6 +45,6 @@ I think the best explanation for why there is something rather than nothing, why
 
 ## Go deeper
 read: Psalm 19; Romans 1:18-25; Acts 17:22-31; John 1:1-18
-- C. S. Lewis, Mere Christianity, book 1 (on the moral law)
-- Timothy Keller, The Reason for God (Dutton, 2008)
-- William Lane Craig, Reasonable Faith, 3rd ed. (Crossway, 2008)
+- C. S. Lewis, Mere Christianity, book 1 (on the moral law). Note: the author did not hold to six-day creation
+- Timothy Keller, The Reason for God (Dutton, 2008). Note: the author did not hold to six-day creation
+- Jason Lisle, Taking Back Astronomy (Master Books, 2006), a creation astronomer on what the heavens show

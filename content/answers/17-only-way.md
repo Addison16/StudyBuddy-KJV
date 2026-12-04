@@ -42,5 +42,5 @@ I know it can sound narrow. But Jesus himself said it, and if our real problem i
 
 ## Go deeper
 read: John 14:1-11; Acts 4:1-12; Acts 17:22-31; 1 Timothy 2:1-7
-- Timothy Keller, The Reason for God, chapter 1 (Dutton, 2008)
+- Timothy Keller, The Reason for God, chapter 1 (Dutton, 2008). Note: the author did not hold to six-day creation
 - Lesslie Newbigin, The Gospel in a Pluralist Society (Eerdmans, 1989)

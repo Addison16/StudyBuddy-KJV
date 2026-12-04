@@ -47,5 +47,5 @@ If there is a God who made the universe, it would not be strange for him to act 
 
 ## Go deeper
 read: John 2:1-11; John 11:1-45; John 20:24-31; 1 Corinthians 15:1-20
-- C. S. Lewis, Miracles (Geoffrey Bles, 1947)
+- C. S. Lewis, Miracles (Geoffrey Bles, 1947). Note: the author did not hold to six-day creation
 - Craig S. Keener, Miracles Today (Baker Academic, 2021)

@@ -80,6 +80,7 @@ export function BiblePicker({ onDone }: { onDone: () => void }) {
                     {'coverage' in s && s.coverage && <span className="badge">{s.coverage}</span>}
                     {'author' in s && <span className="source-by">{s.author}, <cite>{s.work}</cite></span>}
                     <span className="tiny quiet block">{s.description}</span>
+                    {'caution' in s && s.caution && <span className="tiny block source-caution-line"><span aria-hidden>! </span>{s.caution}</span>}
                   </span>
                 </button>
               ))}

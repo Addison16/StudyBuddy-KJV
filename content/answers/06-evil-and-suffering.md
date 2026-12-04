@@ -51,6 +51,6 @@ I don't have a neat answer, and I don't think the Bible gives one. But I do know
 
 ## Go deeper
 read: Psalm 13; Job 38:1-11; Job 42:1-6; Romans 8:18-39; Revelation 21:1-5
-- C. S. Lewis, The Problem of Pain (Geoffrey Bles, 1940)
-- Timothy Keller, Walking with God through Pain and Suffering (Dutton, 2013)
+- C. S. Lewis, The Problem of Pain (Geoffrey Bles, 1940). Note: the author did not hold to six-day creation
+- Timothy Keller, Walking with God through Pain and Suffering (Dutton, 2013). Note: the author did not hold to six-day creation
 - D. A. Carson, How Long, O Lord? 2nd ed. (Baker Academic, 2006)

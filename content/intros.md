@@ -1,9 +1,9 @@
 # Book introductions
 
-One short introduction for each book. Authors and dates follow long-held Jewish and Christian tradition, with a note where scholars differ.
+One short introduction for each book. Authors and dates follow long-held Jewish and Christian tradition and what the Bible itself says.
 
 ## GEN
-author: Moses, by long Jewish and Christian tradition, drawing on earlier records. Many modern scholars see several sources edited later.
+author: Moses, drawing on earlier records. Jesus spoke of Moses as the author of the law (John 5:46-47; Luke 24:44).
 date: Traditionally about 1440 to 1400 BC, during the wilderness years
 purpose: The book of beginnings: creation, the fall, the flood, the nations, and God's call of Abraham and his family. It explains why the world is broken and how God began his plan to bless all nations.
 key: Genesis 1:1; Genesis 3:15; Genesis 12:1-3; Genesis 50:20
@@ -157,7 +157,7 @@ key: Song of Solomon 2:16; Song of Solomon 8:6-7
 christ: Many Christians have also read it as a picture of Christ's love for his bride, the church (Ephesians 5:25-32).
 
 ## ISA
-author: Isaiah son of Amoz. Many modern scholars assign chapters 40 to 66 to later writers; the New Testament quotes both halves under Isaiah's name.
+author: Isaiah son of Amoz, who wrote the whole book. John quotes both halves under Isaiah's name in one passage (John 12:38-41).
 date: Isaiah prophesied about 740 to 680 BC
 purpose: The Holy One of Israel judges sin and promises salvation: a virgin's son, a coming king, a suffering servant, and new heavens and a new earth.
 key: Isaiah 6:1-8; Isaiah 7:14; Isaiah 9:6-7; Isaiah 40:28-31; Isaiah 53:5-6
@@ -185,7 +185,7 @@ key: Ezekiel 18:23; Ezekiel 36:26-27; Ezekiel 37:4-6
 christ: Christ is the true shepherd God promised to send (Ezekiel 34:23, John 10:11), and he gives the new heart and Spirit.
 
 ## DAN
-author: Daniel, by tradition. Many critical scholars date the book to about 165 BC; conservative scholars hold to the sixth century.
+author: Daniel, in the sixth century BC. Jesus called him "Daniel the prophet" (Matthew 24:15). Critics who deny predictive prophecy date the book to about 165 BC.
 date: Daniel lived about 605 to 535 BC in Babylon and Persia
 purpose: Faithfulness in a hostile empire, and visions showing that God rules history and will give an everlasting kingdom to the Son of man.
 key: Daniel 1:8; Daniel 2:44; Daniel 3:17-18; Daniel 7:13-14

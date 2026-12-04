@@ -248,6 +248,7 @@ function NotesDownloads() {
               <div className="grow">
                 <h3>{n.name}</h3>
                 <p className="small quiet" style={{ margin: 0 }}>{n.description}{n.coverage ? ` Covers ${n.coverage.replace(/ only$/, '')} only.` : ''} {fmtBytes(n.bytes)} download.</p>
+                {n.caution && <p className="tiny source-caution-line" style={{ margin: '4px 0 0' }}><span aria-hidden>! </span>{n.caution}</p>}
               </div>
               {s?.status === 'ready' ? (
                 <div className="row">

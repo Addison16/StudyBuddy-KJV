@@ -363,10 +363,40 @@ interface SourceDef {
   /** Books it covers, when not the whole Bible. Every other source must have notes in all 66 books. */
   coverage?: string;
   linksOnly?: boolean;
+  /** Study Buddy's warning for the whole set, and for particular notes (see CAUTIONS). */
+  caution?: string;
+  verseCautions?: { s: number; e: number; text: string }[];
   /** sources.json ids of whole documents shipped beside the notes, copied byte for byte. */
   documents?: string[];
   entries: () => Raw[];
 }
+// Study Buddy's own warnings. The app follows the King James Bible and six-day creation; these sets are kept for
+// their verse-by-verse help, but say where they part from either. The notes' own words are never changed.
+const KJV_CAUTION = 'This commentator sometimes says a KJV word should be translated differently, or follows Greek manuscripts that leave out words the KJV keeps. Study Buddy follows the King James Bible: where a note questions its wording, read the note with care.';
+const COMMA_CAUTION = 'Study Buddy note: this commentator says 1 John 5:7 is not genuine. Study Buddy holds it as Scripture, as the King James Bible prints it. See the hard question "How can God be three persons and still one God?" for why.';
+const at = (b: number, c: number, v1: number, v2 = v1, text: string) => ({ s: vid(b, c, v1), e: vid(b, c, v2), text });
+const COMMA = at(62, 5, 7, 8, COMMA_CAUTION);
+const CAUTIONS: Record<string, { caution: string; verseCautions: { s: number; e: number; text: string }[] }> = {
+  scofield: {
+    caution: `${KJV_CAUTION} Its notes on Genesis 1 also teach the "gap theory", that ages passed between Genesis 1:1 and 1:2, and allow that the days may be long periods. Study Buddy holds to six ordinary days.`,
+    verseCautions: [
+      at(1, 1, 2, 2, 'Study Buddy note: this note teaches the "gap theory", a ruined earlier world between verses 1 and 2. The text does not say this, and Study Buddy holds to a creation in six ordinary days (Exodus 20:11). See the hard question on evolution and the age of the earth.'),
+      at(1, 1, 5, 5, 'Study Buddy note: this note allows that each creation day may be a long period. Study Buddy takes "the evening and the morning" as an ordinary day (Exodus 20:11).'),
+      at(1, 1, 11, 11, 'Study Buddy note: this note puts the fossils in a world before Genesis 1:2. Study Buddy holds that most fossils were laid down in Noah\'s flood.'),
+      COMMA,
+    ],
+  },
+  jfb: {
+    caution: `${KJV_CAUTION} Its note on Genesis 1:2 allows for ages before the six days.`,
+    verseCautions: [at(1, 1, 2, 2, 'Study Buddy note: this note allows that the earth may have lain waste "for ages" before the six days. Study Buddy holds to a creation in six ordinary days (Exodus 20:11).'), COMMA],
+  },
+  barnes: {
+    caution: `${KJV_CAUTION} Its notes on Genesis 1 allow that the earth may have existed for "myriads of ages" before the six days.`,
+    verseCautions: [at(1, 1, 1, 2, 'Study Buddy note: these notes allow for long geological ages before the six days. Study Buddy holds to a creation in six ordinary days (Exodus 20:11).'), COMMA],
+  },
+  clarke: { caution: KJV_CAUTION, verseCautions: [COMMA] },
+  wesley: { caution: "In the New Testament, Wesley's notes quote his own revised wording of the text in places, so a heading may not match the KJV word for word. Study Buddy follows the King James Bible.", verseCautions: [] },
+};
 export const SOURCES: SourceDef[] = [
   { id: 'scofield', name: 'Scofield Reference Notes (1917)', short: 'Scofield', description: "C. I. Scofield's notes on key words and doctrines, from the 1917 edition.", author: 'C. I. Scofield', work: 'The Scofield Reference Bible, 1917 edition', kind: 'commentary', origin: { name: 'CrossWire SWORD module Scofield', url: 'https://www.crosswire.org/sword/modules/ModInfo.jsp?modName=Scofield' }, entries: () => swordEntries('notes-scofield', 'osis') },
   { id: 'tsk', name: 'Treasury of Scripture Knowledge', short: 'Treasury', description: 'Cross references for every verse, word by word, with notes.', author: 'R. A. Torrey and others (from Canne, Browne and Blayney)', work: 'The Treasury of Scripture Knowledge, about 1880', kind: 'cross-references', origin: { name: 'MySword', url: 'https://mysword-bible.info/download-mysword/commentaries' }, entries: () => myswordEntries(src('notes-tsk').file).map((r) => ({ ...r, raw: repairTreasury(r.raw) })) },
@@ -454,6 +484,7 @@ if (isMain) {
     manifest.push({
       id: def.id, name: def.name, short: def.short, description: def.description, credit: s.credit, license: s.license,
       author: def.author, work: def.work, kind: def.kind, origin: from,
+      ...(CAUTIONS[def.id] ? { caution: CAUTIONS[def.id].caution, ...(CAUTIONS[def.id].verseCautions.length ? { verseCautions: CAUTIONS[def.id].verseCautions } : {}) } : {}),
       ...(s.licenseUrl ? { licenseUrl: s.licenseUrl } : {}), ...(def.coverage ? { coverage: def.coverage } : {}), ...(def.linksOnly ? { linksOnly: true } : {}), ...(documents.length ? { documents } : {}),
       books, bytes: total,
     });

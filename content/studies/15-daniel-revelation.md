@@ -63,7 +63,7 @@ check: What did Nebuchadnezzar see in the furnace?
 - Four men loose, walking in the fire, unhurt *
 - An empty furnace
 explain: "Lo, I see four men loose, walking in the midst of the fire, and they have no hurt; and the form of the fourth is like the Son of God" (Daniel 3:25).
-teach: The king called the fourth figure "like the Son of God", which can also be translated "like a son of the gods". He later called him an angel (verse 28). Many Christians have seen here a pre-incarnate appearance of Christ, while others see an angel sent by God. Either way, God did not keep them from the fire. He met them in it.
+teach: The king said the fourth figure was "like the Son of God" (Daniel 3:25). Some modern versions change this to "a son of the gods", but the KJV keeps the reading that points to Christ. The king later spoke of God's angel (verse 28), and many Christians see here the Son of God himself, appearing before he was born at Bethlehem, as the angel of the LORD does elsewhere in the Old Testament. Either way, God did not keep them from the fire. He met them in it.
 The only things the fire burned were their bonds. They came out free, without even the smell of smoke.
 reflect: Is your faithfulness to God conditional on him doing what you want? What would "But if not" faith look like in your situation?
 memorize: Daniel 3:17-18
