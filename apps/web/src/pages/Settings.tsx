@@ -1,12 +1,13 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { Download, FileText, Trash2, Smartphone, LogOut } from 'lucide-react';
+import { Download, FileText, Trash2, Smartphone, LogOut, Play } from 'lucide-react';
 import { AI_PROVIDER_KINDS, type AiProviderKind } from '@sb/shared';
 import { api, del, fmtBytes, fmtDate, get, patch, post, put } from '../lib/api';
 import { downloadPack, refreshPackStates, removePack, usePackState, type PackInfo } from '../lib/library';
 import { downloadNotesSource, refreshNotesState, removeNotesSource, useNotesDownloads } from '../lib/notes';
 import { setPrefs, usePrefs } from '../lib/prefs';
 import { keptBytes, removeKeptAudio, useKeepState } from '../lib/audio';
+import { betterVoiceTip, chooseVoice, currentVoice, isNatural, preview, stopSpeech, useChosenVoice, useVoices, voiceScore } from '../lib/speech';
 import { newPasswordProblem, type NotesSource } from '@sb/shared';
 import { useSession, useMe, type AiProvider } from '../lib/session';
 import { ErrorBox, Seg, Tabs, toast, useTitle } from '../components/ui';
@@ -23,6 +24,41 @@ function Row({ label, hint, children }: { label: string; hint?: string; children
       {children}
     </div>
   );
+}
+
+/** The device's own voice: which one reads, a sample to try it, and how fast it reads. */
+function DeviceVoice({ rate }: { rate: number }) {
+  const voices = useVoices();
+  const chosen = useChosenVoice();
+  const best = voices.find((v) => voiceScore(v) > -40) ?? voices[0];
+  const now = currentVoice();
+  const tip = isNatural(now) ? null : betterVoiceTip();
+  useEffect(() => () => stopSpeech(), []);
+  if (!('speechSynthesis' in window)) return null;
+  return (
+    <>
+      <Row label="Device voice" hint={voices.length ? "Natural voices are listed first. Each phone or computer keeps its own choice, because each has its own voices." : 'This browser has no voices for reading aloud yet. Some load a moment after the page opens.'}>
+        <div className="row" style={{ gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+          <select className="select" style={{ maxWidth: 260 }} value={chosen && voices.some((v) => v.voiceURI === chosen) ? chosen : ''} onChange={(e) => chooseVoice(e.target.value)} aria-label="Device voice" disabled={!voices.length}>
+            <option value="">Best on this device{best ? ` (${voiceLabel(best)})` : ''}</option>
+            {voices.map((v) => (
+              <option key={v.voiceURI} value={v.voiceURI}>{voiceLabel(v)}{isNatural(v) ? ' · natural' : ''}</option>
+            ))}
+          </select>
+          <button className="btn small" onClick={() => preview(chosen, rate)} disabled={!voices.length} aria-label="Try it: hear this voice"><Play aria-hidden /> Try it</button>
+        </div>
+      </Row>
+      {tip && <p className="small quiet voice-tip">For a more natural voice: {tip}</p>}
+      <Row label="Reading speed" hint="For the device's voice. Recordings have their own speed button.">
+        <Seg label="Reading speed" value={rate} onChange={(speechRate) => setPrefs({ speechRate })} items={[{ id: 0.85, label: 'Slower' }, { id: 0.95, label: 'Normal' }, { id: 1.1, label: 'Faster' }]} />
+      </Row>
+    </>
+  );
+}
+
+/** "Microsoft Aria Online (Natural) - English (United States)" is shown as "Aria (Natural), English (United States)". */
+function voiceLabel(v: SpeechSynthesisVoice) {
+  return v.name.replace(/^(Microsoft|Google|Apple)\s+/i, '').replace(/\s+Online\b/i, '').replace(/\s+-\s+/, ', ');
 }
 
 export function Settings() {
@@ -68,9 +104,10 @@ function Reading() {
       </Row>
       <Row label="Layout"><Seg label="Layout" value={p.layout} onChange={(layout) => setPrefs({ layout })} items={[{ id: 'paragraph', label: 'Paragraphs' }, { id: 'verse', label: 'Verse by verse' }]} /></Row>
       <Row label="Words of Christ in red"><input type="checkbox" className="switch" checked={p.redLetters} onChange={(e) => setPrefs({ redLetters: e.target.checked })} aria-label="Words of Christ in red" /></Row>
-      <Row label="Read aloud with" hint="A person's voice plays recordings LibriVox volunteers made of the KJV, given to the public domain. Each book can be kept for offline listening from the player. The device's voice works offline with nothing to download.">
+      <Row label="Read aloud with" hint="A person's voice plays recordings LibriVox volunteers made of the KJV, given to the public domain. Each book can be kept for offline listening from the player. The device's voice works offline with nothing to download, and reads the Apocrypha, which has no recordings.">
         <Seg label="Read aloud with" value={p.voice} onChange={(voice) => setPrefs({ voice })} items={[{ id: 'human', label: "A person's voice" }, { id: 'device', label: "The device's voice" }]} />
       </Row>
+      <DeviceVoice rate={p.speechRate} />
       <Row label="Study tools" hint="Simple: highlights, notes, bookmarks and the word helper. Full adds tappable Hebrew and Greek words and the study panel beside the text on a wide screen.">
         <Seg label="Study tools" value={p.tools} onChange={(tools) => setPrefs({ tools })} items={[{ id: 'simple', label: 'Simple' }, { id: 'full', label: 'Full' }]} />
       </Row>

@@ -42,7 +42,20 @@ function rawGet(url: string, hops = 5): Promise<Buffer> {
   });
 }
 
+/** Downloads with a few tries: a host can drop one connection (CrossWire did during a CI build), and the Docker build has no curl to fall back on. */
 async function download(url: string): Promise<Buffer> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await downloadOnce(url);
+    } catch (err) {
+      if (attempt >= 4) throw err;
+      console.warn(`  try ${attempt} failed (${(err as Error).message}), trying again`);
+      await new Promise((r) => setTimeout(r, 2000 * attempt));
+    }
+  }
+}
+
+async function downloadOnce(url: string): Promise<Buffer> {
   try {
     const res = await fetch(url, { headers: HEADERS });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -57,7 +70,13 @@ async function download(url: string): Promise<Buffer> {
   } catch (err) {
     // Some networks only allow traffic through a proxy that curl honours and Node's fetch does not.
     console.warn(`  fetch failed (${(err as Error).message}), trying curl`);
-    return execFileSync('curl', ['-sSfL', url], { maxBuffer: 128 * 1024 * 1024 });
+    try {
+      return execFileSync('curl', ['-sSfL', url], { maxBuffer: 128 * 1024 * 1024 });
+    } catch (e) {
+      // No curl (as in the Docker build): report the download's own error.
+      if ((e as NodeJS.ErrnoException).code === 'ENOENT') throw err;
+      throw e;
+    }
   }
 }
 
