@@ -45,7 +45,7 @@ function DeviceVoice({ rate }: { rate: number }) {
               <option key={v.voiceURI} value={v.voiceURI}>{voiceLabel(v)}{isNatural(v) ? ' · natural' : ''}</option>
             ))}
           </select>
-          <button className="btn small" onClick={() => preview(chosen, rate)} disabled={!voices.length} aria-label="Try this voice"><Play aria-hidden /> Try it</button>
+          <button className="btn small" onClick={() => preview(chosen, rate)} disabled={!voices.length} aria-label="Try it: hear this voice"><Play aria-hidden /> Try it</button>
         </div>
       </Row>
       {tip && <p className="small quiet voice-tip">For a more natural voice: {tip}</p>}
