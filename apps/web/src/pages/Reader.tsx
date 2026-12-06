@@ -22,6 +22,7 @@ import { useGame } from '../components/Game';
 import { ListenBar } from '../components/ListenBar';
 import { VersePicture } from '../components/VersePicture';
 import { audioFor, useAudioIndex } from '../lib/audio';
+import { speak, spokenBook, stopSpeech } from '../lib/speech';
 import { warmPlaces } from '../lib/places';
 import { useTimeline } from '../lib/timeline';
 import { chapterAct, logActs, logFirst } from '../lib/game';
@@ -190,8 +191,19 @@ export function Reader() {
 
   function stopSpeaking() {
     speakRun.current++;
-    speechSynthesis?.cancel();
+    stopSpeech();
+    markReading(0);
     setSpeaking(false);
+  }
+  /** Shows which verse the device voice is reading, and keeps it on screen. */
+  function markReading(n: number) {
+    document.querySelectorAll('.is-reading').forEach((el) => el.classList.remove('is-reading'));
+    if (!n) return;
+    const el = document.querySelector<HTMLElement>(`.reader [data-v="${n}"]`);
+    if (!el) return;
+    el.classList.add('is-reading');
+    const r = el.getBoundingClientRect();
+    if (r.top < 80 || r.bottom > window.innerHeight - 120) el.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }
   const recording = book && !isApocrypha(book) && prefs.voice !== 'device' ? audioFor(audioIdx, book.id, ch) : null;
   function readAloud() {
@@ -199,27 +211,26 @@ export function Reader() {
     if (speaking) return stopSpeaking();
     if (listening) return setListening(false);
     if (recording) return setListening(true);
-    const u = new SpeechSynthesisUtterance(`${book.name} chapter ${ch}. ` + chapter.v.map(verseText).join(' '));
-    u.rate = 0.95;
     // Listening to the end counts the chapter. Stopping early, or turning the page, does not.
     const heard = { book: book.id, ch };
     const run = ++speakRun.current;
-    let failed = false;
-    u.onerror = () => {
-      failed = true;
-    };
-    u.onend = () => {
-      if (run !== speakRun.current) return;
-      setSpeaking(false);
-      if (!failed && !isApocrypha(book)) void logActs([chapterAct(heard.book, heard.ch, 'listen')]);
-    };
-    speechSynthesis.cancel();
-    speechSynthesis.speak(u);
-    setSpeaking(true);
+    const title = chapter.d ? chapter.d.map(tokenText).join('').trim() : '';
+    const items = [{ n: 0, text: book.id === 'PSA' ? `Psalm ${ch}.` : `${spokenBook(book.name)}, chapter ${ch}.` }, ...(title ? [{ n: 0, text: title }] : []), ...chapter.v.map((v, i) => ({ n: i + 1, text: verseText(v) }))];
+    const ok = speak(items, {
+      rate: prefs.speechRate,
+      onVerse: (n) => run === speakRun.current && markReading(n),
+      onDone: (done) => {
+        if (run !== speakRun.current) return;
+        markReading(0);
+        setSpeaking(false);
+        if (done && !isApocrypha(book)) void logActs([chapterAct(heard.book, heard.ch, 'listen')]);
+      },
+    });
+    setSpeaking(ok);
   }
   useEffect(() => () => {
     speakRun.current++;
-    speechSynthesis?.cancel();
+    stopSpeech();
   }, []);
 
   const selIds = sel.map((n) => base + n);

@@ -15,7 +15,12 @@ To update a running server: make a backup (Admin, Storage and backups), then run
 
 ### Better
 
+- **A more natural device voice.** When a chapter is read with the device's own voice (the Apocrypha, or when you choose it), Study Buddy now picks the most natural English voice the phone or computer has, such as Edge's Natural voices, Apple's Enhanced and Premium voices and Google's voices, instead of the first one listed. It reads verse by verse with a short pause between verses, says "First Kings" and "Lord" instead of spelling out capitals, and marks the verse being read so you can follow along. Settings has a voice picker with a **Try it** button, a reading speed, and a tip for adding a better voice when the device only has basic ones.
 - Every new work was checked like the others: every reference points at a verse that exists, the dictionaries' words were compared with a second copy from CCEL, Ryle with a reading of the 1857 printing, and each sermon's printed text with its verse. See [docs/kjv-accuracy.md](docs/kjv-accuracy.md).
+
+### Fixed
+
+- **The Docker image builds again.** CrossWire re-zips its Matthew Henry Concise module every day, so the pinned checksum failed and no image was published after 0.4.0, which also kept the LibriVox recordings off servers. The build now accepts a new zip when every file inside matches the checked copy, and the Henry notes check gives the same result as before.
 
 ### Changed
 

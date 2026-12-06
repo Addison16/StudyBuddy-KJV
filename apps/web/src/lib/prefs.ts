@@ -22,6 +22,8 @@ export interface Prefs {
   compare: string;
   /** Read aloud with a person's voice (LibriVox recordings) or the device's own voice. */
   voice: 'human' | 'device';
+  /** How fast the device's voice reads: 0.85 slower, 1 normal, 1.15 faster. Recordings have their own speed button. */
+  speechRate: number;
 }
 
 const DEFAULTS: Prefs = {
@@ -39,6 +41,7 @@ const DEFAULTS: Prefs = {
   edition: 'kjv',
   compare: '',
   voice: 'human',
+  speechRate: 0.95,
 };
 
 let prefs: Prefs = { ...DEFAULTS, ...safeParse(localStorage.getItem('sb-prefs')) };
