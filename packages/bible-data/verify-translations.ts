@@ -73,6 +73,13 @@ const KNOWN: Record<string, [string, string][]> = {
     ['JHN 3:16', 'For God so loved the world, as to give his only begotten Son'],
     ['1JN 5:7', 'the Father, the Word, and the Holy Ghost'],
     ['SUS 1:1', 'Joakim'],
+    // The Vulgate's order is the other way round in these two pairs.
+    ['MAT 5:4', 'Blessed are they that mourn'],
+    ['MAT 5:5', 'Blessed are the meek'],
+    ['PHP 1:16', 'And some out of contention preach Christ'],
+    ['PHP 1:17', 'Some out of charity'],
+    // A verse covering two KJV verses goes on the first ("Salute one another… All the saints salute you").
+    ['2CO 13:12', 'Salute one another with a holy kiss'],
   ],
   asv: [
     ['GEN 1:1', 'In the beginning God created the heavens and the earth.'],

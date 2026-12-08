@@ -451,6 +451,22 @@ function alignBook(
     else if (b === 4) { to[i - 1] = j - 1; i--; j -= 2; }
     else throw new Error(`${src.id}: alignment failed`);
   }
+  // A verse of the translation that covers two KJV verses goes on the first of them, as a joined verse
+  // ("\v 12-13") is numbered: where the path put it on the second and left the first empty, and it
+  // shares words with the first, it moves back.
+  const used = new Map<number, number>();
+  to.forEach((j) => used.set(j, (used.get(j) ?? 0) + 1));
+  for (let i = 0; i < n; i++) {
+    const j = to[i];
+    const prev = j - 1;
+    if (prev < 0 || used.has(prev) || used.get(j) !== 1 || slots[prev].c !== slots[j].c || slots[prev].v === 0) continue;
+    const here = like(i, prev);
+    const before = i > 0 && slots[to[i - 1]].c === slots[prev].c ? like(i - 1, prev) : 0;
+    if (here < 0.25 || here < before) continue;
+    to[i] = prev;
+    used.delete(j);
+    used.set(prev, 1);
+  }
   let total = 0;
   sverses.forEach((sv, i) => {
     const slot = slots[to[i]];
@@ -583,6 +599,8 @@ export interface TranslationConfig {
   source: string;
   parse?: ParseOptions;
   map: Omit<MapOptions, 'short'>;
+  /** Pairs of verses the translation prints in the opposite order to the KJV, swapped before its verses are placed by their words. */
+  swaps?: [string, string][];
   /** Apocrypha the translation prints inside Esther and Daniel, taken out into their own books (Douay-Rheims). */
   apocryphaParts?: boolean;
   /** Whole Apocrypha books it prints. */
@@ -594,7 +612,9 @@ export const TRANSLATIONS: TranslationConfig[] = [
   { id: 'webster', source: 'tr-webster', map: { kjvParagraphs: true, titlesInVerse1: true } },
   { id: 'ylt', source: 'tr-ylt', map: { kjvParagraphs: true, titlesInVerse1: true } },
   { id: 'darby', source: 'tr-darby', parse: { brackets: true }, map: {} },
-  { id: 'dra', source: 'tr-dra', map: { alignBooks: 'all', titlesInVerse1: true }, apocryphaParts: true, apocryphaBooks: ['TOB', 'JDT', 'WIS', 'SIR', 'BAR', '1MA', '2MA'] },
+  // The Vulgate orders two pairs of verses the other way round: the meek before the mourners (Matthew
+  // 5:4-5), and the preachers of charity before those of contention (Philippians 1:16-17).
+  { id: 'dra', source: 'tr-dra', swaps: [['MAT 5:4', 'MAT 5:5'], ['PHP 1:16', 'PHP 1:17']], map: { alignBooks: 'all', titlesInVerse1: true }, apocryphaParts: true, apocryphaBooks: ['TOB', 'JDT', 'WIS', 'SIR', 'BAR', '1MA', '2MA'] },
   { id: 'asv', source: 'tr-asv', map: {} },
   // The WEB prints the closing praise of Romans (16:25-27 in the KJV) after Romans 14:23, as some Greek copies do.
   { id: 'web', source: 'tr-web', map: { moves: { 'ROM 14:24': 'ROM 16:25', 'ROM 14:25': 'ROM 16:26', 'ROM 14:26': 'ROM 16:27' } } },
@@ -612,7 +632,14 @@ export function buildTranslation(cfg: TranslationConfig, short: string, files: R
   for (const [name, raw] of Object.entries(files)) {
     if (!name.endsWith('.usfm')) continue;
     const b = parseUsfm(raw, cfg.parse);
-    if (b) books.push(b);
+    if (!b) continue;
+    for (const [x, y] of cfg.swaps ?? []) {
+      const at = (r: string) => b.verses.findIndex((sv) => `${b.id} ${sv.c}:${sv.v}` === r);
+      const i = at(x), k = at(y);
+      if (x.startsWith(b.id) && (i < 0 || k < 0)) throw new Error(`${cfg.id}: cannot swap ${x} and ${y}`);
+      if (i >= 0 && k >= 0) [b.verses[i], b.verses[k]] = [b.verses[k], b.verses[i]];
+    }
+    books.push(b);
   }
   const stats = { ...emptyStats(), books: 0, apocrypha: 0, apocryphaVerses: 0, byBook: {} as Record<string, 'number' | 'words'> };
   const text: Record<string, Chapter[]> = {};

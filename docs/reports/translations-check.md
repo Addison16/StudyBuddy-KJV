@@ -10,7 +10,7 @@ Highlights, notes and bookmarks are kept by KJV verse, so every translation is s
 | Webster Bible (1833) | 66 | 31102 | 0 | – | 0 | 116 | 0 | 0 | 0 (0 verses) |
 | Young’s Literal Translation (1898) | 66 | 31102 | 0 | – | 0 | 110 | 0 | 0 | 0 (0 verses) |
 | Darby Translation (1890) | 66 | 31099 | 0 | – | 0 | 0 | 3 | 0 | 0 (0 verses) |
-| Douay-Rheims Bible (1899) | 66 | 0 | 31156 | 67% | 0 | 28 | 0 | 54 | 11 (4655 verses) |
+| Douay-Rheims Bible (1899) | 66 | 0 | 31156 | 67% | 0 | 28 | 0 | 52 | 11 (4655 verses) |
 | American Standard Version (1901) | 66 | 31102 | 0 | – | 0 | 0 | 16 | 0 | 0 (0 verses) |
 | World English Bible (2020) | 66 | 31103 | 0 | – | 3 | 0 | 4 | 0 | 0 (0 verses) |
 | Berean Standard Bible (2022) | 66 | 31086 | 0 | – | 0 | 0 | 16 | 0 | 0 (0 verses) |
@@ -19,9 +19,9 @@ Highlights, notes and bookmarks are kept by KJV verse, so every translation is s
 
 Source: The Geneva Bible, 1599 edition, in its original spelling. eBible.org transcription (enggnv). License: Public domain. https://ebible.org/Scriptures/enggnv_usfm.zip
 
-Placed by their words: Numbers, 1 Samuel, 2 Samuel, Esther, Job, Psalms, Proverbs, Ecclesiastes, Song of Solomon, Isaiah, Jeremiah, Ezekiel, Daniel, Hosea, Haggai, Luke, Romans, 2 Corinthians, Galatians, 2 John, Revelation. 332 verses carry the translation's own number.
+Placed by their words: Numbers, 1 Samuel, 2 Samuel, Esther, Job, Psalms, Proverbs, Ecclesiastes, Song of Solomon, Isaiah, Jeremiah, Ezekiel, Daniel, Hosea, Haggai, Luke, Romans, 2 Corinthians, Galatians, 2 John, Revelation. 326 verses carry the translation's own number.
 
-Joined to the verse before or after (15): 2SA 1:27, EST 2:22, JOB 6:30, PSA 13:6, PSA 72:20, PRO 8:33, SNG 1:1, ISA 52:14, JER 49:39, EZK 20:49, LUK 15:31, ROM 1:31, 2CO 13:13, GAL 1:21, 2JN 1:11.
+Joined to the verse before or after (15): 2SA 1:27, EST 2:23, JOB 6:30, PSA 13:6, PSA 72:20, PRO 8:34, SNG 1:1, ISA 52:15, JER 49:39, EZK 20:49, LUK 15:32, ROM 1:31, 2CO 13:13, GAL 1:22, 2JN 1:12.
 
 Verses placed with few words in common with the KJV verse (15; most are lists of names spelled differently, or a freer wording). Checked by eye where listed in verify-translations.ts:
 
@@ -45,9 +45,9 @@ Left out by the translation (3): MAT 23:14, ACT 8:37, ACT 15:34.
 
 Source: The Holy Bible, Douay-Rheims version, Challoner revision, American edition of 1899 (John Murphy Company). eBible.org (engDRA). License: Public domain. https://ebible.org/Scriptures/engDRA_usfm.zip
 
-Placed by their words: every book. 3003 verses carry the translation's own number.
+Placed by their words: every book. 2996 verses carry the translation's own number.
 
-Joined to the verse before or after (54): GEN 49:32, GEN 50:23, EXO 38:25, EXO 39:19, EXO 39:20, EXO 40:14, EXO 40:15, LEV 15:23, LEV 25:14, LEV 26:45, NUM 11:35, NUM 15:12, NUM 15:15, NUM 27:3, NUM 35:23, JOS 21:36, JOS 21:39, JDG 21:24, 1CH 11:33, 1CH 11:47, 1CH 20:8, NEH 3:31, NEH 7:46, NEH 12:33, JOB 42:17, PSA 13:6, PSA 20:8, PSA 44:21, PSA 56:11, PSA 72:2, PSA 73:24, PSA 100:1, PSA 109:1, PSA 109:17, PSA 130:4, PRO 2:3, SNG 1:1, ISA 46:12, JER 37:4, EZK 2:10, MIC 5:12, MAT 5:5, MAT 17:14, MRK 4:40, LUK 9:44, ACT 7:56, ACT 8:8, ACT 14:7, ACT 19:41, 2CO 13:12, PHP 1:16, 1TH 4:12, 2TH 2:11, REV 20:7.
+Joined to the verse before or after (52): GEN 49:32, GEN 50:23, EXO 38:25, EXO 39:19, EXO 39:20, EXO 40:14, EXO 40:15, LEV 15:23, LEV 25:14, LEV 26:46, NUM 11:35, NUM 15:12, NUM 15:16, NUM 27:3, NUM 35:23, JOS 21:36, JOS 21:39, JDG 21:25, 1CH 11:33, 1CH 11:47, 1CH 20:8, NEH 3:32, NEH 7:46, NEH 12:33, JOB 42:17, PSA 13:6, PSA 20:9, PSA 44:22, PSA 56:12, PSA 72:2, PSA 73:24, PSA 100:1, PSA 109:2, PSA 109:18, PSA 130:4, PRO 2:3, SNG 1:1, ISA 46:12, JER 37:4, EZK 2:10, MIC 5:13, MAT 17:15, MRK 4:41, LUK 9:44, ACT 7:56, ACT 8:9, ACT 14:7, ACT 19:41, 2CO 13:13, 1TH 4:12, 2TH 2:11, REV 20:8.
 
 Verses placed with few words in common with the KJV verse (200; most are lists of names spelled differently, or a freer wording). Checked by eye where listed in verify-translations.ts:
 
