@@ -270,6 +270,12 @@ function Offline() {
 /** Reference notes: each book is kept once it is read; here a whole source can be kept for offline use. */
 function NotesDownloads() {
   const state = useNotesDownloads();
+  const p = usePrefs();
+  const shown = p.shownNoteSets ?? [];
+  const setShown = (id: string, on: boolean) => setPrefs({
+    shownNoteSets: on ? [...shown.filter((x) => x !== id), id] : shown.filter((x) => x !== id),
+    ...(!on && p.notesSource === id ? { notesSource: 'kjv1611' } : {}),
+  });
   const [list, setList] = useState<NotesSource[]>([]);
   useEffect(() => {
     void refreshNotesState().then((l) => setList(l.filter((n) => n.kind !== 'books'))).catch(() => undefined);
@@ -289,6 +295,12 @@ function NotesDownloads() {
                 <h3>{n.name}</h3>
                 <p className="small quiet" style={{ margin: 0 }}>{n.description}{n.coverage ? ` Covers ${n.coverage.replace(/ only$/, '')} only.` : ''} {fmtBytes(n.bytes)} download.</p>
                 {n.caution && <p className="tiny source-caution-line" style={{ margin: '4px 0 0' }}><span aria-hidden>! </span>{n.caution}</p>}
+                {n.optIn && (
+                  <label className="row mt opt-in-row">
+                    <input type="checkbox" className="switch" checked={shown.includes(n.id)} onChange={(e) => setShown(n.id, e.target.checked)} />
+                    <span className="small">Show in the notes picker. <span className="quiet">Hidden until you turn it on, because it sometimes questions the King James Bible.</span></span>
+                  </label>
+                )}
               </div>
               {s?.status === 'ready' ? (
                 <div className="row">

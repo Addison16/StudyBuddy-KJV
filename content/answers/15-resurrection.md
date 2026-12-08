@@ -50,5 +50,5 @@ I believe it because of the evidence. Historians agree Jesus died, the disciples
 ## Go deeper
 read: 1 Corinthians 15:1-28; Luke 24; John 20-21; Acts 2:22-36
 - Lee Strobel, The Case for Christ (Zondervan, 1998)
-- N. T. Wright, Surprised by Hope (HarperOne, 2008). Note: the author did not hold to six-day creation
+- Henry M. Morris, Many Infallible Proofs (Creation-Life Publishers, 1974)
 - Gary R. Habermas and Michael R. Licona, The Case for the Resurrection of Jesus (Kregel, 2004)

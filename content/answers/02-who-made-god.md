@@ -43,5 +43,5 @@ Great question. Only things that begin need a maker. Something has to exist with
 
 ## Go deeper
 read: Psalm 90:1-4; Isaiah 40:12-31; John 1:1-3; Hebrews 11:3
-- C. S. Lewis, Miracles, chapter 2 (Geoffrey Bles, 1947). Note: the author did not hold to six-day creation
+- Ray Comfort, God Doesn't Believe in Atheists (Bridge-Logos, 1993)
 - Jason Lisle, The Ultimate Proof of Creation (Master Books, 2009)

@@ -102,6 +102,8 @@ export interface NotesSource {
   licenseUrl?: string;
   /** Set when the source covers only part of the Bible ("Psalms only"). */
   coverage?: string;
+  /** Hidden from the notes pickers until a person turns it on in Settings (sets that question the KJV text). */
+  optIn?: boolean;
   /** Study Buddy's own warning, shown with the set, where it parts from the King James Bible or from six-day creation. */
   caution?: string;
   /** Study Buddy's own warnings on particular notes, by verse id range (vid). Shown above that note; the note itself is unchanged. */

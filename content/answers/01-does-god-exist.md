@@ -45,6 +45,6 @@ I think the best explanation for why there is something rather than nothing, why
 
 ## Go deeper
 read: Psalm 19; Romans 1:18-25; Acts 17:22-31; John 1:1-18
-- C. S. Lewis, Mere Christianity, book 1 (on the moral law). Note: the author did not hold to six-day creation
-- Timothy Keller, The Reason for God (Dutton, 2008). Note: the author did not hold to six-day creation
+- Ray Comfort, God Doesn't Believe in Atheists (Bridge-Logos, 1993)
+- Henry M. Morris, Many Infallible Proofs (Creation-Life Publishers, 1974)
 - Jason Lisle, Taking Back Astronomy (Master Books, 2006), a creation astronomer on what the heavens show

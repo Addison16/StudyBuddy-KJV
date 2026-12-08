@@ -10,7 +10,7 @@ Studies people write inside the app use the study builder instead. These files a
 - Where faithful Christians disagree (baptism, spiritual gifts, the millennium, election and so on), do not take a side. Add a short **Where Christians differ** paragraph that states each main view fairly and names what all of them agree on.
 - Two things are not left open, by the owner's decision: **creation** and **the Bible's text**. Teach six-day creation about six thousand years ago and a worldwide flood, and treat the King James Bible (with the Hebrew and Greek texts behind it) as God's preserved word, including verses modern versions leave out, such as 1 John 5:7. Say plainly that other views exist and why the app does not follow them.
 - Give creation-science arguments as what a named person argues ("Kent Hovind argues...", with the source), and say honestly when most mainstream scientists disagree. Never present a disputed claim as settled science, and never invent or stretch evidence.
-- Do not recommend books by authors who teach evolution or old-earth creation for those subjects. Where such an author's book is listed for another subject, add "Note: the author did not hold to six-day creation".
+- Do not recommend books by authors who teach or allow for evolution or old-earth creation, on any subject (the owner's decision, Dec 8 2026).
 - Write plainly. Short sentences, everyday words, and explain any KJV word or church word the first time it appears.
 - Quote the KJV exactly. Quote other books only when you can cite them, and label claims about history or science honestly.
 

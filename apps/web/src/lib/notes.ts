@@ -22,6 +22,9 @@ export const NOTE_KINDS: { kind: NotesSource['kind']; label: string }[] = [
   { kind: 'books', label: 'Books and charts (PDF)' },
 ];
 
+/** The sets a person can pick: every set except the hidden-by-default ones they have not turned on in Settings. */
+export const pickable = (list: NotesSource[] | null, shown: string[] | undefined): NotesSource[] => (list ?? []).filter((s) => !s.optIn || (shown ?? []).includes(s.id));
+
 let sources: NotesSource[] | null = null;
 /** A list saved by an older version of the app lacks who, what and where: filled in so nothing breaks until it refreshes. */
 const complete = (s: NotesSource): NotesSource => ({ ...s, author: s.author ?? s.name, work: s.work ?? s.name, kind: s.kind ?? 'commentary', origin: s.origin ?? { name: 'the Study Buddy server', url: '/' } });

@@ -40,5 +40,5 @@ I used to think that too. But when I look at what God's standard really is, lovi
 
 ## Go deeper
 read: Luke 18:9-14; Romans 3:9-28; Ephesians 2:1-10; Philippians 3:4-9
-- John Stott, Basic Christianity (Inter-Varsity Press, 1958). Note: the author did not hold to six-day creation
+- Ray Comfort, Hell's Best Kept Secret (Whitaker House, 1989)
 - Greg Gilbert, What Is the Gospel? (Crossway, 2010)

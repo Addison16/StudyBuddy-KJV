@@ -44,5 +44,5 @@ He did, though often in ways that fit his culture. He forgave sins, which only G
 
 ## Go deeper
 read: John 1:1-18; John 5:16-27; John 8:48-59; Philippians 2:5-11; Colossians 1:15-20
-- C. S. Lewis, Mere Christianity, book 2, chapter 3 (Geoffrey Bles, 1952). Note: the author did not hold to six-day creation
+- Henry M. Morris, Many Infallible Proofs (Creation-Life Publishers, 1974)
 - Robert M. Bowman Jr. and J. Ed Komoszewski, Putting Jesus in His Place (Kregel, 2007)

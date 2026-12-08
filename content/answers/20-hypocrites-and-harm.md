@@ -45,5 +45,4 @@ You're right, and I'm sorry. Christians have done real harm, and Jesus himself w
 
 ## Go deeper
 read: Matthew 23; Matthew 7:15-27; John 13:31-35; 1 Corinthians 13
-- Timothy Keller, The Reason for God, chapter 4 (Dutton, 2008). Note: the author did not hold to six-day creation
 - Rebecca McLaughlin, Confronting Christianity (Crossway, 2019)

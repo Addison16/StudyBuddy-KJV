@@ -26,6 +26,8 @@ To update a running server: make a backup (Admin, Storage and backups), then run
 
 - **Creation and the King James Bible, stated plainly.** The hard question on evolution and the age of the earth now teaches six-day creation about six thousand years ago and a worldwide flood, with creation arguments credited by name (Kent Hovind, Henry Morris, the ICR's RATE project) and honest about where mainstream scientists disagree. Books by authors who teach evolution or long ages (Francis Collins, Hugh Ross, John Lennox, William Lane Craig, Alister McGrath) were replaced with creation authors. The Genesis study teaches six ordinary days and a global flood. 1 John 5:7, Daniel 3:25 and the authorship of Genesis, Isaiah and Daniel now follow the King James Bible and the Bible's own words. ([#19](https://github.com/Addison16/StudyBuddy-KJV/pull/19))
 - **Warnings on note sets that question the KJV.** Scofield, Jamieson-Fausset-Brown, Barnes and Clarke show a Study Buddy warning that they sometimes correct the KJV, and a note above their comments on 1 John 5:7 and on the "gap theory" and long ages in Genesis 1. Wesley's set says his New Testament headings use his own revised wording. The notes themselves are unchanged. ([#19](https://github.com/Addison16/StudyBuddy-KJV/pull/19))
+- **Note sets that question the KJV are hidden until you turn them on.** Scofield, Jamieson-Fausset-Brown, Barnes and Clarke no longer appear in the notes pickers. Each can be turned on, after its warning, in Settings under Reference notes.
+- **Reading lists use six-day creation authors.** Books by C. S. Lewis, Timothy Keller, N. T. Wright and John Stott in the hard questions' reading lists are replaced with books by Ray Comfort, Henry M. Morris and Ken Ham.
 
 ## 0.4.0 (2026-12-04)
 
