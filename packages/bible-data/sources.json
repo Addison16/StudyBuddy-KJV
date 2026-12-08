@@ -5,7 +5,7 @@
       "id": "kjv",
       "file": "eng-kjv2006_usfm.zip",
       "url": "https://ebible.org/Scriptures/eng-kjv2006_usfm.zip",
-      "sha256": "b6faa67117ccaba49df9e7df224a553f11758ae7c5d58f0f7979e2b73ac4480b",
+      "sha256": "78f16ccdd16a03866285e103a0bb147480efaab6466d345e6de26a6cf0486d92",
       "license": "Public domain",
       "credit": "King James Version (1769 standard text) with Strong's numbers, from eBible.org"
     },
@@ -48,7 +48,7 @@
       "id": "cross-references",
       "file": "cross-references.zip",
       "url": "https://a.openbible.info/data/cross-references.zip",
-      "sha256": "bae14b4b409c00551173115e44c0376611739849a74f3837517a7792ec7141d9",
+      "sha256": "ec8144fd34f09d0f4790f1ea13f38a61d3e9d2ac98852343a9f2647c9781d85f",
       "license": "CC BY 4.0",
       "credit": "Cross references from OpenBible.info, drawn mainly from the Treasury of Scripture Knowledge"
     },
@@ -380,7 +380,7 @@
       "id": "kjv-apocrypha",
       "file": "eng-kjv_usfm.zip",
       "url": "https://ebible.org/Scriptures/eng-kjv_usfm.zip",
-      "sha256": "9d37aa78180ceefd5e4aeeaedceccf16f21484e5eb17d5662e8beff31bc3d8a5",
+      "sha256": "2d88d0a00a0af0862457416c15656f617cfa64fe4c52b68cd8c4127302385508",
       "credit": "King James Version with the Apocrypha (1769 standard text), from eBible.org: used to check the 1611 Apocrypha's chapters, verses and words"
     },
     {

@@ -4,7 +4,7 @@
 //   pnpm data:fetch            the files the app is built from
 //   pnpm data:fetch --verify   also the independent copies used only by the accuracy checks
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { get as httpGet } from 'node:http';
 import { get as httpsGet } from 'node:https';
@@ -92,6 +92,16 @@ for (const s of list) {
       console.log(`  ${s.file} ok (kept with the code)`);
     }
     continue;
+  }
+  // A copy kept from an earlier run (or restored from CI's cache) that no longer matches the pin is
+  // left over from before a re-issue was checked and accepted: drop it and download the file again.
+  // The new download is checked against the pin like any other.
+  if (existsSync(target)) {
+    const kept = readFileSync(target);
+    if (sha(kept) !== s.sha256 && !(s.contentSha256 && contentSha256(s.file, kept, s.dataPath) === s.contentSha256)) {
+      console.log(`  ${s.file}: the copy kept from an earlier run is not the pinned one. Downloading it again.`);
+      unlinkSync(target);
+    }
   }
   if (!existsSync(target)) {
     console.log(`Downloading ${s.id} from ${s.url}`);
