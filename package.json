@@ -10,7 +10,7 @@
     "node": ">=22.13"
   },
   "scripts": {
-    "data": "pnpm data:fetch && pnpm data:bible && pnpm data:editions && pnpm data:notes && pnpm data:dicts && pnpm data:audio && pnpm data:places && pnpm data:timeline && pnpm data:content",
+    "data": "pnpm data:fetch && pnpm data:bible && pnpm data:editions && pnpm data:translations && pnpm data:notes && pnpm data:dicts && pnpm data:audio && pnpm data:places && pnpm data:timeline && pnpm data:content",
     "data:fetch": "tsx packages/bible-data/fetch.ts",
     "data:bible": "tsx packages/bible-data/build-bible.ts",
     "data:content": "tsx packages/bible-data/build-content.ts",
@@ -21,10 +21,11 @@
     "start": "node apps/server/dist/server.mjs",
     "test": "vitest run",
     "typecheck": "pnpm -r typecheck",
-    "data:verify": "pnpm data:fetch --verify && tsx packages/bible-data/verify-kjv.ts && tsx packages/bible-data/verify-editions.ts && tsx packages/bible-data/verify-notes.ts && tsx packages/bible-data/verify-dicts.ts",
+    "data:verify": "pnpm data:fetch --verify && tsx packages/bible-data/verify-kjv.ts && tsx packages/bible-data/verify-editions.ts && tsx packages/bible-data/verify-translations.ts && tsx packages/bible-data/verify-notes.ts && tsx packages/bible-data/verify-dicts.ts",
     "data:notes": "tsx packages/bible-data/build-notes.ts",
     "data:dicts": "tsx packages/bible-data/build-dicts.ts",
     "data:editions": "tsx packages/bible-data/build-editions.ts",
+    "data:translations": "tsx packages/bible-data/build-translations.ts",
     "data:audio": "tsx packages/bible-data/build-audio.ts",
     "data:audio-index": "tsx packages/bible-data/index-audio.ts",
     "data:places": "tsx packages/bible-data/build-places.ts",

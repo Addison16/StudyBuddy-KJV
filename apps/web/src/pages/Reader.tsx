@@ -5,7 +5,7 @@ import { Link, useNavigate, useParams } from 'react-router';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { BookOpen, BookOpenText, ChevronDown, ChevronLeft, ChevronRight, Hourglass, Languages, MapPin, Network, NotebookPen, PanelRight, Pause, ScrollText, Tags, Volume2, AlignLeft, List, TriangleAlert } from 'lucide-react';
 import {
-  APOCRYPHA, APOCRYPHA_BY_ID, APOCRYPHA_CAUTION, BOOKS, BOOK_BY_ID, eventsInChapter, fmtYear, FLAG_ADD, FLAG_ND, FLAG_WJ, bookByNumber, diffWords, editionById, formatPassage, isApocrypha, isPart, placePart, rawText, readerPath, segmentTokens, tokenText, vid, vVerse, verseText,
+  APOCRYPHA, APOCRYPHA_BY_ID, APOCRYPHA_CAUTION, apocryphaIn, apocryphaMissing, editionWithBook, BOOKS, BOOK_BY_ID, eventsInChapter, fmtYear, FLAG_ADD, FLAG_ND, FLAG_WJ, bookByNumber, diffWords, editionById, formatPassage, isApocrypha, isPart, placePart, rawText, readerPath, segmentTokens, tokenText, vid, vVerse, verseText,
   type ApocryphaBook, type DiffPart, type PartMark, type Segment, type Book, type Chapter, type Edition, type Token,
 } from '@sb/shared';
 import { fmtBytes } from '../lib/api';
@@ -158,7 +158,7 @@ export function Reader() {
       // Next and Previous never step from Scripture into it, so it is only opened on purpose from the book picker.
       const step = (from: Book, d: 1 | -1): Book | undefined => {
         if (!isApocrypha(from)) return bookByNumber(from.n + d);
-        const list = APOCRYPHA.filter((a) => !a.missing);
+        const list = apocryphaIn(edition);
         const i = list.findIndex((a) => a.id === from.id) + d;
         return i < 0 ? BOOK_BY_ID.MAL : i >= list.length ? BOOK_BY_ID.MAT : list[i];
       };
@@ -176,7 +176,7 @@ export function Reader() {
       stopSpeaking();
       navigate(`/read/${b.slug}/${c}`);
     },
-    [book, ch, navigate],
+    [book, ch, navigate, edition],
   );
 
   // Arrow keys turn the page; a swipe does too, and the buttons below do the same.
@@ -212,7 +212,8 @@ export function Reader() {
     const r = el.getBoundingClientRect();
     if (r.top < 80 || r.bottom > window.innerHeight - 120) el.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }
-  const recording = book && !isApocrypha(book) && prefs.voice !== 'device' ? audioFor(audioIdx, book.id, ch) : null;
+  // The recordings are of the KJV, so they play only with a King James text on screen.
+  const recording = book && !isApocrypha(book) && edition.kjvText && prefs.voice !== 'device' ? audioFor(audioIdx, book.id, ch) : null;
   function readAloud() {
     if (!chapter || !book) return;
     if (speaking) return stopSpeaking();
@@ -292,14 +293,15 @@ export function Reader() {
       </div>
     );
   }
-  if (book && !chapter && apocrypha && !edition.apocrypha) {
+  if (book && !chapter && apocrypha && (!edition.apocrypha || apocryphaMissing(book as ApocryphaBook, edition))) {
+    const has = editionWithBook(book.id);
     return (
       <div className="page">
         <div className="empty">
           <h3>{book.name} is in the Apocrypha</h3>
-          <p>Only the AV 1611 prints the Apocrypha. It is not part of the Bible, and the KJV leaves it out.</p>
+          <p>{edition.apocrypha ? apocryphaMissing(book as ApocryphaBook, edition) : `The ${edition.name} does not print the Apocrypha.`} It is not part of the Bible, and the KJV leaves it out.</p>
           <div className="row wrap" style={{ justifyContent: 'center' }}>
-            <button className="btn primary" onClick={() => setPrefs({ edition: 'av1611' })}>Read it in the AV 1611</button>
+            {has && <button className="btn primary" onClick={() => setPrefs({ edition: has.id })}>Read it in the {has.name}</button>}
             <button className="btn" onClick={() => navigate('/read/matthew/1')}>Go to Matthew</button>
           </div>
         </div>
@@ -422,8 +424,9 @@ export function Reader() {
             </motion.button>
           )}
         </AnimatePresence>
-        {apocrypha && <ApocryphaCaution book={book as ApocryphaBook} first={ch === 1} />}
+        {apocrypha && <ApocryphaCaution book={book as ApocryphaBook} edition={edition} first={ch === 1} />}
         {chapter.s && <p className="chapter-contents">{chapter.s}</p>}
+        {chapter.n && <p className="numbering-note">{chapter.n}</p>}
         {!apocrypha && <OnTimeline book={book.n} ch={ch} />}
         <Hint id="reader-tap">Tap a verse to highlight it, bookmark it or write a note. Tap more verses to mark several at once. To mark just a few words, press and hold (or drag across them) and pick a color.</Hint>
         {compareEd ? (
@@ -601,7 +604,8 @@ function CompareText(p: {
       // the same offsets as in the plain reader and part highlights land on the same words.
       const ta = p.a.v[i] ? rawText(p.a.v[i].t) : '';
       const tb = p.b?.v[i] ? verseText(p.b.v[i]) : '';
-      return { n: i + 1, ta, tb, d: p.b && ta.trim() && tb ? diffWords(ta, tb) : null };
+      // Where a Bible has no words for the verse, it says why ("The BSB leaves this verse out.").
+      return { n: i + 1, ta, tb, xa: p.a.v[i]?.x, xb: p.b?.v[i]?.x, d: p.b && ta.trim() && tb ? diffWords(ta, tb) : null };
     });
   }, [p.a, p.b]);
   const differ = rows.filter((r) => r.d && !r.d.same).length;
@@ -613,8 +617,8 @@ function CompareText(p: {
     const d = ta && tb ? diffWords(ta, tb) : null;
     return (
       <div className={`compare-row compare-extra ${key === 'd' ? 'psalm-title' : 'post'}`}>
-        <p className="compare-a" lang="en">{ta ? <MarkedText text={ta} diff={marks ? d?.a : undefined} /> : <span className="quiet">Not in the {p.edA.short}</span>}</p>
-        <p className="compare-b" lang="en">
+        <p className="compare-a" lang={p.edA.lang}>{ta ? <MarkedText text={ta} diff={marks ? d?.a : undefined} /> : <span className="quiet">Not in the {p.edA.short}</span>}</p>
+        <p className="compare-b" lang={p.edB.lang}>
           <span className="compare-tag" aria-hidden>{p.edB.short}</span>
           <span className="sr-only">{p.edB.short}: </span>
           {p.b ? (tb ? <MarkedText text={tb} diff={marks ? d?.b : undefined} /> : <span className="quiet">Not in the {p.edB.short}</span>) : <span className="quiet">…</span>}
@@ -662,19 +666,19 @@ function CompareText(p: {
             }}
           >
             {/* The first Bible's verse is a .verse, so pressing and dragging across words marks part of it, as in the plain reader. */}
-            <p className="compare-a" lang="en">
+            <p className="compare-a" lang={p.edA.lang}>
               <span className={['verse', h?.color ? `hl-${h.color}` : '', h?.underline ? 'ul' : ''].filter(Boolean).join(' ')} data-v={r.n}>
                 <sup className="vnum">{r.n}</sup>
                 <VerseMarks n={r.n} bm={p.bm.has(id)} noted={p.noted.has(id)} onNotes={p.onNotes} />
-                {r.ta ? <MarkedText text={r.ta} diff={marks ? r.d?.a : undefined} parts={placed?.placed} /> : <span className="quiet">Not in the {p.edA.short}</span>}
+                {r.ta ? <MarkedText text={r.ta} diff={marks ? r.d?.a : undefined} parts={placed?.placed} /> : <span className="quiet">{r.xa ?? `Not in the ${p.edA.short}`}</span>}
                 {!!placed?.lost && <span className="part-lost" title="Part of this verse is marked in another Bible, where the words read differently" aria-hidden>◦</span>}
                 {said.length > 0 && <span className="sr-only">{` (${said.join(', ')})`}</span>}
               </span>
             </p>
-            <p className="compare-b" lang="en">
+            <p className="compare-b" lang={p.edB.lang}>
               <span className="compare-tag" aria-hidden>{p.edB.short}</span>
               <span className="sr-only">{p.edB.short}: </span>
-              {p.b ? (r.tb ? <MarkedText text={r.tb} diff={marks ? r.d?.b : undefined} /> : <span className="quiet">Not in the {p.edB.short}</span>) : <span className="quiet">…</span>}
+              {p.b ? (r.tb ? <MarkedText text={r.tb} diff={marks ? r.d?.b : undefined} /> : <span className="quiet">{r.xb ?? `Not in the ${p.edB.short}`}</span>) : <span className="quiet">…</span>}
             </p>
           </div>
         );
@@ -905,10 +909,19 @@ const ChapterText = memo(function ChapterText(p: TextProps) {
           }}
         >
           {n === 1 && p.layout === 'paragraph' ? <><span className="chapter-num" aria-hidden>{p.ch}</span><span className="sr-only">1 </span></> : <sup className="vnum">{n}</sup>}
+          {v.o && <sup className="vnum-own" title={`Numbered ${v.o} in the ${p.edition.name}`}><span className="sr-only">(the {p.edition.short}’s {v.o})</span><span aria-hidden>{v.o}</span></sup>}
           <VerseMarks n={n} bm={p.bm.has(id)} noted={p.noted.has(id)} onNotes={p.onNotes} />
           {v.t.map((t, ti) => (
             <TokenView key={ti} t={t} red={p.redLetters} after={notes.get(ti)} onNote={p.onNote} segs={seg?.pieces[ti]} />
           ))}
+          {v.x && (
+            <span className="verse-missing">
+              {v.x}
+              {[...notes.values()].flat().map((note, i) => (
+                <button key={i} type="button" className="fn" aria-label={`Translators' note: ${note}`} onClick={() => p.onNote(note)}>†</button>
+              ))}
+            </span>
+          )}
           {lost && <span className="part-lost" title="Part of this verse is marked in another Bible, where the words read differently" aria-hidden>◦</span>}
           {/* The verse's own words are its name for screen readers; its marks are read after them. */}
           {(h?.color || h?.underline || p.bm.has(id) || p.noted.has(id) || parts?.length) && (
@@ -953,7 +966,7 @@ const ChapterText = memo(function ChapterText(p: TextProps) {
       animate={{ opacity: 1, x: 0 }}
       transition={{ duration: 0.2 }}
       aria-label={`${p.book.name} chapter ${p.ch}`}
-      lang={p.edition.id === 'av1611' ? 'en-GB' : 'en'}
+      lang={p.edition.lang}
     >
       {title}
       {body}
@@ -1026,7 +1039,7 @@ function ChapterPicker({ current, ch, edition, onPick }: { current: Book; ch: nu
   const match = (b: Book) => !q || b.name.toLowerCase().startsWith(q.toLowerCase()) || b.aliases.some((a) => a.startsWith(q.toLowerCase().replace(/\s+/g, '')));
   const list = BOOKS.filter(match);
   const groups = [...new Set(list.map((b) => `${b.t}|${b.group}`))];
-  const apo = edition.apocrypha ? APOCRYPHA.filter(match) : [];
+  const apo = edition.apocrypha ? APOCRYPHA.filter((b) => edition.apocryphaBooks?.includes(b.id)).filter(match) : [];
   // The 1611 printed the Apocrypha after Malachi, before Matthew.
   const ntAt = groups.findIndex((g) => g.startsWith('NT|'));
   return (
@@ -1040,7 +1053,7 @@ function ChapterPicker({ current, ch, edition, onPick }: { current: Book; ch: nu
         const [t, name] = g.split('|');
         return (
           <div key={g}>
-            {gi === (ntAt < 0 ? -1 : ntAt) && apo.length > 0 && <ApocryphaGroup books={apo} current={current} onPick={onPick} onBook={setBook} />}
+            {gi === (ntAt < 0 ? -1 : ntAt) && apo.length > 0 && <ApocryphaGroup books={apo} edition={edition} current={current} onPick={onPick} onBook={setBook} />}
             <p className="group-label">{t === 'OT' ? 'Old Testament' : 'New Testament'} · {name}</p>
             <div className="picker-books">
               {list.filter((b) => `${b.t}|${b.group}` === g).map((b) => (
@@ -1051,35 +1064,40 @@ function ChapterPicker({ current, ch, edition, onPick }: { current: Book; ch: nu
           </div>
         );
       })}
-      {(ntAt < 0) && apo.length > 0 && <ApocryphaGroup books={apo} current={current} onPick={onPick} onBook={setBook} />}
+      {(ntAt < 0) && apo.length > 0 && <ApocryphaGroup books={apo} edition={edition} current={current} onPick={onPick} onBook={setBook} />}
     </div>
   );
 }
 
-function ApocryphaGroup({ books, current, onPick, onBook }: { books: ApocryphaBook[]; current: Book; onPick: (b: Book, c: number) => void; onBook: (b: Book) => void }) {
+function ApocryphaGroup({ books, edition, current, onPick, onBook }: { books: ApocryphaBook[]; edition: Edition; current: Book; onPick: (b: Book, c: number) => void; onBook: (b: Book) => void }) {
   return (
     <div className="apocrypha-group">
       <p className="group-label"><TriangleAlert aria-hidden /> Apocrypha · not part of the Bible</p>
-      <p className="tiny quiet" style={{ margin: '0 0 8px' }}>Printed in the 1611 between the Testaments, but never counted as Scripture.</p>
+      <p className="tiny quiet" style={{ margin: '0 0 8px' }}>
+        {edition.id === 'av1611' ? 'Printed in the 1611 between the Testaments, but never counted as Scripture.' : `The ${edition.name} prints these among the Old Testament books; Protestant Bibles do not count them as Scripture. The additions to Esther and Daniel are shown here as books of their own.`}
+      </p>
       <div className="picker-books">
-        {books.map((b) => (
-          <button key={b.id} className={`apocrypha ${b.id === current.id ? 'current' : ''}`} disabled={!!b.missing} title={b.missing}
-            onClick={() => (b.chapters === 1 ? onPick(b, 1) : onBook(b))} aria-label={`${b.name}, Apocrypha${b.missing ? '. Not available' : ''}`}>{b.name}</button>
-        ))}
+        {books.map((b) => {
+          const missing = apocryphaMissing(b, edition);
+          return (
+            <button key={b.id} className={`apocrypha ${b.id === current.id ? 'current' : ''}`} disabled={!!missing} title={missing || undefined}
+              onClick={() => (b.chapters === 1 ? onPick(b, 1) : onBook(b))} aria-label={`${b.name}, Apocrypha${missing ? '. Not available' : ''}`}>{b.name}</button>
+          );
+        })}
       </div>
     </div>
   );
 }
 
 /** The label before every Apocrypha chapter, with the full warning at the start of each book. */
-function ApocryphaCaution({ book, first }: { book: ApocryphaBook; first: boolean }) {
+function ApocryphaCaution({ book, edition, first }: { book: ApocryphaBook; edition: Edition; first: boolean }) {
   const [open, setOpen] = useState(first);
   useEffect(() => setOpen(first), [first, book.id]);
   return (
     <aside className="apocrypha-caution" aria-label="Apocrypha warning">
       <p className="ac-label"><TriangleAlert aria-hidden /> <strong>{APOCRYPHA_CAUTION.title}</strong></p>
       <p className="ac-book">{book.caution}</p>
-      {open ? APOCRYPHA_CAUTION.body.map((t, i) => <p key={i}>{t}</p>) : (
+      {open ? [edition.apocryphaNote, ...APOCRYPHA_CAUTION.body].filter(Boolean).map((t, i) => <p key={i}>{t}</p>) : (
         <button className="btn ghost small" onClick={() => setOpen(true)}>Why was it removed?</button>
       )}
     </aside>

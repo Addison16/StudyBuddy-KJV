@@ -329,6 +329,86 @@
       "credit": "E. W. Bullinger, The 198 Appendixes to The Companion Bible, with their charts and tables. A scan of the printed pages, as archived on the Internet Archive.",
       "originName": "Internet Archive",
       "originUrl": "https://archive.org/details/appendixes_202504"
+    },
+    {
+      "id": "tr-geneva",
+      "file": "enggnv_usfm.zip",
+      "url": "https://ebible.org/Scriptures/enggnv_usfm.zip",
+      "sha256": "ecece137edc058681e1ae4b559cd85e2978fe0d4819995e7e689518a16f7949d",
+      "contentSha256": "f80901080dfb08f8ad92f2641afe3243790533a9394fff782fe23c0843fec393",
+      "contentMatch": "\\.usfm$",
+      "license": "Public domain",
+      "credit": "The Geneva Bible, 1599 edition, in its original spelling. eBible.org transcription (enggnv)."
+    },
+    {
+      "id": "tr-webster",
+      "file": "engwebster_usfm.zip",
+      "url": "https://ebible.org/Scriptures/engwebster_usfm.zip",
+      "sha256": "54fd78924e5d55b1be6197da826b375b91b63a0a2222c9fef4af12b83c8c11f7",
+      "contentSha256": "b66753c7a05fefbce4d10ceba3ddc632af315949cbdfa418dff10eab03826d04",
+      "contentMatch": "\\.usfm$",
+      "license": "Public domain",
+      "credit": "The Holy Bible, Containing the Old and New Testaments, in the Common Version, with Amendments of the Language, by Noah Webster, LL.D. (1833). eBible.org (engwebster)."
+    },
+    {
+      "id": "tr-ylt",
+      "file": "engylt_usfm.zip",
+      "url": "https://ebible.org/Scriptures/engylt_usfm.zip",
+      "sha256": "634cd89957c680f808b661ddff68f49524351989c8e68fc72ecc07a8a73777f3",
+      "contentSha256": "8a45e273f0a8311a3ee87a0b7a56e14b30bcfb98ae14ac9e76d55e4cbdd4799b",
+      "contentMatch": "\\.usfm$",
+      "license": "Public domain",
+      "credit": "Young’s Literal Translation of the Holy Bible, by Robert Young (revised edition, 1898). eBible.org (engylt)."
+    },
+    {
+      "id": "tr-darby",
+      "file": "engDBY_usfm.zip",
+      "url": "https://ebible.org/Scriptures/engDBY_usfm.zip",
+      "sha256": "c9e7f2b573cbf1b82bc596ae8958de7cafaced3def29c34375dbe010133bc095",
+      "contentSha256": "b28d111d80109db8856fe196648c2fa3f8d204c67291f90cfd3b57185b2da7a1",
+      "contentMatch": "\\.usfm$",
+      "license": "Public domain",
+      "credit": "The Holy Scriptures, a New Translation from the Original Languages, by J. N. Darby (1890). eBible.org (engDBY)."
+    },
+    {
+      "id": "tr-dra",
+      "file": "engDRA_usfm.zip",
+      "url": "https://ebible.org/Scriptures/engDRA_usfm.zip",
+      "sha256": "4c9ae59cb9a7a606e574f407fda828089b2fa779b1d4c8fa0d6d9d7d057c7411",
+      "contentSha256": "714906fafabd766100e088d9ea2d7f5119074e8b65febd24df330952d7db7a8d",
+      "contentMatch": "\\.usfm$",
+      "license": "Public domain",
+      "credit": "The Holy Bible, Douay-Rheims version, Challoner revision, American edition of 1899 (John Murphy Company). eBible.org (engDRA)."
+    },
+    {
+      "id": "tr-asv",
+      "file": "eng-asv_usfm.zip",
+      "url": "https://ebible.org/Scriptures/eng-asv_usfm.zip",
+      "sha256": "61922caa2ecb1c052314dfcc2ec57e49fe95dc9e5564e92c17d4ac2ac2a10f63",
+      "contentSha256": "2fb9d18c0cdd99c58ec6c45976cd82d280aa44786495cfe287978f944cb2e33e",
+      "contentMatch": "\\.usfm$",
+      "license": "Public domain",
+      "credit": "The Holy Bible, American Standard Version (1901). eBible.org (eng-asv)."
+    },
+    {
+      "id": "tr-web",
+      "file": "engwebp_usfm.zip",
+      "url": "https://ebible.org/Scriptures/engwebp_usfm.zip",
+      "sha256": "97241a139e4ef0f0e8e544b28eb56e2cf2f3ccfdb7f40856851eb333e5065c1a",
+      "contentSha256": "8a0fac36d23fb699126b0a0feaebf78892ba2bbf9c5f26a17149274c3ea192b7",
+      "contentMatch": "\\.usfm$",
+      "license": "Public domain",
+      "credit": "World English Bible (WEB), the edition without the Apocrypha. Edited by Michael Paul Johnson and volunteers; eBible.org (engwebp). “World English Bible” is a trademark of eBible.org; the text is not changed here."
+    },
+    {
+      "id": "tr-bsb",
+      "file": "engbsb_usfm.zip",
+      "url": "https://ebible.org/Scriptures/engbsb_usfm.zip",
+      "sha256": "6afa872ce853160e8ef3b7c8f7a18fcaf37ee1de97ec1dd1fab272275e860564",
+      "contentSha256": "8bca89719d235d461f12d6ef10515060754c63bef40fcd91bce2335166ca318f",
+      "contentMatch": "\\.usfm$",
+      "license": "Public domain",
+      "credit": "The Holy Bible, Berean Standard Bible (BSB), dedicated to the public domain by its publishers on 30 April 2023 (berean.bible/terms.htm). The text is shown word for word. eBible.org (engbsb)."
     }
   ],
   "verify": [

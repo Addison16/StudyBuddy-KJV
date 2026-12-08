@@ -16,7 +16,7 @@ export interface Prefs {
   panel: boolean;
   /** Which reference notes the study panel shows: 'kjv1611' (the translators' margin notes) or a source id from notes.json ('scofield', 'gill', 'genekim', ...). */
   notesSource: string;
-  /** Which Bible the reader shows: 'kjv' (the default), 'kjv-cambridge' or 'av1611'. Everything else uses the KJV. */
+  /** Which Bible the reader shows: 'kjv' (the default) or another edition id (editions.ts). Everything else uses the KJV. */
   edition: string;
   /** A second Bible shown beside the first, verse by verse, or '' for none. Any two editions can be compared. */
   compare: string;

@@ -9,7 +9,7 @@ import {
 import { api, get } from './api';
 import { shared } from './db';
 
-export interface PackInfo { id: string; name: string; required: boolean; edition?: string; description: string; bytes: number; raw: number; sha256: string; license: string; credit: string }
+export interface PackInfo { id: string; name: string; required: boolean; edition?: string; description: string; bytes: number; raw: number; sha256: string; license: string; credit: string; url?: string }
 export interface Content {
   generated: string;
   studies: (StudyDoc & { id: string; order: number })[];
