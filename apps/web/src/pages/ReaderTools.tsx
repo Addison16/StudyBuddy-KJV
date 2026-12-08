@@ -5,7 +5,7 @@ import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Placeholder from '@tiptap/extension-placeholder';
 import {
-  Bold, Bookmark, Image as ImageIcon, HandHeart, Copy, Flag, Italic, Link2, List, ListOrdered, NotebookPen, Quote, Share2, Sparkles, Trash2, Underline, X, Network, Languages,
+  Bold, Bookmark, Image as ImageIcon, HandHeart, Copy, Flag, Italic, Link2, List, ListOrdered, NotebookPen, Quote, Share2, Sparkles, Trash2, Underline, X, Network, Languages, StickyNote,
 } from 'lucide-react';
 import { HIGHLIGHT_COLORS, editionById, partId, partsOverlapping, rawText, type Chapter, type PartMark, formatPassage, formatVerse, newId, readerPath, vBook, vChapter, vVerse, type BiblePack, type Book, type StrongsEntry } from '@sb/shared';
 import { bibleNow, passageVerses, relatedVerses, strongsEntry, useContent, verseTextOf } from '../lib/library';
@@ -31,6 +31,8 @@ export function VerseTools(props: {
   /** Highlights on part of a verse, by verse. */
   parts?: Map<number, PartMark[]>;
   onClose: () => void; onNote: () => void; onRelated: () => void; onWords: () => void;
+  /** Opens the notes already written on the picked verse, when it has any. */
+  onReadNote?: () => void;
   /** Make a picture of the verses: their words and their reference with the Bible's short name. */
   onPicture?: (p: { text: string; ref: string }) => void;
   /** The Bible on screen, when it is not the KJV: copy and share use its text and name. Word meanings need the KJV's Strong's numbers. */
@@ -147,7 +149,8 @@ export function VerseTools(props: {
         )}
       </div>
       <div className="tools-row wrap" role="group" aria-label="Markers">
-        <button className="tool" onClick={props.onNote}><NotebookPen aria-hidden />Note</button>
+        {props.onReadNote && <button className="tool" onClick={props.onReadNote}><StickyNote aria-hidden />My note</button>}
+        <button className="tool" onClick={props.onNote}><NotebookPen aria-hidden />{props.onReadNote ? 'New note' : 'Note'}</button>
         <button className={`tool ${props.bookmarked ? 'on' : ''}`} aria-pressed={props.bookmarked} onClick={() => void toggleBookmark()}><Bookmark aria-hidden />Bookmark</button>
         <button className="tool" onClick={props.onRelated}><Network aria-hidden />Related</button>
         {(props.edition?.strongs ?? true) && <button className="tool" onClick={props.onWords}><Languages aria-hidden />Words</button>}
@@ -366,6 +369,61 @@ export function NoteEditor({ target, onClose, inline }: { target: { v: number; e
   );
 }
 
+// ---------------------------------------------------------------- your notes on a verse, read without editing
+
+/** Tags a note may use when it is shown read-only. Anything else is unwrapped to its text; every attribute is dropped but a web link's address. */
+const NOTE_TAGS = new Set(['P', 'BR', 'STRONG', 'B', 'EM', 'I', 'U', 'S', 'UL', 'OL', 'LI', 'H3', 'BLOCKQUOTE', 'CODE', 'PRE', 'A', 'HR']);
+
+/** A note's formatted text as safe HTML: the note editor's own tags, nothing that runs or loads. */
+export function safeNoteHtml(html: string): string {
+  const doc = new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html');
+  const clean = (el: Element) => {
+    for (const child of [...el.children]) {
+      clean(child);
+      if (!NOTE_TAGS.has(child.tagName)) {
+        if (['SCRIPT', 'STYLE', 'IFRAME', 'OBJECT', 'EMBED', 'TEMPLATE'].includes(child.tagName)) child.remove();
+        else child.replaceWith(...child.childNodes);
+        continue;
+      }
+      const href = child.tagName === 'A' ? child.getAttribute('href') : null;
+      for (const a of [...child.attributes]) child.removeAttribute(a.name);
+      if (href && /^https?:\/\//i.test(href)) {
+        child.setAttribute('href', href);
+        child.setAttribute('target', '_blank');
+        child.setAttribute('rel', 'noopener noreferrer');
+      }
+    }
+  };
+  clean(doc.body);
+  return doc.body.innerHTML;
+}
+
+/** What opens when the note mark beside a verse is tapped: the verse pinned on top and every note you wrote on it, to read, and a button to edit each. */
+export function VerseNotes({ verse, notes, onEdit, onNew }: { verse: number; notes: (Note & { id: string })[]; onEdit: (n: Note & { id: string }) => void; onNew: () => void }) {
+  const b = bibleNow();
+  const text = b ? verseTextOf(b, verse) : '';
+  return (
+    <div className="verse-notes">
+      <blockquote className="pinned" aria-label={`The verse: ${formatVerse(verse)}`}>
+        <span className="ref">{formatVerse(verse)}</span>
+        {text}
+      </blockquote>
+      {notes.map((n) => (
+        <article key={n.id} className="verse-note" aria-label={`Note on ${formatPassage({ start: n.v, end: n.end ?? n.v })}`}>
+          {(n.end ?? n.v) !== n.v && <p className="tiny quiet verse-note-ref">On {formatPassage({ start: n.v, end: n.end ?? n.v })}</p>}
+          {n.html ? <div className="prose" dangerouslySetInnerHTML={{ __html: safeNoteHtml(n.html) }} /> : <p className="prose">{n.text}</p>}
+          {!!n.tags?.length && <p className="word-list">{n.tags.map((t) => <span key={t} className="chip">{t}</span>)}</p>}
+          <div className="row between verse-note-foot">
+            <span className="tiny quiet">{n.followup ? 'Following up later. ' : ''}Written {new Date(n.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</span>
+            <button type="button" className="btn small" onClick={() => onEdit(n)}><NotebookPen aria-hidden /> Edit</button>
+          </div>
+        </article>
+      ))}
+      <button type="button" className="btn ghost small" onClick={onNew}>Add another note</button>
+    </div>
+  );
+}
+
 // ---------------------------------------------------------------- word card
 
 export function WordCard({ word }: { word: { text: string; strongs?: string; verse: number } }) {
@@ -432,12 +490,16 @@ function useAskButton() {
 
 // ---------------------------------------------------------------- study panel: related verses, notes, intro, words
 
-export function StudyPanel({ book, ch, verse, initial = 'related', onWord, onOpenNote }: {
-  book: Book; ch: number; verse: number; initial?: 'related' | 'reference' | 'topics' | 'notes' | 'intro' | 'words' | 'places';
+export type PanelTab = 'related' | 'reference' | 'topics' | 'notes' | 'intro' | 'words' | 'places';
+
+export function StudyPanel({ book, ch, verse, initial = 'related', nudge, onWord, onOpenNote }: {
+  book: Book; ch: number; verse: number; initial?: PanelTab;
+  /** Changes each time a reader tool asks for a tab, so asking again for the same tab switches back to it. */
+  nudge?: number;
   onWord: (text: string, strongs: string | undefined, verse: number) => void; onOpenNote: (n: Note & { id: string }) => void;
 }) {
   const [tab, setTab] = useState(initial);
-  useEffect(() => setTab(initial), [initial]);
+  useEffect(() => setTab(initial), [initial, nudge]);
   const edition = editionById(usePrefs().edition);
   const content = useContent();
   const notes = useCollection<Note>('notes');

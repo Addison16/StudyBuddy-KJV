@@ -86,6 +86,8 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+/* Keeps a verse that is scrolled to, or reached with the keyboard, out from under the reader's tools. */
+html:has(.reader-tools) { scroll-padding-top: 150px; }
 body {
   margin: 0;
   background: var(--page);
@@ -343,8 +345,42 @@ a.list-item:hover { background: var(--tint); }
   .reader-wrap.with-panel { grid-template-columns: minmax(0, 1fr) 400px; }
   .side-panel { position: sticky; top: 56px; height: calc(100dvh - 56px); overflow-y: auto; border-left: 1px solid var(--line); background: var(--page); }
 }
-.reader { position: relative; max-width: 42em; margin: 0 auto; padding: 8px 20px 40px; width: 100%; }
-.reader-bar { display: flex; align-items: center; gap: 4px; margin: 4px 0 12px; }
+.reader { position: relative; max-width: 42em; margin: 0 auto; padding: 8px 20px 40px; width: 100%; min-width: 0; }
+.reader-bar { display: flex; align-items: center; gap: 4px; }
+/* The reader's tools stay at the top of the text, under the app bar, and tuck up behind it while you read. */
+.reader-tools {
+  position: sticky; top: 56px; z-index: 15; margin: 0 -20px 12px; padding: 4px 20px 6px;
+  background: color-mix(in srgb, var(--page) 94%, transparent); backdrop-filter: saturate(1.2) blur(8px);
+  border-bottom: 1px solid var(--line);
+  transition: transform 260ms var(--ease), opacity 200ms var(--ease);
+}
+.reader-tools.is-hidden { transform: translateY(calc(-100% - 8px)); opacity: 0; pointer-events: none; }
+.reader-tools.is-hidden:focus-within { transform: none; opacity: 1; pointer-events: auto; }
+.reader-dock { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 2px 0 2px; mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent); }
+.reader-dock::-webkit-scrollbar { display: none; }
+.dock-btn {
+  display: inline-flex; align-items: center; gap: 6px; flex: none; min-height: 36px; padding: 0 12px;
+  border: 1px solid var(--line); border-radius: 999px; background: var(--raised); color: var(--text);
+  font: 500 13px/1 var(--sans); cursor: pointer; transition: background 160ms var(--ease), border-color 160ms var(--ease);
+}
+.dock-btn svg { width: 16px; height: 16px; stroke-width: 1.7; color: var(--quiet); }
+.dock-btn:hover { border-color: var(--quiet); }
+.dock-btn.on { background: var(--tint); border-color: var(--accent); color: var(--accent); }
+.dock-btn.on svg { color: var(--accent); }
+.dock-btn:last-child { margin-right: 20px; }
+/* While the tools are tucked away, a small tab under the app bar brings them back. */
+.bar-peek {
+  position: fixed; z-index: 16; top: 62px; left: 50%; translate: -50% 0;
+  display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 0 12px 0 14px;
+  border: 1px solid var(--line); border-radius: 999px; background: var(--raised); box-shadow: var(--shadow);
+  font: 600 13px/1 var(--sans); color: var(--quiet); cursor: pointer;
+}
+.bar-peek svg { width: 14px; height: 14px; }
+.bar-peek:hover { color: var(--text); }
+@media (min-width: 1024px) {
+  .reader-wrap.with-panel .bar-peek { left: calc(var(--rail) + (100vw - var(--rail) - 400px) / 2); }
+  .reader-wrap:not(.with-panel) .bar-peek { left: calc(var(--rail) + (100vw - var(--rail)) / 2); }
+}
 .chapter-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border-radius: 10px; border: 0; background: transparent; cursor: pointer; font: 600 20px/1.2 var(--serif); color: var(--text); }
 .chapter-btn:hover { background: var(--tint); }
 .chapter-btn svg { width: 18px; height: 18px; color: var(--quiet); }
@@ -365,6 +401,20 @@ a.list-item:hover { background: var(--tint); }
 .vnum { font: 600 0.62em/1 var(--sans); color: var(--quiet); vertical-align: 0.5em; margin: 0 0.25em 0 0.15em; user-select: none; }
 .marks { display: inline-flex; gap: 2px; vertical-align: 0.35em; margin-right: 0.2em; }
 .marks svg { width: 0.62em; height: 0.62em; color: var(--accent); }
+/* The note mark is a button: tap it to read the note. Its tap area reaches well past the small pencil. */
+.note-mark { position: relative; display: inline-flex; padding: 0; margin: 0; border: 0; background: none; color: var(--accent); cursor: pointer; font: inherit; line-height: 1; }
+.note-mark::after { content: ''; position: absolute; inset: -12px -4px; }
+.note-mark:hover svg, .note-mark:focus-visible svg { transform: scale(1.25); }
+.note-mark svg { transition: transform 140ms var(--ease); }
+.verse-notes { text-align: left; }
+.verse-notes .verse-note { padding: 12px 0; border-top: 1px solid var(--line); }
+.verse-notes .verse-note:first-of-type { border-top: 0; padding-top: 0; }
+.verse-notes .verse-note .prose > :last-child { margin-bottom: 0; }
+.verse-note-ref { margin: 0 0 6px; }
+.verse-note-foot { margin-top: 10px; gap: 8px; flex-wrap: wrap; }
+.verse-notes .word-list { margin: 8px 0 0; }
+.verse-notes .chip { min-height: 26px; padding: 0 10px; font-size: 13px; cursor: default; }
+.verse-notes > .btn.ghost { margin-top: 8px; }
 .verse.hl-sun { background: var(--hl-sun); }
 .verse.hl-leaf { background: var(--hl-leaf); }
 .verse.hl-sky { background: var(--hl-sky); }
@@ -637,7 +687,8 @@ details.push > div { padding: 0 0 14px 22px; }
   *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; scroll-behavior: auto !important; }
 }
 @media print {
-  .tabbar, .topbar, .tools, .side-panel, .chapter-nav, .reader-bar, .no-print, .listen-bar, .skip { display: none !important; }
+  .reader-tools { position: static; border: 0; }
+  .tabbar, .topbar, .tools, .side-panel, .chapter-nav, .reader-bar, .reader-dock, .bar-peek, .no-print, .listen-bar, .skip { display: none !important; }
   body { background: #fff; color: #000; }
   .main, main, .page { padding: 0 !important; margin: 0 !important; max-width: none !important; }
   .export-doc { border: 0 !important; padding: 0 !important; box-shadow: none !important; background: #fff !important; }

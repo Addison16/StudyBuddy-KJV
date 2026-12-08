@@ -111,6 +111,9 @@ function Reading() {
       <Row label="Study tools" hint="Simple: highlights, notes, bookmarks and the word helper. Full adds tappable Hebrew and Greek words and the study panel beside the text on a wide screen.">
         <Seg label="Study tools" value={p.tools} onChange={(tools) => setPrefs({ tools })} items={[{ id: 'simple', label: 'Simple' }, { id: 'full', label: 'Full' }]} />
       </Row>
+      <Row label="Reader tools" hint="The Bible and notes picker, read aloud, Reference, Related and the other study tools stay at the top of the chapter as you read. They can tuck away while you read and come back when you scroll up or tap the tab that stays.">
+        <Seg label="Reader tools" value={p.readerBar} onChange={(readerBar) => setPrefs({ readerBar })} items={[{ id: 'auto', label: 'Hide while I read' }, { id: 'pinned', label: 'Always show' }]} />
+      </Row>
       <Row label="Hints" hint="One short tip the first time a tool appears.">
         <input type="checkbox" className="switch" checked={p.hints} onChange={(e) => setPrefs({ hints: e.target.checked, ...(e.target.checked ? { seenHints: [] } : {}) })} aria-label="Hints" />
       </Row>

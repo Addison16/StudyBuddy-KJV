@@ -24,6 +24,8 @@ export interface Prefs {
   voice: 'human' | 'device';
   /** How fast the device's voice reads: 0.85 slower, 1 normal, 1.15 faster. Recordings have their own speed button. */
   speechRate: number;
+  /** The reader's tools stay at the top of the text: 'auto' tucks them away while you read, 'pinned' keeps them showing. */
+  readerBar: 'auto' | 'pinned';
 }
 
 const DEFAULTS: Prefs = {
@@ -42,6 +44,7 @@ const DEFAULTS: Prefs = {
   compare: '',
   voice: 'human',
   speechRate: 0.95,
+  readerBar: 'auto',
 };
 
 let prefs: Prefs = { ...DEFAULTS, ...safeParse(localStorage.getItem('sb-prefs')) };
