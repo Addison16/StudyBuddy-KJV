@@ -1,14 +1,13 @@
-// One place on the reader to choose what you read: the Bible (KJV, the Cambridge edition or the AV 1611)
-// and the notes the study panel shows beside it. Switching works the way other Bible apps switch
+// One place on the reader to choose what you read: the Bible (the KJV and its Cambridge and 1611
+// editions, or another English translation) and the notes the study panel shows beside it. Switching works the way other Bible apps switch
 // translations: one tap, and the chapter you are on stays open.
 import { Fragment, useEffect, useState } from 'react';
 import { Check, Minus } from 'lucide-react';
-import { EDITIONS, editionById, type EditionId } from '@sb/shared';
+import { EDITIONS, EDITION_GROUPS, editionById } from '@sb/shared';
 import { fmtBytes } from '../lib/api';
 import { getManifest, usePackState, type PackInfo } from '../lib/library';
 import { MARGIN_SOURCE, NOTE_KINDS, useNotesSources } from '../lib/notes';
 import { setPrefs, usePrefs } from '../lib/prefs';
-import { Seg } from './ui';
 
 export function BiblePicker({ onDone }: { onDone: () => void }) {
   const prefs = usePrefs();
@@ -35,31 +34,52 @@ export function BiblePicker({ onDone }: { onDone: () => void }) {
   else status = info ? `Downloads once (${fmtBytes(info.bytes)}), then works offline` : '';
 
   const feature = (on: boolean, label: string) => (
-    <li className={on ? 'on' : 'off'}>{on ? <Check aria-hidden /> : <Minus aria-hidden />}<span>{label}{on ? '' : ': not in this edition'}</span></li>
+    <li className={on ? 'on' : 'off'}>{on ? <Check aria-hidden /> : <Minus aria-hidden />}<span>{label}{on ? '' : ': not in this Bible'}</span></li>
   );
 
   return (
     <div className="stack bible-picker">
       <section className="stack tight" aria-labelledby="bp-bible">
         <h3 id="bp-bible" className="picker-h">Bible</h3>
-        <Seg<EditionId> label="Bible" value={edition.id} onChange={(id) => setPrefs({ edition: id })} items={EDITIONS.map((e) => ({ id: e.id, label: e.short }))} />
+        <div className="choice-list bible-list" role="radiogroup" aria-labelledby="bp-bible">
+          {EDITION_GROUPS.map((g) => (
+            <Fragment key={g}>
+              <p className="picker-sub" aria-hidden>{g}</p>
+              {EDITIONS.filter((e) => e.group === g).map((e) => (
+                <button key={e.id} type="button" role="radio" aria-checked={edition.id === e.id} className="choice compact" onClick={() => setPrefs({ edition: e.id })}>
+                  <span className="dot" aria-hidden />
+                  <span className="grow"><strong>{e.name}</strong> <span className="tiny quiet">{e.year}</span></span>
+                  <span className="badge" aria-hidden>{e.short}</span>
+                </button>
+              ))}
+            </Fragment>
+          ))}
+        </div>
         <div className="edition-card" aria-live="polite">
           <div className="row between wrap" style={{ alignItems: 'baseline' }}>
             <strong>{edition.name}</strong>
             <span className="tiny quiet">{edition.year}</span>
           </div>
           <p className="small" style={{ margin: '4px 0 8px' }}>{edition.description}</p>
+          {edition.basis && <p className="small quiet" style={{ margin: '0 0 8px' }}>{edition.basis}</p>}
           <ul className="features">
             {feature(edition.italics, 'Supplied words in italics')}
             {feature(edition.strongs, 'Word meanings (Strong’s)')}
-            {feature(edition.marginMarks, 'Margin note marks in the text')}
+            {edition.footnotes ? feature(true, 'The translators’ footnotes (†)') : feature(edition.marginMarks, 'Margin note marks in the text')}
             {feature(edition.redLetters, 'Words of Christ in red')}
             {edition.apocrypha && <li className="warn"><span aria-hidden>!</span><span>Includes the Apocrypha, clearly marked as not Scripture</span></li>}
+            {!edition.kjvText && <li className="off"><Minus aria-hidden /><span>Read aloud by the device’s voice; the recordings are of the KJV</span></li>}
           </ul>
           {state?.status === 'downloading' && (
             <div className="progress mt" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`${edition.name} download`}><i style={{ width: `${pct}%` }} /></div>
           )}
           <p className="tiny quiet" style={{ margin: '8px 0 0' }}>{status}</p>
+          {info?.credit && (
+            <p className="tiny quiet edition-credit" style={{ margin: '6px 0 0' }}>
+              {info.credit} {info.license && <span>License: {info.license}.</span>}{' '}
+              {info.url && <a href={info.url} target="_blank" rel="noreferrer">Source</a>}
+            </p>
+          )}
         </div>
         <p className="tiny quiet">Your highlights, notes and bookmarks stay on the same verses whichever Bible you read. Search, studies and quotes use the KJV.</p>
       </section>
@@ -102,7 +122,14 @@ function CompareChoice() {
   return (
     <section className="stack tight" aria-labelledby="bp-compare">
       <h3 id="bp-compare" className="picker-h">Compare with</h3>
-      <Seg<string> label="Compare with" value={value} onChange={(id) => setPrefs({ compare: id })} items={[{ id: '', label: 'Off' }, ...others.map((e) => ({ id: e.id, label: e.short }))]} />
+      <select className="input" value={value} onChange={(e) => setPrefs({ compare: e.target.value })} aria-labelledby="bp-compare">
+        <option value="">Off</option>
+        {EDITION_GROUPS.map((g) => (
+          <optgroup key={g} label={g}>
+            {others.filter((e) => e.group === g).map((e) => <option key={e.id} value={e.id}>{e.name} ({e.year})</option>)}
+          </optgroup>
+        ))}
+      </select>
       <p className="tiny quiet">{value ? `Each verse shows in the ${editionById(prefs.edition).short} and the ${editionById(value).short}, with the words that differ marked.` : 'Show a second Bible under each verse, with the words that differ marked.'}</p>
     </section>
   );

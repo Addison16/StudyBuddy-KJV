@@ -9,8 +9,12 @@ export interface Verse {
   p?: 1;
   /** Translators' margin notes: [token index after which the mark sits, note text]. */
   f?: [number, string][];
-  /** A heading printed before this verse (Psalm 119 letters). */
+  /** A heading printed before this verse (Psalm 119 letters, or a translation's section headings). */
   h?: string;
+  /** Another translation's own number for this verse, where it numbers it differently from the KJV ("50:3"). */
+  o?: string;
+  /** Shown in place of the words where a translation has no verse here ("The BSB leaves this verse out."). */
+  x?: string;
 }
 
 export interface Chapter {
@@ -23,6 +27,8 @@ export interface Chapter {
   post?: Token[];
   /** The chapter's contents line, as the 1611 printed it above the chapter. */
   s?: string;
+  /** A line about the chapter's verse numbers, where a translation numbers them differently from the KJV. */
+  n?: string;
 }
 
 export interface BiblePack {

@@ -829,3 +829,13 @@ mark.diff { background: color-mix(in srgb, var(--hl-sun) 45%, transparent); colo
 @media (max-width: 520px) { .tl-event { grid-template-columns: 1fr; } .tl-when { flex-direction: row; gap: 10px; align-items: baseline; } }
 .on-timeline { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: -4px 0 14px; font-family: var(--sans); color: var(--quiet); }
 .on-timeline a { color: var(--accent); }
+
+/* ---- Other translations: their own verse numbers, verses they do not have, and the Bible list */
+.vnum-own { font: 500 0.55em/1 var(--sans); color: var(--quiet); opacity: 0.75; vertical-align: 0.55em; margin: 0 0.3em 0 -0.1em; user-select: none; }
+.verse-missing { font-style: italic; color: var(--quiet); font-size: 0.9em; }
+.numbering-note { font: 0.82em/1.5 var(--sans); color: var(--quiet); margin: 0 0 14px; padding-left: 12px; border-left: 2px solid var(--line); }
+.choice.compact { padding: 8px 12px; align-items: center; }
+.choice.compact .dot { margin-top: 0; }
+.bible-list .picker-sub:first-child { margin-top: 0; }
+.edition-credit a { color: var(--accent); }
+.choice.compact strong { display: inline; margin-right: 6px; }

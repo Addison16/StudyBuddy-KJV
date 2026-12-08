@@ -29,3 +29,10 @@ Third-party material that is not covered by the license above:
   Christian Classics Ethereal Library (ccel.org).
 - The Bible texts, the Bible dictionaries and the other reference notes are in the public domain;
   see docs/kjv-accuracy.md.
+- The other English translations (Geneva 1599, Webster 1833, Young's Literal, Darby, Douay-Rheims 1899,
+  ASV 1901, World English Bible, Berean Standard Bible) are in the public domain, from eBible.org's USFM
+  files. Their words are shown unchanged; each is placed on the KJV's verse numbers, with its own number
+  shown where it differs (docs/reports/translations-check.md). "World English Bible" is a trademark of
+  eBible.org, and BSB Publishing asks that the Berean name be used only for its unchanged text.
+  The Legacy Standard Bible (LSB) is not included: it is copyrighted, and its terms allow no more than
+  1,000 verses in an app without written permission (lsbible.org/permission-to-quote-the-lsb).

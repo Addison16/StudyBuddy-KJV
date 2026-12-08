@@ -17,7 +17,7 @@ const cache = join(here, '.cache');
 mkdirSync(cache, { recursive: true });
 // local: a file kept with the code (a snapshot or a hand-made list), copied instead of downloaded.
 // contentSha256: see content-sha.ts. A re-packed download with the same contents is accepted.
-type Source = { id: string; file: string; url: string; sha256: string; local?: string; contentSha256?: string; dataPath?: string };
+type Source = { id: string; file: string; url: string; sha256: string; local?: string; contentSha256?: string; dataPath?: string; contentMatch?: string };
 const sources = JSON.parse(readFileSync(join(here, 'sources.json'), 'utf8')) as { files: Source[]; verify: Source[] };
 const list = process.argv.includes('--verify') ? [...sources.files, ...sources.verify] : sources.files;
 
@@ -98,7 +98,7 @@ for (const s of list) {
   // The new download is checked against the pin like any other.
   if (existsSync(target)) {
     const kept = readFileSync(target);
-    if (sha(kept) !== s.sha256 && !(s.contentSha256 && contentSha256(s.file, kept, s.dataPath) === s.contentSha256)) {
+    if (sha(kept) !== s.sha256 && !(s.contentSha256 && contentSha256(s.file, kept, s.dataPath, s.contentMatch) === s.contentSha256)) {
       console.log(`  ${s.file}: the copy kept from an earlier run is not the pinned one. Downloading it again.`);
       unlinkSync(target);
     }
@@ -106,7 +106,7 @@ for (const s of list) {
   if (!existsSync(target)) {
     console.log(`Downloading ${s.id} from ${s.url}`);
     const bytes = await download(s.url);
-    if (sha(bytes) !== s.sha256 && s.contentSha256 && contentSha256(s.file, bytes, s.dataPath) === s.contentSha256) {
+    if (sha(bytes) !== s.sha256 && s.contentSha256 && contentSha256(s.file, bytes, s.dataPath, s.contentMatch) === s.contentSha256) {
       console.log(`  ${s.file}: the publisher re-packed the file (new checksum ${sha(bytes)}), but every file inside is the same as the checked copy. Accepted.`);
       writeFileSync(`${target}.part`, bytes);
       renameSync(`${target}.part`, target);
@@ -123,7 +123,7 @@ for (const s of list) {
   }
   const have = readFileSync(target);
   const sum = sha(have);
-  if (sum !== s.sha256 && s.contentSha256 && contentSha256(s.file, have, s.dataPath) === s.contentSha256) console.log(`  ${s.file} ok (re-packed, same contents)`);
+  if (sum !== s.sha256 && s.contentSha256 && contentSha256(s.file, have, s.dataPath, s.contentMatch) === s.contentSha256) console.log(`  ${s.file} ok (re-packed, same contents)`);
   else if (sum !== s.sha256) bad.push(`${s.file}: checksum ${sum} differs from the pinned ${s.sha256}.`);
   else console.log(`  ${s.file} ok`);
 }
