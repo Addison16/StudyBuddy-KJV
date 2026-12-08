@@ -26,8 +26,10 @@ export const NOTE_KINDS: { kind: NotesSource['kind']; label: string }[] = [
 export const pickable = (list: NotesSource[] | null, shown: string[] | undefined): NotesSource[] => (list ?? []).filter((s) => !s.optIn || (shown ?? []).includes(s.id));
 
 let sources: NotesSource[] | null = null;
+/** Sets hidden by default (they question the KJV), for a list saved before the server marked them. */
+const OPT_IN = ['scofield', 'jfb', 'barnes', 'clarke'];
 /** A list saved by an older version of the app lacks who, what and where: filled in so nothing breaks until it refreshes. */
-const complete = (s: NotesSource): NotesSource => ({ ...s, author: s.author ?? s.name, work: s.work ?? s.name, kind: s.kind ?? 'commentary', origin: s.origin ?? { name: 'the Study Buddy server', url: '/' } });
+const complete = (s: NotesSource): NotesSource => ({ ...s, optIn: s.optIn ?? OPT_IN.includes(s.id), author: s.author ?? s.name, work: s.work ?? s.name, kind: s.kind ?? 'commentary', origin: s.origin ?? { name: 'the Study Buddy server', url: '/' } });
 export async function notesSources(): Promise<NotesSource[]> {
   if (sources) return sources;
   try {
