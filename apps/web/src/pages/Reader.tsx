@@ -343,7 +343,10 @@ export function Reader() {
     <div className={`reader-wrap ${showPanel ? 'with-panel' : ''}`}>
       <div
         className={`reader ${wordsMode ? 'words-mode' : ''}`}
-        onTouchStart={(e) => (touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() })}
+        onTouchStart={(e) => {
+          // Swiping through the tool row scrolls the row; it must not turn the page.
+          touch.current = (e.target as HTMLElement).closest('.reader-tools') ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() };
+        }}
         onTouchEnd={(e) => {
           const s = touch.current;
           touch.current = null;
@@ -761,6 +764,24 @@ function useAutoHide(ref: RefObject<HTMLElement | null>, on: boolean, hold: bool
   useEffect(() => {
     if (!on) setHidden(false);
   }, [on]);
+  // Whether the mouse rests on the tools, followed all the time, even while a sheet holds them in place.
+  useEffect(() => {
+    const el = ref.current;
+    if (!on || !el) return;
+    const enter = (e: PointerEvent) => {
+      if (e.pointerType === 'mouse') over.current = true;
+    };
+    const leave = () => {
+      over.current = false;
+    };
+    el.addEventListener('pointerenter', enter);
+    el.addEventListener('pointerleave', leave);
+    return () => {
+      over.current = false;
+      el.removeEventListener('pointerenter', enter);
+      el.removeEventListener('pointerleave', leave);
+    };
+  }, [on, ref]);
   // The quiet timer, started again by anything done in the tools.
   useEffect(() => {
     if (!on || hidden || hold) return;
@@ -773,22 +794,13 @@ function useAutoHide(ref: RefObject<HTMLElement | null>, on: boolean, hold: bool
         setHidden(true);
       }, IDLE_MS);
     };
-    const enter = (e: PointerEvent) => {
-      if (e.pointerType === 'mouse') over.current = true;
-    };
-    const leave = () => {
-      over.current = false;
-      arm();
-    };
     arm();
-    el?.addEventListener('pointerenter', enter);
-    el?.addEventListener('pointerleave', leave);
+    el?.addEventListener('pointerleave', arm);
     el?.addEventListener('pointerdown', arm);
     el?.addEventListener('focusin', arm);
     return () => {
       clearTimeout(t);
-      el?.removeEventListener('pointerenter', enter);
-      el?.removeEventListener('pointerleave', leave);
+      el?.removeEventListener('pointerleave', arm);
       el?.removeEventListener('pointerdown', arm);
       el?.removeEventListener('focusin', arm);
     };
