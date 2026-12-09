@@ -18,7 +18,7 @@ export interface Prefs {
   notesSource: string;
   /** Note sets hidden by default (they question the KJV) that this person has turned on in Settings. */
   shownNoteSets: string[];
-  /** Which Bible the reader shows: 'kjv' (the default), 'kjv-cambridge' or 'av1611'. Everything else uses the KJV. */
+  /** Which Bible the reader shows: 'kjv' (the default) or another edition id (editions.ts). Everything else uses the KJV. */
   edition: string;
   /** A second Bible shown beside the first, verse by verse, or '' for none. Any two editions can be compared. */
   compare: string;

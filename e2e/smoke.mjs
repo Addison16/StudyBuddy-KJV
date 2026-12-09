@@ -163,7 +163,7 @@ try {
 
   await step('compare two Bibles, then stop', async () => {
     await page.click('.edition-btn');
-    await page.click('[aria-label="Compare with"] button:has-text("Cambridge")');
+    await page.selectOption('select[aria-labelledby="bp-compare"]', 'kjv-cambridge');
     await page.click('.bible-picker >> text=Done');
     await page.waitForSelector('.scripture.compare .compare-row', { timeout: 60000 });
     await page.waitForSelector('.compare-head >> text=/verses differ|reads the same/');
@@ -189,6 +189,33 @@ try {
     await page.click('text=Stop comparing');
     await page.waitForSelector('#v16 mark.part.hl-sky >> text=everlasting');
     await page.waitForSelector('article.scripture:not(.compare) #v16');
+  });
+
+  await step('read another translation, where it leaves a verse out, then back to the KJV', async () => {
+    await closeCards();
+    await page.click('.edition-btn');
+    await page.click('.bible-picker [role=radio]:has-text("Berean Standard Bible")');
+    await page.waitForSelector('.edition-card >> text=Public domain');
+    await closeCards();
+    await page.click('.bible-picker >> text=Done');
+    await go('/read/acts/8');
+    await page.waitForSelector('#v37 .verse-missing >> text=The BSB leaves this verse out.', { timeout: 60000 });
+    await page.waitForSelector('#v36 >> text=/Look, here is water/');
+    await go('/read/psalms/51');
+    await closeCards();
+    await page.click('.edition-btn');
+    await page.click('.bible-picker [role=radio]:has-text("Douay-Rheims Bible")');
+    await closeCards();
+    await page.click('.bible-picker >> text=Done');
+    await page.waitForSelector('#v1 .vnum-own >> text=50:3', { timeout: 60000 });
+    await page.waitForSelector('.numbering-note');
+    await closeCards();
+    await page.click('.edition-btn');
+    await page.click('.bible-picker [role=radio]:has-text("King James Version")');
+    await closeCards();
+    await page.click('.bible-picker >> text=Done');
+    await go('/read/john/3');
+    await page.waitForSelector('article.scripture.ed-kjv #v16');
   });
 
   await step('make a picture of a verse', async () => {

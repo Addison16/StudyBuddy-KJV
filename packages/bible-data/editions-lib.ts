@@ -1,6 +1,6 @@
 // Readers for the two extra Bibles, and the word alignment both the build and the checks use.
 import { BOOKS } from '../shared/src/books';
-import { APOCRYPHA } from '../shared/src/editions';
+import { APOCRYPHA, apocryphaMissing, editionById, type ApocryphaBook } from '../shared/src/editions';
 import { VERSE_COUNTS } from '../shared/src/versecounts';
 import { FLAG_ADD, FLAG_ND, type BiblePack, type Chapter, type Token, type Verse } from '../shared/src/types';
 
@@ -207,7 +207,7 @@ export function parse1611(master: string, files: Src1611, base: BiblePack, corre
   const stats = { books: 0, apocrypha: 0, verses: 0, titles: 0, summaries: 0, subscriptions: 0, ndRestored: 0, pilcrows: 0, corrected: 0 };
   for (const book of books) {
     const meta = book.apocrypha ? APOCRYPHA.find((a) => a.id === book.id)! : BOOKS.find((b) => b.id === book.id)!;
-    if (book.apocrypha && (meta as { missing?: string }).missing) continue;
+    if (book.apocrypha && apocryphaMissing(meta as ApocryphaBook, editionById('av1611'))) continue;
     const chapters: Chapter[] = [];
     book.chapters.forEach((rc, ci) => {
       // The Epistle of Jeremy is Baruch 6 but its page is headed as a first chapter; the Prayer of

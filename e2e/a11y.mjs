@@ -25,7 +25,7 @@ const PAGES = [
   { name: 'verse-tools', path: '/read/john/3', open: async (p) => { await p.click('#v16'); await p.waitForSelector('.tools'); } },
   { name: 'compare', path: '/read/john/3', open: async (p) => {
     await p.click('.edition-btn');
-    await p.click('[aria-label="Compare with"] button:has-text("1611")');
+    await p.selectOption('select[aria-labelledby="bp-compare"]', 'av1611');
     await p.click('.bible-picker >> text=Done');
     await p.waitForSelector('.compare-row.differs', { timeout: 90000 });
   }, after: async (p) => { await p.click('text=Stop comparing'); } },
