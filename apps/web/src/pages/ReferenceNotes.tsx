@@ -10,7 +10,7 @@ import { BookOpen, ExternalLink, FileText, PlayCircle, TriangleAlert } from 'luc
 import { formatPassage, readerPath, vVerse, type Book, type NoteBody, type NoteEntry, type NotesSource } from '@sb/shared';
 import { fmtBytes } from '../lib/api';
 import { bibleNow } from '../lib/library';
-import { MARGIN_SOURCE, NOTE_KINDS, notesFor, useNotesBook, useNotesSources } from '../lib/notes';
+import { MARGIN_SOURCE, NOTE_KINDS, notesFor, pickable, useNotesBook, useNotesSources } from '../lib/notes';
 import { setPrefs, usePrefs } from '../lib/prefs';
 import { Lines } from '../components/ui';
 
@@ -157,8 +157,10 @@ export function SourceCredit({ source }: { source: NotesSource }) {
 export function ReferenceNotes({ book, ch, verse }: { book: Book; ch: number; verse: number }) {
   const prefs = usePrefs();
   const sources = useNotesSources();
-  const id = prefs.notesSource || MARGIN_SOURCE.id;
-  const source = sources?.find((s) => s.id === id);
+  const visible = pickable(sources, prefs.shownNoteSets);
+  // A set that is hidden (or was turned off in Settings) falls back to the margin notes.
+  const source = visible.find((s) => s.id === prefs.notesSource);
+  const id = source ? source.id : MARGIN_SOURCE.id;
   const { data, error, loading } = useNotesBook(source && source.kind !== 'books' ? id : null, book.id);
   const here = formatPassage({ start: verse, end: verse });
 
@@ -216,7 +218,7 @@ export function ReferenceNotes({ book, ch, verse }: { book: Book; ch: number; ve
         <select className="select" value={id} onChange={(e) => setPrefs({ notesSource: e.target.value })} aria-describedby="notes-source-about">
           <option value={MARGIN_SOURCE.id}>{MARGIN_SOURCE.name}</option>
           {NOTE_KINDS.map(({ kind, label }) => {
-            const group = (sources ?? []).filter((s) => (s.kind ?? 'commentary') === kind);
+            const group = visible.filter((s) => (s.kind ?? 'commentary') === kind);
             return group.length ? (
               <optgroup key={kind} label={label}>
                 {group.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}

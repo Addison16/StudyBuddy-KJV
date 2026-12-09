@@ -468,8 +468,10 @@ const KJV_CAUTION = 'This commentator sometimes says a KJV word should be transl
 const COMMA_CAUTION = 'Study Buddy note: this commentator says 1 John 5:7 is not genuine. Study Buddy holds it as Scripture, as the King James Bible prints it. See the hard question "How can God be three persons and still one God?" for why.';
 const at = (b: number, c: number, v1: number, v2 = v1, text: string) => ({ s: vid(b, c, v1), e: vid(b, c, v2), text });
 const COMMA = at(62, 5, 7, 8, COMMA_CAUTION);
-const CAUTIONS: Record<string, { caution: string; verseCautions: { s: number; e: number; text: string }[] }> = {
+// Addison's choice (Dec 8 2026): sets marked optIn are hidden from the pickers until a person turns them on in Settings.
+const CAUTIONS: Record<string, { caution: string; verseCautions: { s: number; e: number; text: string }[]; optIn?: boolean }> = {
   scofield: {
+    optIn: true,
     caution: `${KJV_CAUTION} Its notes on Genesis 1 also teach the "gap theory", that ages passed between Genesis 1:1 and 1:2, and allow that the days may be long periods. Study Buddy holds to six ordinary days.`,
     verseCautions: [
       at(1, 1, 2, 2, 'Study Buddy note: this note teaches the "gap theory", a ruined earlier world between verses 1 and 2. The text does not say this, and Study Buddy holds to a creation in six ordinary days (Exodus 20:11). See the hard question on evolution and the age of the earth.'),
@@ -479,14 +481,16 @@ const CAUTIONS: Record<string, { caution: string; verseCautions: { s: number; e:
     ],
   },
   jfb: {
+    optIn: true,
     caution: `${KJV_CAUTION} Its note on Genesis 1:2 allows for ages before the six days.`,
     verseCautions: [at(1, 1, 2, 2, 'Study Buddy note: this note allows that the earth may have lain waste "for ages" before the six days. Study Buddy holds to a creation in six ordinary days (Exodus 20:11).'), COMMA],
   },
   barnes: {
+    optIn: true,
     caution: `${KJV_CAUTION} Its notes on Genesis 1 allow that the earth may have existed for "myriads of ages" before the six days.`,
     verseCautions: [at(1, 1, 1, 2, 'Study Buddy note: these notes allow for long geological ages before the six days. Study Buddy holds to a creation in six ordinary days (Exodus 20:11).'), COMMA],
   },
-  clarke: { caution: KJV_CAUTION, verseCautions: [COMMA] },
+  clarke: { caution: KJV_CAUTION, verseCautions: [COMMA], optIn: true },
   bullinger: {
     caution: `${KJV_CAUTION} Some appendixes (on Genesis 1:2 and on "the foundation of the world") also teach the "gap theory", a ruined earlier world between Genesis 1:1 and 1:2. Study Buddy holds to a creation in six ordinary days (Exodus 20:11).`,
     verseCautions: [],
@@ -587,7 +591,7 @@ if (isMain) {
     manifest.push({
       id: def.id, name: def.name, short: def.short, description: def.description, credit: s.credit, license: s.license,
       author: def.author, work: def.work, kind: def.kind, origin: from,
-      ...(CAUTIONS[def.id] ? { caution: CAUTIONS[def.id].caution, ...(CAUTIONS[def.id].verseCautions.length ? { verseCautions: CAUTIONS[def.id].verseCautions } : {}) } : {}),
+      ...(CAUTIONS[def.id] ? { caution: CAUTIONS[def.id].caution, ...(CAUTIONS[def.id].optIn ? { optIn: true } : {}), ...(CAUTIONS[def.id].verseCautions.length ? { verseCautions: CAUTIONS[def.id].verseCautions } : {}) } : {}),
       ...(s.licenseUrl ? { licenseUrl: s.licenseUrl } : {}), ...(def.coverage ? { coverage: def.coverage } : {}), ...(def.linksOnly ? { linksOnly: true } : {}), ...(def.linkLabel ? { linkLabel: def.linkLabel } : {}), ...(documents.length ? { documents } : {}),
       books, bytes: total,
     });

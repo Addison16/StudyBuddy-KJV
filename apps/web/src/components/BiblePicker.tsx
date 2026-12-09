@@ -6,8 +6,9 @@ import { Check, Minus } from 'lucide-react';
 import { EDITIONS, EDITION_GROUPS, editionById } from '@sb/shared';
 import { fmtBytes } from '../lib/api';
 import { getManifest, usePackState, type PackInfo } from '../lib/library';
-import { MARGIN_SOURCE, NOTE_KINDS, useNotesSources } from '../lib/notes';
+import { MARGIN_SOURCE, NOTE_KINDS, pickable, useNotesSources } from '../lib/notes';
 import { setPrefs, usePrefs } from '../lib/prefs';
+import { Link } from 'react-router';
 
 export function BiblePicker({ onDone }: { onDone: () => void }) {
   const prefs = usePrefs();
@@ -23,9 +24,9 @@ export function BiblePicker({ onDone }: { onDone: () => void }) {
   const pct = state?.progress ? Math.round((state.progress.loaded / state.progress.total) * 100) : 0;
   const groups: { label: string; items: (typeof MARGIN_SOURCE | NonNullable<typeof sources>[number])[] }[] = [
     { label: '', items: [MARGIN_SOURCE] },
-    ...NOTE_KINDS.map(({ kind, label }) => ({ label, items: (sources ?? []).filter((s) => s.kind === kind) })).filter((g) => g.items.length),
+    ...NOTE_KINDS.map(({ kind, label }) => ({ label, items: pickable(sources, prefs.shownNoteSets).filter((s) => s.kind === kind) })).filter((g) => g.items.length),
   ];
-  const noteId = prefs.notesSource || MARGIN_SOURCE.id;
+  const noteId = pickable(sources, prefs.shownNoteSets).some((s) => s.id === prefs.notesSource) ? prefs.notesSource : MARGIN_SOURCE.id;
 
   let status: string;
   if (edition.id === 'kjv' || state?.status === 'ready') status = 'On this device';
@@ -108,6 +109,9 @@ export function BiblePicker({ onDone }: { onDone: () => void }) {
           ))}
         </div>
         <p className="tiny quiet">They open in the study panel, under Reference. Every note shows who wrote it and where it came from.</p>
+        {(sources ?? []).some((s) => s.optIn && !(prefs.shownNoteSets ?? []).includes(s.id)) && (
+          <p className="tiny quiet">Some sets are hidden because they sometimes question the King James Bible. You can turn them on in <Link to="/settings?tab=offline" onClick={onDone}>Settings, Offline</Link>.</p>
+        )}
       </section>
       <button className="btn primary block" onClick={onDone}>Done</button>
     </div>

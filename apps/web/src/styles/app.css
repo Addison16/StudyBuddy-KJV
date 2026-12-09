@@ -524,6 +524,8 @@ mark.part.ul { text-decoration: underline; text-decoration-color: var(--accent);
 .source-caution svg { width: 18px; height: 18px; flex: none; color: var(--warn); margin-top: 2px; }
 .source-caution.compact { font-size: 13px; padding: 8px 10px; }
 .source-caution-line { color: var(--warn); }
+.opt-in-row { align-items: flex-start; gap: 10px; cursor: pointer; }
+.opt-in-row .switch { flex: none; }
 [data-theme='night'] .source-caution { border-color: color-mix(in srgb, #e0b25a 40%, var(--line)); background: color-mix(in srgb, #e0b25a 8%, var(--raised)); }
 [data-theme='night'] .source-caution svg, [data-theme='night'] .source-caution-line { color: #e0b25a; }
 .apocrypha-group { margin-top: 8px; padding: 2px 12px 10px; border-radius: 12px; border: 1px dashed color-mix(in srgb, var(--warn) 50%, var(--line)); background: color-mix(in srgb, var(--warn) 5%, transparent); }

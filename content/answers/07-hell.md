@@ -54,5 +54,5 @@ I don't like the idea of hell either, and the Bible says God doesn't want anyone
 
 ## Go deeper
 read: Ezekiel 33:10-11; Luke 16:19-31; John 3:16-21; Romans 2:1-11; Revelation 20:11-15
-- Timothy Keller, The Reason for God, chapter 5 (Dutton, 2008). Note: the author did not hold to six-day creation
+- Ray Comfort, Hell's Best Kept Secret (Whitaker House, 1989)
 - Preston Sprinkle, editor, Four Views on Hell, 2nd ed. (Zondervan, 2016)
