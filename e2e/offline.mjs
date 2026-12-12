@@ -57,6 +57,8 @@ const step = async (name, fn) => {
 };
 const go = (path) => page.evaluate((p) => { history.pushState({}, '', p); dispatchEvent(new PopStateEvent('popstate')); }, path);
 const note = `Written offline ${Date.now()}`;
+const exits = ['Close', 'Escape', 'Backdrop', 'Navigate'];
+const expected = [note, ...exits.map(exit => `${exit} ${note}`)];
 
 try {
   await step('signs in over HTTPS', async () => {
@@ -64,6 +66,8 @@ try {
     await page.fill('input[autocomplete=username]', USER);
     await page.fill('input[autocomplete=current-password]', PASSWORD);
     await page.click('button:has-text("Sign in")');
+    await page.waitForSelector('nav,button:has-text("Skip")');
+    if (await page.getByRole('button', { name: 'Skip', exact: true }).count()) await page.click('button:has-text("Skip")');
     await page.waitForSelector('nav >> text=Read');
     if (!(await page.evaluate(() => window.isSecureContext))) throw new Error('The page is not a secure context');
   });
@@ -122,7 +126,29 @@ try {
     await page.waitForSelector('text=Offline, kept here');
   });
 
-  await step('back online, the note reaches the server', async () => {
+  await step('dismiss the offline editor before autosave, then reopen the exact note', async () => {
+    for (const [i, exit] of exits.entries()) {
+      await go('/read/romans/8');
+      await page.click(`#v${i + 1}`);
+      await page.locator('.tools').getByRole('button', { name: /^(New n|N)ote$/ }).click();
+      await page.click('.ProseMirror[contenteditable=true]');
+      await page.keyboard.insertText(expected[i + 1]);
+      if (exit === 'Navigate') await go('/me/notes');
+      if (exit === 'Escape') await page.keyboard.press('Escape');
+      if (exit === 'Close') await page.click('.sheet-head button');
+      if (exit === 'Backdrop') await page.locator('.scrim').click({ position: { x: 3, y: 3 } });
+      await page.waitForSelector('.pinned', { state: 'detached' });
+      await go('/me/notes');
+      await page.getByText(expected[i + 1], { exact: true }).waitFor();
+    }
+    await page.reload();
+    await page.getByText(expected[1], { exact: true }).click();
+    await page.locator('.ProseMirror').getByText(expected[1], { exact: true }).waitFor();
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('.pinned', { state: 'detached' });
+  });
+
+  await step('back online, all offline notes reach the server', async () => {
     await ctx.setOffline(false);
     await page.evaluate(() => dispatchEvent(new Event('online')));
     // A second device (a fresh browser) signs in and must see the note.
@@ -135,10 +161,11 @@ try {
     for (let i = 0; i < 15 && !seen; i++) {
       await page.waitForTimeout(1000);
       const pull = await p2.request.get(`${ORIGIN}/api/v1/sync/pull?since=0&limit=2000`, { headers: { 'x-sb': '1' } });
-      seen = (await pull.text()).includes(note);
+      const changes = (await pull.json()).changes;
+      seen = expected.every(text => changes.some(c => c.collection === 'notes' && c.data?.text === text));
     }
     await other.close();
-    if (!seen) throw new Error('The note did not reach the server within 15 seconds');
+    if (!seen) throw new Error('Some notes did not reach the server within 15 seconds');
   });
 
   if (errors.length) throw new Error(`The page threw errors:\n${errors.join('\n')}`);

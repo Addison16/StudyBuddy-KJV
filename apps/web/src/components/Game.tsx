@@ -342,20 +342,17 @@ export function YourTreeCard() {
   if (!game || !game.show) return null;
   const v = game.view;
   return (
-    <Link to="/me/progress" className="card link tree-card">
-      <div className="row between">
-        <p className="eyebrow" style={{ margin: 0 }}>Your tree</p>
-        <ArrowRight aria-hidden size={18} style={{ color: 'var(--quiet)' }} />
-      </div>
-      <div className="tree-top">
-        <TreeView seed={game.seed} level={v.level} progress={v.progress} fruit={v.books} label={treeLabel(v)} />
-        <div className="stack tight grow">
-          <LevelBar view={v} compact />
-          <WeekDots view={v} />
+    <details className="tree-card tree-compact">
+      <summary>Your tree <span className="small quiet">Level {v.level} · {v.stage.name}</span></summary>
+      <Link to="/me/progress" className="card link">
+        <div className="tree-top">
+          <TreeView seed={game.seed} level={v.level} progress={v.progress} fruit={v.books} label={treeLabel(v)} />
+          <div className="stack tight grow"><LevelBar view={v} compact /><WeekDots view={v} /></div>
         </div>
-      </div>
-      <GroupLine />
-    </Link>
+        <GroupLine />
+        <span className="small">View progress →</span>
+      </Link>
+    </details>
   );
 }
 

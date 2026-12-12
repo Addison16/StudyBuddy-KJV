@@ -72,6 +72,17 @@ async function download(info: PackInfo): Promise<Blob> {
     }
   }
   const blob = new Blob(parts as BlobPart[]);
+  if (info.id === 'content') {
+    // A partial download must never replace a working offline library.
+    const parsed = await unpack({ blob, gzip });
+    if (!Array.isArray(parsed.studies) || !Array.isArray(parsed.answers)) throw new Error('The study download was incomplete.');
+    if (info.sha256 && crypto.subtle) {
+      const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', await blob.arrayBuffer()));
+      if (Array.from(digest, b => b.toString(16).padStart(2, '0')).join('') !== info.sha256) {
+        throw new Error('The study library changed during download. Please retry.');
+      }
+    }
+  }
   await shared.packs.put({ id: info.id, sha256: info.sha256, bytes: loaded, gzip, blob, savedAt: Date.now() });
   packState[info.id] = { status: 'ready' };
   emit();
@@ -103,7 +114,10 @@ export function loadPack<T>(id: string): Promise<T> {
         emit();
         if (packState[id].stale && navigator.onLine) {
           // Refresh quietly; this session keeps using the copy it has.
-          void download(info!).catch(() => undefined);
+          void download(info!).catch((e) => {
+            packState[id] = { status: 'ready', stale: true, error: (e as Error).message };
+            emit();
+          });
         }
         return unpack(row);
       }
@@ -320,7 +334,12 @@ export function useContent(): Content | null {
   useEffect(() => {
     if (c) return;
     let live = true;
-    loadContent().then((x) => live && setC(x), () => undefined);
+    loadContent().then((x) => live && setC(x), (e) => {
+      if (live) {
+        packState.content = { status: 'error', error: (e as Error).message };
+        emit();
+      }
+    });
     return () => {
       live = false;
     };

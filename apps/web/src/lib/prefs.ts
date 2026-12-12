@@ -50,7 +50,22 @@ const DEFAULTS: Prefs = {
   readerBar: 'auto',
 };
 
-let prefs: Prefs = { ...DEFAULTS, ...safeParse(localStorage.getItem('sb-prefs')) };
+let owner = '';
+let prefs: Prefs = { ...DEFAULTS };
+
+/** Migrate the old device preference only for the account that last used this device. */
+export function switchPreferences(id = '') {
+  const legacy = id && safeParse(localStorage.getItem('sb-me'))?.user?.id === id
+    ? localStorage.getItem('sb-prefs') : null;
+  owner = id;
+  const key = `sb-prefs-${id}`;
+  prefs = { ...DEFAULTS, ...(id ? safeParse(localStorage.getItem(key) ?? legacy) : {}) };
+  if (legacy) localStorage.setItem(key, JSON.stringify(prefs));
+  localStorage.removeItem('sb-prefs');
+  localStorage.removeItem('sb-studies');
+  applyPrefs();
+  subs.forEach(f => f());
+}
 const subs = new Set<() => void>();
 
 function safeParse(s: string | null) {
@@ -77,10 +92,10 @@ export function getPrefs() {
 
 export function setPrefs(patch: Partial<Prefs>, opts: { sync?: boolean } = {}) {
   prefs = { ...prefs, ...patch };
-  localStorage.setItem('sb-prefs', JSON.stringify(prefs));
+  if (owner) localStorage.setItem(`sb-prefs-${owner}`, JSON.stringify(prefs));
   applyPrefs();
   subs.forEach((f) => f());
-  if (opts.sync !== false && hasUserDb()) void putRecord('prefs', 'reading', prefs as unknown as Record<string, unknown>);
+  if (owner && opts.sync !== false && hasUserDb()) void putRecord('prefs', 'reading', prefs as unknown as Record<string, unknown>);
 }
 
 /** Preferences saved on another device arrive here. */

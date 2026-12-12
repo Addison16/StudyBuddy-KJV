@@ -1,3 +1,4 @@
+import { batchLength } from './syncBatch';
 // Saving: every change is written on this device first, then sent to the server in the background.
 // Changes from other devices arrive through a small event stream and a pull.
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -8,23 +9,29 @@ import { userDb, type LocalRecord } from './db';
 
 export type SaveState = 'saved' | 'saving' | 'offline' | 'error';
 let state: { status: SaveState; pending: number; message?: string } = { status: 'saved', pending: 0 };
+const edits = new Set<string>();
+export function editingNote(id: string, active: boolean) {
+  if (active) edits.add(id);
+  else edits.delete(id);
+  setState({});
+}
 const subs = new Set<() => void>();
 function setState(s: Partial<typeof state>) {
   state = { ...state, ...s };
   subs.forEach((f) => f());
 }
 export function useSaveState() {
-  return useSyncExternalStore(
+  const current = useSyncExternalStore(
     (f) => (subs.add(f), () => subs.delete(f)),
     () => state,
   );
+  return edits.size && current.status === 'saved' ? { ...current, status: 'saving' as const } : current;
 }
 
 const key = (c: string, id: string) => `${c}/${id}`;
 
 /** Write a record on this device and queue it for the server. */
-export async function putRecord(collection: Collection, id: string, data: Record<string, any>) {
-  const db = userDb();
+export async function putRecord(collection: Collection, id: string, data: Record<string, any>, db = userDb()) {
   const now = Date.now();
   await db.transaction('rw', db.records, db.outbox, async () => {
     const existing = await db.records.get([collection, id]);
@@ -35,7 +42,7 @@ export async function putRecord(collection: Collection, id: string, data: Record
       baseVersion: pending?.baseVersion ?? existing?.version ?? 0, updatedAt: now, changeId: newId(),
     });
   });
-  schedulePush();
+  if (db === userDb()) schedulePush();
 }
 
 /**
@@ -116,18 +123,27 @@ export function useRecord<T = Record<string, any>>(collection: Collection, id: s
 // ---------------------------------------------------------------- the engine
 
 let pushTimer: ReturnType<typeof setTimeout> | undefined;
+// End pending work at account boundaries. A late response cannot start a new
+// request with the previous account's outbox and the next account's cookie.
+let session: AbortController | undefined;
 let running = false;
 let again = false;
 let events: EventSource | null = null;
 let backoff = 2000;
 
 function schedulePush(delay = 400) {
+  const signal = session?.signal;
+  if (!signal) return;
   clearTimeout(pushTimer);
   pushTimer = setTimeout(() => void syncNow(), delay);
-  void userDb().outbox.count().then((n) => setState({ pending: n, status: navigator.onLine ? 'saving' : 'offline' }));
+  void userDb().outbox.count().then(n => {
+    if (!signal.aborted) setState({ pending: n, status: navigator.onLine ? 'saving' : 'offline' });
+  });
 }
 
 export async function syncNow(): Promise<void> {
+  const signal = session?.signal;
+  if (!signal) return;
   if (running) {
     again = true;
     return;
@@ -137,16 +153,28 @@ export async function syncNow(): Promise<void> {
   try {
     // Send what this device changed.
     for (;;) {
-      const batch = await db.outbox.orderBy('updatedAt').filter((e) => !e.failed).limit(200).toArray();
-      if (!batch.length) break;
-      setState({ status: 'saving', pending: await db.outbox.count() });
+      const candidates = await db.outbox.orderBy('updatedAt').filter((e) => !e.failed).limit(200).toArray();
+      if (signal.aborted) return;
+      if (!candidates.length) break;
+      const changes = candidates.map(({ key, failed, ...wire }) => wire);
+      const count = batchLength(changes);
+      if (!count) {
+        const first = candidates[0];
+        await db.outbox.where('key').equals(first.key).filter(e => e.changeId === first.changeId).modify({ failed: 'too_large' });
+        continue;
+      }
+      const batch = candidates.slice(0, count);
+      const pending = await db.outbox.count();
+      if (signal.aborted) return;
+      setState({ status: 'saving', pending });
       const res = await api<{ results: { id: string; collection: Collection; version?: number; error?: string }[] }>('/sync/push', {
-        body: { changes: batch.map(({ collection, id, data, deleted, baseVersion, updatedAt, changeId }) => ({ collection, id, data, deleted, baseVersion, updatedAt, changeId })) },
+        signal, body: { changes: changes.slice(0, count) },
       });
       await db.transaction('rw', db.records, db.outbox, async () => {
         for (const sent of batch) {
           const r = res.results.find((x) => x.id === sent.id && x.collection === sent.collection);
           const now = await db.outbox.get(sent.key);
+          if (!r) throw new Error('The server did not confirm this change. It will be retried.');
           // A refused change stays queued and marked, so it is neither lost nor overwritten by a pull.
           if (r?.error) {
             if (now && now.changeId === sent.changeId) await db.outbox.update(sent.key, { failed: r.error });
@@ -165,9 +193,11 @@ export async function syncNow(): Promise<void> {
     // Bring in what other devices changed.
     let since = ((await db.meta.get('seq'))?.value as number) ?? 0;
     for (;;) {
-      const res = await api<{ changes: SyncRecord[]; seq: number; more: boolean; reset?: 'restore' | 'expired' }>(`/sync/pull?since=${since}`);
+      const res = await api<{ changes: SyncRecord[]; seq: number; more: boolean; reset?: 'restore' | 'expired' }>(`/sync/pull?since=${since}`, { signal });
+      if (signal.aborted) return;
       if (res.reset) {
-        await startOver(res.reset);
+        await startOver(res.reset, signal);
+        if (signal.aborted) return;
         again = true;
         break;
       }
@@ -182,28 +212,34 @@ export async function syncNow(): Promise<void> {
       since = res.seq;
       if (!res.more) break;
     }
+    if (signal.aborted) return;
     backoff = 2000;
     markSynced();
     await flushLater();
     const refused = await db.outbox.filter((e) => !!e.failed).count();
+    const pending = await db.outbox.count();
+    if (signal.aborted) return;
     if (refused) {
       setState({
-        status: 'error',
-        pending: await db.outbox.count(),
-        message: refused === 1
-          ? 'One change is too large for the server and is kept only on this device. Shorten it to save it.'
-          : `${refused} changes are too large for the server and are kept only on this device. Shorten them to save them.`,
+        status: 'error', pending,
+        message: refused === 1 ? 'One change needs attention. It is still on this device.'
+          : `${refused} changes need attention. They are still on this device.`,
       });
-    } else setState({ status: 'saved', pending: await db.outbox.count(), message: undefined });
+    } else {
+      setState({ status: pending ? 'saving' : 'saved', pending, message: undefined });
+    }
   } catch (e) {
     const offline = e instanceof ApiError && e.status === 0;
-    setState({ status: offline ? 'offline' : 'error', message: (e as Error).message, pending: await db.outbox.count().catch(() => 0) });
+    const pending = await db.outbox.count().catch(() => 0);
+    if (signal.aborted) return;
+    setState({ status: offline ? 'offline' : 'error', message: (e as Error).message, pending });
     if (!(e instanceof ApiError && e.status === 401)) {
       clearTimeout(pushTimer);
       pushTimer = setTimeout(() => void syncNow(), backoff);
       backoff = Math.min(backoff * 2, 60_000);
     }
   } finally {
+    if (signal.aborted) return;
     running = false;
     if (again) {
       again = false;
@@ -230,14 +266,17 @@ export async function sendLater(key: string, req: LaterRequest): Promise<void> {
 
 let flushing: Promise<void> | null = null;
 function flushLater(): Promise<void> {
+  const signal = session?.signal;
+  if (!signal) return Promise.resolve();
   flushing ??= (async () => {
     const db = userDb();
     try {
       for (const item of await db.meta.where('key').startsWith(LATER).toArray()) {
         const req = item.value as LaterRequest;
         try {
-          await api(req.path, { method: req.method, body: req.body });
+          await api(req.path, { signal, method: req.method, body: req.body });
         } catch (e) {
+          if (signal.aborted) return;
           // Offline or the server is struggling: try again after the next sync. Anything else (the
           // group page was turned off, the prayer is already gone) will never go through, so it is dropped.
           if (!(e instanceof ApiError) || e.status === 0 || e.status >= 500) break;
@@ -246,7 +285,7 @@ function flushLater(): Promise<void> {
         if (now && JSON.stringify(now.value) === JSON.stringify(req)) await db.meta.delete(item.key);
       }
     } finally {
-      flushing = null;
+      if (!signal.aborted) flushing = null;
     }
   })();
   return flushing;
@@ -262,14 +301,14 @@ function flushLater(): Promise<void> {
  * 'expired': this device was away so long that the server has pruned deletions it never saw.
  * Anything the server no longer has was deleted elsewhere, so it is removed here too.
  */
-async function startOver(reason: 'restore' | 'expired') {
+async function startOver(reason: 'restore' | 'expired', signal: AbortSignal) {
   const sendBack = reason === 'restore';
   const db = userDb();
   const server = new Map<string, SyncRecord>();
   let since = 0;
   let seq = 0;
   for (;;) {
-    const res = await api<{ changes: SyncRecord[]; seq: number; more: boolean }>(`/sync/pull?since=${since}`);
+    const res = await api<{ changes: SyncRecord[]; seq: number; more: boolean }>(`/sync/pull?since=${since}`, { signal });
     for (const c of res.changes) server.set(key(c.collection, c.id), c);
     seq = since = res.seq;
     if (!res.more) break;
@@ -306,6 +345,8 @@ async function startOver(reason: 'restore' | 'expired') {
 }
 
 export function startSync(): Promise<void> {
+  if (session) stopSync();
+  session = new AbortController();
   const first = syncNow();
   events?.close();
   events = new EventSource('/api/v1/sync/events');
@@ -317,7 +358,14 @@ export function startSync(): Promise<void> {
   return first;
 }
 export function stopSync() {
+  session?.abort();
+  session = undefined;
+  running = again = false;
+  flushing = null;
+  backoff = 2000;
   syncedOnce = false;
+  edits.clear();
+  setState({ status: 'saved', pending: 0, message: undefined });
   events?.close();
   events = null;
   clearTimeout(pushTimer);
@@ -345,6 +393,17 @@ export function whenSyncedOrOffline(ms = 8000): Promise<void> {
     syncedWaiters.push(resolve);
     setTimeout(resolve, ms);
   });
+}
+
+export function useFailedChanges() {
+  return useLiveQuery(async () => (await userDb().outbox.filter(e => !!e.failed).toArray()).map(e => ({
+    key: e.key, collection: e.collection, id: e.id, reason: e.failed, verse: e.data?.v as number | undefined,
+  })), []);
+}
+
+export async function retryChanges() {
+  await userDb().outbox.filter(e => !!e.failed).modify(e => { delete e.failed; });
+  await syncNow();
 }
 
 export async function pendingCount() {

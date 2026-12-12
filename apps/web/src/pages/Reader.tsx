@@ -1,11 +1,11 @@
 // The reader: Scripture first. Tapping a verse opens a slim bar of highlighters and markers beside it;
 // a note opens over the text with its verse pinned on top.
-import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { lazy, Suspense, Fragment, memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { BookOpen, BookOpenText, ChevronDown, ChevronLeft, ChevronRight, Hourglass, Languages, MapPin, Network, NotebookPen, PanelRight, Pause, ScrollText, Tags, Volume2, AlignLeft, List, TriangleAlert } from 'lucide-react';
+import { LayoutGrid, BookOpen, BookOpenText, ChevronDown, ChevronLeft, ChevronRight, Hourglass, Languages, MapPin, Network, NotebookPen, PanelRight, Pause, ScrollText, Tags, Volume2, AlignLeft, List, TriangleAlert } from 'lucide-react';
 import {
-  APOCRYPHA, APOCRYPHA_BY_ID, APOCRYPHA_CAUTION, apocryphaIn, apocryphaMissing, editionWithBook, BOOKS, BOOK_BY_ID, eventsInChapter, fmtYear, FLAG_ADD, FLAG_ND, FLAG_WJ, bookByNumber, diffWords, editionById, formatPassage, isApocrypha, isPart, placePart, rawText, readerPath, segmentTokens, tokenText, vid, vVerse, verseText,
+  parseRef, vBook, vChapter, APOCRYPHA, APOCRYPHA_BY_ID, APOCRYPHA_CAUTION, apocryphaIn, apocryphaMissing, editionWithBook, BOOKS, BOOK_BY_ID, eventsInChapter, fmtYear, FLAG_ADD, FLAG_ND, FLAG_WJ, bookByNumber, diffWords, editionById, formatPassage, isApocrypha, isPart, placePart, rawText, readerPath, segmentTokens, tokenText, vid, vVerse, verseText,
   type ApocryphaBook, type DiffPart, type PartMark, type Segment, type Book, type Chapter, type Edition, type Token,
 } from '@sb/shared';
 import { fmtBytes } from '../lib/api';
@@ -14,7 +14,7 @@ import { usePrefs, setPrefs } from '../lib/prefs';
 import { putRecord, useCollection } from '../lib/sync';
 import { useSession } from '../lib/session';
 import { Hint, Lines, Sheet, useMedia, useTitle } from '../components/ui';
-import { NoteEditor, SelectionBar, StudyPanel, VerseNotes, VerseTools, WordCard, type Note, type PanelTab } from './ReaderTools';
+import { SelectionBar, StudyPanel, VerseNotes, VerseTools, WordCard, type Note, type PanelTab } from './ReaderTools';
 import { useTextSelection } from '../lib/selection';
 import { ChapterEnd } from '../components/ChapterEnd';
 import { BiblePicker } from '../components/BiblePicker';
@@ -26,6 +26,12 @@ import { speak, spokenBook, stopSpeech } from '../lib/speech';
 import { warmPlaces } from '../lib/places';
 import { useTimeline } from '../lib/timeline';
 import { chapterAct, logActs, logFirst } from '../lib/game';
+
+import type { NoteClose } from './NoteEditor';
+import { PlanGuide } from '../components/PlanGuide';
+
+const loadEditor = () => import('./NoteEditor');
+const NoteEditor = lazy(loadEditor);
 
 /** A highlight on a whole verse (id is the verse id), or on part of one (it also has from, to and text; see PartMark). */
 export interface Highlight { v: number; color?: string | null; underline?: boolean; from?: number; to?: number; text?: string; createdAt?: number }
@@ -46,6 +52,14 @@ function OnTimeline({ book, ch }: { book: number; ch: number }) {
 
 export function Reader() {
   const params = useParams();
+  const location = useLocation();
+  const query = new URLSearchParams(location.search);
+  const noteId = query.get('note');
+  const lookup = !!location.state?.lookup || !!noteId || query.has('plan');
+  const closeNote = useRef<NoteClose | null>(null);
+  const [appearance, setAppearance] = useState(false);
+  const [tools, setTools] = useState(false);
+  const compact = useMedia('(max-width: 680px), (min-width: 1024px) and (max-width: 1160px)');
   const navigate = useNavigate();
   const prefs = usePrefs();
   const { me } = useSession();
@@ -57,7 +71,7 @@ export function Reader() {
   const second = useEditionText(compareEd ?? edition);
   const packs = usePackState();
   const wide = useMedia('(min-width: 1024px)');
-  const last = useCollection<{ book: string; ch: number }>('reading');
+  const last = useCollection<{ book: string; ch: number; verse?: number }>('reading');
 
   // Where to read: the address, else where you stopped, else John 1.
   const book: Book | undefined = params.book
@@ -71,7 +85,7 @@ export function Reader() {
     if (!last) return;
     const l = last.find((x) => x.id === 'last');
     const b = (l && BOOK_BY_ID[l.book]) || BOOK_BY_ID.JHN;
-    navigate(`/read/${b.slug}/${l?.ch ?? 1}`, { replace: true });
+    navigate(`/read/${b.slug}/${l?.ch ?? 1}${l?.verse ? '/' + l.verse : ''}`, { replace: true });
   }, [params.book, book, last, navigate]);
   const ch = Math.max(1, Math.min(book?.chapters ?? 1, Number(params.chapter) || 1));
   const focusVerse = Number(params.verse) || 0;
@@ -125,16 +139,55 @@ export function Reader() {
     return s;
   }, [notes, base]);
 
-  // Remember where you are.
+  const opened = useRef('');
   useEffect(() => {
-    if (!book) return;
     setSel([]);
     setPanelAt(null);
     setNotePop(null);
-    if (isApocrypha(book)) return;
-    const t = setTimeout(() => void putRecord('reading', 'last', { book: book.id, ch, at: Date.now() }), 800);
-    return () => clearTimeout(t);
-  }, [book, ch]);
+    setNoteFor(null);
+    opened.current = '';
+  }, [base, location.key]);
+  useEffect(() => {
+    if (!noteId || opened.current === location.key) return;
+    const n = notes?.find(x => x.id === noteId && x.v > base && x.v < base + 1000);
+    if (!n) return;
+    opened.current = location.key;
+    setNoteFor({ id: n.id, v: n.v, end: n.end ?? n.v });
+  }, [notes, noteId, location.key, base]);
+
+  // Pin an explicit verse until the reader scrolls. A quick lookup never replaces their place.
+  useEffect(() => {
+    if (!book || !chapter || isApocrypha(book) || lookup) return;
+    let interacted = false;
+    let lastSaved = -1;
+    let timer: ReturnType<typeof setTimeout>;
+    const save = () => {
+      const verse = interacted ? verseInView() : focusVerse;
+      if (verse === lastSaved || verse > chapter.v.length) return;
+      lastSaved = verse;
+      void putRecord('reading', 'last', { book: book.id, ch, verse, at: Date.now() });
+    };
+    const intent = (event: Event) => {
+      if (event instanceof KeyboardEvent && ![' ', 'ArrowDown', 'ArrowUp', 'PageUp', 'PageDown', 'End', 'Home'].includes(event.key)) return;
+      if ((event.target as Element)?.closest?.('[role=dialog], .tools, input, textarea, [contenteditable]')) return;
+      if (event instanceof PointerEvent && event.clientX < document.documentElement.clientWidth) return;
+      interacted = true;
+    };
+    const scroll = () => {
+      if (!interacted) return;
+      clearTimeout(timer);
+      timer = setTimeout(() => { save(); interacted = false; }, 450);
+    };
+    save();
+    const triggers = ['wheel', 'touchmove', 'pointerdown', 'keydown'];
+    triggers.forEach(event => window.addEventListener(event, intent, { passive: true }));
+    window.addEventListener('scroll', scroll, { passive: true });
+    return () => {
+      clearTimeout(timer);
+      triggers.forEach(event => window.removeEventListener(event, intent));
+      window.removeEventListener('scroll', scroll);
+    };
+  }, [book, chapter, ch, focusVerse, lookup]);
 
   // Jump to a verse from a link, and let it glow for a moment.
   useEffect(() => {
@@ -182,8 +235,9 @@ export function Reader() {
   // Arrow keys turn the page; a swipe does too, and the buttons below do the same.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || document.querySelector('[aria-modal=true]')) return;
       const t = e.target as HTMLElement;
-      if (t.closest('input, textarea, [contenteditable], select') || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (t.closest('input, textarea, [contenteditable], select, [role=tablist]') || e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === 'ArrowRight') go(1);
       if (e.key === 'ArrowLeft') go(-1);
       if (e.key === 'Escape') setSel([]);
@@ -241,12 +295,15 @@ export function Reader() {
     stopSpeech();
   }, []);
 
+  useEffect(() => {
+    if (sel.length) void loadEditor().catch(() => undefined);
+  }, [sel.length]);
   const selIds = sel.map((n) => base + n);
   const sideOk = wide && prefs.tools === 'full' && !apocrypha;
   const showPanel = sideOk && prefs.panel;
   const popNotes = notePop ? (notes ?? []).filter((n) => n.v === base + notePop).sort((a, b) => a.createdAt - b.createdAt) : [];
   // Anything open over the reader keeps its tools where they are.
-  const covered = !!(noteFor && !showPanel) || !!panel || !!word || !!fnote || !!picture || picker || biblePicker || popNotes.length > 0;
+  const covered = tools || appearance || !!sel.length || !!(noteFor && !showPanel) || !!panel || !!word || !!fnote || !!picture || picker || biblePicker || popNotes.length > 0;
   const [barHidden, showBar] = useAutoHide(barRef, prefs.readerBar !== 'pinned' && !!chapter, covered);
 
   /** The first verse that shows below the reader's tools: what a tool opens for when no verse is picked. */
@@ -257,7 +314,9 @@ export function Reader() {
     }
     return 1;
   }
-  function openTool(tab: PanelTab) {
+  async function openTool(tab: PanelTab) {
+    if (closeNote.current && !await closeNote.current()) return;
+    setTools(false);
     const verse = base + (sel[0] ?? verseInView());
     setPanelAt({ tab, verse, n: Date.now() });
     if (sideOk) {
@@ -273,7 +332,7 @@ export function Reader() {
           <div className="empty">
             <h3>The Bible could not be downloaded</h3>
             <p>{error}</p>
-            <button className="btn primary" onClick={() => location.reload()}>Try again</button>
+            <button className="btn primary" onClick={() => window.location.reload()}>Try again</button>
           </div>
         ) : (
           <div className="stack mt">
@@ -365,16 +424,17 @@ export function Reader() {
         >
         <div className="reader-bar">
           <button className="chapter-btn" onClick={() => setPicker(true)} aria-label={`${book.name} ${ch}. Choose a book and chapter`}>
-            {book.name} {ch} <ChevronDown aria-hidden />
+            <span>{compact && (book.name.length > 9 || !!compareEd) ? book.short : book.name}</span> {ch} <ChevronDown aria-hidden />
           </button>
           <button className="edition-btn" onClick={() => setBiblePicker(true)} aria-label={`${edition.short}${compareEd ? ` + ${compareEd.short}` : ''}: reading the ${edition.name}${compareEd ? `, compared with the ${compareEd.name}` : ''}. Choose a Bible and notes`}>
             {edition.short}{compareEd ? ` + ${compareEd.short}` : ''} <ChevronDown aria-hidden />
           </button>
           <span className="spacer" style={{ flex: 1 }} />
+          <button className="icon-btn type-control" aria-label="Reading appearance" onClick={() => setAppearance(true)}>Aa</button>
           <button className="icon-btn" onClick={readAloud} aria-label={speaking || listening ? 'Stop reading aloud' : 'Read this chapter aloud'} aria-pressed={speaking || listening}>
             {speaking || listening ? <Pause /> : <Volume2 />}
           </button>
-          <button className="icon-btn" onClick={() => setPrefs({ layout: prefs.layout === 'paragraph' ? 'verse' : 'paragraph' })} aria-label={prefs.layout === 'paragraph' ? 'Show one verse per line' : 'Show paragraphs'}>
+          {!compact && <><button className="icon-btn" onClick={() => setPrefs({ layout: prefs.layout === 'paragraph' ? 'verse' : 'paragraph' })} aria-label={prefs.layout === 'paragraph' ? 'Show one verse per line' : 'Show paragraphs'}>
             {prefs.layout === 'paragraph' ? <List /> : <AlignLeft />}
           </button>
           {prefs.tools === 'full' && edition.strongs && !apocrypha && (
@@ -391,22 +451,27 @@ export function Reader() {
               {wide ? <PanelRight /> : <BookOpenText />}
             </button>
           )}
+          </>}
         </div>
         {!apocrypha && (
           <div className="reader-dock" role="toolbar" aria-label="Study tools for the verse you are reading">
-            {DOCK.map(({ id, label, Icon }) => (
+            {DOCK.filter(t => ['related','words','notes'].includes(t.id)).map(({ id, label, Icon }) => (
               <button
                 key={id}
                 type="button"
                 className={`dock-btn ${(showPanel ? (panelAt?.tab ?? 'related') === id && !noteFor : panel === id) ? 'on' : ''}`}
                 onClick={() => openTool(id)}
               >
-                <Icon aria-hidden />{label}
+                <Icon aria-hidden />{id === 'notes' ? 'Notes' : label}
               </button>
             ))}
+            <button className="dock-btn all-tools" onClick={() => setTools(true)}><LayoutGrid aria-hidden />Tools</button>
           </div>
         )}
         </div>
+        {location.state?.fromStep && <button className="btn small mb" onClick={() => navigate(-1)}>← Back to {location.state.fromStep}</button>}
+        {lookup && !query.has('plan') && !noteId && !location.state?.fromStep &&
+          <button className="btn small mb" onClick={() => navigate(location.pathname, { replace: true })}>Continue reading from here</button>}
         <AnimatePresence>
           {barHidden && (
             <motion.button
@@ -420,7 +485,7 @@ export function Reader() {
               exit={{ opacity: 0, y: -6 }}
               transition={{ duration: 0.18 }}
             >
-              {book.name} {ch} <ChevronDown aria-hidden />
+              {compact && book.name.length > 9 ? book.short : book.name} {ch} <ChevronDown aria-hidden />
             </motion.button>
           )}
         </AnimatePresence>
@@ -469,7 +534,8 @@ export function Reader() {
         />
         )}
         {!apocrypha && <ChapterEnd key={`${book.id}-${ch}`} book={book} ch={ch} chapter={chapter} />}
-        <nav className="chapter-nav" aria-label="Chapters">
+        {query.has('plan') && <PlanGuide query={query} chapter={base} />}
+        <nav className="chapter-nav"  aria-label="Chapters">
           <button className="btn" onClick={() => go(-1)} disabled={book.n === 1 && ch === 1}>
             <ChevronLeft /> Previous
           </button>
@@ -482,7 +548,7 @@ export function Reader() {
       {showPanel && (
         <aside className="side-panel" aria-label="Study panel">
           {noteFor ? (
-            <NoteEditor key={`${noteFor.v}-${noteFor.id ?? ''}`} target={noteFor} onClose={() => setNoteFor(null)} inline />
+            <Suspense fallback={<Lines />}><NoteEditor closeRef={closeNote} key={`${noteFor.v}-${noteFor.id ?? ''}`} target={noteFor} onClose={() => setNoteFor(null)} inline /></Suspense>
           ) : (
             <StudyPanel book={book} ch={ch} verse={selIds[0] ?? panelAt?.verse ?? (focusVerse ? base + focusVerse : base + 1)} initial={panelAt?.tab ?? 'related'} nudge={panelAt?.n} onWord={onWord} onOpenNote={(n) => setNoteFor({ v: n.v, end: n.end ?? n.v, id: n.id })} />
           )}
@@ -529,10 +595,9 @@ export function Reader() {
             } : undefined}
             onRelated={() => {
               void logFirst('related');
-              if (showPanel) return;
-              setPanel('related');
+              void openTool('related');
             }}
-            onWords={() => setPanel('words')}
+            onWords={() => void openTool('words')}
             onPicture={(p) => {
               setPicture(p);
               setSel([]);
@@ -541,12 +606,30 @@ export function Reader() {
         )}
       </AnimatePresence>
 
+      <Sheet open={tools} title="Study tools" onClose={() => setTools(false)}>
+        <div className="add-menu">
+          {DOCK.map(({id, label, Icon}) => <button key={id} onClick={() => void openTool(id)}><Icon aria-hidden /> {label}</button>)}
+          {edition.strongs && prefs.tools === 'full' && <button aria-pressed={wordsMode} onClick={() => { setWordsMode(!wordsMode); setTools(false); }}>{wordsMode ? 'Stop word lookup' : 'Tap words for meanings'}</button>}
+          <button onClick={() => { setTools(false); setBiblePicker(true); }}>Choose or compare Bibles</button>
+        </div>
+      </Sheet>
+      <Sheet open={appearance} title="Reading appearance" onClose={() => setAppearance(false)}>
+        <div className="stack">
+          <label className="field">Text size · {prefs.textSize}px
+            <input type="range" min={14} max={32} value={prefs.textSize} onChange={e => setPrefs({ textSize: Number(e.target.value) })} />
+          </label>
+          <div className="pick-modes">{(['paragraph','verse'] as const).map(layout =>
+            <button key={layout} aria-pressed={prefs.layout === layout} onClick={() => setPrefs({ layout })}>{layout === 'paragraph' ? 'Paragraphs' : 'Verse by verse'}</button>)}</div>
+          <label className="check"><input type="checkbox" checked={prefs.readerBar === 'pinned'} onChange={e => setPrefs({ readerBar: e.target.checked ? 'pinned' : 'auto' })} /> Keep tools visible</label>
+          <Link to="/settings">Font, theme and reading settings</Link>
+        </div>
+      </Sheet>
       <Sheet open={!!picture} onClose={() => setPicture(null)} title="Verse picture" label={`Picture of ${picture?.ref ?? 'a verse'}`}>
         {picture && <VersePicture text={picture.text} refLabel={picture.ref} />}
       </Sheet>
       {!showPanel && (
-        <Sheet open={!!noteFor} onClose={() => setNoteFor(null)} title="Note" label="Write a note">
-          {noteFor && <NoteEditor key={`${noteFor.v}-${noteFor.id ?? ''}`} target={noteFor} onClose={() => setNoteFor(null)} />}
+        <Sheet open={!!noteFor} onClose={() => { if (closeNote.current) void closeNote.current(); else setNoteFor(null); }} title="Note" label="Write a note">
+          {noteFor && <Suspense fallback={<Lines />}><NoteEditor closeRef={closeNote} key={`${noteFor.v}-${noteFor.id ?? ''}`} target={noteFor} onClose={() => setNoteFor(null)} /></Suspense>}
         </Sheet>
       )}
       {!showPanel && (
@@ -578,7 +661,7 @@ export function Reader() {
         <p className="tiny quiet">The 1611 translators printed notes like this in the margin: other possible renderings, or the literal Hebrew or Greek.</p>
       </Sheet>
       <Sheet open={picker} onClose={() => setPicker(false)} title="Go to" wide>
-        <ChapterPicker current={book} ch={ch} edition={edition} onPick={(b, c) => { setPicker(false); navigate(`/read/${b.slug}/${c}`); }} />
+        <ChapterPicker current={book} ch={ch} edition={edition} onPick={(b, c, v) => { setPicker(false); navigate(`/read/${b.slug}/${c}${v ? '/' + v : ''}`); }} />
       </Sheet>
       <Sheet open={biblePicker} onClose={() => setBiblePicker(false)} title="Bible and notes">
         <BiblePicker onDone={() => setBiblePicker(false)} />
@@ -1016,7 +1099,7 @@ function TokenView({ t, red, after, onNote, segs }: { t: Token; red: boolean; af
 
 // ---------------------------------------------------------------- book and chapter picker
 
-function ChapterPicker({ current, ch, edition, onPick }: { current: Book; ch: number; edition: Edition; onPick: (b: Book, c: number) => void }) {
+function ChapterPicker({ current, ch, edition, onPick }: { current: Book; ch: number; edition: Edition; onPick: (b: Book, c: number, v?: number) => void }) {
   const game = useGame();
   const [book, setBook] = useState<Book | null>(null);
   // Small marks on chapters read, and a full mark on each finished book. They show even with the game off.
@@ -1038,17 +1121,23 @@ function ChapterPicker({ current, ch, edition, onPick }: { current: Book; ch: nu
     );
   const match = (b: Book) => !q || b.name.toLowerCase().startsWith(q.toLowerCase()) || b.aliases.some((a) => a.startsWith(q.toLowerCase().replace(/\s+/g, '')));
   const list = BOOKS.filter(match);
+  const passage = parseRef(q);
+  const jump = () => {
+    if (passage) onPick(bookByNumber(vBook(passage.start))!, vChapter(passage.start), vVerse(passage.start));
+  };
   const groups = [...new Set(list.map((b) => `${b.t}|${b.group}`))];
   const apo = edition.apocrypha ? APOCRYPHA.filter((b) => edition.apocryphaBooks?.includes(b.id)).filter(match) : [];
   // The 1611 printed the Apocrypha after Malachi, before Matthew.
   const ntAt = groups.findIndex((g) => g.startsWith('NT|'));
   return (
     <div>
-      <input className="input" placeholder="Type a book name" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Find a book"
+      <input className="input" placeholder="Book or reference, e.g. John 3:16" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Find a book"
         onKeyDown={(e) => {
+          if (e.key === 'Enter' && passage) return jump();
           if (e.key === 'Enter' && list[0]) (list[0].chapters === 1 ? onPick(list[0], 1) : setBook(list[0]));
         }}
       />
+      {passage && <button className="btn primary mt" onClick={jump}>Open {formatPassage(passage)}</button>}
       {groups.map((g, gi) => {
         const [t, name] = g.split('|');
         return (

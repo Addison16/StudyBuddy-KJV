@@ -25,17 +25,19 @@ const PAGES = [
   { name: 'verse-tools', path: '/read/john/3', open: async (p) => { await p.click('#v16'); await p.waitForSelector('.tools'); } },
   { name: 'compare', path: '/read/john/3', open: async (p) => {
     await p.click('.edition-btn');
+    await p.getByRole('button', { name: 'Compare', exact: true }).click();
     await p.selectOption('select[aria-labelledby="bp-compare"]', 'av1611');
     await p.click('.bible-picker >> text=Done');
     await p.waitForSelector('.compare-row.differs', { timeout: 90000 });
   }, after: async (p) => { await p.click('text=Stop comparing'); } },
-  { name: 'verse-picture', path: '/read/john/3', open: async (p) => { await p.click('#v16'); await p.click('.tools >> text=Picture'); await p.waitForSelector('.vp-frame canvas.ready'); } },
+  { name: 'verse-picture', path: '/read/john/3', open: async (p) => { await p.click('#v16'); if (p.viewportSize().width < 1024) await p.click('.tools >> text=More'); await p.click('.tools >> text=Picture'); await p.waitForSelector('.vp-frame canvas.ready'); } },
   { name: 'timeline', path: '/timeline?v=2014021', wait: '.tl-event.on' },
   { name: 'map', path: '/map?b=GEN&c=12&p=a64f355', wait: '.place-map svg' },
   { name: 'search', path: '/search?q=living%20water', wait: 'text=John 4:10' },
   { name: 'studies', path: '/studies' },
   { name: 'study', path: '/studies/meet-jesus' },
-  { name: 'session', path: '/studies/meet-jesus/session/1', wait: '.passage' },
+  // A returning reader may be on a reflection or question. Wait for the active lesson block.
+  { name: 'session', path: '/studies/meet-jesus/session/1', wait: '.block .block-label' },
   { name: 'builder', path: '/studies/new' },
   { name: 'answers', path: '/answers' },
   { name: 'answer', path: '/answers/resurrection', wait: 'text=The evidence' },
@@ -76,8 +78,9 @@ try {
       await page.waitForFunction((t) => document.documentElement.dataset.theme === t, theme);
       for (const pg of PAGES) {
         await page.evaluate(() => {
-          const p = JSON.parse(localStorage.getItem('sb-prefs') || '{}');
-          localStorage.setItem('sb-prefs', JSON.stringify({ ...p, welcomed: true, hints: false }));
+          const key = 'sb-prefs-' + JSON.parse(localStorage.getItem('sb-me')).user.id;
+          const p = JSON.parse(localStorage.getItem(key) || '{}');
+          localStorage.setItem(key, JSON.stringify({ ...p, welcomed: true, hints: false }));
         });
         await page.goto(BASE + pg.path);
         await page.waitForSelector(pg.wait || 'main');

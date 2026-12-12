@@ -3,10 +3,9 @@ import { createRoot } from 'react-dom/client';
 import './styles/fonts.css';
 import './styles/app.css';
 import './styles/game.css';
-import { applyPrefs } from './lib/prefs';
+import './styles/workflows.css';
 import { App } from './App';
 
-applyPrefs();
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />

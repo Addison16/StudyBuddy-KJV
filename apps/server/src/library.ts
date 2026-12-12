@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 // The read-only study library: the KJV, Strong's entries, related verses and the built-in content.
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -59,13 +60,14 @@ export function loadLibrary() {
   // Reference notes are optional: a library built before they existed still starts.
   const notesFile = join(config.libraryDir, 'notes.json');
   notesSources = existsSync(notesFile) ? JSON.parse(readFileSync(notesFile, 'utf8')).sources : [];
-  content = JSON.parse(readFileSync(join(config.libraryDir, 'content.json'), 'utf8'));
-  const contentBytes = readFileSync(join(config.libraryDir, 'content.json')).length;
+  const contentFile = readFileSync(join(config.libraryDir, 'content.json'));
+  content = JSON.parse(contentFile.toString('utf8'));
+  const contentBytes = contentFile.length;
   manifest.packs = manifest.packs.filter((p) => p.id !== 'content');
   manifest.packs.push({
     id: 'content', name: 'Studies and answers', required: true,
     description: 'The built-in studies, answers, templates, word helper and reading plans.',
-    bytes: contentBytes, raw: contentBytes, sha256: '', license: 'Original writing, PolyForm Noncommercial 1.0.0', credit: 'Study Buddy contributors',
+    bytes: contentBytes, raw: contentBytes, sha256: createHash('sha256').update(contentFile).digest('hex'), license: 'Original writing, PolyForm Noncommercial 1.0.0', credit: 'Study Buddy contributors',
   });
 }
 

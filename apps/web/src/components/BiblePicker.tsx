@@ -12,6 +12,7 @@ import { Link } from 'react-router';
 
 export function BiblePicker({ onDone }: { onDone: () => void }) {
   const prefs = usePrefs();
+  const [section, setSection] = useState('Read');
   const packs = usePackState();
   const sources = useNotesSources();
   const [manifest, setManifest] = useState<PackInfo[] | null>(null);
@@ -40,7 +41,11 @@ export function BiblePicker({ onDone }: { onDone: () => void }) {
 
   return (
     <div className="stack bible-picker">
-      <section className="stack tight" aria-labelledby="bp-bible">
+      <div className="pick-modes" role="group" aria-label="Choose what to change">
+        {['Read', 'Compare', 'Notes'].map(label =>
+          <button key={label} aria-pressed={section === label} onClick={() => setSection(label)}>{label}</button>)}
+      </div>
+      {section === 'Read' && <section className="stack tight" aria-labelledby="bp-bible">
         <h3 id="bp-bible" className="picker-h">Bible</h3>
         <div className="choice-list bible-list" role="radiogroup" aria-labelledby="bp-bible">
           {EDITION_GROUPS.map((g) => (
@@ -83,11 +88,11 @@ export function BiblePicker({ onDone }: { onDone: () => void }) {
           )}
         </div>
         <p className="tiny quiet">Your highlights, notes and bookmarks stay on the same verses whichever Bible you read. Search, studies and quotes use the KJV.</p>
-      </section>
+      </section>}
 
-      <CompareChoice />
+      {section === 'Compare' && <CompareChoice />}
 
-      <section className="stack tight" aria-labelledby="bp-notes">
+      {section === 'Notes' && <section className="stack tight" aria-labelledby="bp-notes">
         <h3 id="bp-notes" className="picker-h">Notes beside the text</h3>
         <div className="choice-list" role="radiogroup" aria-labelledby="bp-notes">
           {groups.map(({ label, items }) => (
@@ -112,7 +117,7 @@ export function BiblePicker({ onDone }: { onDone: () => void }) {
         {(sources ?? []).some((s) => s.optIn && !(prefs.shownNoteSets ?? []).includes(s.id)) && (
           <p className="tiny quiet">Some sets are hidden because they sometimes question the King James Bible. You can turn them on in <Link to="/settings?tab=offline" onClick={onDone}>Settings, Offline</Link>.</p>
         )}
-      </section>
+      </section>}
       <button className="btn primary block" onClick={onDone}>Done</button>
     </div>
   );

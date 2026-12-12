@@ -1,9 +1,10 @@
+import { createPortal } from 'react-dom';
 import { Fragment, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Link, useNavigate } from 'react-router';
 import { Check, CloudOff, Lightbulb, LoaderCircle, TriangleAlert, X } from 'lucide-react';
 import { DEPTHS, findRefs, readerPath, type Passage } from '@sb/shared';
-import { useSaveState } from '../lib/sync';
+import { useSaveState, retryChanges, useFailedChanges } from '../lib/sync';
 import { markHint, usePrefs } from '../lib/prefs';
 
 // ---------------------------------------------------------------- depth meter
@@ -100,6 +101,7 @@ export function Prose({ text, onRef }: { text: string; onRef?: (p: Passage, labe
 
 // ---------------------------------------------------------------- sheets
 
+const dialogs: HTMLElement[] = [];
 export function Sheet({ open, onClose, title, children, center, label, wide }: { open: boolean; onClose: () => void; title?: ReactNode; children: ReactNode; center?: boolean; label?: string; wide?: boolean }) {
   const reduce = useReducedMotion();
   const narrow = useMedia('(max-width: 639px)');
@@ -116,12 +118,33 @@ export function Sheet({ open, onClose, title, children, center, label, wide }: {
       const target = root.querySelector<HTMLElement>('.sheet-body [autofocus], .sheet-body [contenteditable="true"], .sheet-body textarea, .sheet-body input:not([type=checkbox]):not([type=radio])');
       (target ?? root).focus();
     }, 80);
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && closeRef.current();
-    window.addEventListener('keydown', onKey);
+    const dialog = ref.current;
+    if (!dialog) return () => clearTimeout(t);
+    dialogs.push(dialog);
+    const onKey = (e: KeyboardEvent) => {
+      if (dialogs.at(-1) !== dialog || e.defaultPrevented || e.isComposing) return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closeRef.current();
+      }
+      if (e.key !== 'Tab') return;
+      const stops = Array.from(dialog.querySelectorAll<HTMLElement>(
+        'a[href],button,input,textarea,select,summary,[contenteditable=true],[tabindex]'
+      )).filter(el => el.tabIndex >= 0 && !el.matches(':disabled') && el.getClientRects().length);
+      const i = stops.indexOf(document.activeElement as HTMLElement);
+      if (i === -1 || (e.shiftKey ? i === 0 : i === stops.length - 1)) {
+        e.preventDefault();
+        ((e.shiftKey ? stops.at(-1) : stops[0]) ?? dialog).focus();
+      }
+    };
+    // A rich text editor can consume Escape before a bubbling listener sees it.
+    window.addEventListener('keydown', onKey, true);
     return () => {
       clearTimeout(t);
-      window.removeEventListener('keydown', onKey);
-      prev?.focus?.({ preventScroll: true });
+      window.removeEventListener('keydown', onKey, true);
+      const top = dialogs.at(-1) === dialog;
+      dialogs.splice(dialogs.lastIndexOf(dialog), 1);
+      if (top) prev?.focus?.({ preventScroll: true });
     };
   }, [open]);
   const from = reduce ? { opacity: 0 } : center ? { opacity: 0, scale: 0.97 } : narrow ? { y: '100%' } : { x: '100%' };
@@ -205,16 +228,33 @@ export function Toaster() {
 
 export function SavePill() {
   const s = useSaveState();
+  const [open, setOpen] = useState(false);
   const label = s.status === 'saved' ? 'Saved' : s.status === 'saving' ? 'Saving' : s.status === 'offline' ? 'Offline, kept here' : 'Not saved yet';
   return (
-    <span className={`pill ${s.status}`} role="status" aria-live="polite" title={s.status === 'error' ? s.message : s.pending ? `${s.pending} change${s.pending === 1 ? '' : 's'} waiting` : undefined}>
+    <><button type="button" className={`pill ${s.status}`} onClick={() => setOpen(true)} aria-live="polite" title={s.status === 'error' ? s.message : s.pending ? `${s.pending} change${s.pending === 1 ? '' : 's'} waiting` : undefined}>
       {s.status === 'saved' && <Check aria-hidden />}
       {s.status === 'saving' && <LoaderCircle className="ring-spin" aria-hidden />}
       {s.status === 'offline' && <CloudOff aria-hidden />}
       {s.status === 'error' && <TriangleAlert aria-hidden />}
       <span>{label}</span>
-    </span>
+    </button>
+    {createPortal(<Sheet open={open} onClose={() => setOpen(false)} title="Sync status">
+      <p role="status">{s.pending ? `${s.pending} pending on this device` : label}</p>
+      {s.message && <p>{s.message}</p>}
+      {open && <FailedChanges close={() => setOpen(false)} />}
+      <button className="btn primary mt" onClick={() => void retryChanges()} disabled={s.status === 'saving'}>{s.status === 'error' || s.status === 'offline' ? 'Retry' : 'Sync now'}</button>
+    </Sheet>, document.body)}</>
   );
+}
+
+function FailedChanges({ close }: { close: () => void }) {
+  const failures = useFailedChanges();
+  return <ul>{failures?.map(item => <li key={item.key}>
+    {item.collection === 'notes' && item.verse
+      ? <Link onClick={close} to={readerPath(item.verse) + '?note=' + encodeURIComponent(item.id)}>Edit note</Link>
+      : item.collection} · {item.id}
+    {item.reason === 'too_large' && <p className="small">Too large for the server. Shorten it and retry.</p>}
+  </li>)}</ul>;
 }
 
 // ---------------------------------------------------------------- one hint at a time
@@ -301,7 +341,16 @@ export function Tabs<T extends string>({ value, onChange, items, label }: { valu
   return (
     <div className="tabs" role="tablist" aria-label={label} ref={ref}>
       {items.map((it) => (
-        <button key={it.id} role="tab" aria-selected={value === it.id} onClick={() => onChange(it.id)}>
+        <button key={it.id} role="tab" tabIndex={value === it.id ? 0 : -1} aria-selected={value === it.id}
+          onKeyDown={(event) => {
+            const index = items.indexOf(it);
+            const next = { ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: items.length - 1 }[event.key];
+            if (next === undefined) return;
+            event.preventDefault();
+            const i = (next + items.length) % items.length;
+            onChange(items[i].id);
+            ref.current?.querySelectorAll<HTMLButtonElement>('[role=tab]')[i]?.focus();
+          }} onClick={() => onChange(it.id)}>
           {it.label}
         </button>
       ))}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatPassage, parseRef, parseRefList, vid } from './index';
+import { formatPassage, formatSelection, selectedPassages, parseRef, parseRefList, vid } from './index';
 
 const fmt = (s: string) => parseRefList(s).map((p) => formatPassage(p));
 
@@ -59,5 +59,18 @@ describe('parseRefList', () => {
 
   it('returns nothing if any part is wrong, so a bad reference is never half-read', () => {
     expect(parseRefList('John 3:16; Hezekiah 2:1')).toEqual([]);
+  });
+});
+
+describe('verse selections', () => {
+  it('preserves gaps, ignores duplicate taps and orders runs by verse', () => {
+    const values = [19, 16, 18, 16, 22].map(v => vid(43, 3, v));
+    expect(formatSelection(values)).toBe('John 3:16, 18-19, 22');
+    expect(selectedPassages(values)).toEqual(parseRefList('John 3:16, 18-19, 22'));
+  });
+
+  it('keeps a continuous passage intact and never fills an empty selection', () => {
+    expect(formatSelection([vid(43, 3, 16), vid(43, 3, 17)])).toBe('John 3:16-17');
+    expect(selectedPassages([])).toEqual([]);
   });
 });

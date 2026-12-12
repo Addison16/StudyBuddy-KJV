@@ -1,11 +1,14 @@
 import { useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
-import { Bookmark, Check, Flag, RotateCcw, Trash2 } from 'lucide-react';
-import { HIGHLIGHT_COLORS, activityId, placePart, formatPassage, formatVerse, parseRef, readerPath } from '@sb/shared';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
+import { ChevronRight, CalendarCheck, HandHeart, Sprout, NotebookPen, Highlighter, Brain, Bookmark, Check, Flag, RotateCcw, Trash2 } from 'lucide-react';
+import { HIGHLIGHT_COLORS, activityId, placePart, formatPassage, formatVerse, parseRef, parseRefList, readerPath } from '@sb/shared';
 import { logActs, logFirst, planTicked, stamp } from '../lib/game';
 import { passageVerses, useBible, useContent, verseRawOf, verseTextOf } from '../lib/library';
 import { deleteRecord, patchRecord, putRecord, useCollection } from '../lib/sync';
-import { Empty, Lines, Tabs, toast, useTitle } from '../components/ui';
+import { useListReturn } from '../lib/listReturn';
+import { readingLink } from '../components/PlanGuide';
+import { useGame } from '../components/Game';
+import { Empty, Lines, useMedia, Tabs, toast, useTitle } from '../components/ui';
 import type { Note } from './ReaderTools';
 import { Progress } from './Progress';
 import { Prayers } from './Prayers';
@@ -21,18 +24,57 @@ export function dueMemory<T extends MemoryCard>(list: T[]) {
   return list.filter((m) => m.due <= Date.now());
 }
 
+const titles: Record<Tab, string> = {
+  notes: 'Notes', highlights: 'Highlights', bookmarks: 'Bookmarks', prayers: 'Prayers',
+  plans: 'Reading plans', memory: 'Memory verses', followups: 'Follow-ups', progress: 'Progress',
+};
+
+function Directory() {
+  const game = useGame();
+  const navigate = useNavigate();
+  const count = {
+    notes: useCollection('notes')?.length,
+    highlights: useCollection('highlights')?.length,
+    bookmarks: useCollection('bookmarks')?.length,
+    plans: useCollection('plans')?.length,
+    memory: dueMemory(useCollection<MemoryCard>('memory') ?? []).length + ' due',
+    prayers: (useCollection<{answeredAt?: number}>('prayers') ?? []).filter(p => !p.answeredAt).length + ' open',
+    followups: (useCollection<{done?: boolean}>('followups') ?? []).filter(f => !f.done).length + ' open',
+    progress: game?.show ? `Level ${game.view.level} · ${game.view.stage.name}` : '',
+  };
+  const row = (key: Tab, Icon: typeof Bookmark) =>
+    <Link to={`/me/${key}`}><Icon aria-hidden /><strong className="grow">{titles[key]}</strong><small>{count[key]}</small><ChevronRight aria-hidden /></Link>;
+  return <>
+    <form className="mt" onSubmit={e => {
+      e.preventDefault();
+      navigate('/me/notes?q=' + encodeURIComponent(String(new FormData(e.currentTarget).get('q'))));
+    }}><input type="search" className="input" name="q" placeholder="Find a note, tag or passage" aria-label="Find a note, tag or passage" /></form>
+    <section className="next-section"><h2 className="eyebrow">Saved</h2>
+      <div className="destination-list">{row('notes', NotebookPen)}{row('highlights', Highlighter)}{row('bookmarks', Bookmark)}</div>
+    </section>
+    <section className="next-section"><h2 className="eyebrow">Study &amp; prayer</h2>
+      <div className="destination-list">{row('plans', CalendarCheck)}{row('memory', Brain)}{row('prayers', HandHeart)}{row('followups', Flag)}</div>
+    </section>
+    <section className="next-section"><h2 className="eyebrow">Growth</h2>
+      <div className="destination-list">{row('progress', Sprout)}</div>
+    </section>
+  </>;
+}
+
 export function MyStudy() {
   const { tab: t } = useParams();
   const navigate = useNavigate();
-  const tab = (t as Tab) || 'progress';
+  const tab = t as Tab;
+  const small = useMedia('(max-width: 960px)');
   useTitle('My Study');
   return (
     <div className="page">
-      <div className="page-head"><div><h1>My Study</h1><p>Everything you have made, in one place.</p></div></div>
-      <Tabs<Tab> label="My Study" value={tab} onChange={(v) => navigate(`/me/${v}`, { replace: true })} items={[
-        { id: 'progress', label: 'Progress' }, { id: 'notes', label: 'Notes' }, { id: 'highlights', label: 'Highlights' }, { id: 'bookmarks', label: 'Bookmarks' },
-        { id: 'prayers', label: 'Prayers' }, { id: 'followups', label: 'Follow-ups' }, { id: 'plans', label: 'Reading plans' }, { id: 'memory', label: 'Memory verses' },
-      ]} />
+      {!tab || !Object.hasOwn(titles, tab) ? <><h1>My Study</h1><Directory /></> : <>
+        <Link to="/me" className="small">← My Study</Link>
+        <h1 className="mt mb">{titles[tab]}</h1>
+        {!small && <Tabs<Tab> label="My Study" value={tab} onChange={v => navigate(`/me/${v}`, { replace: true })}
+          items={(Object.keys(titles) as Tab[]).map(id => ({ id, label: titles[id] }))} />}
+      </>}
       {tab === 'progress' && <Progress />}
       {tab === 'notes' && <Notes />}
       {tab === 'highlights' && <Highlights />}
@@ -47,29 +89,39 @@ export function MyStudy() {
 
 function Notes() {
   const notes = useCollection<Note>('notes');
-  const [tag, setTag] = useState('');
+  const [params, setParams] = useSearchParams();
+  const remember = useListReturn();
+  const tag = params.get('tag') ?? '';
+  const q = params.get('q') ?? '';
+  const setTag = (tag: string) => setParams({ tag, q }, { replace: true });
   const tags = useMemo(() => [...new Set((notes ?? []).flatMap((n) => n.tags ?? []))].sort(), [notes]);
   if (!notes) return <Lines />;
   if (!notes.length) return <Empty title="No notes yet" action={<Link className="btn primary" to="/read">Open the reader</Link>}>To make your first note, tap a verse in the reader, then choose Note.</Empty>;
-  const shown = notes.filter((n) => !tag || n.tags?.includes(tag)).sort((a, b) => b.updatedAt - a.updatedAt);
+  const passage = parseRef(q);
+  const shown = notes.filter(n => (!tag || n.tags?.includes(tag)) && (passage
+    ? n.v <= passage.end && (n.end ?? n.v) >= passage.start
+    : [n.text, formatVerse(n.v), ...(n.tags ?? [])].join(' ').toLowerCase().includes(q.trim().toLowerCase()))).sort((a, b) => b.updatedAt - a.updatedAt);
   return (
     <>
+      <input type="search" className="input mb" aria-label="Find a note, tag or passage" placeholder="Find a note, tag or passage" value={q} onChange={e => setParams({ tag, q: e.target.value }, { replace: true })} />
+      {!shown.length && <p className="quiet">No matching notes.</p>}
       {tags.length > 0 && (
         <div className="row wrap mb">
           <button className={`chip ${!tag ? 'on' : ''}`} onClick={() => setTag('')}>All</button>
           {tags.map((t) => <button key={t} className={`chip ${tag === t ? 'on' : ''}`} onClick={() => setTag(t)}>{t}</button>)}
         </div>
       )}
-      <ul className="list">
+      <ul className="list" onClickCapture={remember}>
         {shown.map((n) => (
           <li key={n.id}>
-            <Link className="list-item" to={readerPath(n.v)}>
+            <Link className="list-item" to={readerPath(n.v) + '?note=' + encodeURIComponent(n.id)}>
               <span className="stack tight grow">
                 <strong className="small">{formatPassage({ start: n.v, end: n.end ?? n.v })}{n._conflict && <span className="badge" style={{ marginLeft: 8 }}>Two versions</span>}</strong>
                 <span className="small" style={{ whiteSpace: 'pre-line' }}>{n.text.slice(0, 280)}{n.text.length > 280 ? '…' : ''}</span>
                 <span className="tiny quiet">{new Date(n.updatedAt).toLocaleDateString()}{n.tags?.length ? ` · ${n.tags.join(', ')}` : ''}</span>
               </span>
             </Link>
+            <Link className="small" state={{ lookup: true }} to={readerPath(n.v)}>Read passage</Link>
           </li>
         ))}
       </ul>
@@ -135,7 +187,7 @@ function Bookmarks() {
 }
 
 function Followups() {
-  const list = useCollection<{ text: string; ref?: string; done: boolean; createdAt: number }>('followups');
+  const list = useCollection<{ text: string; ref?: string; noteId?: string; done: boolean; createdAt: number }>('followups');
   const [showDone, setShowDone] = useState(false);
   if (!list) return <Lines />;
   if (!list.length) return <Empty title="Nothing to follow up">When a question comes up while you read or study, park it with Later. It waits here and on Home.</Empty>;
@@ -145,11 +197,11 @@ function Followups() {
       <label className="check"><input type="checkbox" checked={showDone} onChange={(e) => setShowDone(e.target.checked)} /> Show finished ones</label>
       <ul className="list">
         {shown.map((f) => {
-          const p = f.ref ? parseRef(f.ref) : null;
+          const p = f.ref ? parseRefList(f.ref)[0] : null;
           return (
             <li key={f.id} className="row" style={{ minHeight: 56 }}>
               <Flag size={18} aria-hidden style={{ color: f.done ? 'var(--quiet)' : 'var(--accent)', flex: 'none' }} />
-              <span className="grow" style={{ textDecoration: f.done ? 'line-through' : undefined }}>{p ? <Link to={readerPath(p.start)}>{f.text}</Link> : f.text}</span>
+              <span className="grow" style={{ textDecoration: f.done ? 'line-through' : undefined }}>{p ? <Link state={{ lookup: true }} to={readerPath(p.start) + (f.noteId ? '?note=' + encodeURIComponent(f.noteId) : '')}>{f.text}</Link> : f.text}</span>
               <button className="icon-btn" aria-label={f.done ? 'Mark not done' : 'Mark done'} onClick={() => void patchRecord('followups', f.id, { done: !f.done }).then(() => void (!f.done && logFirst('followup-done')))}>{f.done ? <RotateCcw /> : <Check />}</button>
               <button className="icon-btn" aria-label="Delete" onClick={() => { void deleteRecord('followups', f.id); toast('Deleted.', { label: 'Undo', run: () => void putRecord('followups', f.id, f) }); }}><Trash2 /></button>
             </li>
@@ -162,7 +214,7 @@ function Followups() {
 
 function Plans() {
   const content = useContent();
-  const mine = useCollection<{ start: string; done: number[] }>('plans');
+  const mine = useCollection<{ start: string; done: number[]; skipped?: number[] }>('plans');
   const [open, setOpen] = useState<string | null>(null);
   if (!content || !mine) return <Lines />;
   return (
@@ -192,13 +244,15 @@ function Plans() {
             {p && open === plan.id && (
               <div className="mt" style={{ maxHeight: 360, overflowY: 'auto' }}>
                 {plan.days.map((d, i) => (
-                  <label key={i} className="check" style={{ minHeight: 40, padding: '4px 0' }}>
+                  <div key={i} className="row between"><label className="check" style={{ minHeight: 40, padding: '4px 0' }}>
                     <input type="checkbox" checked={p.done.includes(i)} onChange={(e) => {
                       const done = e.target.checked ? [...p.done, i] : p.done.filter((x) => x !== i);
-                      void patchRecord('plans', plan.id, { done }).then(() => planTicked(plan.id, done.length, plan.days.length));
+                      const skipped = (p.skipped ?? []).filter(day => day !== i);
+                      if (!e.target.checked) skipped.push(i);
+                      void patchRecord('plans', plan.id, { done, skipped }).then(() => planTicked(plan.id, done.length, plan.days.length));
                     }} />
-                    <span className="small">Day {i + 1}: {d.join(', ')}</span>
-                  </label>
+                    <span className="small">Day {i + 1} · {d.join(', ')}</span>
+                  </label><Link className="small" to={readingLink(plan.id, i, 0, d[0])}>Read</Link></div>
                 ))}
                 <button className="btn small ghost danger mt" onClick={() => { void deleteRecord('plans', plan.id); toast('Plan stopped.', { label: 'Undo', run: () => void putRecord('plans', plan.id, p) }); }}>Stop this plan</button>
               </div>

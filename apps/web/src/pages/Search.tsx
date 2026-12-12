@@ -1,7 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { BOOKS, formatPassage, formatVerse, parseRef, readerPath } from '@sb/shared';
-import { searchBible, useBible, useContent } from '../lib/library';
+import { BookOpen, ArrowRight, History } from 'lucide-react';
+import { useListReturn } from '../lib/listReturn';
+import { useMe } from '../lib/session';
+import { passageVerses, searchBible, useBible, useContent } from '../lib/library';
 import { useCollection } from '../lib/sync';
 import { Lines, Tabs, useDebounced, useTitle } from '../components/ui';
 import type { Note } from './ReaderTools';
@@ -17,55 +20,90 @@ export function Search() {
   useTitle('Search');
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
-  const [q, setQ] = useState(params.get('q') ?? '');
-  const [tab, setTab] = useState<'bible' | 'notes' | 'studies'>('bible');
-  const [testament, setTestament] = useState<'' | 'OT' | 'NT'>('');
-  const [book, setBook] = useState(0);
+  const remember = useListReturn();
+  const recentKey = `sb-recent-${useMe().user.id}`;
+  const q = params.get('q') ?? '';
+  const tab = (params.get('in') ?? 'bible') as 'bible' | 'studies' | 'notes';
+  const testament = (params.get('testament') ?? '') as 'OT' | 'NT' | '';
+  const book = Number(params.get('book')) || 0;
+  function update(values: Record<string, string>) {
+    const next = new URLSearchParams(params);
+    for (const [key, value] of Object.entries(values)) value ? next.set(key, value) : next.delete(key);
+    setParams(next, { replace: true });
+  }
+  const recent = useMemo<string[]>(() => {
+    try { return JSON.parse(sessionStorage.getItem(recentKey) ?? '[]'); } catch { return []; }
+  }, [recentKey]);
+  function rememberRef(ref: string) {
+    try { sessionStorage.setItem(recentKey, JSON.stringify([ref, ...recent.filter(x => x !== ref)].slice(0, 3))); } catch { /* optional history */ }
+  }
   const dq = useDebounced(q, 200);
   const { bible } = useBible();
   const content = useContent();
   const notes = useCollection<Note>('notes');
 
-  const asRef = parseRef(dq);
-  const bibleRes = useMemo(() => (bible && dq.trim().length > 1 ? searchBible(bible, dq, { testament: testament || undefined, book: book || undefined }) : null), [bible, dq, testament, book]);
-  const noteRes = (notes ?? []).filter((n) => dq.trim().length > 1 && (n.text.toLowerCase().includes(dq.toLowerCase()) || n.tags?.some((t) => t.toLowerCase() === dq.toLowerCase())));
-  const studyRes = (content?.studies ?? []).filter((s) => dq.trim().length > 1 && `${s.title} ${s.promise} ${(s.tags ?? []).join(' ')}`.toLowerCase().includes(dq.toLowerCase()));
-  const answerRes = (content?.answers ?? []).filter((a) => dq.trim().length > 1 && `${a.question} ${a.sentence}`.toLowerCase().includes(dq.toLowerCase()));
+  const asRef = parseRef(q);
+  const textQuery = asRef ? '' : dq;
+  const preview = bible && asRef ? passageVerses(bible, asRef, 4) : [];
+  const bibleRes = useMemo(() => (bible && textQuery.trim().length > 1 ? searchBible(bible, textQuery, { testament: testament || undefined, book: book || undefined }) : null), [bible, textQuery, testament, book]);
+  const noteRes = (notes ?? []).filter((n) => asRef ? n.v <= asRef.end && (n.end ?? n.v) >= asRef.start : dq.trim().length > 1 && (n.text.toLowerCase().includes(dq.toLowerCase()) || n.tags?.some((t) => t.toLowerCase() === dq.toLowerCase())));
+  const overlaps = (ref: string) => {
+    const passage = parseRef(ref);
+    return passage && asRef && passage.start <= asRef.end && passage.end >= asRef.start;
+  };
+  const studyRes = (content?.studies ?? []).filter((s) => asRef
+    ? s.sessions.some(session => session.blocks.some(b => (b.type === 'read' || b.type === 'memorize') && overlaps(b.ref)))
+    : dq.trim().length > 1 && `${s.title} ${s.promise} ${(s.tags ?? []).join(' ')}`.toLowerCase().includes(dq.toLowerCase()));
+  const answerRes = (content?.answers ?? []).filter((a) => asRef
+    ? a.bible.some(b => overlaps(b.ref))
+    : dq.trim().length > 1 && `${a.question} ${a.sentence}`.toLowerCase().includes(dq.toLowerCase()));
 
   return (
-    <div className="page">
+    <div className="page search-page" onClickCapture={remember}>
+      <h1>Search</h1>
       <form
         className="mt"
         onSubmit={(e) => {
           e.preventDefault();
-          setParams({ q });
-          if (asRef) navigate(readerPath(asRef.start));
+          const entered = parseRef(new FormData(e.currentTarget).get('q')?.toString() ?? '');
+          if (entered) {
+            rememberRef(formatPassage(entered));
+            navigate(readerPath(entered.start), { state: { lookup: true } });
+          }
         }}
       >
-        <input className="input" style={{ fontSize: 18, minHeight: 52 }} type="search" autoFocus placeholder="Search the Bible, or type a reference like John 3:16" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search" />
+        <input className="input" style={{ fontSize: 18, minHeight: 52 }} type="search" name="q" autoFocus={!q} placeholder="Search the Bible, or type a reference like John 3:16" value={q} onChange={e => update({ q: e.target.value, in: '' })} aria-label="Search" />
       </form>
-      <p className="small quiet mt">Looking for a person, place or subject? <Link to={`/dictionary${dq.trim() ? `?q=${encodeURIComponent(dq.trim())}` : ''}`}>Look it up in the Bible dictionaries</Link>.</p>
       {asRef && (
-        <Link to={readerPath(asRef.start)} className="card link mt">
-          Go to <strong>{formatPassage(asRef)}</strong>
-        </Link>
+        <section className="card mt passage-preview">
+          <p className="eyebrow">KJV passage</p>
+          <h2>{formatPassage(asRef)}</h2>
+          <p className="passage">{preview.slice(0, 3).map(v => v.text).join(' ')}{preview.length > 3 ? ' …' : ''}</p>
+          <Link className="btn primary" state={{ lookup: true }} onClick={() => rememberRef(formatPassage(asRef))} to={readerPath(asRef.start)}>
+            <BookOpen /> Open in reader <ArrowRight />
+          </Link>
+        </section>
       )}
-      <div className="mt">
-        <Tabs label="Search in" value={tab} onChange={setTab} items={[
+      {!asRef && <div className="mt">
+        <Tabs label="Search in" value={tab} onChange={v => update({ in: v })} items={[
           { id: 'bible', label: `Bible${bibleRes ? ` (${bibleRes.total})` : ''}` },
           { id: 'notes', label: `My notes (${noteRes.length})` },
           { id: 'studies', label: `Studies and answers (${studyRes.length + answerRes.length})` },
         ]} />
-      </div>
-      {tab === 'bible' && (
+      </div>}
+      {asRef && <div className="destination-list mt">
+        <button onClick={() => update({ in: tab === 'notes' ? '' : 'notes' })} aria-expanded={tab === 'notes'}>My notes ({noteRes.length})</button>
+        <button onClick={() => update({ in: tab === 'studies' ? '' : 'studies' })} aria-expanded={tab === 'studies'}>Studies and answers ({studyRes.length + answerRes.length})</button>
+      </div>}
+      {tab === 'bible' && !asRef && (
         <>
           <div className="row wrap mb">
-            <select className="select" style={{ width: 'auto' }} value={testament} onChange={(e) => { setTestament(e.target.value as '' | 'OT' | 'NT'); setBook(0); }} aria-label="Testament">
+            <select className="select" style={{ width: 'auto' }} value={testament} onChange={(e) => { update({ testament: e.target.value, book: '' }); }} aria-label="Testament">
               <option value="">Whole Bible</option>
               <option value="OT">Old Testament</option>
               <option value="NT">New Testament</option>
             </select>
-            <select className="select" style={{ width: 'auto' }} value={book} onChange={(e) => setBook(Number(e.target.value))} aria-label="Book">
+            <select className="select" style={{ width: 'auto' }} value={book} onChange={(e) => update({ book: e.target.value })} aria-label="Book">
               <option value={0}>Every book</option>
               {BOOKS.filter((b) => !testament || b.t === testament).map((b) => <option key={b.n} value={b.n}>{b.name}</option>)}
             </select>
@@ -76,7 +114,7 @@ export function Search() {
           <div className="verse-list" aria-live="polite">
             {bibleRes?.results.slice(0, 300).map((r) => (
               <div key={r.id} className="item">
-                <Link className="ref" to={readerPath(r.id)}>{formatVerse(r.id)}</Link>
+                <Link className="ref" state={{ lookup: true }} onClick={() => rememberRef(formatVerse(r.id))} to={readerPath(r.id)}>{formatVerse(r.id)}</Link>
                 <div className="text"><Mark text={r.text} q={dq} /></div>
               </div>
             ))}
@@ -88,7 +126,7 @@ export function Search() {
         <ul className="list">
           {noteRes.map((n) => (
             <li key={n.id}>
-              <Link className="list-item" to={readerPath(n.v)}>
+              <Link className="list-item" to={readerPath(n.v) + '?note=' + encodeURIComponent(n.id)}>
                 <span className="stack tight grow">
                   <strong className="small">{formatPassage({ start: n.v, end: n.end ?? n.v })}</strong>
                   <span className="small quiet"><Mark text={n.text.slice(0, 200)} q={dq} /></span>
@@ -96,7 +134,7 @@ export function Search() {
               </Link>
             </li>
           ))}
-          {dq.length > 1 && !noteRes.length && <p className="quiet">None of your notes match.</p>}
+          {dq.length > 1 && !noteRes.length && <li className="quiet">None of your notes match.</li>}
         </ul>
       )}
       {tab === 'studies' && (
@@ -107,8 +145,13 @@ export function Search() {
           {answerRes.map((a) => (
             <li key={a.id}><Link className="list-item" to={`/answers/${a.id}`}><span className="grow"><strong>{a.question}</strong><br /><span className="small quiet">{a.sentence}</span></span></Link></li>
           ))}
+          {!!q && studyRes.length + answerRes.length === 0 && <li className="quiet">No matching studies or answers.</li>}
         </ul>
       )}
+      <p className="small mt"><Link to={`/dictionary${q.trim() ? `?q=${encodeURIComponent(q.trim())}` : ''}`}>Look up a person, place or subject in Bible dictionaries</Link></p>
+      {!!recent.length && <div className="row wrap mt small"><History aria-hidden size={16} />Recent
+        {recent.map(ref => <button key={ref} className="chip" onClick={() => update({ q: ref, in: '' })}>{ref}</button>)}
+      </div>}
     </div>
   );
 }
