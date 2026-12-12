@@ -36,7 +36,8 @@ const PAGES = [
   { name: 'search', path: '/search?q=living%20water', wait: 'text=John 4:10' },
   { name: 'studies', path: '/studies' },
   { name: 'study', path: '/studies/meet-jesus' },
-  { name: 'session', path: '/studies/meet-jesus/session/1', wait: '.passage' },
+  // A returning reader may be on a reflection or question. Wait for the active lesson block.
+  { name: 'session', path: '/studies/meet-jesus/session/1', wait: '.block .block-label' },
   { name: 'builder', path: '/studies/new' },
   { name: 'answers', path: '/answers' },
   { name: 'answer', path: '/answers/resurrection', wait: 'text=The evidence' },

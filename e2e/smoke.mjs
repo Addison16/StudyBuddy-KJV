@@ -320,6 +320,10 @@ try {
     }
     await page.click('button:has-text("Finish session")');
     await page.waitForSelector('text=Session 1 done');
+    // Reload immediately, before the background sync timer runs.
+    await page.reload();
+    await page.waitForSelector('.dots[aria-label="Step 1 of 8"]');
+    await page.waitForSelector('.passage');
   });
 
   await step('an answer page opens', async () => {

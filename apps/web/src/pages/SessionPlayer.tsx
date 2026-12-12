@@ -4,7 +4,8 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { BookOpen, Brain, Check, CircleHelp, Flag, HandHeart, Lightbulb, MessageSquareText, Footprints, ListChecks, FileText } from 'lucide-react';
 import { BLOCK_INFO, newId, parseRef, readerPath, vVerse, type Block, type Session } from '@sb/shared';
 import { passageVerses, useBible } from '../lib/library';
-import { deleteRecord, getRecord, patchRecord, putRecord, useRecord } from '../lib/sync';
+import { userDb } from '../lib/db';
+import { getRecord, patchRecord, putRecord, useRecord } from '../lib/sync';
 import { BackLink, ErrorBox, Lines, Prose, toast, useTitle } from '../components/ui';
 import { sessionKey, useStudy, type SessionPlace, type StudyProgress } from './Studies';
 import { useMe } from '../lib/session';
@@ -20,7 +21,7 @@ export function SessionPlayer() {
   const { study, summary, error } = useStudy(id);
   const me = useMe();
   const idx = Math.max(0, Number(n) - 1);
-  const place = useRecord<SessionPlace>('reading', sessionKey(id!, idx));
+  const place = useRecord<SessionPlace | { completed: true; version: number }>('reading', sessionKey(id!, idx));
   useTitle(study ? `${study.title}, session ${idx + 1}` : 'Session');
   if (error) return <div className="page"><ErrorBox error={error} /></div>;
   if (!study || place === undefined) return <div className="page"><Lines /></div>;
@@ -29,7 +30,7 @@ export function SessionPlayer() {
   // A session in a study you wrote yourself earns no points. It still counts toward the seals for sessions.
   const own = summary ? summary.ownerId === me.user.id : false;
   const version = summary?.version ?? 1;
-  const initial = place?.version === version && place.title === session.title && place.steps === session.blocks.length && place.step >= 0 && place.step < place.steps ? place.step : 0;
+  const initial = place && !('completed' in place) && place.version === version && place.title === session.title && place.steps === session.blocks.length && place.step >= 0 && place.step < place.steps ? place.step : 0;
   return <Player version={version} initial={initial} key={`${id}-${idx}-${version}`} studyId={id!} title={study.title} session={session} index={idx} total={study.sessions.length} depth={study.depth} minutes={session.minutes ?? study.minutes ?? 0} own={own} />;
 }
 
@@ -41,6 +42,7 @@ export function Player({ initial = 0, version = 1, studyId, title, session, inde
   const reduce = useReducedMotion();
   const [step, setStep] = useState(initial);
   const [finished, setFinished] = useState(false);
+  const [finishing, setFinishing] = useState(false);
   const steps = session.blocks;
   const topRef = useRef<HTMLDivElement>(null);
   const action = steps[step]?.type;
@@ -57,11 +59,25 @@ export function Player({ initial = 0, version = 1, studyId, title, session, inde
   }, [step]);
 
   async function finish() {
+    if (finishing) return;
+    if (preview) return setFinished(true);
+    setFinishing(true);
+    try {
+      const db = userDb();
+      // Commit progress and the cleared position together before showing the completion screen.
+      await db.transaction('rw', db.records, db.outbox, async () => {
+        const p = (await getRecord<StudyProgress>('progress', studyId)) ?? { done: [] };
+        const done = [...new Set([...p.done, index])].sort((a, b) => a - b);
+        await putRecord('progress', studyId, { done, last: index, at: Date.now() }, db);
+        // A stale deletion loses to an in-flight step update. A completion marker follows edit order.
+        await putRecord('reading', sessionKey(studyId, index), { completed: true, version }, db);
+      });
+    } catch {
+      setFinishing(false);
+      toast('Could not save your progress. Please try Finish session again.');
+      return;
+    }
     setFinished(true);
-    if (preview) return;
-    const p = (await getRecord<StudyProgress>('progress', studyId)) ?? { done: [] };
-    await putRecord('progress', studyId, { done: [...new Set([...p.done, index])].sort((a, b) => a - b), last: index, at: Date.now() });
-    await deleteRecord('reading', sessionKey(studyId, index));
     // The session counts when it took at least a quarter of its stated minutes. Whole chapters read in it count as reading.
     // A session finished faster writes nothing, because a record is written once: a later, slower run can then still count.
     const spent = Math.round((Date.now() - started.current) / 1000);
@@ -111,14 +127,14 @@ export function Player({ initial = 0, version = 1, studyId, title, session, inde
         </AnimatePresence>
       )}
       <div className="player-foot">
-        <button className="btn" onClick={() => setStep(step - 1)} disabled={step === 0}>Back</button>
+        <button className="btn" onClick={() => setStep(step - 1)} disabled={finishing || step === 0}>Back</button>
         {step < steps.length - 1 ? (
           <button className="btn primary" onClick={() => setStep(step + 1)}>Next</button>
         ) : (
-          <button className="btn primary" onClick={() => void finish()}><Check /> Finish session</button>
+          <button className="btn primary" disabled={finishing} onClick={() => void finish()}><Check /> {finishing ? 'Saving…' : 'Finish session'}</button>
         )}
       </div>
-      {!preview && <button className="btn ghost small" onClick={() => navigate(`/studies/${studyId}`)}>Leave for now. Your answers are saved.</button>}
+      {!preview && <button className="btn ghost small" disabled={finishing} onClick={() => navigate(`/studies/${studyId}`)}>Leave for now. Your answers are saved.</button>}
     </div>
   );
 }
