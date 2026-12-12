@@ -1,22 +1,28 @@
 import { Link } from 'react-router';
-import { ArrowRight, BookOpen, Check, Flag, Brain, MapPin, Hourglass } from 'lucide-react';
-import { BOOK_BY_ID, parseRef, readerPath } from '@sb/shared';
+import { CalendarCheck, GraduationCap, ChevronRight, ArrowRight, BookOpen, Check, Flag, Brain, MapPin, Hourglass } from 'lucide-react';
+import { BOOK_BY_ID, parseRef, parseRefList, readerPath } from '@sb/shared';
 import { passageVerses, useBible, useContent } from '../lib/library';
 import { useMe } from '../lib/session';
-import { deleteRecord, patchRecord, putRecord, useCollection } from '../lib/sync';
-import { DepthMeter, Hint, toast, useTitle } from '../components/ui';
+import { patchRecord, useCollection } from '../lib/sync';
+import { Hint, toast, useTitle } from '../components/ui';
 import { dueMemory } from './MyStudy';
 import { Notices } from '../components/Notices';
+import { useStudyList, useNextSessions } from './Studies';
+import { readingLink } from '../components/PlanGuide';
+import { usePrefs } from '../lib/prefs';
+import { editionById } from '@sb/shared';
 import { YourTreeCard } from '../components/Game';
-import { logFirst, planTicked } from '../lib/game';
+import { logFirst } from '../lib/game';
 
 export function Home() {
   useTitle('');
   const me = useMe();
   const content = useContent();
   const { bible } = useBible();
-  const reading = useCollection<{ book: string; ch: number }>('reading');
-  const progress = useCollection<{ done: number[]; last?: number }>('progress');
+  const reading = useCollection<{ book: string; ch: number; verse?: number }>('reading');
+  const { list } = useStudyList();
+  const current = useNextSessions(list);
+  const edition = editionById(usePrefs().edition);
   const followups = useCollection<{ text: string; ref?: string; done: boolean; createdAt: number; noteId?: string }>('followups');
   const plans = useCollection<{ start: string; done: number[] }>('plans');
   const memory = useCollection<{ ref: string; box: number; due: number }>('memory');
@@ -28,12 +34,11 @@ export function Home() {
   const vodP = vodRef ? parseRef(vodRef) : null;
   const vodText = bible && vodP ? passageVerses(bible, vodP).map((v) => v.text).join(' ') : '';
 
-  const inProgress = (progress ?? []).filter((p) => p.done?.length).map((p) => ({ p, s: content?.studies.find((s) => s.id === p.id) })).filter((x) => x.s && x.p.done.length < x.s.sessions.length);
   const open = (followups ?? []).filter((f) => !f.done).sort((a, b) => b.createdAt - a.createdAt);
   const due = dueMemory(memory ?? []);
   const hour = new Date().getHours();
   const greet = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
-  const firstTime = !last && !(progress ?? []).length;
+  const firstTime = !last && !current.length;
 
   return (
     <div className="page">
@@ -46,88 +51,58 @@ export function Home() {
 
       <Notices />
 
-      {firstTime ? (
-        <Link to="/studies/meet-jesus" className="card link" style={{ borderColor: 'var(--accent)' }}>
-          <p className="eyebrow">Start here</p>
-          <h2>Meet Jesus: The Gospel of John</h2>
-          <p className="quiet" style={{ margin: '6px 0 10px' }}>Twenty-one short sessions, one chapter at a time. Nothing is assumed.</p>
-          <span className="btn primary">Begin with John 1 <ArrowRight /></span>
+      <section className="reading-hero">
+        <svg viewBox="0 0 358 160" aria-hidden preserveAspectRatio="xMaxYMax slice">
+          <circle cx="283" cy="54" r="24" fill="#ffe2a6" />
+          {[31,40,49,58].map(r => <circle key={r} cx="283" cy="54" r={r} fill="none" stroke="#ffdead" opacity=".26" />)}
+          <path fill="#c3875e" d="M70 160L247 55L287 74L315 58L338 66L359 42V160Z" />
+          <path fill="#a3533e" d="M0 160L187 86L225 94L285 74L327 95L359 68V160Z" />
+          <path fill="#883632" d="M70 160Q165 100 202 108T359 80V160Z" />
+          <path fill="#591f24" d="M140 160Q222 118 263 128T359 95V160Z" />
+          {[0,1,2,3,4].map(i => <path key={i} transform={`translate(0 ${i*5})`} fill="none" stroke="#d9935c" d="M225 164Q270 140 305 135T360 115" opacity=".55"/>)}
+        </svg>
+        <p className="eyebrow">{firstTime ? 'Start here' : 'Continue reading'}</p>
+        <h2>{firstTime ? 'Meet Jesus' : lastBook ? `${lastBook.name} ${last!.ch}${last!.verse ? ':' + last!.verse : ''}` : 'Open the Bible'}</h2>
+        <Link className="btn" to={firstTime ? '/studies/meet-jesus/session/1' : '/read'}>
+          <BookOpen aria-hidden />{firstTime ? 'Begin with John 1' : `Resume in ${edition.short}`} <ArrowRight aria-hidden />
         </Link>
-      ) : (
-        <Link to={lastBook ? `/read/${lastBook.slug}/${last!.ch}` : '/read'} className="card link">
-          <p className="eyebrow">Continue reading</p>
-          <div className="row between">
-            <h2>{lastBook ? `${lastBook.name} ${last!.ch}` : 'Open the Bible'}</h2>
-            <BookOpen aria-hidden style={{ color: 'var(--accent)' }} />
-          </div>
-        </Link>
-      )}
+      </section>
+      {firstTime && <Link className="small overview-link" to="/studies/meet-jesus">See all 21 sessions in the Gospel of John</Link>}
 
-      <YourTreeCard />
+      <section className="next-section">
+        <div className="section-head"><h2>Up next</h2><Link to="/me/plans" className="small">All plans</Link></div>
+        <div className="destination-list">
+          {plans?.map(p => {
+            const plan = content?.plans.find(x => x.id === p.id);
+            if (!plan) return null;
+            const day = plan.days.findIndex((_, i) => !p.done.includes(i));
+            if (day < 0) return <Link key={p.id} to="/me/plans"><Check /><strong>{plan.name} · Finished</strong></Link>;
+            const today = plan.days[day];
+            return <Link key={p.id} to={readingLink(plan.id, day, 0, today[0])}><CalendarCheck aria-hidden />
+              <span className="grow"><strong>{today.join(', ')}</strong><small>Day {day + 1} of {plan.days.length} · {plan.name}</small></span><ChevronRight />
+            </Link>;
+          })}
+          {!plans?.length && <Link to="/me/plans"><CalendarCheck /><span className="grow"><strong>Choose a reading plan</strong><small>Find a pace that fits your day</small></span><ChevronRight /></Link>}
+          {current.slice(0, 3).map(({study, place, index, url}) =>
+            <Link key={study.id} to={url}><GraduationCap /><span className="grow"><strong>{place?.title ?? study.title}</strong>
+              <small>Session {index + 1} of {study.sessions}{place ? ` · Step ${place.step + 1} of ${place.steps}` : ''}</small></span><ChevronRight /></Link>)}
+          {!current.length && <Link to="/studies"><GraduationCap /><span className="grow"><strong>Explore Bible studies</strong><small>Browse topics and levels</small></span><ChevronRight /></Link>}
+          {current.length > 3 && <Link to="/studies">All studies <ChevronRight /></Link>}
+          {due.length > 0 && <Link to="/me/memory"><Brain /><span className="grow"><strong>Review {due.length} memory verse{due.length === 1 ? '' : 's'}</strong><small>{due[0].ref}</small></span><ChevronRight /></Link>}
+        </div>
+      </section>
 
       {vodRef && (
         <section className="section">
           <p className="eyebrow">Verse for today</p>
           <blockquote className="pinned" style={{ margin: 0 }}>
             {vodText || '…'}
-            <Link className="ref" style={{ marginTop: 8, marginBottom: 0 }} to={vodP ? readerPath(vodP.start) : '/read'}>{vodRef}</Link>
+            <Link className="ref" style={{ marginTop: 8, marginBottom: 0 }} state={{ lookup: true }} to={vodP ? readerPath(vodP.start) : '/read'}>{vodRef}</Link>
           </blockquote>
         </section>
       )}
 
-      {!!plans?.length && content && (
-        <section className="section">
-          <div className="section-head"><h2>Today's reading</h2><Link to="/me/plans" className="small">All plans</Link></div>
-          <div className="stack">
-            {plans.map((p) => {
-              const plan = content.plans.find((x) => x.id === p.id);
-              if (!plan) return null;
-              const next = plan.days.findIndex((_, i) => !p.done.includes(i));
-              if (next < 0) return <div key={p.id} className="card"><strong>{plan.name}</strong><p className="quiet small">Finished. Well done.</p></div>;
-              const today = plan.days[next];
-              const first = parseRef(today[0]);
-              return (
-                <div key={p.id} className="card row between">
-                  <div className="grow">
-                    <strong>{plan.name}</strong>
-                    <p className="small quiet" style={{ margin: 0 }}>Day {next + 1} of {plan.days.length}: {today.join(', ')}</p>
-                  </div>
-                  {first && <Link className="btn small" to={readerPath(first.start)}>Read</Link>}
-                  <button className="icon-btn" aria-label={`Mark day ${next + 1} done`} onClick={() => {
-                    const done = [...p.done, next];
-                    void patchRecord('plans', p.id, { done }).then(() => planTicked(p.id, done.length, plan.days.length));
-                  }}><Check /></button>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      )}
-
-      {inProgress.length > 0 && (
-        <section className="section">
-          <h2>Your studies</h2>
-          <div className="cards">
-            {inProgress.map(({ p, s }) => (
-              <Link key={p.id} to={`/studies/${p.id}`} className="card link study-card">
-                <h3>{s!.title}</h3>
-                <div className="progress"><i style={{ width: `${(p.done.length / s!.sessions.length) * 100}%` }} /></div>
-                <div className="meta"><span>{p.done.length} of {s!.sessions.length} sessions</span><DepthMeter depth={s!.depth} label={false} /></div>
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {due.length > 0 && (
-        <section className="section">
-          <Link to="/me/memory" className="card link row">
-            <Brain aria-hidden style={{ color: 'var(--accent)' }} />
-            <span className="grow"><strong>{due.length} memory verse{due.length === 1 ? '' : 's'}</strong> ready to review</span>
-            <ArrowRight aria-hidden />
-          </Link>
-        </section>
-      )}
+      <YourTreeCard />
 
       <section className="section">
         <Link to="/map" className="card link row">
@@ -152,7 +127,7 @@ export function Home() {
               <li key={f.id} className="row" style={{ minHeight: 56 }}>
                 <Flag size={18} aria-hidden style={{ color: 'var(--accent)', flex: 'none' }} />
                 <span className="grow">
-                  {f.ref && parseRef(f.ref) ? <Link to={readerPath(parseRef(f.ref)!.start)}>{f.text}</Link> : f.text}
+                  {f.ref && parseRefList(f.ref)[0] ? <Link state={{ lookup: true }} to={readerPath(parseRefList(f.ref)[0].start) + (f.noteId ? '?note=' + encodeURIComponent(f.noteId) : '')}>{f.text}</Link> : f.text}
                 </span>
                 <button className="icon-btn" aria-label="Mark done" onClick={() => {
                   void patchRecord('followups', f.id, { done: true }).then(() => logFirst('followup-done'));
@@ -164,7 +139,6 @@ export function Home() {
         )}
       </section>
       <Hint id="home-ask">Your highlights, notes and progress are saved on this device and copied to your server, so they follow you to every device you sign in on.</Hint>
-      <span hidden>{String(!!putRecord && !!deleteRecord)}</span>
     </div>
   );
 }

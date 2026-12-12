@@ -370,7 +370,7 @@ a.list-item:hover { background: var(--tint); }
 .dock-btn:last-child { margin-right: 20px; }
 /* While the tools are tucked away, a small tab under the app bar brings them back. */
 .bar-peek {
-  position: fixed; z-index: 16; top: 62px; left: 50%; translate: -50% 0;
+  position: fixed; z-index: 22; top: 12px; left: 50%; translate: -50% 0;
   display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 0 12px 0 14px;
   border: 1px solid var(--line); border-radius: 999px; background: var(--raised); box-shadow: var(--shadow);
   font: 600 13px/1 var(--sans); color: var(--quiet); cursor: pointer;
@@ -467,7 +467,8 @@ mark.part.ul { text-decoration: underline; text-decoration-color: var(--accent);
 .tool.on { color: var(--accent); }
 .tool svg { width: 20px; height: 20px; stroke-width: 1.6; }
 @media (min-width: 1024px) {
-  .tools { bottom: 24px; left: auto; right: auto; width: max-content; max-width: 680px; transform: translateX(-50%); }
+  .tools { bottom: 24px; left: calc(50% + var(--rail) / 2); right: auto; width: max-content; max-width: 680px; translate: -50% 0; }
+  .with-panel .selection-bar { left: calc(50% + var(--rail) / 2 - 200px); max-width: calc(100vw - var(--rail) - 420px); }
 }
 
 .word-list { display: flex; flex-wrap: wrap; gap: 6px; }

@@ -170,7 +170,7 @@ export function wholeChapters(ref: string): [string, number][] {
 
 /** Plans tick themselves: a plan day is done when all its chapters are read on or after the day the plan started. */
 async function tickPlans(content: Content, records: { id: string; data: any }[]) {
-  const plans = await allRecords<{ start: string; done: number[] }>('plans');
+  const plans = await allRecords<{ start: string; done: number[]; skipped?: number[] }>('plans');
   for (const p of plans) {
     const plan = content.plans.find((x) => x.id === p.id);
     if (!plan || !p.data.start) continue;
@@ -185,7 +185,7 @@ async function tickPlans(content: Content, records: { id: string; data: any }[])
     const done = new Set(p.data.done ?? []);
     let changed = false;
     plan.days.forEach((refs, i) => {
-      if (done.has(i)) return;
+      if (done.has(i) || p.data.skipped?.includes(i)) return;
       const ok = refs.every((ref) => {
         const pr = parseRef(ref);
         if (!pr) return false;

@@ -4,7 +4,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { newId } from '@sb/shared';
 import { createResetToken, hashPassword, requireAdmin, temporaryPassword, validatePassword } from '../auth';
-import { paths } from '../config';
+import { config, paths } from '../config';
 import { all, one, run, tx } from '../db';
 import { createBackup, listBackups } from '../backup';
 import { notify } from '../notices';
@@ -365,7 +365,7 @@ export async function adminRoutes(app: FastifyInstance) {
 
   app.get('/api/v1/admin/backups', async (req) => {
     requireAdmin(req);
-    return { backups: listBackups() };
+    return { backups: listBackups(), keepDays: config.backupKeepDays, hour: config.backupHour };
   });
 
   app.post('/api/v1/admin/backups', async (req) => {

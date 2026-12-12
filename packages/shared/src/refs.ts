@@ -178,6 +178,23 @@ export function formatPassage(p: Passage, style: 'name' | 'short' = 'name'): str
   return `${bn} ${c1}:${v1}-${c2}:${v2}`;
 }
 
+// A reader selection belongs to one chapter. A gap must stay visible in a quotation.
+export function selectedPassages(verses: number[]): Passage[] {
+  const runs: Passage[] = [];
+  for (const id of [...new Set(verses)].sort((a, b) => a - b)) {
+    const last = runs.at(-1);
+    if (last && last.end + 1 === id) last.end = id;
+    else runs.push({ start: id, end: id });
+  }
+  return runs;
+}
+
+export function formatSelection(verses: number[]): string {
+  return selectedPassages(verses).map((run, i) => i === 0
+    ? formatPassage(run)
+    : vVerse(run.start) + (run.end === run.start ? '' : '-' + vVerse(run.end))).join(', ');
+}
+
 /** Find every Bible reference inside free text, for linking and for checking AI replies. */
 export function findRefs(text: string): { index: number; length: number; text: string; passage: Passage | null }[] {
   const names = BOOKS.flatMap((b) => [b.name, b.short, ...b.aliases.filter((a) => a.length > 2)])

@@ -1,3 +1,4 @@
+import { usePackState } from '../lib/library';
 import { useEffect, useState, type ReactNode } from 'react';
 import { NavLink, Link, useLocation, useNavigate } from 'react-router';
 import { BookOpen, GraduationCap, House, Library, MessageCircleQuestion, Pause, Play, Search, Settings, Shield, Sparkles, X, UserRound, LogOut } from 'lucide-react';
@@ -22,6 +23,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const [menu, setMenu] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const loc = useLocation();
+  const library = usePackState().content;
   const navigate = useNavigate();
   const ask = useAsk();
 
@@ -55,9 +57,9 @@ export function Shell({ children }: { children: ReactNode }) {
       </nav>
       <div className="main">
         <header className={`topbar ${scrolled ? 'scrolled' : ''}`}>
-          <Link to="/" className="brand">{me?.server.serverName ?? 'Study Buddy'}</Link>
+          <Link to="/" className="brand"><Logo size={29} />{me?.server.serverName ?? 'Study Buddy'}</Link>
           <span className="spacer" />
-          <SavePill />
+          {!/^\/studies\/(new|[^/]+\/edit)$/.test(loc.pathname) && <SavePill />}
           {me?.ai.enabled && (
             <button className="icon-btn" aria-label="Ask" onClick={() => ask.open({})}>
               <Sparkles />
@@ -71,6 +73,10 @@ export function Shell({ children }: { children: ReactNode }) {
           </button>
         </header>
         <main id="main" tabIndex={-1}>
+          {library?.error && <div className="error-box row wrap" role="alert">
+            <span className="grow">{library.stale ? 'Using the previous study library. ' : ''}{library.error}</span>
+            <button className="btn small" onClick={() => location.reload()}>Retry</button>
+          </div>}
           {children}
         </main>
       </div>

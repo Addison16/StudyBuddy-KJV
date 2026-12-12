@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { get, post, ApiError } from './api';
 import { openUserDb } from './db';
-import { adoptPrefs } from './prefs';
+import { adoptPrefs, switchPreferences } from './prefs';
 import { startSync, stopSync, getRecord } from './sync';
 import { clearUploads, restoreUploads } from './uploads';
 
@@ -45,6 +45,7 @@ export const useMe = () => {
 
 async function begin(me: Me) {
   openUserDb(me.user.id);
+  switchPreferences(me.user.id);
   localStorage.setItem('sb-me', JSON.stringify(me));
   localStorage.removeItem('sb-answers'); // the shared copy older versions kept; answers are now kept per account
   const first = startSync();
@@ -64,6 +65,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       localStorage.setItem('sb-server', JSON.stringify(status));
       if (status.needsSetup) return setPhase({ kind: 'setup', server: status });
       try {
+        if (localStorage.getItem('sb-logout-pending')) {
+          await post('/auth/logout').then(() => localStorage.removeItem('sb-logout-pending'), () => undefined);
+          return setPhase({ kind: 'signed-out', server: status });
+        }
         const me = await get<Me>('/auth/me');
         if (me.user.mustChangePassword) return setPhase({ kind: 'new-password', me });
         await begin(me);
@@ -71,6 +76,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       } catch (e) {
         if (e instanceof ApiError && e.status === 401) {
           localStorage.removeItem('sb-me');
+          switchPreferences();
           setPhase({ kind: 'signed-out', server: status });
         } else throw e;
       }
@@ -111,15 +117,19 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setPhase({ kind: 'ready', me });
     },
     signedIn: (me) => {
+      localStorage.removeItem('sb-logout-pending');
       if (me.user.mustChangePassword) return setPhase({ kind: 'new-password', me });
       void begin(me).then(() => setPhase({ kind: 'ready', me }));
     },
     signOut: async () => {
-      await post('/auth/logout').catch(() => undefined);
       stopSync();
+      // Signing out offline must not restore the old session on the next online launch.
+      localStorage.setItem('sb-logout-pending', '1');
+      await post('/auth/logout').then(() => localStorage.removeItem('sb-logout-pending'), () => undefined);
       clearUploads();
       localStorage.removeItem('sb-me');
-      for (const k of Object.keys(localStorage)) if (k.startsWith('sb-study-') || k.startsWith('sb-answers')) localStorage.removeItem(k);
+      switchPreferences();
+      for (const k of Object.keys(localStorage)) if (k.startsWith('sb-studies-') || k.startsWith('sb-study-') || k.startsWith('sb-answers')) localStorage.removeItem(k);
       await load();
     },
   };

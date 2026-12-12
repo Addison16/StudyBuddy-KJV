@@ -125,6 +125,37 @@ try {
     if (!text?.includes('For God so loved the world')) throw new Error(`John 3:16 reads "${text}"`);
   });
 
+  await step('account sheet holds focus and pauses chapter shortcuts', async () => {
+    const opener = page.getByRole('button', { name: 'Your account' });
+    await opener.click();
+    await page.waitForSelector('[role=dialog]:focus-within');
+    for (const key of ['Shift+Tab', 'Tab', 'Tab', 'ArrowRight']) {
+      await page.keyboard.press(key);
+      if (!await page.locator('[role=dialog]:focus-within').count()) throw new Error(`Focus escaped on ${key}`);
+    }
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('[role=dialog]', { state: 'detached' });
+    if (!page.url().endsWith('/read/john/3') || !await opener.evaluate(el => document.activeElement === el)) {
+      throw new Error('The chapter changed or focus did not return to the account button');
+    }
+  });
+
+  await step('copy only the selected verses and leave the text uncovered', async () => {
+    await page.context().grantPermissions(['clipboard-write', 'clipboard-read']);
+    await page.click('#v16');
+    await page.waitForFunction(() => {
+      const tray = document.querySelector('.tools');
+      return tray && document.querySelector('#v16').getBoundingClientRect().bottom <= tray.getBoundingClientRect().top;
+    });
+    await page.click('#v18');
+    await page.waitForSelector('.tools >> text=John 3:16, 18');
+    await page.click('.tools >> text=Copy');
+    await page.waitForSelector('.tools', { state: 'detached' });
+    const text = await page.evaluate(() => navigator.clipboard.readText());
+    if (!text.includes('For God so loved') || text.includes('For God sent not') ||
+        !text.includes('He that believeth') || !text.endsWith('John 3:16, 18 KJV')) throw new Error(`Unexpected quotation ${text}`);
+  });
+
   await step('highlight and note on a verse', async () => {
     await page.click('#v16');
     await page.waitForSelector('.tools');
@@ -163,6 +194,7 @@ try {
 
   await step('compare two Bibles, then stop', async () => {
     await page.click('.edition-btn');
+    await page.getByRole('button', { name: 'Compare', exact: true }).click();
     await page.selectOption('select[aria-labelledby="bp-compare"]', 'kjv-cambridge');
     await page.click('.bible-picker >> text=Done');
     await page.waitForSelector('.scripture.compare .compare-row', { timeout: 60000 });
@@ -221,6 +253,8 @@ try {
   await step('make a picture of a verse', async () => {
     await page.click('#v16');
     await page.waitForSelector('.tools');
+    const more = page.locator('.tools').getByRole('button', { name: 'More', exact: true });
+    if (await more.isVisible()) await more.click();
     await page.click('.tools >> text=Picture');
     await page.waitForSelector('.vp-frame canvas.ready');
     const size = await page.$eval('.vp-frame canvas', (c) => [c.width, c.height].join('x'));
@@ -241,6 +275,8 @@ try {
   await step('add a prayer from a verse and mark it answered', async () => {
     await page.click('#v16');
     await page.waitForSelector('.tools');
+    const more = page.locator('.tools').getByRole('button', { name: 'More', exact: true });
+    if (await more.isVisible()) await more.click();
     await page.click('.tools >> text=Pray');
     await page.waitForSelector('.prayer-editor');
     // Leaving the chapter can bring a seal's card; close it first.
@@ -260,13 +296,22 @@ try {
 
   await step('note shows in My Study', async () => {
     await page.goto(`${BASE}/me/notes`);
-    await page.waitForSelector('text=Smoke test note.');
+    await page.locator('main a').filter({ hasText: 'Smoke test note.' }).first().click();
+    await page.waitForSelector('.ProseMirror >> text=Smoke test note.');
+    if (!page.url().includes('?note=')) throw new Error('Missing note ID');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('.pinned', { state: 'detached' });
   });
 
   await step('a study session runs to the end', async () => {
     await page.goto(`${BASE}/studies/meet-jesus/session/1`);
     await page.waitForSelector('.passage');
     await closeCards();
+    for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Next', exact: true }).click();
+    await page.waitForSelector('.dots[aria-label="Step 4 of 8"]');
+    await page.click('button:has-text("Leave for now")');
+    await page.click('a:has-text("Continue session 1 · Step 4")');
+    await page.waitForSelector('.dots[aria-label="Step 4 of 8"]');
     for (let i = 0; i < 20; i++) {
       const next = await page.$('button:has-text("Next")');
       if (!next) break;
@@ -285,6 +330,23 @@ try {
   await step('search finds a phrase', async () => {
     await page.goto(`${BASE}/search?q=living%20water`);
     await page.waitForSelector('text=John 4:10');
+    await page.selectOption('select[aria-label=Testament]', 'NT');
+    await page.locator('.verse-list .item a').first().click();
+    await page.waitForSelector('article.scripture');
+    await page.goBack();
+    await page.waitForSelector('text=John 4:10');
+    if (await page.inputValue('input[type=search]') !== 'living water' || await page.inputValue('select[aria-label=Testament]') !== 'NT') {
+      throw new Error('Search filters were lost on Back');
+    }
+  });
+
+  await step('submit the latest reference without waiting for the word search', async () => {
+    const input = page.locator('input[type=search]');
+    await input.fill('John 3:16');
+    await page.waitForSelector('.passage-preview >> text=For God so loved');
+    await input.fill('John 3:17');
+    await input.press('Enter');
+    await page.waitForURL('**/read/john/3/17');
   });
 
   await step('the timeline opens at a chapter\'s event', async () => {
@@ -303,6 +365,87 @@ try {
     const md = (await import('node:fs')).readFileSync(path, 'utf8');
     if (!md.startsWith('# ') || !md.includes('## Notes')) throw new Error(`export reads: ${md.slice(0, 200)}`);
   });
+
+  // These steps create private fixtures and a second account on a fresh, disposable test instance only.
+  if (first) {
+    const post = async (path, data) => {
+      const response = await page.request.post(BASE + '/api/v1/' + path, { data, headers: { 'x-sb': '1' } });
+      if (!response.ok()) throw new Error(`Setup failed for ${path} (${response.status()})`);
+      return response.json();
+    };
+    const button = name => page.getByRole('button', { name, exact: true });
+
+    await step('recover edits and block publishing after a rejected save', async () => {
+      const { id } = await post('studies', { study: { format: 1, title: 'My first draft', depth: 1, promise: 'One line',
+        sessions: [{ title: 'First session', blocks: [{ type: 'read', ref: 'John 3:16' }] }] } });
+      const edit = `/studies/${id}/edit`;
+      await go(edit);
+      const title = page.locator('input[placeholder*=Walking]');
+      const tags = page.locator('input[placeholder="prayer, Psalms"]');
+      await page.click('summary:has-text("Learning goals")');
+      const goals = page.locator('main textarea').first();
+      await goals.pressSequentially('First');
+      await goals.press('Enter');
+      await goals.pressSequentially('Second');
+      await tags.pressSequentially('faith,hope');
+      if (await goals.inputValue() !== 'First\nSecond' || await tags.inputValue() !== 'faith,hope') throw new Error('List separators were lost');
+      await title.fill('My revised draft');
+      await go('/');
+      await page.waitForSelector('.reading-hero');
+      await go(edit);
+      if (await title.inputValue() !== 'My revised draft') throw new Error('Draft did not survive leaving the editor');
+      await tags.fill('a'.repeat(42));
+      await button('3 Review').click();
+      if (!await button('Publish for me').isDisabled()) throw new Error('Invalid tags did not block publishing');
+      await button('1 Details').click();
+      await tags.fill('faith,hope');
+      const route = '**/api/v1/studies/' + id;
+      const posted = [];
+      const record = req => { if (req.url().endsWith('/publish')) posted.push(req.url()); };
+      page.on('request', record);
+      await page.route(route, req => req.request().method() === 'PUT'
+        ? req.fulfill({ status: 400, json: { error: { message: 'Draft rejected' } } }) : req.continue());
+      await button('3 Review').click();
+      await button('Publish for me').click();
+      await button('Retry save').waitFor();
+      await page.unroute(route);
+      if (posted.length) throw new Error('Attempted to publish a failed save');
+      await button('Publish for me').click();
+      await page.waitForSelector('.draft-status:has-text("Published version 1")');
+      page.off('request', record);
+      const published = await page.request.get(BASE + '/api/v1/studies/' + id, { headers: { 'x-sb': '1' } });
+      if ((await published.json()).study.title !== 'My revised draft' || posted.length !== 1) throw new Error('The latest draft was not published once');
+    });
+
+    await step('offline sign-out keeps the next reader on KJV with their own library', async () => {
+      const { password } = await post('admin/users', { username: 'reader2', displayName: 'Another Reader', email: '' });
+      await page.goto(BASE + '/studies');
+      await page.getByText('My revised draft', { exact: true }).waitFor();
+      await go('/settings');
+      await button('Night').click();
+      await page.waitForFunction(() => document.documentElement.dataset.theme === 'night');
+      await page.context().setOffline(true);
+      await button('Your account').click();
+      await button('Sign out').click();
+      await page.waitForSelector('input[autocomplete=username]');
+      await page.context().setOffline(false);
+      await page.reload();
+      await page.waitForSelector('input[autocomplete=username]');
+      await post('auth/login', { login: 'reader2', password });
+      await post('me/password', { next: 'new smoke reader password' });
+      await page.reload();
+      await button('Skip').click();
+      await page.waitForSelector('nav');
+      await go('/read/john/3');
+      await page.waitForSelector('.edition-btn');
+      if ((await page.textContent('.edition-btn')).trim() !== 'KJV' || await page.evaluate(() => document.documentElement.dataset.theme === 'night')) {
+        throw new Error('The first account’s reading preferences carried over');
+      }
+      await go('/studies');
+      await page.waitForSelector('.study-card');
+      if (await page.getByText('My revised draft', { exact: true }).count()) throw new Error('The private study carried over');
+    });
+  }
 
   if (errors.length) throw new Error(`The page threw errors:\n${errors.join('\n')}`);
   console.log('Smoke test passed.');

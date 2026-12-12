@@ -87,7 +87,7 @@ OpenRouter's one-button sign-in returns to the address the browser used, so it w
 
 An invite link always works, whichever you choose, and you can add a person yourself under People.
 
-**Storage and backups.** Space used, the list of backups, a button to make one now and links to download each.
+**Storage and backups.** Check the latest successful database backup, the configured time and retention, and space used. You can also create and download a database snapshot here. Include uploads and the matching key in a separate volume backup.
 
 **Activity.** A log of sign-ins, setting changes, approvals, password resets, take-downs and backups.
 
@@ -173,6 +173,8 @@ docker run --rm -v studybuddy-kjv_study-buddy-data:/data -v "$PWD":/out busybox 
    ```
 
 4. Start the app: `docker compose start study-buddy`
+
+Before relying on a backup, restore it on a separate instance with a fresh volume and a private address. Use the same app version. Check the restored account, a known note and an uploaded file. Keep the test server separate from readers' devices.
 
 When people's devices reconnect, they notice the restore, take the restored data, and send back anything newer that they still hold, such as a note written after the backup was made. Something deleted after the backup comes back.
 

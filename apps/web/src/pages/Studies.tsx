@@ -1,29 +1,55 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { motion, useReducedMotion } from 'motion/react';
-import { Check, Copy, Download, FileUp, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ArrowRight, SlidersHorizontal, Check, Copy, Download, FileUp, Pencil, Plus, Trash2 } from 'lucide-react';
 import { DEPTHS, SHELVES, shelfForDepth, type StudyDoc, type StudySummary } from '@sb/shared';
 import { del, get, isOffline, post } from '../lib/api';
 import { useContent } from '../lib/library';
 import { useMe } from '../lib/session';
-import { useRecord } from '../lib/sync';
+import { useCollection, useRecord } from '../lib/sync';
 import { startUpload } from '../lib/uploads';
 import { TakedownBanner } from '../components/Notices';
-import { BackLink, DepthMeter, Empty, ErrorBox, Lines, Prose, ReviewBadge, Seg, toast, useTitle } from '../components/ui';
+import { BackLink, DepthMeter, Empty, ErrorBox, Lines, Prose, ReviewBadge, Seg, Sheet, toast, useTitle } from '../components/ui';
 
 export interface StudyProgress { done: number[]; last?: number }
+
+export interface SessionPlace {
+  studyId: string; version: number; session: number; step: number; steps: number; title: string; action: string;
+}
+export const sessionKey = (id: string, index: number) => `session:${id}:${index}`;
+
+// Keep completion and the current position separate. Built-in and shared lessons use the same links.
+export function useNextSessions(list: StudySummary[] | null) {
+  const places = useCollection<SessionPlace>('reading');
+  const progress = useCollection<StudyProgress>('progress');
+  return (list ?? []).flatMap(s => {
+    const p = progress?.find(x => x.id === s.id);
+    const pending = (places ?? []).filter(x => x.studyId === s.id && x.version === s.version && x.session < s.sessions)
+      .sort((a,b) => b.updatedAt - a.updatedAt)[0];
+    const next = pending?.session ?? (p?.done?.length ? Array.from({ length: s.sessions }, (_, i) => i).find(i => !p.done.includes(i)) : undefined);
+    if (next === undefined) return [];
+    return [{ study: s, index: next, place: pending, at: pending?.updatedAt ?? p?.updatedAt ?? 0, url: `/studies/${s.id}/session/${next + 1}` }];
+  }).sort((a, b) => b.at - a.at);
+}
 
 /** The list of studies: the server's list when online, the built-in ones from the device when not. */
 export function useStudyList() {
   const content = useContent();
-  const [list, setList] = useState<StudySummary[] | null>(() => JSON.parse(localStorage.getItem('sb-studies') ?? 'null'));
+  const cacheKey = `sb-studies-${useMe().user.id}`;
+  const [list, setList] = useState<StudySummary[] | null>(() => {
+    try { return JSON.parse(localStorage.getItem(cacheKey) ?? 'null'); }
+    catch { return null; }
+  });
   const [tick, setTick] = useState(0);
   useEffect(() => {
+    let live = true;
     get<{ studies: StudySummary[] }>('/studies').then((r) => {
+      if (!live) return;
       setList(r.studies);
-      localStorage.setItem('sb-studies', JSON.stringify(r.studies));
+      try { localStorage.setItem(cacheKey, JSON.stringify(r.studies)); } catch { /* device full */ }
     }, () => undefined);
-  }, [tick]);
+    return () => { live = false; };
+  }, [tick, cacheKey]);
   const fallback = useMemo<StudySummary[] | null>(
     () =>
       content
@@ -104,10 +130,17 @@ export function Studies() {
   const navigate = useNavigate();
   const { list, reload } = useStudyList();
   const [depth, setDepth] = useState(0);
+  const [create, setCreate] = useState(false);
+  const [filters, setFilters] = useState(false);
+  const [query, setQuery] = useState('');
+  const resume = useNextSessions(list)[0];
+  const matches = (s: StudySummary) => (!depth || s.depth === depth) &&
+    [s.title, s.author, s.promise, ...(s.tags ?? [])].join(' ').toLowerCase().includes(query.trim().toLowerCase());
+  const visible = (list ?? []).filter(matches);
   const [importing, setImporting] = useState(false);
-  const builtin = (list ?? []).filter((s) => s.origin === 'builtin').sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
-  const shared = (list ?? []).filter((s) => s.origin === 'user' && s.ownerId !== me.user.id && s.visibility === 'public');
-  const mine = (list ?? []).filter((s) => s.ownerId === me.user.id);
+  const builtin = visible.filter((s) => s.origin === 'builtin').sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+  const shared = visible.filter((s) => s.origin === 'user' && s.ownerId !== me.user.id && s.visibility === 'public');
+  const mine = visible.filter((s) => s.ownerId === me.user.id);
 
   async function importFile(file: File) {
     setImporting(true);
@@ -126,20 +159,36 @@ export function Studies() {
 
   return (
     <div className="page wide">
-      <div className="page-head">
-        <div>
-          <h1>Studies</h1>
-          <p>Each study is rated by how deep it goes, from ankle deep to waters to swim in (Ezekiel 47:3-5).</p>
-        </div>
-        <div className="row">
+      <div className="row between mb"><h1>Studies</h1>
+        <button className="btn small" onClick={() => setCreate(true)}><Plus />Create</button>
+      </div>
+      {resume && (
+        <section className="card study-resume">
+          <p className="eyebrow">{resume.study.title} · Session {resume.index + 1} of {resume.study.sessions}</p>
+          <h2>{resume.place?.title ?? 'Continue your study'}</h2>
+          {resume.place && <p className="small quiet">Step {resume.place.step + 1} of {resume.place.steps} · {resume.place.action}</p>}
+          {resume.place && <div className="step-track" aria-hidden>{Array.from({ length: resume.place.steps }, (_, i) => <i key={i} className={i < resume.place!.step ? 'past' : i === resume.place!.step ? 'now' : ''} />)}</div>}
+          <Link className="btn primary" to={resume.url}>Continue {resume.place?.action.toLowerCase() ?? 'session'} <ArrowRight /></Link>
+        </section>
+      )}
+      <div className="row between mt mb"><h2>Explore studies</h2>
+        <button className="btn small" onClick={() => setFilters(true)}><SlidersHorizontal />{depth ? DEPTHS[depth - 1].name : 'Filters'}</button>
+      </div>
+      <input className="input" type="search" placeholder="Find a study or topic" aria-label="Find a study or topic" value={query} onChange={e => setQuery(e.target.value)} />
+      <Sheet title="Create a study" open={create} onClose={() => setCreate(false)}>
+        <div className="row wrap">
           <label className="btn">
             <FileUp /> {importing ? 'Importing…' : 'Import'}
             <input type="file" accept=".sbstudy,.zip,application/zip" hidden onChange={(e) => e.target.files?.[0] && void importFile(e.target.files[0])} />
           </label>
           <Link to="/studies/new" className="btn primary"><Plus /> Write a study</Link>
         </div>
-      </div>
-      <Seg label="Depth" value={depth} onChange={setDepth} items={[{ id: 0, label: 'All depths' }, ...DEPTHS.map((d) => ({ id: d.n, label: d.name }))]} />
+      </Sheet>
+      <Sheet title="Filter by depth" open={filters} onClose={() => setFilters(false)}>
+        <p className="quiet mb">Each study is rated by how deep it goes, from ankle deep to waters to swim in (Ezekiel 47:3-5).</p>
+        <Seg label="Depth"  value={depth} onChange={v => { setDepth(v); setFilters(false); }} items={[{ id: 0, label: 'All depths' }, ...DEPTHS.map((d) => ({ id: d.n, label: d.name }))]} />
+      </Sheet>
+      {list && !visible.length && <p className="quiet mt">No matching studies. Try another topic or depth.</p>}
       {!list && <Lines />}
 
       {mine.length > 0 && (
@@ -150,7 +199,7 @@ export function Studies() {
       )}
 
       {SHELVES.map((shelf) => {
-        const items = builtin.filter((s) => s.shelf === shelf.id && (!depth || s.depth === depth));
+        const items = builtin.filter((s) => s.shelf === shelf.id);
         if (!items.length) return null;
         return (
           <section key={shelf.id} className="shelf">
@@ -162,10 +211,10 @@ export function Studies() {
 
       <section className="shelf">
         <div className="shelf-head"><h2>Shared by others on this server</h2><p>Studies members have published for everyone.</p></div>
-        {shared.filter((s) => !depth || s.depth === depth).length ? (
-          <div className="cards">{shared.filter((s) => !depth || s.depth === depth).map((s, i) => <StudyCard key={s.id} s={s} i={i} />)}</div>
+        {shared.length ? (
+          <div className="cards">{shared.map((s, i) => <StudyCard key={s.id} s={s} i={i} />)}</div>
         ) : (
-          <p className="quiet small">Nothing shared yet. When someone publishes a public study, it shows up here.</p>
+          <p className="quiet small">{query || depth ? 'No shared studies match these filters.' : 'Studies shared with everyone will appear here.'}</p>
         )}
       </section>
       {me.user.role === 'admin' && shared.some((s) => s.review !== 'reviewed') && (
@@ -183,11 +232,15 @@ export function StudyPage() {
   const navigate = useNavigate();
   const { study, summary, canEdit, error } = useStudy(id);
   const progress = useRecord<StudyProgress>('progress', id);
+  const places = useCollection<SessionPlace>('reading');
   useTitle(study?.title ?? 'Study');
   if (error) return <div className="page"><ErrorBox error={error} /></div>;
   if (!study) return <div className="page"><Lines /></div>;
   const done = progress?.done ?? [];
-  const next = study.sessions.findIndex((_, i) => !done.includes(i));
+  const pending = places?.filter(p => p.studyId === id && p.version === (summary?.version ?? 1) &&
+    p.title === study.sessions[p.session]?.title && p.steps === study.sessions[p.session]?.blocks.length)
+    .sort((a,b) => b.updatedAt - a.updatedAt)[0];
+  const next = pending?.session ?? study.sessions.findIndex((_, i) => !done.includes(i));
   const review = study.review ?? { status: 'draft' as const };
 
   async function copy() {
@@ -226,7 +279,7 @@ export function StudyPage() {
         <div className="row wrap mt">
           {study.sessions.length > 0 && (
             <Link className="btn primary" to={`/studies/${id}/session/${(next < 0 ? 0 : next) + 1}`}>
-              {done.length === 0 ? 'Start the first session' : next < 0 ? 'Go through it again' : `Continue with session ${next + 1}`}
+              {pending ? `Continue session ${next + 1} · Step ${pending.step + 1}` : done.length === 0 ? 'Start the first session' : next < 0 ? 'Go through it again' : `Continue with session ${next + 1}`}
             </Link>
           )}
           {canEdit && <Link className="btn" to={`/studies/${id}/edit`}><Pencil /> Edit</Link>}

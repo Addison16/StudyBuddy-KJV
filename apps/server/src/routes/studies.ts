@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFileSync, rmSync } from 'node:fs';
 import type { FastifyInstance } from 'fastify';
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
@@ -70,11 +71,19 @@ export const studySchema = z.object({
   review: z.object({ status: z.enum(['draft', 'reviewed']), by: text(80).optional(), at: text(40).optional() }).optional(),
 });
 
+// The exact JSON persisted by the save is the only document a publish can select.
+function draftRevision(draft: string) {
+  return createHash('sha256').update(draft).digest('hex');
+}
+
 /** Every Bible reference in a study must exist in the KJV. */
 export function checkStudyRefs(doc: StudyDoc): string[] {
   const problems: string[] = [];
   doc.sessions.forEach((s, si) =>
     s.blocks.forEach((b, bi) => {
+      if (b.type === 'read' && b.focus?.trim() && !parseRef(b.focus)) {
+        problems.push(`Check the focus reference in session ${si + 1}, step ${bi + 1}.`);
+      }
       if ((b.type === 'read' || b.type === 'memorize') && !parseRef(b.ref)) {
         problems.push(`Session ${si + 1}, step ${bi + 1}: "${b.ref}" is not a KJV reference.`);
       }
@@ -214,7 +223,12 @@ export async function studyRoutes(app: FastifyInstance) {
     const { id } = req.params as { id: string };
     const { draft } = req.query as { draft?: string };
     const s = loadStudy(u, id, draft === '1');
-    return { study: s.doc, summary: s.summary, canEdit: s.canEdit, isDraft: s.draft, problems: checkStudyRefs(s.doc) };
+    const row = s.draft ? ownRow(u, id) : undefined;
+    return {
+      study: s.doc, summary: s.summary, canEdit: s.canEdit, isDraft: s.draft, problems: checkStudyRefs(s.doc),
+      revision: row && draftRevision(row.draft),
+      isDraftChanged: row && row.draft !== JSON.stringify(publishedDoc(row)),
+    };
   });
 
   app.post('/api/v1/studies', async (req) => {
@@ -225,27 +239,48 @@ export async function studyRoutes(app: FastifyInstance) {
       'INSERT INTO studies(id, owner_id, title, depth, draft, created_at, updated_at) VALUES(?, ?, ?, ?, ?, ?, ?)',
       id, u.id, doc.title, doc.depth, JSON.stringify(doc), now(), now(),
     );
-    return { id };
+    return { id, revision: draftRevision(JSON.stringify(doc)), problems: checkStudyRefs(doc) };
   });
 
   app.put('/api/v1/studies/:id', { bodyLimit: 4 * 1024 * 1024 }, async (req) => {
     const u = requireUser(req);
     const { id } = req.params as { id: string };
-    ownRow(u, id);
+    const row = ownRow(u, id);
+    const expected = (req.body as { expected?: string })?.expected;
+    if (expected !== undefined && expected !== draftRevision(row.draft)) {
+      throw new HttpError(409, 'draft_changed', 'Another edit was saved. Review the newer draft before replacing it.');
+    }
     const doc = parse(studySchema, (req.body as { study?: unknown })?.study) as StudyDoc;
     run('UPDATE studies SET title = ?, depth = ?, draft = ?, updated_at = ? WHERE id = ?', doc.title, doc.depth, JSON.stringify(doc), now(), id);
-    return { ok: true, problems: checkStudyRefs(doc) };
+    return { ok: true, revision: draftRevision(JSON.stringify(doc)), problems: checkStudyRefs(doc) };
   });
 
   app.post('/api/v1/studies/:id/publish', async (req) => {
     const u = requireUser(req);
     const { id } = req.params as { id: string };
-    const { visibility } = parse(z.object({ visibility: z.enum(['private', 'public']) }), req.body);
+    const { visibility, revision } = parse(z.object({
+      visibility: z.enum(['private', 'public']),
+      revision: z.string().length(64),
+    }), req.body);
     const r = ownRow(u, id);
+    if (draftRevision(r.draft) !== revision) {
+      throw new HttpError(409, 'draft_changed', 'The draft changed after you saved. Reload and review the latest version before publishing.');
+    }
     const doc = JSON.parse(r.draft) as StudyDoc;
     const problems = checkStudyRefs(doc);
     if (problems.length) throw new HttpError(400, 'bad_refs', 'Fix the Bible references first.', problems);
     if (!doc.sessions.length) throw bad('Add at least one session before publishing.');
+    for (const [i, session] of doc.sessions.entries()) {
+      if (!session.blocks.length) throw bad(`Add at least one step to session ${i + 1}.`);
+      for (const [j, block] of session.blocks.entries()) {
+        if (('prompt' in block && !block.prompt.trim()) || (block.type === 'teach' && !block.text.trim() && !block.media?.length)) {
+          throw bad(`Add text to session ${i + 1}, step ${j + 1}.`);
+        }
+        if (block.type === 'check' && (!block.options[block.answer]?.trim() || block.options.some(o => !o.trim()))) {
+          throw bad(`Complete the choices and select a valid answer in session ${i + 1}, step ${j + 1}.`);
+        }
+      }
+    }
     // Shared studies go up straight away. Admins look them over on the review board and can take one down.
     const vis = visibility;
     const version = r.current_version + 1;

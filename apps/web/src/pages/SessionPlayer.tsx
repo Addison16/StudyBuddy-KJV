@@ -4,9 +4,9 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { BookOpen, Brain, Check, CircleHelp, Flag, HandHeart, Lightbulb, MessageSquareText, Footprints, ListChecks, FileText } from 'lucide-react';
 import { BLOCK_INFO, newId, parseRef, readerPath, vVerse, type Block, type Session } from '@sb/shared';
 import { passageVerses, useBible } from '../lib/library';
-import { getRecord, patchRecord, putRecord, useRecord } from '../lib/sync';
+import { deleteRecord, getRecord, patchRecord, putRecord, useRecord } from '../lib/sync';
 import { BackLink, ErrorBox, Lines, Prose, toast, useTitle } from '../components/ui';
-import { useStudy, type StudyProgress } from './Studies';
+import { sessionKey, useStudy, type SessionPlace, type StudyProgress } from './Studies';
 import { useMe } from '../lib/session';
 import { chapterAct, logActs, logFirst, wholeChapters, type Act } from '../lib/game';
 import { activityId } from '@sb/shared';
@@ -20,26 +20,38 @@ export function SessionPlayer() {
   const { study, summary, error } = useStudy(id);
   const me = useMe();
   const idx = Math.max(0, Number(n) - 1);
+  const place = useRecord<SessionPlace>('reading', sessionKey(id!, idx));
   useTitle(study ? `${study.title}, session ${idx + 1}` : 'Session');
   if (error) return <div className="page"><ErrorBox error={error} /></div>;
-  if (!study) return <div className="page"><Lines /></div>;
+  if (!study || place === undefined) return <div className="page"><Lines /></div>;
   const session = study.sessions[idx];
   if (!session) return <div className="page"><p>That session does not exist.</p><Link to={`/studies/${id}`}>Back to the study</Link></div>;
   // A session in a study you wrote yourself earns no points. It still counts toward the seals for sessions.
   const own = summary ? summary.ownerId === me.user.id : false;
-  return <Player key={`${id}-${idx}`} studyId={id!} title={study.title} session={session} index={idx} total={study.sessions.length} depth={study.depth} minutes={session.minutes ?? study.minutes ?? 0} own={own} />;
+  const version = summary?.version ?? 1;
+  const initial = place?.version === version && place.title === session.title && place.steps === session.blocks.length && place.step >= 0 && place.step < place.steps ? place.step : 0;
+  return <Player version={version} initial={initial} key={`${id}-${idx}-${version}`} studyId={id!} title={study.title} session={session} index={idx} total={study.sessions.length} depth={study.depth} minutes={session.minutes ?? study.minutes ?? 0} own={own} />;
 }
 
-export function Player({ studyId, title, session, index, total, preview, depth = 1, minutes = 0, own = false }: {
-  studyId: string; title: string; session: Session; index: number; total: number; preview?: boolean; depth?: number; minutes?: number; own?: boolean;
+export function Player({ initial = 0, version = 1, studyId, title, session, index, total, preview, depth = 1, minutes = 0, own = false }: {
+  initial?: number; version?: number; studyId: string; title: string; session: Session; index: number; total: number; preview?: boolean; depth?: number; minutes?: number; own?: boolean;
 }) {
   const started = useRef(Date.now());
   const navigate = useNavigate();
   const reduce = useReducedMotion();
-  const [step, setStep] = useState(0);
+  const [step, setStep] = useState(initial);
   const [finished, setFinished] = useState(false);
   const steps = session.blocks;
   const topRef = useRef<HTMLDivElement>(null);
+  const action = steps[step]?.type;
+  useEffect(() => {
+    if (preview || finished || !action) return;
+    const place: SessionPlace = {
+      studyId, version, session: index, title: session.title, step, steps: steps.length,
+      action: action === 'reflect' ? 'Reflection' : BLOCK_INFO[action].label,
+    };
+    void putRecord('reading', sessionKey(studyId, index), place);
+  }, [studyId, index, version, step, preview, finished, action, steps.length, session.title]);
   useEffect(() => {
     topRef.current?.scrollIntoView({ block: 'start' });
   }, [step]);
@@ -49,6 +61,7 @@ export function Player({ studyId, title, session, index, total, preview, depth =
     if (preview) return;
     const p = (await getRecord<StudyProgress>('progress', studyId)) ?? { done: [] };
     await putRecord('progress', studyId, { done: [...new Set([...p.done, index])].sort((a, b) => a - b), last: index, at: Date.now() });
+    await deleteRecord('reading', sessionKey(studyId, index));
     // The session counts when it took at least a quarter of its stated minutes. Whole chapters read in it count as reading.
     // A session finished faster writes nothing, because a record is written once: a later, slower run can then still count.
     const spent = Math.round((Date.now() - started.current) / 1000);
@@ -84,6 +97,7 @@ export function Player({ studyId, title, session, index, total, preview, depth =
       {!preview && <BackLink to={`/studies/${studyId}`}>{title}</BackLink>}
       <p className="eyebrow mt">Session {index + 1} of {total}{session.minutes ? ` · about ${session.minutes} minutes` : ''}</p>
       <h1>{session.title}</h1>
+      <p className="small quiet" aria-live="polite">Step {step + 1} of {steps.length}</p>
       <div className="dots mt mb" role="img" aria-label={`Step ${step + 1} of ${steps.length}`}>
         {steps.map((_, i) => <i key={i} className={i < step ? 'on' : i === step ? 'cur' : ''} />)}
       </div>
@@ -131,6 +145,9 @@ function Label({ type }: { type: Block['type'] }) {
 export function BlockView({ block: b, studyId, s, i, preview }: { block: Block; studyId: string; s: number; i: number; preview?: boolean }) {
   const { bible } = useBible();
   const rid = `${studyId}:${s}:${i}`;
+  const navigate = useNavigate();
+  const state = { lookup: true, fromStep: b.type === 'reflect' ? 'reflection' : `step ${i + 1}` };
+  const onRef = (p: { start: number }) => navigate(readerPath(p.start), { state });
   const saved = useRecord<{ text?: string; choice?: number; done?: boolean }>('responses', preview ? undefined : rid);
 
   switch (b.type) {
@@ -141,7 +158,7 @@ export function BlockView({ block: b, studyId, s, i, preview }: { block: Block; 
       return (
         <div>
           <Label type="read" />
-          <div className="row between"><h2>{b.ref}</h2>{p && <Link className="btn small ghost" to={readerPath(p.start)}>Open in the reader</Link>}</div>
+          <div className="row between"><h2>{b.ref}</h2>{p && <Link className="btn small ghost" to={readerPath(p.start)} state={state}>Open in the reader</Link>}</div>
           {focus && <p className="small quiet">Look closely at {b.focus}.</p>}
           {!bible && <Lines n={6} />}
           <div className="passage mt">
@@ -161,7 +178,7 @@ export function BlockView({ block: b, studyId, s, i, preview }: { block: Block; 
       return (
         <div>
           <Label type="teach" />
-          <Prose text={b.text} />
+          <Prose text={b.text} onRef={onRef} />
           {b.media?.map((m) => (
             m.kind === 'image' ? (
               <figure key={m.fileId} style={{ margin: '12px 0' }}>
@@ -177,7 +194,7 @@ export function BlockView({ block: b, studyId, s, i, preview }: { block: Block; 
       return (
         <div>
           <Label type="reflect" />
-          <Prose text={b.prompt} />
+          <Prose text={b.prompt} onRef={onRef} />
           <SavedText rid={rid} initial={saved?.text} preview={preview} />
           <p className="tiny quiet">Only you can see what you write here.</p>
         </div>
@@ -199,14 +216,14 @@ export function BlockView({ block: b, studyId, s, i, preview }: { block: Block; 
       return (
         <div>
           <Label type="pray" />
-          <div className="say"><Prose text={b.prompt} /></div>
+          <div className="say"><Prose text={b.prompt} onRef={onRef} /></div>
         </div>
       );
     case 'act':
       return (
         <div>
           <Label type="act" />
-          <Prose text={b.prompt} />
+          <Prose text={b.prompt} onRef={onRef} />
           <label className="check card">
             <input type="checkbox" checked={!!saved?.done} disabled={preview} onChange={(e) => void putRecord('responses', rid, { studyId, s, b: i, done: e.target.checked })} />
             <span>I will do this before the next session. Tick it when it is done.</span>

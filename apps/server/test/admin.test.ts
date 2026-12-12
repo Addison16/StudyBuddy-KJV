@@ -84,10 +84,31 @@ describe.skipIf(!existsSync(library))('admin', () => {
     expect((await sarah('POST', '/api/v1/me/password', { next: 'sarah chose again' })).status).toBe(200);
   });
 
+  it('requires the latest successful save for either audience', async () => {
+    const made = await sarah('POST', '/api/v1/studies', { study });
+    const url = `/api/v1/studies/${made.body.id}`;
+    const original = (await sarah('GET', url + '?draft=1')).body;
+    expect(original.revision).toBe(made.body.revision);
+    const saved = await sarah('PUT', url, { study: { ...study, title: 'Revised' }, expected: original.revision });
+    expect((await sarah('PUT', url, { study, expected: original.revision })).status).toBe(409);
+    expect((await sarah('PUT', url, { study: { ...study, tags: ['a'.repeat(42)] } })).status).toBe(400);
+    expect((await sarah('GET', url + '?draft=1')).body.revision).toBe(saved.body.revision);
+    for (const visibility of ['private', 'public']) {
+      expect((await sarah('POST', url + '/publish', { visibility })).status).toBe(400);
+      expect((await sarah('POST', url + '/publish', { visibility, revision: made.body.revision })).status).toBe(409);
+    }
+    const done = await sarah('POST', url + '/publish', { visibility: 'private', revision: saved.body.revision });
+    expect(done.body.version).toBe(1);
+    expect((await sarah('GET', url + '?draft=1')).body.isDraftChanged).toBe(false);
+    await sarah('PUT', url, { study, expected: saved.body.revision });
+    expect((await sarah('GET', url + '?draft=1')).body.isDraftChanged).toBe(true);
+    expect((await sarah('GET', url)).body.study.title).toBe('Revised');
+  });
+
   it('publishes a shared study straight away', async () => {
     const made = await sarah('POST', '/api/v1/studies', { study });
     studyId = made.body.id;
-    const pub = await sarah('POST', `/api/v1/studies/${studyId}/publish`, { visibility: 'public' });
+    const pub = await sarah('POST', `/api/v1/studies/${studyId}/publish`, { visibility: 'public', revision: made.body.revision });
     expect(pub.body.visibility).toBe('public');
     const board = await admin('GET', '/api/v1/admin/board');
     expect(board.body.items[0]).toMatchObject({ kind: 'study', id: studyId, live: true, review: 'draft', author: 'Sarah H' });

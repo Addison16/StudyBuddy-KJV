@@ -1,13 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { motion, useReducedMotion } from 'motion/react';
-import { useEditor, EditorContent } from '@tiptap/react';
-import StarterKit from '@tiptap/starter-kit';
-import Placeholder from '@tiptap/extension-placeholder';
 import {
-  Bold, Bookmark, Image as ImageIcon, HandHeart, Copy, Flag, Italic, Link2, List, ListOrdered, NotebookPen, Quote, Share2, Sparkles, Trash2, Underline, X, Network, Languages, StickyNote,
+  Ellipsis, Bookmark, Image as ImageIcon, HandHeart, Copy, Flag, NotebookPen, Share2, Sparkles, Trash2, Underline, X, Network, Languages, StickyNote,
 } from 'lucide-react';
-import { HIGHLIGHT_COLORS, editionById, partId, partsOverlapping, rawText, type Chapter, type PartMark, formatPassage, formatVerse, newId, readerPath, vBook, vChapter, vVerse, type BiblePack, type Book, type StrongsEntry } from '@sb/shared';
+import { HIGHLIGHT_COLORS, formatSelection, selectedPassages, editionById, partId, partsOverlapping, rawText, type Chapter, type PartMark, formatPassage, formatVerse, newId, readerPath, vBook, vChapter, vVerse, type BiblePack, type Book, type StrongsEntry } from '@sb/shared';
 import { bibleNow, passageVerses, relatedVerses, strongsEntry, useContent, verseTextOf } from '../lib/library';
 import { deleteRecord, getRecord, putRecord, useCollection, useRecord } from '../lib/sync';
 import { setPrefs, usePrefs } from '../lib/prefs';
@@ -43,16 +40,42 @@ export function VerseTools(props: {
   const wide = useMedia('(min-width: 1024px)');
   const ask = useAsk();
   const navigate = useNavigate();
-  const ref = formatPassage({ start: verses[0], end: verses[verses.length - 1] });
+  const ref = formatSelection(verses);
+  const [more, setMore] = useState(false);
+  const [tooTall, setTooTall] = useState(false);
+  const [folded, setFolded] = useState(false);
   const all = verses.map((v) => hl.get(v));
   const color = all.every((h) => h?.color && h.color === all[0]?.color) ? all[0]?.color : null;
   const underlined = all.every((h) => h?.underline);
-  const [left, setLeft] = useState<number | undefined>();
+  const tray = useRef<HTMLDivElement>(null);
+  const selected = verses.join(',');
   useEffect(() => {
-    if (!wide) return setLeft(undefined);
-    const r = document.querySelector('.reader')?.getBoundingClientRect();
-    if (r) setLeft(r.left + r.width / 2);
-  }, [wide, verses]);
+    const box = tray.current;
+    const reader = document.querySelector('.reader');
+    if (!box || !reader) return;
+    const position = () => {
+      const r = reader.getBoundingClientRect();
+      if (wide) {
+        box.style.left = `${r.left + r.width / 2}px`;
+        box.style.maxWidth = `${r.width - 20}px`;
+      } else {
+        box.style.removeProperty('left');
+        box.style.removeProperty('max-width');
+      }
+      const last = document.getElementById(`v${vVerse(verses[verses.length - 1])}`);
+      if (!last) return;
+      const rect = last.getBoundingClientRect();
+      const bottom = window.innerHeight - parseFloat(getComputedStyle(box).bottom) - box.offsetHeight - 12;
+      const top = (document.querySelector('.reader-tools:not(.is-hidden)')?.getBoundingClientRect().bottom ?? 56) + 8;
+      if (!folded) setTooTall(rect.height > bottom - top);
+      if (rect.bottom > bottom && rect.top > top) window.scrollBy(0, Math.min(rect.bottom - bottom, rect.top - top));
+    };
+    const observer = new ResizeObserver(position);
+    observer.observe(reader);
+    observer.observe(box);
+    window.addEventListener('resize', position);
+    return () => { observer.disconnect(); window.removeEventListener('resize', position); };
+  }, [wide, selected, folded]);
 
   async function setHighlight(patch: Partial<Highlight>) {
     const before = verses.map((v) => [v, hl.get(v)] as const);
@@ -90,21 +113,23 @@ export function VerseTools(props: {
     const b = bibleNow();
     if (!b) return '';
     const from = props.edition?.pack ?? b;
-    return passageVerses(from, { start: verses[0], end: verses[verses.length - 1] }).map((v) => v.text).join(' ');
+    return selectedPassages(verses).map(run => passageVerses(from, run).map(v => v.text).join(' ')).join(' … ');
   }
   const text = () => `${words()}\n${ref} ${props.edition?.short ?? 'KJV'}`;
-  async function copy() {
-    await navigator.clipboard?.writeText(text()).catch(() => undefined);
-    toast('Copied.');
-    props.onClose();
+  async function copy(withLink = false) {
+    try {
+      const link = withLink ? `\n${location.origin}${readerPath(verses[0])}` : '';
+      await navigator.clipboard.writeText(text() + link);
+      toast(withLink ? 'Copied with a link.' : 'Copied.');
+      props.onClose();
+    } catch {
+      toast('Copy failed. Allow clipboard access or use Share.');
+    }
   }
   async function share() {
     const url = `${location.origin}${readerPath(verses[0])}`;
     if (navigator.share) await navigator.share({ title: ref, text: text(), url }).catch(() => undefined);
-    else {
-      await navigator.clipboard?.writeText(`${text()}\n${url}`).catch(() => undefined);
-      toast('Copied with a link.');
-    }
+    else await copy(true);
   }
   async function followUp() {
     const id = newId();
@@ -118,18 +143,22 @@ export function VerseTools(props: {
       className="tools"
       role="toolbar"
       aria-label={`Tools for ${ref}`}
-      style={left !== undefined ? { left } : undefined}
+      ref={tray}
       initial={reduce ? { opacity: 0 } : { opacity: 0, y: 24 }}
       animate={{ opacity: 1, y: 0 }}
       exit={reduce ? { opacity: 0 } : { opacity: 0, y: 24 }}
       transition={reduce ? { duration: 0.1 } : { type: 'spring', stiffness: 520, damping: 40, duration: 0.16 }}
     >
       <div className="row between">
-        <span className="ref">{ref}</span>
+        <span className="ref grow">{ref}</span>
+        {(tooTall || folded) && <button className="btn small ghost" aria-expanded={!folded} onClick={() => setFolded(!folded)}>
+          {folded ? 'Show tools' : 'Hide tools'}
+        </button>}
         <button className="icon-btn" style={{ width: 36, height: 36 }} onClick={props.onClose} aria-label="Close tools">
           <X size={18} />
         </button>
       </div>
+      {!folded && <>
       <div className="tools-row" role="group" aria-label="Highlighters">
         {HIGHLIGHT_COLORS.map((c) => (
           <button
@@ -149,12 +178,15 @@ export function VerseTools(props: {
         )}
       </div>
       <div className="tools-row wrap" role="group" aria-label="Markers">
-        {props.onReadNote && <button className="tool" onClick={props.onReadNote}><StickyNote aria-hidden />My note</button>}
+
         <button className="tool" onClick={props.onNote}><NotebookPen aria-hidden />{props.onReadNote ? 'New note' : 'Note'}</button>
         <button className={`tool ${props.bookmarked ? 'on' : ''}`} aria-pressed={props.bookmarked} onClick={() => void toggleBookmark()}><Bookmark aria-hidden />Bookmark</button>
+        <button className="tool" onClick={() => void copy()}><Copy aria-hidden />Copy</button>
+        {!wide && <button className="tool" aria-expanded={more} onClick={() => setMore(!more)}><Ellipsis aria-hidden />{more ? 'Less' : 'More'}</button>}
+        {(wide || more) && <>
+        {props.onReadNote && <button className="tool" onClick={props.onReadNote}><StickyNote aria-hidden />My note</button>}
         <button className="tool" onClick={props.onRelated}><Network aria-hidden />Related</button>
         {(props.edition?.strongs ?? true) && <button className="tool" onClick={props.onWords}><Languages aria-hidden />Words</button>}
-        <button className="tool" onClick={() => void copy()}><Copy aria-hidden />Copy</button>
         <button className="tool" onClick={() => void share()}><Share2 aria-hidden />Share</button>
         {props.onPicture && <button className="tool" onClick={() => props.onPicture!({ text: words(), ref: `${ref} ${props.edition?.short ?? 'KJV'}` })}><ImageIcon aria-hidden />Picture</button>}
         <button className="tool" onClick={() => void followUp()}><Flag aria-hidden />Later</button>
@@ -162,7 +194,9 @@ export function VerseTools(props: {
         {props.aiEnabled && (
           <button className="tool" onClick={() => ask.open({ ref, mode: 'explain' })}><Sparkles aria-hidden />Ask</button>
         )}
+        </>}
       </div>
+      </>}
     </motion.div>
   );
 }
@@ -224,148 +258,6 @@ export function SelectionBar({ ranges, parts, chapter, base, onDone }: {
         {touching.length > 0 && <button className="tool" onClick={() => void remove()}><Trash2 aria-hidden />Remove</button>}
       </div>
     </motion.div>
-  );
-}
-
-// ---------------------------------------------------------------- the note editor, with its verse pinned on top
-
-export function NoteEditor({ target, onClose, inline }: { target: { v: number; end: number; id?: string }; onClose: () => void; inline?: boolean }) {
-  const [id] = useState(() => target.id ?? newId());
-  const existing = useRecord<Note>('notes', id);
-  const [tags, setTags] = useState('');
-  const [followup, setFollowup] = useState(false);
-  const loaded = useRef(false);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const ref = formatPassage({ start: target.v, end: target.end });
-  const b = bibleNow();
-  const verses = b ? passageVerses(b, { start: target.v, end: target.end }, 12) : [];
-
-  const editor = useEditor({
-    extensions: [StarterKit.configure({ heading: { levels: [3] }, link: { openOnClick: false } }), Placeholder.configure({ placeholder: 'Write what you see, what it means, or what you will do.' })],
-    content: '',
-    immediatelyRender: true,
-    editorProps: { attributes: { 'aria-label': `Note on ${ref}` } },
-    onUpdate: () => schedule(),
-  });
-
-  useEffect(() => {
-    if (loaded.current || existing === undefined || !editor) return;
-    loaded.current = true;
-    if (existing) {
-      editor.commands.setContent(existing.html || '');
-      setTags((existing.tags ?? []).join(', '));
-      setFollowup(!!existing.followup);
-    }
-    setTimeout(() => editor.commands.focus('end'), 50);
-  }, [existing, editor]);
-
-  function schedule() {
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => void save(), 600);
-  }
-  async function save(extra: Partial<Note> = {}) {
-    if (!editor) return;
-    const text = editor.getText().trim();
-    const cur = await getRecord<Note>('notes', id);
-    if (!text && !cur) return;
-    const tagList = tags.split(',').map((t) => t.trim()).filter(Boolean);
-    const { _conflict, ...rest } = cur ?? ({} as Note);
-    void _conflict;
-    if (text) void logFirst('note');
-    await putRecord('notes', id, { ...rest, v: target.v, end: target.end, html: editor.getHTML(), text, tags: tagList, followup: cur?.followup ?? null, createdAt: cur?.createdAt ?? Date.now(), ...extra, ...(existing?._conflict && !extra._conflict ? { _conflict: existing._conflict } : {}) });
-  }
-  useEffect(() => () => {
-    clearTimeout(timer.current);
-  }, []);
-
-  async function close() {
-    clearTimeout(timer.current);
-    await save();
-    onClose();
-  }
-  async function remove() {
-    clearTimeout(timer.current);
-    const cur = await getRecord<Note>('notes', id);
-    await deleteRecord('notes', id);
-    onClose();
-    if (cur) toast('Note deleted.', { label: 'Undo', run: () => void putRecord('notes', id, cur) });
-  }
-  async function toggleFollowup(on: boolean) {
-    setFollowup(on);
-    const cur = await getRecord<Note>('notes', id);
-    if (on) {
-      const fid = newId();
-      await putRecord('followups', fid, { text: `Come back to my note on ${ref}`, ref, noteId: id, done: false, createdAt: Date.now() });
-      void logFirst('later');
-      await save({ followup: fid });
-    } else if (cur?.followup) {
-      await deleteRecord('followups', cur.followup);
-      await save({ followup: null });
-    }
-  }
-
-  const btn = (label: string, Icon: typeof Bold, active: boolean, run: () => void) => (
-    <button type="button" className={`icon-btn ${active ? 'active' : ''}`} aria-label={label} aria-pressed={active} onMouseDown={(e) => e.preventDefault()} onClick={run}>
-      <Icon />
-    </button>
-  );
-
-  return (
-    <div className={inline ? 'sheet-body' : ''} style={inline ? { paddingTop: 16 } : undefined}>
-      {inline && (
-        <div className="row between mb">
-          <h2>Note</h2>
-          <button className="btn small" onClick={() => void close()}>Done</button>
-        </div>
-      )}
-      <blockquote className="pinned" aria-label={`The verse: ${ref}`}>
-        <span className="ref">{ref}</span>
-        {verses.map((v) => (
-          <span key={v.id}>{verses.length > 1 && <sup className="vnum">{vVerse(v.id)}</sup>}{v.text} </span>
-        ))}
-      </blockquote>
-      {existing?._conflict && (
-        <div className="note-box mb">
-          <strong>Two versions.</strong> This note was changed on two devices at once. The other version is kept here:
-          <div className="prose mt" dangerouslySetInnerHTML={{ __html: existing._conflict.data.html }} />
-          <div className="row mt">
-            <button className="btn small" onClick={() => { editor?.commands.setContent(existing._conflict!.data.html); void save({ _conflict: undefined }); }}>Use that one</button>
-            <button className="btn small ghost" onClick={() => void save({ _conflict: undefined })}>Keep this one</button>
-          </div>
-        </div>
-      )}
-      <div className="editor">
-        <div className="editor-bar" role="toolbar" aria-label="Formatting">
-          {editor && (
-            <>
-              {btn('Bold', Bold, editor.isActive('bold'), () => editor.chain().focus().toggleBold().run())}
-              {btn('Italic', Italic, editor.isActive('italic'), () => editor.chain().focus().toggleItalic().run())}
-              {btn('Bulleted list', List, editor.isActive('bulletList'), () => editor.chain().focus().toggleBulletList().run())}
-              {btn('Numbered list', ListOrdered, editor.isActive('orderedList'), () => editor.chain().focus().toggleOrderedList().run())}
-              {btn('Quote', Quote, editor.isActive('blockquote'), () => editor.chain().focus().toggleBlockquote().run())}
-              {btn('Link', Link2, editor.isActive('link'), () => {
-                const url = prompt('Link address');
-                if (url) editor.chain().focus().setLink({ href: url }).run();
-              })}
-            </>
-          )}
-        </div>
-        <EditorContent editor={editor} />
-      </div>
-      <label className="field mt">
-        <span>Tags</span>
-        <input className="input" value={tags} onChange={(e) => { setTags(e.target.value); schedule(); }} placeholder="prayer, promises" />
-        <small>Separate tags with commas. Find tagged notes in My Study.</small>
-      </label>
-      <label className="setting">
-        <span><span className="label">Follow up later</span><br /><span className="hint">Shows this note on Home until you mark it done.</span></span>
-        <input type="checkbox" className="switch" checked={followup} onChange={(e) => void toggleFollowup(e.target.checked)} />
-      </label>
-      <div className="row between mt">
-        <button className="btn ghost danger" onClick={() => void remove()}><Trash2 /> Delete</button>
-        {!inline && <button className="btn primary" onClick={() => void close()}>Done</button>}
-      </div>
-    </div>
   );
 }
 

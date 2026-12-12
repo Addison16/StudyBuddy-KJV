@@ -3,10 +3,11 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { ArrowDown, ArrowUp, Eye, FileText, ImagePlus, Plus, Trash2, Upload, Globe, Lock, Download } from 'lucide-react';
 import { BLOCK_INFO, DEPTHS, parseRef, suggestDepth, type Block, type BlockType, type Session, type StudyDoc } from '@sb/shared';
-import { get, post, put } from '../lib/api';
+import { useMe } from '../lib/session';
+import { get, post, put, ApiError } from '../lib/api';
 import { useContent } from '../lib/library';
 import { startUpload } from '../lib/uploads';
-import { BackLink, DepthMeter, ErrorBox, Lines, Sheet, toast, useTitle } from '../components/ui';
+import { BackLink, ErrorBox, Lines, Sheet, toast, useTitle } from '../components/ui';
 import { Player } from './SessionPlayer';
 import { logFirst } from '../lib/game';
 
@@ -22,17 +23,54 @@ function newBlock(type: BlockType): Block {
   }
 }
 
+interface SavedDraft { id?: string; revision: string; problems: string[] }
+interface LocalDraft { doc: StudyDoc; base?: string }
+function restore(key: string): LocalDraft | undefined {
+  try { return JSON.parse(localStorage.getItem(key) ?? 'null') ?? undefined; }
+  catch { return undefined; }
+}
+const cleanList = (list?: string[]) => list?.map(item => item.trim()).filter(Boolean);
+function invalidTags(tags?: string[]) {
+  return (cleanList(tags)?.length ?? 0) > 12 || !!tags?.some(t => t.trim().length > 40);
+}
+function issues(doc: StudyDoc) {
+  const out: string[] = [];
+  if (!doc.title.trim()) out.push('Give the study a title.');
+  if (!doc.sessions.length) out.push('Add a session.');
+  if (invalidTags(doc.tags)) out.push('Use up to 12 tags of 40 characters each.');
+  for (const [i, s] of doc.sessions.entries()) {
+    if (!s.title.trim() || !s.blocks.length) out.push(`Session ${i + 1} needs a title and at least one step.`);
+    s.blocks.forEach((b,j) => {
+      const where = `Session ${i+1}, step ${j+1}`;
+      if ((b.type === 'read' || b.type === 'memorize') && !parseRef(b.ref)) out.push(`${where} needs a valid KJV passage.`);
+      if (b.type === 'read' && b.focus?.trim() && !parseRef(b.focus)) out.push(`Check the focus reference for ${where}.`);
+      if (b.type === 'check' && (!b.options[b.answer]?.trim() || b.options.some(o => !o.trim()))) out.push(`Complete the choices for ${where}.`);
+      if (('prompt' in b && !b.prompt.trim()) || (b.type === 'teach' && !b.text.trim() && !b.media?.length)) out.push(`Add text to ${where}.`);
+    });
+  }
+  return out;
+}
+
 export default function Builder() {
   const { id } = useParams();
   const navigate = useNavigate();
   const content = useContent();
-  const [doc, setDoc] = useState<StudyDoc | null>(id ? null : BLANK);
+  const owner = useMe().user.id;
+  const key = (studyId?: string) => `sb-draft:${owner}:${studyId ?? 'new'}`;
+  const [recovered] = useState(() => restore(key(id)));
+  const [doc, setDoc] = useState<StudyDoc | null>(id ? null : recovered?.doc ?? BLANK);
+  const base = useRef(recovered?.base);
+  const mounted = useRef(false);
+  const [stage, setStage] = useState(0);
+  const [publishing, setPublishing] = useState(false);
+  const [audience, setAudience] = useState<'private' | 'public'>('private');
+  const [localOk, setLocalOk] = useState(true);
+  const [conflict, setConflict] = useState(false);
   const [sid, setSid] = useState<string | undefined>(id);
   const [meta, setMeta] = useState<{ visibility?: string; status?: string; version?: number }>({});
-  const [dirty, setDirty] = useState(false);
+  const [dirty, setDirty] = useState(!!recovered);
   const [saving, setSaving] = useState<'' | 'saving' | 'saved'>('');
   const [error, setError] = useState<unknown>();
-  const [problems, setProblems] = useState<string[]>([]);
   const [open, setOpen] = useState(0);
   const [preview, setPreview] = useState<number | null>(null);
   const [picker, setPicker] = useState(false);
@@ -42,34 +80,56 @@ export default function Builder() {
   const docRef = useRef(doc);
   docRef.current = doc;
   const sidRef = useRef(sid);
-  const inFlight = useRef<Promise<void> | null>(null);
+  const inFlight = useRef<Promise<SavedDraft | undefined> | null>(null);
   useTitle(doc?.title ? `Edit ${doc.title}` : 'Write a study');
 
   useEffect(() => {
-    if (!id) return;
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
+  useEffect(() => {
+    if (!id || (sidRef.current === id && docRef.current)) return;
+    let live = true;
     sidRef.current = id;
-    get<{ study: StudyDoc; summary: { visibility: string; status: string; version: number }; canEdit: boolean; problems: string[] }>(`/studies/${id}?draft=1`).then(
-      (r) => {
-        if (!r.canEdit) return setError(new Error('Only the author can edit this study. Use Copy and adapt to make your own version.'));
-        setDoc(r.study);
-        setMeta(r.summary);
-        setProblems(r.problems ?? []);
-      },
-      setError,
-    );
-  }, [id]);
+    get<{ study: StudyDoc; revision: string; isDraftChanged: boolean; summary: typeof meta; canEdit: boolean }>(`/studies/${id}?draft=1`).then(r => {
+      if (!live) return;
+      if (!r.canEdit) return setError(new Error('Only the author can edit this study. Use Copy and adapt to make your own version.'));
+      base.current = recovered?.base ?? r.revision;
+      setConflict(!!recovered && base.current !== r.revision);
+      setDoc(recovered?.doc ?? r.study);
+      setMeta({ ...r.summary, status: recovered || r.isDraftChanged ? 'draft' : r.summary.status });
+    }, err => {
+      if (!live) return;
+      if (recovered && err instanceof ApiError && !err.status) setDoc(recovered.doc);
+      setError(err);
+    });
+    return () => { live = false; };
+  }, [id, recovered]);
 
+  function keepLocal(next: StudyDoc) {
+    try {
+      localStorage.setItem(key(sidRef.current), JSON.stringify({ doc: next, base: base.current }));
+      setLocalOk(true);
+    } catch { setLocalOk(false); }
+  }
   function change(f: (d: StudyDoc) => StudyDoc) {
-    setDoc((d) => (d ? f(structuredClone(d)) : d));
+    if (!docRef.current || publishing) return;
+    const next = f(structuredClone(docRef.current));
+    docRef.current = next;
     rev.current++;
+    keepLocal(next);
+    setDoc(next);
     setDirty(true);
+    setSaving('');
+    setError(undefined);
+    setMeta(prev => ({ ...prev, status: 'draft' }));
   }
   useEffect(() => {
-    if (!dirty || !doc || !doc.title.trim()) return;
+    if (!dirty || conflict || !doc || !doc.title.trim() || invalidTags(doc.tags)) return;
     clearTimeout(timer.current);
     timer.current = setTimeout(() => void save(), 1500);
     return () => clearTimeout(timer.current);
-  }, [doc, dirty]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [doc, dirty, conflict]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /** Saves run one at a time, always send the latest text, and never create the study twice. */
   async function save() {
@@ -77,51 +137,68 @@ export default function Builder() {
     const run = saveNow();
     inFlight.current = run;
     try {
-      await run;
+      return await run;
     } finally {
       if (inFlight.current === run) inFlight.current = null;
     }
   }
-  async function saveNow() {
+  async function saveNow(asCopy = false) {
     const d = docRef.current;
-    if (!d) return;
+    if (!d || !d.title.trim() || (conflict && !asCopy)) return;
     const submitted = rev.current;
     setSaving('saving');
     setError(undefined);
     try {
-      const clean = { ...d, sessions: d.sessions.map((s) => ({ ...s, blocks: s.blocks.map((b) => (b.type === 'check' ? { ...b, options: b.options.filter((o) => o.trim()) } : b)) })) };
-      if (!sidRef.current) {
-        const r = await post<{ id: string }>('/studies', { study: clean });
-        sidRef.current = r.id;
-        setSid(r.id);
-        navigate(`/studies/${r.id}/edit`, { replace: true });
-      } else {
-        const r = await put<{ problems: string[] }>(`/studies/${sidRef.current}`, { study: clean });
-        setProblems(r.problems ?? []);
+      const study = { ...d, tags: cleanList(d.tags), before: cleanList(d.before), learn: cleanList(d.learn) };
+      const before = sidRef.current;
+      const result = before && !asCopy
+        ? await put<SavedDraft>(`/studies/${before}`, { study, expected: base.current })
+        : await post<SavedDraft>('/studies', { study });
+      base.current = result.revision;
+      if (asCopy) {
+        setConflict(false);
+        setMeta({ status: 'draft' });
+        setAudience('private');
       }
-      // Edits typed while this save was on its way stay unsaved, and their own save is already scheduled.
+      if (result.id) {
+        sidRef.current = result.id;
+        setSid(result.id);
+      }
+      // Never clear a local copy written by a newer editor while the request was in flight.
+      if (JSON.stringify(restore(key(before))?.doc) === JSON.stringify(d)) localStorage.removeItem(key(before));
       if (rev.current === submitted) {
         setDirty(false);
         setSaving('saved');
+      } else {
+        keepLocal(docRef.current!);
+        setSaving('');
+        if (!before && JSON.stringify(restore(key())?.doc) === JSON.stringify(docRef.current)) localStorage.removeItem(key());
       }
+      if (result.id && mounted.current) navigate(`/studies/${result.id}/edit`, { replace: true });
+      return submitted === rev.current ? result : undefined;
     } catch (e) {
       setError(e);
+      if (e instanceof ApiError && e.status === 409) setConflict(true);
       setSaving('');
     }
   }
-  async function publish(visibility: 'private' | 'public') {
+  async function publish() {
+    if (publishing || !doc || issues(doc).length || conflict) return;
+    setPublishing(true);
     clearTimeout(timer.current);
-    await save();
-    const target = sidRef.current;
-    if (!target) return;
     try {
-      const r = await post<{ visibility: string; version: number }>(`/studies/${target}/publish`, { visibility });
-      setMeta({ ...meta, visibility: r.visibility, status: 'published', version: r.version });
+      const saved = await save();
+      const target = sidRef.current;
+      if (!saved?.revision || !target || !mounted.current) return;
+      if (saved.problems?.length) return setError(new Error(saved.problems.join(' ')));
+      const r = await post<{ visibility: string; version: number }>(`/studies/${target}/publish`, { visibility: audience, revision: saved.revision });
+      setMeta({ visibility: r.visibility, status: 'published', version: r.version });
       void logFirst('own-study');
       toast(r.visibility === 'public' ? 'Published for everyone on this server.' : 'Published for you only.');
     } catch (e) {
       setError(e);
-    }
+      if (e instanceof ApiError && e.status === 409) setConflict(true);
+    } finally { setPublishing(false); }
   }
 
   if (error && !doc) return <div className="page"><ErrorBox error={error} /></div>;
@@ -129,49 +206,52 @@ export default function Builder() {
   const avgMinutes = doc.sessions.length ? Math.round(doc.sessions.reduce((a, s) => a + (s.minutes ?? doc.minutes ?? 15), 0) / doc.sessions.length) : doc.minutes ?? 15;
   const suggested = suggestDepth(avgMinutes, doc.sessions.flatMap((s) => s.blocks.map((b) => b.type)));
   const list = (v?: string[]) => (v ?? []).join('\n');
-  const unlist = (s: string) => s.split('\n').map((x) => x.trim()).filter(Boolean);
-
+  const problems = issues(doc);
+  const tagError = invalidTags(doc.tags);
+  const advance = (index: number) => { setStage(index); window.scrollTo(0, 0); };
   return (
-    <div className="page">
-      <BackLink to={sid ? `/studies/${sid}` : '/studies'}>{sid ? 'The study' : 'Studies'}</BackLink>
-      <div className="page-head">
-        <div>
-          <h1>{sid ? 'Edit study' : 'Write a study'}</h1>
-          <p aria-live="polite">{saving === 'saving' ? 'Saving…' : saving === 'saved' && !dirty ? 'Draft saved' : dirty ? 'Unsaved changes' : meta.status === 'published' ? `Published version ${meta.version}, ${meta.visibility}` : 'Draft'}</p>
-        </div>
-        <div className="row wrap">
-          {sid && <a className="btn ghost" href={`/api/v1/studies/${sid}/export?draft=1`} download><Download /> Export</a>}
-          <button className="btn" onClick={() => void publish('private')} disabled={!doc.title.trim() || !doc.sessions.length}><Lock /> Publish for me</button>
-          <button className="btn primary" onClick={() => void publish('public')} disabled={!doc.title.trim() || !doc.sessions.length}><Globe /> Publish for everyone</button>
-        </div>
+    <div className="page builder-page">
+      <div className="row between">
+        <BackLink to={sid ? `/studies/${sid}` : '/studies'}>{sid ? 'The study' : 'Studies'}</BackLink>
+        {sid && !dirty && <a className="btn small ghost" href={`/api/v1/studies/${sid}/export?draft=1`} download><Download /> Export</a>}
+      </div>
+      <h1 className="mb">{sid ? 'Edit study' : 'Write a study'}</h1>
+      <div className="pick-modes mb" role="group" aria-label="Edit study">
+        {['Details', 'Sessions', 'Review'].map((label,i) => <button key={label} disabled={publishing} aria-pressed={stage === i} onClick={() => advance(i)}>{i + 1} {label}</button>)}
+      </div>
+      <div className={`draft-status mb ${dirty || error ? 'waiting' : ''}`} role="status">
+        {saving === 'saving' ? 'Saving draft…' : dirty ? (localOk ? 'Saved on this device' : 'Unsaved changes. Device storage is full.')
+          : meta.status === 'published' ? `Published version ${meta.version} · ${meta.visibility}` : sid ? 'Draft saved' : 'Private draft'}
+        {tagError && <small>Use up to 12 tags, 40 characters each, to save this draft on the server.</small>}
       </div>
       <ErrorBox error={error} />
-      {problems.length > 0 && <div className="error-box mb">{problems.map((p) => <div key={p}>{p}</div>)}</div>}
-
-      <section className="card stack">
-        <label className="field"><span>Title</span><input className="input" value={doc.title} maxLength={120} onChange={(e) => change((d) => ({ ...d, title: e.target.value }))} placeholder="For example, Walking with God in Genesis" /></label>
-        <label className="field"><span>Promise</span><input className="input" value={doc.promise} maxLength={240} onChange={(e) => change((d) => ({ ...d, promise: e.target.value }))} placeholder="One line on what the student will get from it" /></label>
-        <div className="field">
-          <span>Depth</span>
-          <div className="row wrap">
-            {DEPTHS.map((dp) => (
-              <button key={dp.n} type="button" className={`chip ${doc.depth === dp.n ? 'on' : ''}`} onClick={() => change((d) => ({ ...d, depth: dp.n }))} aria-pressed={doc.depth === dp.n}>
-                <DepthMeter depth={dp.n} label={false} /> {dp.name}
-              </button>
-            ))}
-          </div>
-          <small>{DEPTHS[doc.depth - 1].suits.replace(/\.$/, '')}. Sessions of {DEPTHS[doc.depth - 1].minutes}. {suggested !== doc.depth && `From the session length and blocks, ${DEPTHS[suggested - 1].name.toLowerCase()} may fit. You decide.`}</small>
+      {conflict && <div className="card mb">
+        <p>A different version is on the server. Your changes are still on this device.</p>
+        <button className="btn" disabled={saving === 'saving' || !doc.title.trim() || tagError} onClick={() => void saveNow(true)}>Save my changes as a new study</button>
+        <button className="btn ghost" onClick={() => { if (window.confirm('Discard the local copy and load the server draft?')) { localStorage.removeItem(key(id)); window.location.reload(); } }}>Load server draft</button>
+      </div>}
+      {!!error && !conflict && <button className="btn small mb" onClick={() => void save()}>Retry save</button>}
+      {stage === 0 && <section className="card stack">
+        <label className="field"><span>Title</span><input className="input" value={doc.title} maxLength={120} onChange={(e) => change((d) => ({ ...d, title: e.target.value }))} placeholder="Walking with God in Genesis" /></label>
+        <label className="field"><span>What will readers learn?</span><input className="input" value={doc.promise} maxLength={240} onChange={e => change(d => ({ ...d, promise: e.target.value }))} placeholder="Describe it in one line" /></label>
+        <div className="editor-columns">
+          <label className="field">Depth<select className="input" value={doc.depth} onChange={e => change(d => ({ ...d, depth: Number(e.target.value) }))}>
+            {DEPTHS.map(dp => <option key={dp.n} value={dp.n}>{dp.name}</option>)}
+          </select></label>
+          <label className="field">Minutes per session<input className="input" type="number" min={1} max={240} value={doc.minutes ?? 15} onChange={e => change(d => ({ ...d, minutes: Number(e.target.value) || 15 }))} /></label>
         </div>
-        <div className="row wrap">
-          <label className="field grow"><span>Minutes per session</span><input className="input" type="number" min={1} max={240} value={doc.minutes ?? 15} onChange={(e) => change((d) => ({ ...d, minutes: Number(e.target.value) || 15 }))} /></label>
-          <label className="field grow"><span>Tags</span><input className="input" value={(doc.tags ?? []).join(', ')} onChange={(e) => change((d) => ({ ...d, tags: e.target.value.split(',').map((x) => x.trim()).filter(Boolean) }))} placeholder="prayer, Psalms" /></label>
-        </div>
-        <label className="field"><span>What you will learn</span><textarea className="textarea" rows={3} value={list(doc.learn)} onChange={(e) => change((d) => ({ ...d, learn: unlist(e.target.value) }))} /><small>One point per line.</small></label>
-        <label className="field"><span>Helps to know first</span><textarea className="textarea" rows={2} value={list(doc.before)} onChange={(e) => change((d) => ({ ...d, before: unlist(e.target.value) }))} /></label>
+        <small className="quiet">{DEPTHS[doc.depth - 1].suits} {suggested !== doc.depth && `Consider ${DEPTHS[suggested - 1].name} for this length.`}</small>
+        <label className="field">Tags<input className="input" aria-invalid={!!tagError} value={(doc.tags ?? []).join(',')} onChange={e => change(d => ({ ...d, tags: e.target.value.split(',') }))} placeholder="prayer, Psalms" />
+          <small>{tagError ? 'Use up to 12 tags, 40 characters each.' : 'Separate tags with commas.'}</small>
+        </label>
+        <details><summary>Learning goals and prerequisites</summary>
+        <label className="field"><span>What you will learn</span><textarea className="textarea" rows={3} value={list(doc.learn)} onChange={(e) => change((d) => ({ ...d, learn: e.target.value.split('\n') }))} /><small>One point per line.</small></label>
+        <label className="field"><span>Helps to know first</span><textarea className="textarea" rows={2} value={list(doc.before)} onChange={(e) => change((d) => ({ ...d, before: e.target.value.split('\n') }))} /></label>
+        </details>
         {doc.credit && <p className="tiny quiet">{doc.credit}</p>}
-      </section>
+      </section>}
 
-      <section className="section">
+      {stage === 1 && <section className="section">
         <div className="section-head"><h2>Sessions</h2><span className="small quiet">{doc.sessions.length}</span></div>
         {doc.sessions.map((s, si) => (
           <div key={si} className="card mb">
@@ -192,7 +272,27 @@ export default function Builder() {
           </div>
         ))}
         <button className="btn primary" onClick={() => setPicker(true)}><Plus /> Add a session</button>
-      </section>
+      </section>}
+
+      {stage === 2 && <section className="card stack">
+        <h2>{doc.title || 'Untitled study'}</h2>
+        <p>{doc.promise}</p>
+        {problems.length > 0 && <ul className="error-box">{problems.map(p => <li key={p}>{p}</li>)}</ul>}
+        {doc.sessions.map((session,i) => <button className="btn" key={i} onClick={() => setPreview(i)}><Eye /> Preview {i+1} · {session.title}</button>)}
+        <label className="field">Who can read this version?
+          <select className="input" value={audience} disabled={publishing} onChange={e => setAudience(e.target.value as 'private' | 'public')}>
+            <option value="private">Only me</option><option value="public">Everyone on this server</option>
+          </select>
+        </label>
+        <button className="btn primary" disabled={publishing || !!problems.length || conflict} onClick={() => void publish()}>
+          {audience === 'private' ? <><Lock /> Publish for me</> : <><Globe /> Publish for everyone</>}
+        </button>
+      </section>}
+      <div className="editor-actions row between">
+        <button className="btn" disabled={!doc.sessions.length} onClick={() => setPreview(Math.max(0, Math.min(open, doc.sessions.length - 1)))}><Eye /> Preview</button>
+        {stage < 2 ? <button className="btn primary" onClick={() => advance(stage + 1)}>{stage === 0 ? 'Sessions' : 'Review'} →</button>
+          : <button className="btn" disabled={publishing} onClick={() => advance(1)}>Edit sessions</button>}
+      </div>
 
       <Sheet open={picker} onClose={() => setPicker(false)} title="Start the session from" wide>
         <div className="add-menu">
@@ -228,7 +328,7 @@ function SessionEditor({ session, onChange }: { session: Session; onChange: (s: 
   return (
     <div className="stack mt">
       <div className="row wrap">
-        <label className="field grow"><span>Session title</span><input className="input" value={session.title} onChange={(e) => set((s) => { s.title = e.target.value; })} /></label>
+        <label className="field grow"><span>Session title</span><input className="input" maxLength={160} value={session.title} onChange={(e) => set((s) => { s.title = e.target.value; })} /></label>
         <label className="field" style={{ width: 120 }}><span>Minutes</span><input className="input" type="number" min={1} value={session.minutes ?? ''} onChange={(e) => set((s) => { s.minutes = Number(e.target.value) || undefined; })} /></label>
       </div>
       {session.blocks.map((b, bi) => (

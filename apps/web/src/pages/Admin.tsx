@@ -6,7 +6,7 @@ import { del, fmtBytes, fmtDate, get, patch, post, put } from '../lib/api';
 import { dayOf } from '@sb/shared';
 import { dayLabel } from '../lib/group';
 import { useMe, useSession, type AiProvider } from '../lib/session';
-import { ErrorBox, Lines, ReviewBadge, Seg, Tabs, toast, useTitle } from '../components/ui';
+import { ErrorBox, Lines, ReviewBadge, Seg, Tabs, useMedia, toast, useTitle } from '../components/ui';
 import { ProviderRow } from './Settings';
 
 type Tab = 'people' | 'invites' | 'board' | 'group' | 'ai' | 'server' | 'storage' | 'activity';
@@ -15,6 +15,7 @@ export default function Admin() {
   useTitle('Admin');
   const me = useMe();
   const [params, setParams] = useSearchParams();
+  const compact = useMedia('(max-width: 940px)');
   const tab = (params.get('tab') as Tab) || 'people';
   useEffect(() => {
     const r = params.get('openrouter');
@@ -24,10 +25,17 @@ export default function Admin() {
   return (
     <div className="page wide">
       <div className="page-head"><div><h1>Admin</h1><p>Look after {me.server.serverName}: people, shared teaching, AI and backups.</p></div></div>
-      <Tabs<Tab> label="Admin" value={tab} onChange={(v) => setParams({ tab: v }, { replace: true })} items={[
+      {compact ? <label className="field mb">Administration
+        <select className="input" value={tab} onChange={e => setParams({ tab: e.target.value }, { replace: true })}>
+          <optgroup label="Community"><option value="people">People</option><option value="invites">Invites</option>
+            <option value="board">Review board</option><option value="group">Group</option></optgroup>
+          <optgroup label="Manage server"><option value="ai">AI</option><option value="server">Server</option>
+            <option value="storage">Storage and backups</option><option value="activity">Activity</option></optgroup>
+        </select>
+      </label> : <Tabs<Tab> label="Admin"  value={tab} onChange={(v) => setParams({ tab: v }, { replace: true })} items={[
         { id: 'people', label: 'People' }, { id: 'invites', label: 'Invites' }, { id: 'board', label: 'Review board' }, { id: 'group', label: 'Group' }, { id: 'ai', label: 'AI' },
         { id: 'server', label: 'Server' }, { id: 'storage', label: 'Storage and backups' }, { id: 'activity', label: 'Activity' },
-      ]} />
+      ]} />}
       {tab === 'people' && <People />}
       {tab === 'invites' && <Invites />}
       {tab === 'board' && <Board />}
@@ -701,11 +709,12 @@ function GroupAdmin() {
 
 function Storage() {
   const [st, setSt] = useState<{ database: number; uploads: number; backups: number } | null>(null);
+  const [schedule, setSchedule] = useState<{ keepDays: number; hour: number }>();
   const [backups, setBackups] = useState<{ name: string; size: number; createdAt: number }[] | null>(null);
   const [busy, setBusy] = useState(false);
   const load = () => {
     void get<typeof st>('/admin/storage').then(setSt);
-    void get<{ backups: { name: string; size: number; createdAt: number }[] }>('/admin/backups').then((r) => setBackups(r.backups));
+    void get<{ backups: { name: string; size: number; createdAt: number }[]; keepDays: number; hour: number }>('/admin/backups').then((r) => { setBackups(r.backups); setSchedule(r); });
   };
   useEffect(load, []);
   return (
@@ -718,13 +727,18 @@ function Storage() {
         </div>
       )}
       <div className="section-head mt"><h2>Backups</h2><button className="btn primary" disabled={busy} onClick={async () => { setBusy(true); try { await post('/admin/backups'); toast('Backup made.'); load(); } finally { setBusy(false); } }}>{busy ? 'Backing up…' : 'Back up now'}</button></div>
-      <p className="small quiet">The server makes a backup every night and keeps two weeks of them. Copy them somewhere else too, such as another computer. Uploaded files live in the uploads folder of the data volume; back that up with the volume.</p>
+      {schedule && <p className="small quiet">Database snapshots run daily at {String(schedule.hour).padStart(2, '0')}:00 server time. Retention is {schedule.keepDays} days.</p>}
+      {backups && <p>{backups[0] ? `Latest successful backup · ${new Date(backups[0].createdAt).toLocaleString()}` : 'No database backup yet.'}</p>}
+      <details className="card mb"><summary>What to back up and how to restore</summary>
+        <p>These downloads contain the database only. Keep a separate copy of the data volume, including uploads and secret.key, off this server.</p>
+        <p>Test the restore on a separate instance. Stop it, restore the volume and matching database, then restart. Verify sign-in, notes and attachments before relying on that backup.</p>
+      </details>
       {!backups && <Lines />}
       <ul className="list">
         {backups?.map((b) => (
           <li key={b.name} className="row" style={{ minHeight: 52 }}>
             <span className="grow small"><strong>{b.name}</strong><br /><span className="tiny quiet">{fmtBytes(b.size)}</span></span>
-            <a className="btn small ghost" href={`/api/v1/admin/backups/${encodeURIComponent(b.name)}`} download><Download /> Download</a>
+            <a className="btn small ghost" href={`/api/v1/admin/backups/${encodeURIComponent(b.name)}`} download><Download /> Download database</a>
           </li>
         ))}
       </ul>
