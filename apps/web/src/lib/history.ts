@@ -3,7 +3,7 @@
 export type Method = 'Dated record' | 'Estimated' | 'Radiocarbon' | 'Printed date' | 'Historical event';
 export interface HistoryItem {
   year: number; date: string; title: string; method: Method; detail: string;
-  source: string; href: string; ref?: string; topic?: 'Hebrew Bible' | 'New Testament' | 'Islam' | 'Bible printing' | 'Ancient records';
+  source: string; href: string; ref?: string; topic?: 'Hebrew Bible' | 'New Testament' | 'Islam' | 'Bible printing' | 'Ancient records' | 'Clay records' | 'Egyptian writing' | 'Bible manuscripts';
 }
 
 export const annals = 'https://archive.org/details/AnnalsOfTheWorld';
@@ -25,6 +25,14 @@ export const isaiah = 'https://www.imj.org.il/sites/default/files/IMJ%20Great%20
 export const sinai = 'https://codexsinaiticus.org/en/codex/default.aspx';
 const birmingham = 'https://www.birmingham.ac.uk';
 
+export const scrolls = 'https://www.deadseascrolls.org.il/featured-scrolls/';
+export const pilate = 'https://www.imj.org.il/en/node/6580989';
+export const jehu = 'https://oracc.museum.upenn.edu/nimrud/livesofobjects/blackobelisk/';
+export const papyrus = (number: number) => 'https://manuscripts.csntm.org/manuscript/View/GA_P' + number;
+const printing = 'https://collections.museumofthebible.org/artifacts/';
+const rosetta = 'https://www.britishmuseum.org/sites/default/files/2022-10/Hieroglyphs_unlocking_ancient_Egypt_large_print_guide_The_British_Museum.pdf';
+const csntm = 'Center for the Study of New Testament Manuscripts';
+const iaa = 'Israel Antiquities Authority';
 export const documents: HistoryItem[] = [
   { year: -3100, date: '3100–2900 BC', title: 'An early account of grain', method: 'Estimated', topic: 'Ancient records',
     detail: 'A clay tablet records the distribution of barley and emmer in southern Mesopotamia. It shows an early use of writing for accounts. Its age alone tells us nothing about the date of Genesis.',
@@ -32,6 +40,9 @@ export const documents: HistoryItem[] = [
   { year: -2028, date: 'About 2028 BC', title: 'Rations for messengers at Ur', method: 'Dated record', topic: 'Ancient records',
     detail: 'The scribe gives year 1 of Ibbi-Sin, month 2, day 20. Those numbers are on the tablet. Converting the king’s reign to our calendar gives an approximate year. The tablet illustrates administration in the world of ancient Ur.',
     ref: 'Genesis 11:31', source: metName, href: met + '/art/collection/search/327069' },
+  { year: -825, date: 'About 825 BC', title: 'Black Obelisk of Shalmaneser III', method: 'Estimated', topic: 'Hebrew Bible',
+    detail: 'The second register names Jehu of the house of Omri. An Assyrian court artist depicts tribute paid in 841 BC. Kings describes Jehu taking the throne. It does not describe this tribute.',
+    ref: '2 Kings 9:13', source: 'University of Pennsylvania · ORACC, scene 2', href: jehu },
   { year: -689, date: 'About 689 BC', title: 'Sennacherib’s six-sided prism', method: 'Estimated', topic: 'Hebrew Bible',
     detail: 'The king’s own account names Hezekiah and describes the Assyrian campaign against Judah in 701 BC. Compare the two accounts of the invasion. The prism records Assyrian claims of victory and cannot establish the cause of the army’s withdrawal.',
     ref: '2 Kings 18:13', source: 'University of Chicago · ISACM A2793', href: prism },
@@ -44,6 +55,21 @@ export const documents: HistoryItem[] = [
   { year: -125, date: 'About 125 BC', title: 'Dead Sea Scrolls · Great Isaiah Scroll', method: 'Estimated', topic: 'Hebrew Bible',
     detail: 'The scroll known as 1QIsaᵃ preserves all 66 chapters of Isaiah, including chapter 53, before the Christian era. This rules out a first composition of that passage after Jesus. The identity of the servant is a separate interpretive question.',
     ref: 'Isaiah 53:5', source: 'Israel Museum · exhibition guide, p. 2', href: isaiah },
+  { year: -100, date: '100–1 BC', title: 'Dead Sea Scrolls · Genesis from Cave 4', method: 'Estimated', topic: 'Hebrew Bible',
+    detail: 'The Hebrew fragment 4Q Genesis g preserves material about the first three days of Creation. It is evidence for the transmission of Genesis. Its date cannot tell us when Creation took place.',
+    ref: 'Genesis 1:1-2', source: iaa, href: scrolls },
+  { year: -30, date: '30–1 BC', title: 'Dead Sea Scrolls · Ten Commandments', method: 'Estimated', topic: 'Hebrew Bible',
+    detail: 'The small scroll 4Q Deuteronomy n preserves an early form of the commandments. Read the opening in Deuteronomy and compare Exodus 20.',
+    ref: 'Deuteronomy 5:6-7', source: iaa, href: scrolls },
+  { year: 1, date: 'AD 1–68', title: 'Dead Sea Scrolls · Psalms from Cave 11', method: 'Estimated', topic: 'Hebrew Bible',
+    detail: 'The order in 11Q Psalms a differs from a modern KJV. The scroll includes familiar psalms alongside other compositions. Compare the song about brethren dwelling together.',
+    ref: 'Psalms 133:1', source: iaa, href: scrolls },
+  { year: 1, date: 'AD 1–50', title: 'Dead Sea Scrolls · Leviticus in an older script', method: 'Estimated', topic: 'Hebrew Bible',
+    detail: 'The letters on 11Q paleoLeviticus a follow an older form of Hebrew writing. A scribe can preserve an older script in a later copy.',
+    source: iaa, href: scrolls },
+  { year: 26, date: 'AD 26–36', title: 'The Pilate inscription at Caesarea', method: 'Estimated', topic: 'New Testament',
+    detail: 'The surviving Latin letters identify Pontius Pilate in Roman Judea. This confirms a figure in the Gospel accounts. The inscription says nothing about the verdict in Jesus’ trial.',
+    ref: 'John 18:29', source: 'Israel Museum · Caesarea', href: pilate },
   { year: 94, date: 'AD 94–132', title: 'Babatha’s legal papers', method: 'Dated record', topic: 'Ancient records',
     detail: 'Many documents in this Judean Desert archive carry explicit dates. Contracts and property papers show ordinary life under Roman rule. This archive from Nahal Hever is separate from the biblical scrolls at Qumran.',
     source: 'Israel Antiquities Authority', href: 'https://www.deadseascrolls.org.il/learn-about-the-scrolls/scrolls-content?locale=en_US' },
@@ -53,6 +79,21 @@ export const documents: HistoryItem[] = [
   { year: 125, date: '2nd or possibly 3rd century AD', title: 'Rylands fragment of John · P52', method: 'Estimated', topic: 'New Testament',
     detail: 'A small papyrus preserves parts of the trial before Pilate in John 18. Its handwriting allows comparison with other manuscripts. The frequently quoted AD 125 is too precise, and this scrap does not preserve the crucifixion scene.',
     ref: 'John 18:31-33', source: 'Brent Nongbri · New Testament Studies', href: cambridge + 'abs/palaeography-precision-and-publicity-further-thoughts-on-pryliii457-p52/1D4E56BF0E9D4DDDA313D0C2754E2F28' },
+  { year: 150, date: '2nd century AD · catalog estimate', title: 'A fragment of John’s trial narrative · P90', method: 'Estimated', topic: 'New Testament',
+    detail: 'Two sides of a small piece of papyrus carry parts of the exchange before Pilate. The surrounding verses help reconstruct its setting. The fragment does not contain the whole chapter.',
+    ref: 'John 19:1-7', source: csntm, href: papyrus(90) },
+  { year: 200, date: 'Around AD 200', title: 'A collection of Paul’s letters · P46', method: 'Estimated', topic: 'New Testament',
+    detail: 'A large early collection of letters circulated as a bound book. Compare the format with a scroll and consider how a reader could turn directly to one letter.',
+    source: csntm, href: papyrus(46) },
+  { year: 200, date: 'Late 2nd to early 3rd century AD', title: 'A copy of John’s Gospel · P66', method: 'Estimated', topic: 'New Testament',
+    detail: 'A Greek manuscript of John survives in multiple collections. The catalog shows the portion held at each location. A fragment and a complete Gospel are different kinds of witnesses.',
+    source: csntm, href: papyrus(66) },
+  { year: 250, date: '3rd century AD · catalog estimate', title: 'Gospels and Acts in one volume · P45', method: 'Estimated', topic: 'New Testament',
+    detail: 'Leaves of this papyrus preserve portions of the Gospels and Acts. Their association in one book gives a glimpse of how early Christians gathered texts.',
+    source: csntm, href: papyrus(45) },
+  { year: 250, date: '3rd century AD · catalog estimate', title: 'The Bodmer Gospel papyrus · P75', method: 'Estimated', topic: 'New Testament',
+    detail: 'The surviving pages preserve portions of Luke and John. The catalog notes a debate over the date. Handwriting alone rarely gives an exact year.',
+    source: csntm, href: papyrus(75) },
   { year: 350, date: 'Mid-4th century AD', title: 'Codex Sinaiticus', method: 'Estimated', topic: 'New Testament',
     detail: 'This Greek Bible preserves the earliest surviving complete New Testament. Its text already contains the crucifixion and resurrection accounts centuries before the earliest Islamic manuscripts. Readers can compare textual differences in the digital facsimile.',
     ref: '1 Corinthians 15:3-4', source: 'Codex Sinaiticus Project', href: sinai },
@@ -71,6 +112,9 @@ export const documents: HistoryItem[] = [
   { year: 1455, date: 'About AD 1455', title: 'Gutenberg Bible', method: 'Estimated', topic: 'Bible printing',
     detail: 'This Latin Bible from Mainz marks a turning point in European printing with movable metal type. The completion year is approximate.',
     source: locName, href: loc + '/exhibits/bibles/interactives/gutenberg/index.html' },
+  { year: 1535, date: 'AD 1535', title: 'The Coverdale Bible', method: 'Printed date', topic: 'Bible printing',
+    detail: 'Miles Coverdale’s edition brought the complete Bible into print in English. This copy was printed in Antwerp, decades before the King James translation.',
+    source: 'Museum of the Bible', href: printing + '10847-coverdale-bible' },
   { year: 1611, date: 'AD 1611', title: 'First printing of the King James Bible', method: 'Printed date', topic: 'Bible printing',
     detail: 'Robert Barker printed the English translation in London. The title page dates the edition. Compare the 1611 edition with the KJV in the reader to see differences in spelling and presentation.',
     ref: 'John 3:16', source: locName, href: collection },
@@ -101,11 +145,17 @@ export const historyEvents = [
   event(1187, 'AD 1187', 'Saladin retakes Jerusalem', 'Muslim forces regain the city in October.', crusades),
   event(1453, 'AD 1453', 'Constantinople falls to the Ottomans', 'The Byzantine Empire comes to an end.', byzantium),
   event(1517, 'AD 1517', 'Luther’s Ninety-Five Theses', 'A dispute over indulgences becomes a turning point in the Reformation. Luther later translates the New Testament into German.', met + '/toah/ht/08/euwc.html'),
+  event(1526, 'AD 1526', 'Tyndale’s New Testament in print', 'William Tyndale’s English New Testament first appears in print. The linked museum copy belongs to a later edition printed in 1552.', printing + '25997-tyndales-new-testament', 'Museum of the Bible'),
   event(1658, 'AD 1658', 'Ussher’s Annals in English', 'The Bible dates on this chart come from the year headings of this historical reconstruction.', annals, 'Internet Archive · Annals of the World'),
+  event(1799, 'AD 1799', 'Discovery of the Rosetta Stone', 'The same decree appears in three scripts. Scholars exchange copies to compare the writing and recover a lost reading tradition.', rosetta, 'British Museum'),
+  event(1804, 'AD 1804', 'British and Foreign Bible Society founded', 'A new society in London takes up the distribution of Scripture in many languages.', 'https://www.biblesociety.org.uk/content/about_us/reports_and_accounts/files/2022_23_Annual_Report.pdf#page=7', 'Bible Society · history'),
+  event(1822, 'AD 1822', 'A breakthrough in reading hieroglyphs', 'Jean-François Champollion’s work enables scholars to read Egyptian inscriptions in their own language. Compare the discovery of the Rosetta Stone in 1799.', rosetta, 'British Museum'),
   event(1844, 'AD 1844', 'Sinaiticus at St Catherine’s monastery', 'Constantin von Tischendorf examines pages of the Greek codex on Mount Sinai. The manuscript itself is many centuries older.', 'https://codexsinaiticus.org/en/codex/history.aspx', 'Codex Sinaiticus Project'),
   event(1947, 'AD 1947', 'The first Dead Sea Scrolls come to light', 'Bedouin shepherds find ancient scrolls in a cave near Qumran. This discovery date is separate from when the scrolls were written.', loc + '/exhibits/scrolls/intr.html', locName),
   event(1993, 'AD 1993', 'Scrolls on public display in Washington', 'The Library of Congress exhibits material from the Judean Desert.', loc + '/loc/lcib/93/9312/open.html', locName),
   event(2015, 'AD 2015', 'Birmingham announces its dating results', 'Researchers report a radiocarbon range for the parchment of two Qur’an leaves.', birmingham + '/news-archive/2015/discovery-of-ancient-quran-fragment', 'University of Birmingham'),
+  event(2025, 'AD 2025', 'Fresh dating tests on biblical manuscripts', 'Researchers compare radiocarbon results with handwriting. Their results revise some estimates for individual copies. They do not assign one new date to the entire collection.', 'https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0323185', 'PLOS ONE · Popović and colleagues'),
+  event(2026, 'AD 2026', 'A Voice from the Desert', 'The Israel Museum presents the Great Isaiah Scroll in full. Follow the same scroll back to its ancient copy date and the modern discovery at Qumran.', 'https://www.imj.org.il/en/exhibitions/voice-desert', 'Israel Museum · exhibition', 'Isaiah 53:5'),
 ];
 
 // Years elapsed from Adam, computed from the fatherhood ages in Genesis 5.

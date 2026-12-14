@@ -4,7 +4,20 @@ Every release of Study Buddy KJV, newest first. The Docker image for each one is
 
 To update a running server: make a backup (Admin, Storage and backups), then run `docker compose pull && docker compose up -d`. The database upgrades itself when the new version starts.
 
-## Unreleased
+## 0.5.0 (2026-12-14)
+
+### New
+
+- [Explore the Bible timeline](docs/history.md) from Creation to today. Drag or swipe through six zoom levels, jump to an event and see which kingdoms overlapped. The Bible view keeps Ussher’s dates and a second, 501-event chronology separate.
+- Search 3,066 people, follow their family links, compare 23 lifespans and open the KJV verses behind Matthew 1 and Luke 3.
+- Browse 463 documents and collections, filter by subject or dating method and examine seven questions about the historical evidence. The indexes work offline.
+- [Import private reference notes](docs/private-commentary.md) with a file preview, verse ranges and sample files. Each reader keeps their own copy on the device.
+
+### Improved
+
+- The reader keeps the selected verse when opening study tools. The Bible Places map has touch controls for smaller screens. Study pages include new illustrations and simpler navigation.
+
+## 0.4.1 through 0.4.5
 
 ### New
 

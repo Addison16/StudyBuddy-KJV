@@ -20,8 +20,30 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    outputs:
+      release: ${{ steps.release.outputs.version }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      # Opt in by adding docs/releases/vX.Y.Z.md with the matching package version.
+      # The release job's token won't trigger a second tag build, so include both
+      # version tags in this same multi-platform push.
+      - name: Check for a new release
+        id: release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          version="$(jq -er '.version' package.json)"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 0
+          notes="docs/releases/v$version.md"
+          [[ -s "$notes" ]] || exit 0
+          git rev-parse --verify HEAD^ >/dev/null
+          if git cat-file -e "HEAD^:$notes" 2>/dev/null; then exit 0; fi
+          existing="$(git ls-remote origin "refs/tags/v$version")"
+          [[ -z "$existing" ]] || exit 0
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "series=${version%.*}" >> "$GITHUB_OUTPUT"
 
       - uses: docker/setup-qemu-action@v3
 
@@ -39,6 +61,8 @@ jobs:
           images: ghcr.io/addison16/studybuddy-kjv
           tags: |
             type=raw,value=latest,enable={{is_default_branch}}
+            type=raw,value=${{ steps.release.outputs.version || 'unused' }},enable=${{ steps.release.outputs.version != '' }},priority=950
+            type=raw,value=${{ steps.release.outputs.series || 'unused' }},enable=${{ steps.release.outputs.version != '' }},priority=900
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
             type=sha,format=short
@@ -52,6 +76,25 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           build-args: |
-            APP_VERSION=${{ steps.meta.outputs.version }}
+            APP_VERSION=${{ steps.release.outputs.version || steps.meta.outputs.version }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+  release:
+    needs: publish
+    if: needs.publish.outputs.release != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Publish the release at the image commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.publish.outputs.release }}
+        run: |
+          gh release create "v$VERSION" --target "$GITHUB_SHA" \
+            --title "Study Buddy KJV v$VERSION" --notes-file "docs/releases/v$VERSION.md"

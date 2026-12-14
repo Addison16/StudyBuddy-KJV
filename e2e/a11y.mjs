@@ -1,6 +1,7 @@
 // An accessibility check of a running Study Buddy server, using axe-core in a real browser.
 //
 //   pnpm build && DATA_DIR=$(mktemp -d) pnpm start      # in one terminal
+//   export SMOKE_USER="test$(openssl rand -hex 6)" SMOKE_PASSWORD="$(openssl rand -hex 24)"
 //   node e2e/smoke.mjs && node e2e/a11y.mjs              # in another (the smoke test sets up an account)
 //
 // It needs Playwright with Chromium, like the smoke test. Every page is checked in all three
@@ -14,8 +15,8 @@ const require = createRequire(import.meta.url);
 const AXE = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 
 const BASE = process.env.BASE_URL || 'http://localhost:8080';
-const USER = process.env.SMOKE_USER || 'smoke';
-const PASSWORD = process.env.SMOKE_PASSWORD || 'smoke test password';
+const { SMOKE_USER: USER, SMOKE_PASSWORD: PASSWORD } = process.env;
+if (!USER || !PASSWORD) throw new Error('Use the same SMOKE_USER and SMOKE_PASSWORD as the setup run. See the example at the top of this file.');
 const ONLY = process.env.A11Y_ONLY;
 
 // Each page, and an optional step that opens the part of it worth checking.
@@ -33,6 +34,12 @@ const PAGES = [
   { name: 'verse-picture', path: '/read/john/3', open: async (p) => { await p.click('#v16'); if (p.viewportSize().width < 1024) await p.click('.tools >> text=More'); await p.click('.tools >> text=Picture'); await p.waitForSelector('.vp-frame canvas.ready'); } },
   { name: 'timeline', path: '/timeline?v=2014021', wait: '.tl-event.on' },
   { name: 'documents', path: '/timeline?view=documents', wait: '.tl-event' },
+  { name: 'families', path: '/timeline?view=family&person=682', wait: '.kin-root' },
+  { name: 'lifespans', path: '/timeline?view=family&line=life&with=Noah', wait: '.life-row.active' },
+  { name: 'ancestry', path: '/timeline?view=family&line=luke', wait: '.lineage' },
+  { name: 'catalog', path: '/timeline?view=documents&catalog=1', wait: '.tl-event' },
+  { name: 'evidence', path: '/timeline?view=documents&case=1', wait: '.evidence article' },
+  { name: 'extended', path: '/timeline?view=bible&series=extended', wait: '.tl-event' },
   { name: 'map', path: '/map?b=GEN&c=12&p=a64f355', wait: '.place-map svg' },
   { name: 'search', path: '/search?q=living%20water', wait: 'text=John 4:10' },
   { name: 'studies', path: '/studies' },

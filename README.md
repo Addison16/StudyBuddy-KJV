@@ -43,8 +43,9 @@ Read the KJV, mark it up, keep notes, work through guided studies, write your ow
 - **Optional email**: with an SMTP account and the server's address set (`SMTP_URL` and `PUBLIC_URL`), people can get a password reset link by email, admins can email invites and reset links, and anyone can turn on a reading reminder for days they have not read. Off by default.
 - **Export my study**: notes, highlights, bookmarks and prayers as one document in Bible order with the words of each verse, downloaded as Markdown or printed and saved as a PDF (Settings, Your data). The full JSON download is still there too.
 - **Verse pictures**: tap a verse, then Picture, to make an image of it to save or send, in six quiet backgrounds, three shapes and the reader's own fonts. It is drawn on the device, so it works offline.
-- A **Bible timeline** with three parallel tracks for Scripture, world history and surviving records, from Creation to today. The 58 Bible entries use Ussher’s traditional chronology. The build checks chapter citations under his year headings. Historical sources and their dates are listed separately.
-- A **Documents timeline** with subject and dating filters, links to museums and scholarly sources, and comparisons of specific claims about Isaiah and the crucifixion.
+- [**Bible timeline**](docs/history.md) from Creation to today. Drag the chart, zoom in or choose a milestone. Follow Scripture alongside 27 periods of world history. Compare the 58 Ussher entries with a separate 501-event chronology.
+- **Bible families** with 3,066 searchable people, a chart comparing 23 lifetimes from Adam to Joseph, and verse links for both Gospel genealogies.
+- **Documents timeline** with 30 highlights and 433 more museum records. Filter by subject and dating method, then compare seven historical questions with the KJV and original sources.
 - [Private commentary imports](docs/private-commentary.md) with a file preview, verse ranges, downloadable examples and a CSV template. Each reader imports their own material on each device.
 - A **map of Bible places**: the study panel's Places tab maps every place named in the chapter, and the Bible places page finds any of 1,189 places by name with every KJV verse that names it. It is drawn from a bundled outline, so it works offline, and marks places whose location scholars still dispute. Data from OpenBible.info (CC BY 4.0) and Natural Earth.
 - A **prayer list** in My Study: add a prayer (or tap Pray on a verse), mark the days you prayed, and mark it answered with how God answered. Share one with the group page if you like, and others who joined can tell you they prayed.
@@ -205,9 +206,18 @@ pnpm dev:web       # web app on http://localhost:5173, talking to the API
 | `pnpm typecheck` | Type-checks every package |
 | `pnpm build` | Builds the web app and the server bundle |
 | `pnpm start` | Runs the built server |
-| `node e2e/smoke.mjs` | Clicks through a running server in a real browser (needs Playwright) |
+| `node e2e/smoke.mjs` | Clicks through a running server in a real browser (needs Playwright). For the three browser checks, follow the setup below. |
 | `node e2e/a11y.mjs` | Checks every main page with axe (WCAG 2.1 AA) in all three themes, on a phone and a computer |
 | `node e2e/offline.mjs` | Serves the app over HTTPS through a proxy, then checks it installs, works with the network cut, and syncs a note written offline |
+
+For the full browser suite, use a fresh test server with a temporary data directory. Generate a one-time account in the shell that runs all three checks. Keep the same environment for the whole run.
+
+```sh
+export SMOKE_USER="test$(openssl rand -hex 6)"
+export SMOKE_PASSWORD="$(openssl rand -hex 24)"
+node e2e/smoke.mjs && node e2e/a11y.mjs && node e2e/offline.mjs
+unset SMOKE_USER SMOKE_PASSWORD
+```
 
 ### Built with
 

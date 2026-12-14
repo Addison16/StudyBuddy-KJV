@@ -8,11 +8,12 @@
 // On a fresh data folder it walks through first-run setup. On a set-up server, set
 // SMOKE_USER and SMOKE_PASSWORD to an account it can sign in with.
 // It fails if any step times out or the page throws an error.
+import { randomBytes } from 'node:crypto';
 import { chromium } from 'playwright';
 
 const BASE = process.env.BASE_URL || 'http://localhost:8080';
-const USER = process.env.SMOKE_USER || 'smoke';
-const PASSWORD = process.env.SMOKE_PASSWORD || 'smoke test password';
+const USER = process.env.SMOKE_USER || 'test' + randomBytes(6).toString('hex');
+const PASSWORD = process.env.SMOKE_PASSWORD || randomBytes(24).toString('hex');
 
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
@@ -442,6 +443,44 @@ try {
     await page.waitForSelector('.tl-event:has-text("Birmingham")', { state: 'detached' });
   });
 
+  await step('chart zoom, milestone navigation and the return from a passage', async () => {
+    await page.goto(`${BASE}/timeline`);
+    await page.getByRole('button', { name: 'Creation', exact: true }).click();
+    await page.locator('.atlas-band[aria-label="Adam"]').click();
+    await page.locator('.atlas-detail a[href*="with=Adam"]').click();
+    await page.waitForSelector('.life-row.active:has-text("Adam")');
+    if (await page.evaluate(() => window.scrollY > 1)) throw new Error('Lifespans opened below the controls');
+    await page.goBack();
+    await page.waitForSelector('.atlas-detail a[href*="with=Adam"]');
+    await page.getByRole('button', { name: 'Exodus', exact: true }).click();
+    await page.getByRole('button', { name: 'Zoom in', exact: true }).click();
+    await page.waitForSelector('.atlas-needle:has-text("1491 BC")');
+    const before = await page.locator('.atlas-paper').evaluate(el => el.clientWidth);
+    await page.locator('.atlas-detail .tl-ref').click();
+    await page.waitForSelector('article.scripture');
+    await page.goBack();
+    await page.waitForSelector('.atlas-needle:has-text("1491 BC")');
+    if (Math.abs(before - await page.locator('.atlas-paper').evaluate(el => el.clientWidth)) > 1)
+      throw new Error('Timeline lost its zoom on Back');
+    await page.getByRole('button', { name: 'Today', exact: true }).click();
+    await page.waitForSelector('.atlas-detail h2:has-text("Today")');
+  });
+
+  await step('follow a relative, compare lifespans and search the full archive', async () => {
+    await page.goto(`${BASE}/timeline?view=family&person=682`);
+    await page.locator('.kin a[href$="person=1710"]').click();
+    await page.waitForSelector('.kin-root:has-text("Joseph")');
+    await page.getByRole('link', { name: 'Lifespans' }).click();
+    await page.getByLabel('Compare a lifetime').selectOption('Adam');
+    await page.waitForSelector('.life-row:has-text("Lamech"):has-text("56 yr overlap")');
+    await page.goto(`${BASE}/timeline?view=documents`);
+    await page.getByLabel('Find an event, reference or document').fill('Nebuchadnezzar');
+    await page.waitForSelector('a[href*="/art/collection/search/321524"]');
+    await page.getByRole('link', { name: 'Compare', exact: true }).click();
+    await page.getByRole('link', { name: 'Did the Romans execute Jesus?' }).click();
+    await page.waitForSelector('.evidence article a[href*="an-nisa/157"]');
+  });
+
   await step('import a private commentary and read its range after a reload', async () => {
     const leaked = [];
     const check = request => {
@@ -535,7 +574,8 @@ try {
     });
 
     await step('offline sign-out keeps the next reader on KJV with their own library', async () => {
-      const { password } = await post('admin/users', { username: 'reader2', displayName: 'Another Reader', email: '' });
+      const secondReader = 'reader' + randomBytes(6).toString('hex');
+      const { password } = await post('admin/users', { username: secondReader, displayName: 'Another Reader', email: '' });
       await page.goto(BASE + '/studies');
       await page.getByText('My revised draft', { exact: true }).waitFor();
       await go('/settings');
@@ -548,8 +588,8 @@ try {
       await page.context().setOffline(false);
       await page.reload();
       await page.waitForSelector('input[autocomplete=username]');
-      await post('auth/login', { login: 'reader2', password });
-      await post('me/password', { next: 'new smoke reader password' });
+      await post('auth/login', { login: secondReader, password });
+      await post('me/password', { next: randomBytes(24).toString('hex') });
       await page.reload();
       await button('Skip').click();
       await page.waitForSelector('nav');
