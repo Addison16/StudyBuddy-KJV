@@ -220,6 +220,12 @@ export function Reader() {
     };
   }, [book, chapter, ch, focusVerse, lookup]);
 
+  // The flash is part of render state so late highlights and notes cannot
+  // overwrite it when the reader first opens.
+  const [flashKey, setFlashKey] = useState<string | null>(null);
+  const flashStart = flashKey === location.key ? focusVerse : 0;
+  const flashEnd = flashStart ? Math.max(flashStart, rangeEnd) : 0;
+
   // Jump to a verse from a link, and let it glow for a moment.
   useEffect(() => {
     if (!chapter) return;
@@ -231,12 +237,9 @@ export function Reader() {
       const el = document.getElementById(`v${focusVerse}`);
       if (el) {
         el.scrollIntoView({ block: 'center' });
-        const last = Math.min(chapter.v.length, Math.max(focusVerse, rangeEnd));
-        const hits = Array.from({ length: last - focusVerse + 1 }, (_, i) => document.getElementById(`v${focusVerse + i}`));
-        hits.forEach(hit => hit?.classList.add('flash'));
-        const clear = () => hits.forEach(hit => hit?.classList.remove('flash'));
-        const timer = setTimeout(clear, 1700);
-        return () => { clearTimeout(timer); clear(); };
+        setFlashKey(location.key);
+        const timer = setTimeout(() => setFlashKey(null), 1700);
+        return () => { clearTimeout(timer); setFlashKey(null); };
       }
     } else window.scrollTo(0, 0);
   }, [chapter, focusVerse, rangeEnd, returning, location.key]);
@@ -575,6 +578,7 @@ export function Reader() {
         <Hint id="reader-tap">Tap a verse to highlight it, bookmark it or write a note. Tap more verses to mark several at once. To mark just a few words, press and hold (or drag across them) and pick a color.</Hint>
         {compareEd ? (
           <CompareText
+            flashStart={flashStart} flashEnd={flashEnd}
             a={chapter}
             b={chapterB}
             edA={edition}
@@ -594,6 +598,7 @@ export function Reader() {
           />
         ) : (
         <ChapterText
+          flashStart={flashStart} flashEnd={flashEnd}
           chapter={chapter}
           book={book}
           ch={ch}
@@ -754,6 +759,7 @@ export function Reader() {
 /** The chapter in two Bibles, verse by verse: side by side on a wide screen, one under the other on a phone. Words that differ are marked in both. */
 function CompareText(p: {
   a: Chapter; b?: Chapter; edA: Edition; edB: Edition; loadingB: boolean; errorB?: string; book: Book; ch: number; sel: number[];
+  flashStart: number; flashEnd: number;
   hl: Map<number, Highlight>; parts: Map<number, PartMark[]>; bm: Set<number>; noted: Set<number>;
   onVerse: (n: number) => void; onNotes: (n: number) => void; onStop: () => void;
 }) {
@@ -814,7 +820,7 @@ function CompareText(p: {
           <div
             key={r.n}
             id={`v${r.n}`}
-            className={`compare-row ${p.sel.includes(r.n) ? 'sel' : ''} ${r.d && !r.d.same ? 'differs' : ''}`}
+            className={`compare-row ${r.n >= p.flashStart && r.n <= p.flashEnd ? 'flash' : ''} ${p.sel.includes(r.n) ? 'sel' : ''} ${r.d && !r.d.same ? 'differs' : ''}`}
             role="button"
             tabIndex={0}
             aria-pressed={p.sel.includes(r.n)}
@@ -1023,6 +1029,7 @@ function VerseMarks({ n, bm, noted, onNotes }: { n: number; bm: boolean; noted: 
 
 interface TextProps {
   chapter: Chapter; book: Book; ch: number; layout: 'paragraph' | 'verse'; redLetters: boolean; sel: number[];
+  flashStart: number; flashEnd: number;
   hl: Map<number, Highlight>; parts: Map<number, PartMark[]>; bm: Set<number>; noted: Set<number>; wordsMode: boolean; edition: Edition;
   onVerse: (n: number) => void; onWord: (text: string, strongs: string | undefined, verse: number) => void; onNote: (note: string, n?: number) => void;
   /** Opens your notes on a verse, from the note mark beside it. */
@@ -1036,7 +1043,7 @@ const ChapterText = memo(function ChapterText(p: TextProps) {
     const n = i + 1;
     const id = base + n;
     const h = p.hl.get(id);
-    const cls = ['verse', h?.color ? `hl-${h.color}` : '', h?.underline ? 'ul' : '', p.sel.includes(n) ? 'sel' : '', p.parts.get(id)?.length ? 'has-parts' : ''].filter(Boolean).join(' ');
+    const cls = ['verse', n >= p.flashStart && n <= p.flashEnd ? 'flash' : '', h?.color ? `hl-${h.color}` : '', h?.underline ? 'ul' : '', p.sel.includes(n) ? 'sel' : '', p.parts.get(id)?.length ? 'has-parts' : ''].filter(Boolean).join(' ');
     const notes = notesByToken(v.f);
     const openMarginNote = (note: string) => p.onNote(note, n);
     const parts = p.parts.get(id);

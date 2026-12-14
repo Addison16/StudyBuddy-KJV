@@ -405,8 +405,8 @@ try {
     await input.fill('John 3:16-18');
     await page.waitForSelector('.passage-preview');
     await input.press('Enter');
-    await page.waitForSelector('#v16.flash');
-    if (await page.locator('.scripture .flash').count() !== 3) throw new Error('Range lost');
+    await page.waitForURL('**/read/john/3/16?end=18');
+    await page.waitForFunction(() => [16, 17, 18].every(n => document.querySelector(`#v${n}.flash`)));
   });
 
   await step('a plan opens on day one and remembers the next reading', async () => {
