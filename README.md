@@ -177,12 +177,25 @@ AI help is **off by default**. An admin picks one of three modes under **Admin, 
 
 | Provider | How to connect |
 |---|---|
-| [OpenRouter](https://openrouter.ai/) | One-button sign-in, no key to copy. Reaches most major models. |
+| [OpenRouter](https://openrouter.ai/) | Sign in, use a one-time code, or select **API key → OpenRouter** to use a key you already have. |
 | [Anthropic](https://console.anthropic.com/), [OpenAI](https://platform.openai.com/), [Google Gemini](https://aistudio.google.com/), [xAI](https://console.x.ai/), [Mistral](https://console.mistral.ai/), [DeepSeek](https://platform.deepseek.com/) | Paste an API key. |
 | [Ollama](https://ollama.com/), [LM Studio](https://lmstudio.ai/) | Point at the local server's address. Nothing leaves your network. |
 | Any OpenAI-compatible service | Enter its address, and a key if it needs one. |
 
 Keys are stored encrypted and are never sent back to the browser. The usage list shows how many questions each person asked, never what they asked.
+
+### Use your existing chat account
+
+With AI help enabled, select a passage and tap **Ask**, or go to **Settings → AI help**. Choose **ChatGPT**, **Claude** or **Grok**. Preview the KJV question, tap **Copy prompt** and open the chat. Paste and send the question in your own account. You can bring the reply back to **Check a reply against the KJV**. It finds references locally so you can check the wording in the reader. It cannot verify a claim or quotation for you.
+
+The chat opens separately. The link contains no question or notes. Only paste text you want the provider to see. To get answers inside the reader, choose a connected service in **Ask**. Hosted APIs and OpenRouter can charge separately. A local Ollama or LM Studio server reachable from the Study Buddy container can also answer directly. Never paste account passwords, session cookies or browser tokens.
+
+### When OpenRouter sign-in fails
+
+1. Check **Your connections** first. Earlier versions could show a failure after a successful sign-in.
+2. If the return to the app fails, set `PUBLIC_URL` to the origin you actually use, such as `https://study.example.org`. Start and finish in the same signed-in browser. Use HTTPS for hosted installs. See the [OpenRouter sign-in guide](https://openrouter.ai/docs/guides/overview/auth/oauth).
+3. For a container without a usable callback, select **Use a one-time code**. Keep that tab open, follow the OpenRouter link, and paste the code back in the original tab within ten minutes. Enter codes and keys only on a trusted, secure connection.
+4. If OpenRouter itself refuses the network, the code route still requires their permission. [Contact OpenRouter](https://openrouter.ai/support) or use a different service. An existing [OpenRouter key](https://openrouter.ai/settings/keys) requires the server to be able to reach their API.
 
 ## Development
 

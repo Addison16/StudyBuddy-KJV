@@ -109,7 +109,7 @@ export function AnswerPage() {
         <button className="btn ghost" onClick={() => { void putRecord('followups', newId(), { text: `Think more about: ${a.question}`, answerId: a.id, done: false, createdAt: Date.now() }).then(() => logFirst('later')); toast('Saved for later on Home.'); }}>
           <Flag /> Follow up
         </button>
-        {me.ai.enabled && <button className="btn ghost" onClick={() => ask.open({ answerId: a.id, prompt: `I have a follow-up question about "${a.question}": ` })}><Sparkles /> Ask</button>}
+        {me.ai.mode !== 'off' && <button className="btn ghost" onClick={() => ask.open({ answerId: a.id, prompt: `I have a follow-up question about "${a.question}": ` })}><Sparkles /> Ask</button>}
         {mine && <button className="btn ghost" onClick={() => setEditing(true)}><Pencil /> Edit</button>}
         {mine && <button className="btn ghost danger" onClick={async () => { if (confirm('Delete this question?')) { await del(`/answers/${a.id}`); reload(); navigate('/answers'); } }}><Trash2 /> Delete</button>}
         {me.user.role === 'admin' && (

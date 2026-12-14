@@ -1,8 +1,10 @@
+import { AiConnection } from '../components/AiConnection';
+import { chatApps } from '../lib/chat-apps';
+import { useAsk } from './Ask';
 import { PrivateNotes } from '../components/PrivateNotes';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { Download, FileText, Trash2, Smartphone, LogOut, Play } from 'lucide-react';
-import { AI_PROVIDER_KINDS, type AiProviderKind } from '@sb/shared';
 import { api, del, fmtBytes, fmtDate, get, patch, post, put } from '../lib/api';
 import { downloadPack, refreshPackStates, removePack, usePackState, type PackInfo } from '../lib/library';
 import { downloadNotesSource, refreshNotesState, removeNotesSource, useNotesDownloads } from '../lib/notes';
@@ -67,10 +69,6 @@ export function Settings() {
   const [params, setParams] = useSearchParams();
   const tab = (params.get('tab') as Tab) || 'reading';
   const me = useMe();
-  useEffect(() => {
-    const r = params.get('openrouter');
-    if (r) toast(r === 'ok' ? 'OpenRouter is connected.' : 'OpenRouter sign-in did not finish. Please try again.');
-  }, [params]);
   return (
     <div className="page">
       <div className="page-head"><h1>Settings</h1></div>
@@ -82,7 +80,7 @@ export function Settings() {
       {tab === 'reading' && <Reading />}
       {tab === 'levels' && <Levels />}
       {tab === 'offline' && <Offline />}
-      {tab === 'ai' && <AiSettings />}
+      {tab === 'ai' && me.ai.mode !== 'off' && <AiSettings />}
       {tab === 'account' && <Account />}
     </div>
   );
@@ -334,61 +332,28 @@ function NotesDownloads() {
 
 function AiSettings() {
   const me = useMe();
+  const ask = useAsk();
   const { refresh } = useSession();
   const [own, setOwn] = useState<AiProvider[]>([]);
-  const [kind, setKind] = useState<AiProviderKind>('anthropic');
-  const [key, setKey] = useState('');
-  const [base, setBase] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<unknown>();
   const load = () => get<{ own: AiProvider[] }>('/ai/providers').then((r) => setOwn(r.own), () => undefined);
   useEffect(() => void load(), []);
-  const k = AI_PROVIDER_KINDS[kind];
-  async function add() {
-    setBusy(true);
-    setError(undefined);
-    try {
-      await post('/ai/providers', { scope: 'user', kind, apiKey: key || undefined, baseUrl: base || undefined });
-      setKey('');
-      setBase('');
-      await load();
-      await refresh();
-      toast('Connected. The Ask button is ready.');
-    } catch (e) {
-      setError(e);
-    } finally {
-      setBusy(false);
-    }
-  }
   return (
     <div className="stack">
-      <p className="quiet small">
-        AI help explains passages, words and questions. It always shows the verses it uses so you can check them.
-        {me.ai.mode === 'shared' && ` This server shares one connection with everyone, up to ${me.ai.dailyLimit} questions a day each. You can add your own below for no limit.`}
-      </p>
+      <div className="card stack ai-chats">
+        <h2>Use your chat subscription</h2>
+        <p className="quiet small">Choose a chat to prepare a KJV question. Copy it into your own account, then bring the reply back to check the verses. No API key needed.</p>
+        <div className="row wrap">
+          {chatApps.map((app) => <button className="btn grow" key={app.id} onClick={() => ask.open({ app: app.id })}>{app.label}</button>)}
+        </div>
+      </div>
+      {me.ai.mode === 'shared' && <p className="quiet small">The shared connection allows up to {me.ai.dailyLimit} questions a day per person. You can choose your own connection in Ask.</p>}
       {own.length > 0 && (
         <div>
           <h2 className="mb">Your connections</h2>
           {own.map((p) => <ProviderRow key={p.id} p={p} onChange={() => { void load(); void refresh(); }} />)}
         </div>
       )}
-      <div className="card stack">
-        <h2>Connect an AI service</h2>
-        <a className="btn primary" href="/api/v1/ai/openrouter/start?scope=user">Sign in with OpenRouter</a>
-        <p className="tiny quiet" style={{ margin: 0 }}>{AI_PROVIDER_KINDS.openrouter.note}</p>
-        <hr style={{ margin: '8px 0' }} />
-        <label className="field">
-          <span>Or use a key from</span>
-          <select className="select" value={kind} onChange={(e) => setKind(e.target.value as AiProviderKind)}>
-            {Object.entries(AI_PROVIDER_KINDS).filter(([id]) => id !== 'openrouter').map(([id, v]) => <option key={id} value={id}>{v.label}</option>)}
-          </select>
-          <small>{k.note}</small>
-        </label>
-        {k.needsKey && <label className="field"><span>API key</span><input className="input" type="password" autoComplete="off" value={key} onChange={(e) => setKey(e.target.value)} /><small>Kept encrypted on your server. Only the last four characters are ever shown.</small></label>}
-        {(!k.needsKey || !k.baseUrl) && <label className="field"><span>Address</span><input className="input" placeholder={k.baseUrl || 'https://'} value={base} onChange={(e) => setBase(e.target.value)} /></label>}
-        <ErrorBox error={error} />
-        <button className="btn" onClick={() => void add()} disabled={busy || (k.needsKey && !key)}>{busy ? 'Checking the key…' : 'Connect'}</button>
-      </div>
+      <AiConnection scope="user" onConnected={load} />
     </div>
   );
 }

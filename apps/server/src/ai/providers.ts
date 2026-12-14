@@ -90,6 +90,7 @@ export async function createProvider(input: {
   const apiKey = (input.apiKey ?? '').trim();
   if (info.needsKey && !apiKey) throw bad(`${info.label} needs an API key.`);
   let baseUrl = (input.baseUrl ?? '').trim().replace(/\/+$/, '') || null;
+  if (input.kind === 'openrouter' && baseUrl) throw bad('OpenRouter uses its own API address.');
   if (input.kind === 'custom' && !baseUrl) throw bad('Enter the address of the service.');
   if (baseUrl && !/^https?:\/\//.test(baseUrl)) baseUrl = `http://${baseUrl}`;
   if (baseUrl && (input.kind === 'ollama' || input.kind === 'lmstudio') && !/\/v1$/.test(baseUrl)) baseUrl += '/v1';
@@ -107,12 +108,22 @@ export async function createProvider(input: {
   };
   if (input.test) {
     try {
+      if (input.kind === 'openrouter') {
+        // The model directory is public. Check the key before trusting that list.
+        const auth = await fetch('https://openrouter.ai/api/v1/key', {
+          headers: { authorization: `Bearer ${apiKey}` }, redirect: 'error', signal: AbortSignal.timeout(12000),
+        });
+        if (!auth.ok) throw new Error([401, 403].includes(auth.status) ? 'key' : 'network');
+      }
       const models = await listModels(resolve(row, false));
       if (!row.default_model && models.length) {
         const pick = models.find((m) => /claude-opus-5/.test(m.id)) ?? models.find((m) => /claude/.test(m.id)) ?? models[0];
         row.default_model = pick.id;
       }
     } catch (e) {
+      if (input.kind === 'openrouter') throw new HttpError(400, 'provider_test_failed', (e as Error).message === 'key'
+        ? 'OpenRouter did not accept the key. Check that it is active in OpenRouter settings.'
+        : 'Could not verify the key or load models. Check the server connection to openrouter.ai and try again.');
       throw new HttpError(400, 'provider_test_failed', `Could not reach ${info.label}: ${(e as Error).message}`);
     }
   }

@@ -10,6 +10,7 @@ import { deleteRecord, getRecord, putRecord, useCollection, useRecord } from '..
 import { setPrefs, usePrefs } from '../lib/prefs';
 import { Lines, RefText, Tabs, toast, useMedia } from '../components/ui';
 import { useAsk } from './Ask';
+import { useSession } from '../lib/session';
 import type { Highlight } from './Reader';
 import { VerseTopics } from '../components/Dictionary';
 import { ReferenceNotes } from './ReferenceNotes';
@@ -380,9 +381,8 @@ export function WordCard({ word }: { word: { text: string; strongs?: string; ver
   );
 }
 function useAskButton() {
-  const prefsOk = usePrefs();
-  void prefsOk;
-  return !!JSON.parse(localStorage.getItem('sb-me') ?? 'null')?.ai?.enabled;
+  const { me } = useSession();
+  return !!me && me.ai.mode !== 'off';
 }
 
 // ---------------------------------------------------------------- study panel: related verses, notes, intro, words
