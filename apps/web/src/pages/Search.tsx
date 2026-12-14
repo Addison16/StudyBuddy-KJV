@@ -34,7 +34,8 @@ export function Search() {
   const book = Number(params.get('book')) || 0;
   const limit = Math.min(31102, Math.max(50, Number(params.get('limit')) || 50));
   function update(values: Record<string, string>) {
-    const next = new URLSearchParams(params);
+    // A keystroke can follow a tab click before React has committed that navigation.
+    const next = new URLSearchParams(window.location.search);
     if (!('limit' in values)) next.delete('limit');
     for (const [key, value] of Object.entries(values)) value ? next.set(key, value) : next.delete(key);
     setParams(next, { replace: true });

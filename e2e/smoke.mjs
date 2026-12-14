@@ -396,12 +396,14 @@ try {
     await input.fill('grace');
     await page.waitForSelector('[aria-selected=true]:has-text("My notes")');
     await page.getByRole('tab', { name: /Bible/ }).click();
+    await page.waitForSelector('[aria-selected=true]:has-text("Bible")');
     await input.fill('??');
     await page.getByText('Enter a word or a Bible reference.').waitFor();
     await input.fill('love');
     await page.getByRole('button', { name: /Show more verses/ }).click();
     await page.locator('.verse-list .item').nth(50).waitFor();
     await input.fill('John 3:16-18');
+    await page.waitForSelector('.passage-preview');
     await input.press('Enter');
     await page.waitForSelector('#v16.flash');
     if (await page.locator('.scripture .flash').count() !== 3) throw new Error('Range lost');
