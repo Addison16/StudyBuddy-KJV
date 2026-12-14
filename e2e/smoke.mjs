@@ -432,10 +432,51 @@ try {
     await page.waitForSelector('.tl-event >> text=4004 BC');
   });
 
+  await step('document dates distinguish parchment from printed editions', async () => {
+    await page.goto(`${BASE}/timeline?view=documents`);
+    await page.getByLabel('Dating method').selectOption('Radiocarbon');
+    await page.waitForSelector('.tl-event:has-text("Birmingham")');
+    await page.waitForSelector('.tl-event:has-text("Gutenberg")', { state: 'detached' });
+    await page.getByLabel('Dating method').selectOption('Printed date');
+    await page.waitForSelector('.tl-event:has-text("1611")');
+    await page.waitForSelector('.tl-event:has-text("Birmingham")', { state: 'detached' });
+  });
+
+  await step('import a private commentary and read its range after a reload', async () => {
+    const leaked = [];
+    const check = request => {
+      if (request.url().includes('LocalFixture') || request.postData()?.includes('LocalFixture')) leaked.push(request.url());
+    };
+    page.on('request', check);
+    const open = async () => {
+      await page.click('#v16');
+      await page.locator('.tools [aria-label^="Reference for"]').click();
+      await page.waitForSelector('.sheet #notes-source-about');
+    };
+    await page.goto(`${BASE}/read/john/3/16`);
+    await open();
+    await page.locator('.sheet .local-import > summary').click();
+    await page.locator('.sheet .local-import input[type=file]').setInputFiles({
+      name: 'LocalFixture.csv', mimeType: 'text/csv',
+      buffer: Buffer.from('ref,text\nJohn 3:15-17,LocalFixture example\nJohn 3:100,invalid'),
+    });
+    await page.locator('.local-import').getByText('1 matched · 1 skipped').waitFor();
+    await page.getByRole('button', { name: 'Save on this device' }).click();
+    await page.waitForSelector('.local-note:has-text("LocalFixture example")');
+    await page.reload();
+    await open();
+    await page.waitForSelector('.local-note:has-text("LocalFixture example")');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('.sheet', { state: 'detached' });
+    page.off('request', check);
+    if (leaked.length) throw new Error('A private note left the browser');
+  });
+
   await step('export my study as a document', async () => {
     await page.goto(`${BASE}/export`);
     await page.waitForSelector('.export-doc >> text=Highlights');
     await page.waitForSelector('.export-doc >> text=For God so loved');
+    if ((await page.innerText('.export-doc')).includes('LocalFixture')) throw new Error('Private notes appeared in the export');
     const [dl] = await Promise.all([page.waitForEvent('download'), page.click('text=Download (Markdown)')]);
     const path = await dl.path();
     const md = (await import('node:fs')).readFileSync(path, 'utf8');
@@ -517,6 +558,13 @@ try {
       if ((await page.textContent('.edition-btn')).trim() !== 'KJV' || await page.evaluate(() => document.documentElement.dataset.theme === 'night')) {
         throw new Error('The first account’s reading preferences carried over');
       }
+      await page.click('#v16');
+      await page.locator('.tools [aria-label^="Reference for"]').click();
+      await page.waitForSelector('.sheet #notes-source-about');
+      if (await page.locator('.sheet .local-note, .sheet option[value^="local-"]').count())
+        throw new Error('Another reader’s commentary carried over');
+      await page.keyboard.press('Escape');
+      await page.waitForSelector('.sheet', { state: 'detached' });
       await go('/studies');
       await page.waitForSelector('.study-card');
       if (await page.getByText('My revised draft', { exact: true }).count()) throw new Error('The private study carried over');

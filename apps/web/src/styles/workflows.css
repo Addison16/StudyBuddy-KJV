@@ -50,14 +50,14 @@
 .destination-list > a > svg:last-child { width: 16px; color: var(--quiet); }
 .destination-list small { display: block; font-size: 13px; color: var(--quiet); font-weight: 450; }
 .destination-list strong { font-weight: 620; }
-.reading-hero ~ .next-section .destination-list > a { min-height: 66px; }
-.reading-hero ~ .next-section .destination-list > a > svg:first-child {
+.home-grid .next-section .destination-list > a { min-height: 66px; }
+.home-grid .next-section .destination-list > a > svg:first-child {
   width: 37px; height: 37px; padding: 8px; border-radius: 11px; background: var(--tint);
 }
-.reading-hero ~ .next-section .destination-list > a:nth-child(even) > svg:first-child {
+.home-grid .next-section .destination-list > a:nth-child(even) > svg:first-child {
   color: var(--ok); background: color-mix(in srgb,var(--ok) 10%,transparent);
 }
-.reading-hero ~ .section .pinned { background: none; padding: 0 0 0 14px; border-radius: 0; }
+.home-reading .section .pinned { background: none; padding: 0 0 0 14px; border-radius: 0; }
 .tree-card.tree-compact { display: block; border: none; border-top: 1px solid var(--line); }
 .tree-compact summary, .builder-page summary { font-weight: 600; cursor: pointer; font-size: 14px; padding: 14px 0; color: var(--accent); }
 .tree-compact summary span { font-weight: 450; padding-left: 8px; }
@@ -145,3 +145,48 @@
   .navlink.active svg { transform: translateY(-1px); }
   @keyframes reveal { from { opacity: .5; } to { opacity: 1; } }
 }
+
+.reference-heading { position: sticky; top: 0; z-index: 2; margin: 0; padding: 10px 0; color: var(--accent); background: var(--raised); border-bottom: 1px solid var(--line); }
+.side-panel .reference-heading { background: var(--page); }
+.local-import, .local-note { overflow-wrap: anywhere; min-width: 0; }
+.local-import summary { color: var(--accent); cursor: pointer; padding: 10px 0; font-weight: 600; font-size: 14px; }
+.local-import > summary { display: flex; gap: 8px; align-items: center; }
+.local-import > summary::after { content: '+'; margin-left: auto; }
+.local-import[open] > summary::after { content: '−'; }
+.local-import .input { min-width: 0; max-width: 100%; font-size: 16px; }
+.local-import ol { padding-left: 20px; }
+.local-import p, .local-import li { margin: 0 0 8px; }
+.local-import .work-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr)); gap: 4px; }
+.local-import .work-links a { display: flex; align-items: center; gap: 6px; min-height: 44px; border-bottom: 1px solid var(--line); }
+.local-note blockquote { white-space: pre-wrap; }
+
+.card.link.row { display: flex; align-items: center; gap: 14px; }
+.card.link.row > svg { flex: none; width: 21px; }
+.home-grid > *, .study-heading > * { min-width: 0; overflow-wrap: anywhere; }
+.plan-progress { display: block; height: 5px; margin: 8px 0; }
+.plan-progress > i { min-width: 3px; }
+.card.link.study-card { display: flex; padding: 16px; gap: 12px; }
+.study-heading { display: grid; grid-template-columns: 68px minmax(0,1fr); align-items: center; gap: 14px; }
+.study-heading h3 { margin: 5px 0 2px; text-wrap: balance; }
+.study-cover { width: 100%; border-radius: 5px 10px 10px 5px; box-shadow: 0 3px 7px #33150420; }
+.study-card .meta { align-items: center; gap: 6px; }
+.study-cta { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px solid var(--line); padding-top: 11px; color: var(--accent); font-size: 14px; font-weight: 650; }
+.cards:has(.study-card) { grid-template-columns: repeat(auto-fill, minmax(min(298px, 100%), 1fr)); gap: 16px; }
+@media (min-width: 980px) {
+  .page.home-page { max-width: 1110px; }
+  .home-grid { display: grid; gap: 0 30px; grid-template-columns: minmax(0,1.22fr) minmax(0,1fr); align-items: start; }
+  .home-grid .next-section { margin: 0; grid-area: 1 / 2; }
+  .home-grid .home-reading { grid-area: 2 / 1; }
+  .home-grid .home-saved { grid-area: 2 / 2; }
+  .home-page .reading-hero { padding: 28px; }
+}
+
+.pm-group text { fill: var(--raised); font-weight: 700; }
+.pm-hint { position: absolute; bottom: 8px; right: 8px; background: var(--raised); padding: 4px 9px; border-radius: 9px; pointer-events: none; }
+.map-find .input { font-size: 16px; }
+
+.card.link.study-card { position: relative; }
+.study-overview { color: inherit; text-decoration: none; }
+.study-overview::after { content: ''; position: absolute; inset: 0; border-radius: var(--r-card); }
+.study-card .study-cta { position: relative; min-height: 44px; text-decoration: none; }
+.study-card .study-cta:hover, .study-overview:hover { text-decoration: underline; }

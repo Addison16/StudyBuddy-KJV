@@ -1,3 +1,5 @@
+import { PrivateNotes } from './PrivateNotes';
+import { useLocalSources, selectSource } from '../lib/privateNotes';
 // One place on the reader to choose what you read: the Bible (the KJV and its Cambridge and 1611
 // editions, or another English translation) and the notes the study panel shows beside it. Switching works the way other Bible apps switch
 // translations: one tap, and the chapter you are on stays open.
@@ -27,7 +29,8 @@ export function BiblePicker({ onDone }: { onDone: () => void }) {
     { label: '', items: [MARGIN_SOURCE] },
     ...NOTE_KINDS.map(({ kind, label }) => ({ label, items: pickable(sources, prefs.shownNoteSets).filter((s) => s.kind === kind) })).filter((g) => g.items.length),
   ];
-  const noteId = pickable(sources, prefs.shownNoteSets).some((s) => s.id === prefs.notesSource) ? prefs.notesSource : MARGIN_SOURCE.id;
+  const { current, list } = useLocalSources();
+  const noteId = current ? current.id : pickable(sources, prefs.shownNoteSets).some((s) => s.id === prefs.notesSource) ? prefs.notesSource : MARGIN_SOURCE.id;
 
   let status: string;
   if (edition.id === 'kjv' || state?.status === 'ready') status = 'On this device';
@@ -95,11 +98,16 @@ export function BiblePicker({ onDone }: { onDone: () => void }) {
       {section === 'Notes' && <section className="stack tight" aria-labelledby="bp-notes">
         <h3 id="bp-notes" className="picker-h">Notes beside the text</h3>
         <div className="choice-list" role="radiogroup" aria-labelledby="bp-notes">
+          {list.map(source => <button key={source.id} type="button" role="radio" className="choice"
+            aria-checked={noteId === source.id} onClick={() => void selectSource(source.id)}>
+            <span className="dot" aria-hidden />
+            <span className="grow"><strong>{source.title}</strong><span className="tiny quiet block">{source.count} notes on this device</span></span>
+          </button>)}
           {groups.map(({ label, items }) => (
             <Fragment key={label}>
               {label && <p className="picker-sub" aria-hidden>{label}</p>}
               {items.map((s) => (
-                <button key={s.id} type="button" role="radio" aria-checked={noteId === s.id} className="choice" onClick={() => setPrefs({ notesSource: s.id })}>
+                <button key={s.id} type="button" role="radio" aria-checked={noteId === s.id} className="choice" onClick={() => void selectSource(s.id)}>
                   <span className="dot" aria-hidden />
                   <span className="grow">
                     <strong>{s.name}</strong>
@@ -113,6 +121,7 @@ export function BiblePicker({ onDone }: { onDone: () => void }) {
             </Fragment>
           ))}
         </div>
+        <PrivateNotes />
         <p className="tiny quiet">They open in the study panel, under Reference. Every note shows who wrote it and where it came from.</p>
         {(sources ?? []).some((s) => s.optIn && !(prefs.shownNoteSets ?? []).includes(s.id)) && (
           <p className="tiny quiet">Some sets are hidden because they sometimes question the King James Bible. You can turn them on in <Link to="/settings?tab=offline" onClick={onDone}>Settings, Offline</Link>.</p>

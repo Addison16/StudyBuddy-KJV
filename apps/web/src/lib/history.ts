@@ -1,0 +1,124 @@
+// Ordering keys are signed civil years, not claims of precision. For a range
+// the label and method below are authoritative. Never use year zero.
+export type Method = 'Dated record' | 'Estimated' | 'Radiocarbon' | 'Printed date' | 'Historical event';
+export interface HistoryItem {
+  year: number; date: string; title: string; method: Method; detail: string;
+  source: string; href: string; ref?: string; topic?: 'Hebrew Bible' | 'New Testament' | 'Islam' | 'Bible printing' | 'Ancient records';
+}
+
+export const annals = 'https://archive.org/details/AnnalsOfTheWorld';
+const met = 'https://www.metmuseum.org';
+const loc = 'https://www.loc.gov';
+const collection = loc + '/exhibits/bibles/other-bibles.html';
+const crusades = met + '/essays/the-crusades-1095-1291';
+const byzantium = met + '/learn/educators/curriculum-resources/art-of-the-islamic-world/introduction/chronology';
+const levant = met + '/toah/ht/04/wae.html';
+const persia = met + '/perspectives/cyrus-and-the-judean-diaspora';
+const prism = 'https://isac.uchicago.edu/publications/annals-sennacherib';
+const metName = 'The Metropolitan Museum of Art';
+const locName = 'Library of Congress';
+const cambridge = 'https://www.cambridge.org/core/journals/new-testament-studies/article/';
+export const crucifixion = cambridge + 'dating-the-death-of-jesus-memory-and-the-religious-imagination/0458FC0CA55BEF810BCC411AC2765860';
+export const quran = 'https://quran.com/an-nisa/157/translations/en?translations=131';
+export const tacitus = 'https://www.posenlibrary.com/entry/roman-execution-jesus';
+export const isaiah = 'https://www.imj.org.il/sites/default/files/IMJ%20Great%20Isaiah%20Scroll%20Exhibition.pdf#page=2';
+export const sinai = 'https://codexsinaiticus.org/en/codex/default.aspx';
+const birmingham = 'https://www.birmingham.ac.uk';
+
+export const documents: HistoryItem[] = [
+  { year: -3100, date: '3100–2900 BC', title: 'An early account of grain', method: 'Estimated', topic: 'Ancient records',
+    detail: 'A clay tablet records the distribution of barley and emmer in southern Mesopotamia. It shows an early use of writing for accounts. Its age alone tells us nothing about the date of Genesis.',
+    source: metName, href: met + '/art/collection/search/327384' },
+  { year: -2028, date: 'About 2028 BC', title: 'Rations for messengers at Ur', method: 'Dated record', topic: 'Ancient records',
+    detail: 'The scribe gives year 1 of Ibbi-Sin, month 2, day 20. Those numbers are on the tablet. Converting the king’s reign to our calendar gives an approximate year. The tablet illustrates administration in the world of ancient Ur.',
+    ref: 'Genesis 11:31', source: metName, href: met + '/art/collection/search/327069' },
+  { year: -689, date: 'About 689 BC', title: 'Sennacherib’s six-sided prism', method: 'Estimated', topic: 'Hebrew Bible',
+    detail: 'The king’s own account names Hezekiah and describes the Assyrian campaign against Judah in 701 BC. Compare the two accounts of the invasion. The prism records Assyrian claims of victory and cannot establish the cause of the army’s withdrawal.',
+    ref: '2 Kings 18:13', source: 'University of Chicago · ISACM A2793', href: prism },
+  { year: -600, date: 'Around the 6th century BC', title: 'Silver scrolls of Ketef Hinnom', method: 'Estimated', topic: 'Hebrew Bible',
+    detail: 'Two small rolled amulets preserve language close to the blessing in Numbers. They are early witnesses to those words. Neither contains the complete book of Numbers.',
+    ref: 'Numbers 6:24-26', source: 'TheTorah.com · Ketef Hinnom', href: 'https://www.thetorah.com/article/the-ketef-hinnom-amulets-wearing-the-priestly-blessing-for-protection' },
+  { year: -539, date: 'After 539 BC', title: 'The Cyrus Cylinder', method: 'Estimated', topic: 'Hebrew Bible',
+    detail: 'The Babylonian proclamation describes restoration of sanctuaries and communities. That provides context for the policy in Ezra. The cylinder does not name Jerusalem or reproduce Ezra’s decree.',
+    ref: 'Ezra 1:1-4', source: metName, href: persia },
+  { year: -125, date: 'About 125 BC', title: 'Dead Sea Scrolls · Great Isaiah Scroll', method: 'Estimated', topic: 'Hebrew Bible',
+    detail: 'The scroll known as 1QIsaᵃ preserves all 66 chapters of Isaiah, including chapter 53, before the Christian era. This rules out a first composition of that passage after Jesus. The identity of the servant is a separate interpretive question.',
+    ref: 'Isaiah 53:5', source: 'Israel Museum · exhibition guide, p. 2', href: isaiah },
+  { year: 94, date: 'AD 94–132', title: 'Babatha’s legal papers', method: 'Dated record', topic: 'Ancient records',
+    detail: 'Many documents in this Judean Desert archive carry explicit dates. Contracts and property papers show ordinary life under Roman rule. This archive from Nahal Hever is separate from the biblical scrolls at Qumran.',
+    source: 'Israel Antiquities Authority', href: 'https://www.deadseascrolls.org.il/learn-about-the-scrolls/scrolls-content?locale=en_US' },
+  { year: 110, date: 'Early 2nd century AD', title: 'Tacitus · Annals 15.44', method: 'Estimated', topic: 'New Testament',
+    detail: 'This dates the writing of a Roman history, not a surviving original. Tacitus reports the execution of Christus under Pontius Pilate. It is a later non-Christian account, with no claim of personal eyewitness testimony.',
+    ref: 'John 19:16-18', source: 'Posen Library · source and discussion', href: tacitus },
+  { year: 125, date: '2nd or possibly 3rd century AD', title: 'Rylands fragment of John · P52', method: 'Estimated', topic: 'New Testament',
+    detail: 'A small papyrus preserves parts of the trial before Pilate in John 18. Its handwriting allows comparison with other manuscripts. The frequently quoted AD 125 is too precise, and this scrap does not preserve the crucifixion scene.',
+    ref: 'John 18:31-33', source: 'Brent Nongbri · New Testament Studies', href: cambridge + 'abs/palaeography-precision-and-publicity-further-thoughts-on-pryliii457-p52/1D4E56BF0E9D4DDDA313D0C2754E2F28' },
+  { year: 350, date: 'Mid-4th century AD', title: 'Codex Sinaiticus', method: 'Estimated', topic: 'New Testament',
+    detail: 'This Greek Bible preserves the earliest surviving complete New Testament. Its text already contains the crucifixion and resurrection accounts centuries before the earliest Islamic manuscripts. Readers can compare textual differences in the digital facsimile.',
+    ref: '1 Corinthians 15:3-4', source: 'Codex Sinaiticus Project', href: sinai },
+  { year: 568, date: 'AD 568–645', title: 'The Birmingham Qur’an leaves', method: 'Radiocarbon', topic: 'Islam',
+    detail: 'The 95.4% probability range is for the animal skin. It cannot date the ink or the composition of the Qur’an. These pages contain parts of surahs 18, 19 and 20. They do not preserve 4:157, the verse commonly discussed in connection with the crucifixion.',
+    source: 'University of Birmingham · dating and contents', href: birmingham + '/facilities/cadbury/birmingham-quran-mingana-collection/birmingham-quran/faqs' },
+  { year: 691, date: 'AD 691–692', title: 'Dome of the Rock inscriptions', method: 'Estimated', topic: 'Islam',
+    detail: 'The date refers to completion of the building in Jerusalem. Its Qur’anic mosaics document public Islamic teaching alongside the artistic influence of Byzantine churches. A monument dates a public statement of belief.',
+    source: metName, href: met + '/exhibitions/listings/2012/byzantium-and-islam/blog/where-in-the-world/posts/dome-of-the-rock' },
+  { year: 1000, date: 'AD 1000–1001', title: 'Ibn al-Bawwab’s Qur’an', method: 'Dated record', topic: 'Islam',
+    detail: 'The copyist’s closing inscription dates the Baghdad manuscript to AH 391. The Islamic lunar year overlaps two civil years. This is a copy date, distinct from a date of composition.',
+    source: 'Chester Beatty · manuscript K.16', href: 'https://chesterbeatty.ie/assets/uploads/2021/11/The-Unique-IBN-AL-BAWWAB-MANUSCRIPT.pdf' },
+  { year: 1008, date: 'AD 1008–1009', title: 'Leningrad Codex', method: 'Dated record', topic: 'Hebrew Bible',
+    detail: 'A scribal record dates this complete Hebrew Bible. Compare its tradition of spelling, vowels and accents with the much earlier Isaiah scroll. The copying date does not date the prophets.',
+    ref: 'Isaiah 53:5', source: 'National Library of Israel · EVR I B 19a', href: 'https://www.nli.org.il/en/discover/manuscripts/hebrew-manuscripts/itempage?SearchTxt=Leningrad+codex&docId=PNX_MANUSCRIPTS990001516230205171&scope=PNX_MANUSCRIPTS&vid=MANUSCRIPTS' },
+  { year: 1455, date: 'About AD 1455', title: 'Gutenberg Bible', method: 'Estimated', topic: 'Bible printing',
+    detail: 'This Latin Bible from Mainz marks a turning point in European printing with movable metal type. The completion year is approximate.',
+    source: locName, href: loc + '/exhibits/bibles/interactives/gutenberg/index.html' },
+  { year: 1611, date: 'AD 1611', title: 'First printing of the King James Bible', method: 'Printed date', topic: 'Bible printing',
+    detail: 'Robert Barker printed the English translation in London. The title page dates the edition. Compare the 1611 edition with the KJV in the reader to see differences in spelling and presentation.',
+    ref: 'John 3:16', source: locName, href: collection },
+  { year: 1663, date: 'AD 1663', title: 'Eliot Bible', method: 'Printed date', topic: 'Bible printing',
+    detail: 'Printed in Cambridge, Massachusetts, this complete Bible appeared in the Massachusett language. Work on the printing spanned several years.',
+    source: locName, href: collection },
+  { year: 1782, date: 'AD 1782', title: 'Robert Aitken’s Bible', method: 'Printed date', topic: 'Bible printing',
+    detail: 'A Philadelphia printing of the English Bible during the American Revolution. The Library of Congress holds a copy of the edition.',
+    source: locName, href: collection },
+];
+
+function event(year: number, date: string, title: string, detail: string, href: string, source = metName, ref?: string): HistoryItem {
+  return { year, date, title, detail, source, href, ref, method: 'Historical event' };
+}
+
+export const historyEvents = [
+  event(-3200, 'About 3200 BC', 'Uruk grows into a city', 'Monumental buildings and early writing develop in southern Mesopotamia.', met + '/essays/uruk-the-first-city'),
+  event(-2650, '2650–2150 BC', 'Egypt’s Old Kingdom', 'The pyramids at Giza belong to this period. Egyptian dates follow a separate chronology from the biblical ages.', met + '/press-releases/landmark-exhibition-of-egyptian-art-opens-at-metropolitan-museum-on-september-16-1999-exhibitions'),
+  event(-701, '701 BC', 'Assyria campaigns against Judah', 'Hezekiah appears in both the Assyrian royal account and Kings. The prism that recounts the campaign was made years later.', prism, 'University of Chicago', '2 Kings 18:13'),
+  event(-587, '587/586 BC', 'Babylon destroys the first Temple', 'This historical dating differs from Ussher’s 588 BC. Both entries refer to the same destruction.', levant, metName, '2 Kings 25:9'),
+  event(-539, '539 BC', 'Cyrus enters Babylon', 'The Persian takeover ends the Neo-Babylonian kingdom. Compare the setting of Daniel 5 and the later return in Ezra.', persia, metName, 'Daniel 5:30'),
+  event(-37, 'Late 1st century BC', 'Herod rules Judea', 'Rome supports Herod, whose building projects reshape Jerusalem.', levant, metName, 'Matthew 2:1'),
+  event(70, 'AD 70', 'Rome destroys the second Temple', 'Titus leads the Roman forces. The Arch of Titus in Rome later commemorates the victory.', met + '/essays/jewish-art-in-late-antiquity-and-early-byzantium', metName, 'Luke 21:6'),
+  event(325, 'AD 325', 'Council of Nicaea', 'The council states its teaching about the Father and the Son. The creed of 381 has a longer account of the Holy Spirit.', 'https://christianhistoryinstitute.org/magazine/article/which-creed-is-which', 'Christian History Institute', 'John 1:1'),
+  event(330, 'AD 330', 'Constantinople becomes an imperial capital', 'The eastern Roman capital becomes an important center of Greek Christianity.', byzantium),
+  event(800, 'AD 800', 'Charlemagne crowned in Rome', 'At Aachen, schools and the copying of biblical and classical works flourish under his patronage.', met + '/toah/ht/06/euwc.html'),
+  event(1099, 'AD 1099', 'Crusaders take Jerusalem', 'After a siege, the city falls in July. Accounts describe violence against its inhabitants.', crusades),
+  event(1187, 'AD 1187', 'Saladin retakes Jerusalem', 'Muslim forces regain the city in October.', crusades),
+  event(1453, 'AD 1453', 'Constantinople falls to the Ottomans', 'The Byzantine Empire comes to an end.', byzantium),
+  event(1517, 'AD 1517', 'Luther’s Ninety-Five Theses', 'A dispute over indulgences becomes a turning point in the Reformation. Luther later translates the New Testament into German.', met + '/toah/ht/08/euwc.html'),
+  event(1658, 'AD 1658', 'Ussher’s Annals in English', 'The Bible dates on this chart come from the year headings of this historical reconstruction.', annals, 'Internet Archive · Annals of the World'),
+  event(1844, 'AD 1844', 'Sinaiticus at St Catherine’s monastery', 'Constantin von Tischendorf examines pages of the Greek codex on Mount Sinai. The manuscript itself is many centuries older.', 'https://codexsinaiticus.org/en/codex/history.aspx', 'Codex Sinaiticus Project'),
+  event(1947, 'AD 1947', 'The first Dead Sea Scrolls come to light', 'Bedouin shepherds find ancient scrolls in a cave near Qumran. This discovery date is separate from when the scrolls were written.', loc + '/exhibits/scrolls/intr.html', locName),
+  event(1993, 'AD 1993', 'Scrolls on public display in Washington', 'The Library of Congress exhibits material from the Judean Desert.', loc + '/loc/lcib/93/9312/open.html', locName),
+  event(2015, 'AD 2015', 'Birmingham announces its dating results', 'Researchers report a radiocarbon range for the parchment of two Qur’an leaves.', birmingham + '/news-archive/2015/discovery-of-ancient-quran-fragment', 'University of Birmingham'),
+];
+
+// Years elapsed from Adam, computed from the fatherhood ages in Genesis 5.
+// Enoch’s bar ends when he is taken. The flood marker uses Noah’s age (7:6).
+export const patriarchs = [
+  { name: 'Adam', start: 0, years: 930, ref: 'Genesis 5:3-5' },
+  { name: 'Seth', start: 130, years: 912, ref: 'Genesis 5:6-8' },
+  { name: 'Enos', start: 235, years: 905, ref: 'Genesis 5:9-11' },
+  { name: 'Cainan', start: 325, years: 910, ref: 'Genesis 5:12-14' },
+  { name: 'Mahalaleel', start: 395, years: 895, ref: 'Genesis 5:15-17' },
+  { name: 'Jared', start: 460, years: 962, ref: 'Genesis 5:18-20' },
+  { name: 'Enoch', start: 622, years: 365, ref: 'Genesis 5:21-24' },
+  { name: 'Methuselah', start: 687, years: 969, ref: 'Genesis 5:25-27' },
+  { name: 'Lamech', start: 874, years: 777, ref: 'Genesis 5:28-31' },
+  { name: 'Noah', start: 1056, years: 950, ref: 'Genesis 9:28-29' },
+];

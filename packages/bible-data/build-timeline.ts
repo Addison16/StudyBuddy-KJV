@@ -37,6 +37,12 @@ export function sections(text: string): Section[] {
   for (const m of text.matchAll(/([\dlI]+)[a-d]?\s*AM,\s*[\d ]+?\s*JP,\s*(\d+)\s*(BC|AD)/g)) {
     const am = Number(m[1].replace(/[lI]/g, '1'));
     if (!Number.isFinite(am)) continue;
+    // Between 4036a (AD 32) and 4037a (AD 33) the digitized heading has
+    // "4046b". The spring of AD 33 is still 4036, before the autumn rollover.
+    if (m[0] === '4046b AM, 4746 JP, 33 AD') {
+      out.push({ at: m.index!, am: 4036, year: 33 });
+      continue;
+    }
     out.push({ at: m.index!, am, year: Number(m[2]) * (m[3] === 'BC' ? -1 : 1) });
   }
   return out;
@@ -70,7 +76,7 @@ function main() {
   const text = raw.slice(start);
   const secs = sections(text);
   const all = cites(text);
-  const events = (JSON.parse(readFileSync(join(here, 'timeline-events.json'), 'utf8')) as { events: { ref: string; year: number; title: string }[] }).events;
+  const events = (JSON.parse(readFileSync(join(here, 'timeline-events.json'), 'utf8')) as { events: { ref: string; year: number; title: string; anchor?: string }[] }).events;
   const bad: string[] = [];
   const out: Timeline['events'] = [];
   for (const e of events) {
@@ -85,7 +91,7 @@ function main() {
     const found = all
       .filter((c) => c.book === book && c.ch === ch)
       .map((c) => ({ c, s: secs.filter((s) => s.at <= c.at).at(-1) }))
-      .filter((x) => x.s?.year === e.year);
+      .filter((x) => x.s?.year === e.year && (!e.anchor || text.startsWith(e.anchor, x.c.at)));
     if (!found.length) {
       bad.push(`${e.ref} (${e.title}): the Annals do not cite ${book} ${ch} under ${Math.abs(e.year)} ${e.year < 0 ? 'BC' : 'AD'}`);
       continue;
@@ -95,11 +101,11 @@ function main() {
       const para = text.slice(text.lastIndexOf('\n', text.lastIndexOf('. ', c.at - 1) - 4) + 1, c.at).replace(/\s+/g, ' ').slice(-160);
       console.log(`${String(e.year).padStart(6)} AM ${s!.am}  ${e.ref.padEnd(18)} ${e.title}\n         …${para}`);
     }
-    // Ussher counts 4004 years from creation to the year before AD 1 (his years begin in the autumn, so a
-    // heading can be one off). A heading further off than that was misread by the OCR, so it is counted.
-    const counted = 4004 + e.year;
-    const am = Math.abs(s!.am - counted) <= 1 ? s!.am : counted;
-    if (am !== s!.am) console.log(`  ${e.ref}: the heading reads AM ${s!.am}, a misreading; using AM ${am}.`);
+    const am = s!.am;
+    const offset = am - e.year;
+    if (e.year === 0 || !(e.year < 0 ? [4004, 4005] : [4003, 4004]).includes(offset)) {
+      bad.push(`${e.ref}: review AM ${am} for year ${e.year}`);
+    }
     out.push({ v: p.start, ref: e.ref, year: e.year, am, title: e.title });
   }
   if (bad.length) {

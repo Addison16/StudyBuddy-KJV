@@ -1,3 +1,4 @@
+import { PrivateNotes } from '../components/PrivateNotes';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { Download, FileText, Trash2, Smartphone, LogOut, Play } from 'lucide-react';
@@ -280,10 +281,10 @@ function NotesDownloads() {
   useEffect(() => {
     void refreshNotesState().then((l) => setList(l.filter((n) => n.kind !== 'books'))).catch(() => undefined);
   }, []);
-  if (!list.length) return null;
   return (
     <>
       <h3 className="mt">Reference notes</h3>
+      <PrivateNotes />
       <p className="quiet small">Each book's notes are kept on this device once you open them. Download a whole set to read it anywhere, with no connection.</p>
       {list.map((n) => {
         const s = state[n.id];
