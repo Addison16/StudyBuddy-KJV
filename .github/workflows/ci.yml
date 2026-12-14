@@ -64,6 +64,9 @@ jobs:
           DATA_DIR="$RUNNER_TEMP/data" LOG_LEVEL=warn pnpm start &
           for i in $(seq 1 30); do curl -sf http://localhost:8080/healthz && break; sleep 1; done
           cp e2e/smoke.mjs e2e/a11y.mjs e2e/offline.mjs "$RUNNER_TEMP/smoke/"
+          # The three browser checks share a fresh account on this temporary server.
+          export SMOKE_USER="test$(openssl rand -hex 6)"
+          export SMOKE_PASSWORD="$(openssl rand -hex 24)"
           node "$RUNNER_TEMP/smoke/smoke.mjs"
           echo "::group::Accessibility (axe, WCAG 2.1 AA, three themes, phone and computer)"
           node "$RUNNER_TEMP/smoke/a11y.mjs"

@@ -18,7 +18,7 @@ import { PracticeRound } from './pages/PracticeRound';
 import { GroupPage } from './pages/Group';
 import MapPage from './pages/Places';
 import { ExportPage } from './pages/Export';
-import { TimelinePage } from './pages/Timeline';
+const TimelinePage = lazy(() => import('./pages/Timeline'));
 
 const Builder = lazy(() => import('./pages/Builder'));
 const Admin = lazy(() => import('./pages/Admin'));

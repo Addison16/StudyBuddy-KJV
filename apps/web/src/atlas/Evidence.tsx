@@ -1,0 +1,84 @@
+import { Link, useSearchParams } from 'react-router';
+import { ArrowUpRight, BookOpen, Landmark } from 'lucide-react';
+import { isaiah, jehu, papyrus, pilate, quran, scrolls, sinai, tacitus } from '../lib/history';
+import { metObject } from './chronology';
+import { PassageLink, Source } from './Links';
+
+export const questions = [
+  {
+    question: 'Was Isaiah 53 written after Jesus?', title: 'The suffering servant',
+    refs: ['Isaiah 53:4-6', 'Acts 8:32-35'],
+    reading: 'Acts shows Philip explaining Isaiah’s suffering servant as Jesus. Could that passage have been added after the crucifixion?',
+    witnesses: [['Great Isaiah Scroll · Israel Museum', isaiah]],
+    result: 'The Great Isaiah Scroll includes chapter 53 and dates to about 125 BC. The words were in circulation before Jesus. That rules out a first composition after his death. How they apply to Jesus is a question of interpretation.',
+    term: 'Isaiah',
+  }, {
+    question: 'Did the Romans execute Jesus?', title: 'The trial and crucifixion',
+    refs: ['John 19:16-18', '1 Corinthians 15:3-4'],
+    reading: 'John describes a crucifixion. A common reading of Qur’an 4:157 denies that Jesus was crucified. What earlier testimony can we compare?',
+    witnesses: [['Tacitus · Annals 15.44', tacitus], ['Qur’an 4:157 · translation', quran], ['John fragment · P90', papyrus(90)], ['Pilate inscription', pilate]],
+    result: 'Tacitus, a later Roman writer, reports an execution under Pilate. That report and early Christian accounts weigh against a denial of the execution. The inscription independently attests Pilate. P90 preserves part of the trial, stopping before the crucifixion scene. None of these objects is an eyewitness record of the resurrection.',
+    term: 'Pilate',
+  }, {
+    question: 'Was Jesus called the Son before Islam?', title: 'A title in dispute',
+    refs: ['John 1:14', 'John 20:31', '1 John 4:15'],
+    reading: 'John identifies Jesus as the Son of God. Qur’an 4:171 calls Jesus the Messiah and a messenger, and rejects divine sonship. How early is the Christian wording?',
+    witnesses: [['Codex Sinaiticus · fourth century', sinai], ['Qur’an 4:171 · translations', 'https://corpus.quran.com/translation.jsp?chapter=4&verse=171']],
+    result: 'A complete Greek New Testament containing John survives from the fourth century. The teaching already existed centuries before Islam. The manuscript establishes the early presence of the teaching. It cannot settle the theological disagreement by its age alone.',
+    term: 'Sinaiticus',
+  }, {
+    question: 'What did Birmingham actually date?', title: 'The skin and the ink',
+    refs: ['Luke 1:26-35'],
+    reading: 'Luke and surah 19 both describe Mary receiving news of a son. Can the dates often given for the Birmingham Qur’an settle when an account was written?',
+    witnesses: [['Birmingham · contents and dates', 'https://www.birmingham.ac.uk/facilities/cadbury/birmingham-quran-mingana-collection/birmingham-quran/faqs'], ['Qur’an 19:16–21', 'https://quran.com/maryam/16-21']],
+    result: 'AD 568–645 is the 95.4% range for the parchment. The leaves preserve parts of surahs 18, 19 and 20. They cannot serve as a physical witness to 4:157. A date for animal skin does not give the year the ink was applied.',
+    term: 'Birmingham',
+  }, {
+    question: 'Who else recorded the kings of Israel?', title: 'Jehu in Assyrian records',
+    refs: ['2 Kings 9:13', '2 Kings 10:36'],
+    reading: 'Kings records Jehu’s rise and reign. What does an Assyrian king say about him?',
+    witnesses: [['Black Obelisk · scene 2', jehu]],
+    result: 'The Assyrian monument names Jehu and presents his tribute to Shalmaneser III. That supports his historical identity and adds a detail outside the biblical narrative. Royal propaganda presents the Assyrian king’s perspective.',
+    term: 'Jehu',
+  }, {
+    question: 'Did Nebuchadnezzar build in Babylon?', title: 'A royal building project',
+    refs: ['Daniel 4:30', '2 Kings 24:1'],
+    reading: 'Daniel describes the king boasting of his work in Babylon. Kings names him in the account of Judah.',
+    witnesses: [['Foundation cylinder · The Met', metObject(321524)]],
+    result: 'An inscription credits Nebuchadnezzar II with rebuilding a temple in Babylon. That fits the setting and royal building activity. It does not independently record the conversation or the king’s dream.',
+    term: 'Nebuchadnezzar',
+  }, {
+    question: 'Do all ancient Psalms appear in the same order?', title: 'Reading the Cave 11 scroll',
+    refs: ['Psalms 133:1-3'],
+    reading: 'Read the KJV song about brethren dwelling together, then look for its opening in the Israel Antiquities Authority’s exhibit.',
+    witnesses: [['Psalms scroll · 11Q Psalms a', scrolls]],
+    result: 'The scroll preserves familiar psalms in another order as well as compositions outside the KJV collection. Its arrangement illustrates the difference between the wording of a psalm and the order of a book.',
+    term: 'Cave 11',
+  },
+] as const;
+
+export function Evidence() {
+  const [params] = useSearchParams();
+  const id = Number(params.get('case'));
+  const item = questions[id] ?? questions[0];
+  return <div className="evidence">
+    <h2>Compare the evidence</h2>
+    <p className="small quiet">Choose a question and read the passages alongside the historical sources.</p>
+    <nav aria-label="Evidence questions">
+      {questions.map((q, i) => <Link key={i} aria-current={item === q ? 'page' : undefined}
+        to={'/timeline?view=documents&case=' + i} replace>{q.question}</Link>)}
+    </nav>
+    <article>
+      <div className="eyebrow">{item.title}</div>
+      <h3>{item.question}</h3>
+      <section><h4><BookOpen size={16} aria-hidden />Read the KJV</h4>
+        <p>{item.reading}</p><div className="row wrap">{item.refs.map(ref => <PassageLink key={ref} reference={ref}/>)}</div>
+      </section>
+      <section><h4><Landmark size={16} aria-hidden />Check the sources</h4>
+        {item.witnesses.map(([name, href]) => <Source key={href} href={href}>{name}</Source>)}
+      </section>
+      <section><h4>What the evidence supports</h4><p>{item.result}</p></section>
+      <Link className="btn small" to={'/timeline?view=documents&q=' + encodeURIComponent(item.term)}>Find related records <ArrowUpRight aria-hidden /></Link>
+    </article>
+  </div>;
+}

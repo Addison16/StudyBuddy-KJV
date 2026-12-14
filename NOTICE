@@ -36,3 +36,15 @@ Third-party material that is not covered by the license above:
   eBible.org, and BSB Publishing asks that the Berean name be used only for its unchanged text.
   The Legacy Standard Bible (LSB) is not included: it is copyrighted, and its terms allow no more than
   1,000 verses in an app without written permission (lsbible.org/permission-to-quote-the-lsb).
+- The separate files apps/web/src/atlas/families.json and events.json are adaptations of
+  Robert Rouse’s Theographic Bible Metadata, https://github.com/robertrouse/theographic-bible-metadata.
+  These data files remain under Creative Commons Attribution-ShareAlike 4.0 International
+  (https://creativecommons.org/licenses/by-sa/4.0/). Changes include field selection, shorter
+  reference lists, relationship and name corrections, new identifiers for links, and conversion of
+  event dates to civil years. Theographic credits STEPBible TIPNR (Tyndale House, CC BY 4.0,
+  https://github.com/STEPBible/STEPBible-Data/tree/master/Proper%20Nouns), Marshall Genealogy,
+  Complete Bible Genealogy, Floyd Nolen Jones and Todd Atwood. See docs/history.md for details.
+- apps/web/src/atlas/collection.json contains selected catalog data from The Metropolitan Museum of
+  Art Open Access collection (https://github.com/metmuseum/openaccess), made available under CC0 1.0
+  (https://creativecommons.org/publicdomain/zero/1.0/). The selection adds topics and sort years.
+  The app links to the museum records. No museum images are bundled.

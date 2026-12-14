@@ -2,6 +2,7 @@
 // the way a phone reaches it through Caddy.
 //
 //   pnpm build && DATA_DIR=$(mktemp -d) pnpm start      # in one terminal
+//   export SMOKE_USER="test$(openssl rand -hex 6)" SMOKE_PASSWORD="$(openssl rand -hex 24)"
 //   node e2e/smoke.mjs && node e2e/offline.mjs           # in another (the smoke test sets up an account)
 //
 // It needs Playwright with Chromium and openssl. It starts its own HTTPS proxy with a throwaway
@@ -20,8 +21,8 @@ import https from 'node:https';
 import http from 'node:http';
 
 const BASE = new URL(process.env.BASE_URL || 'http://localhost:8080');
-const USER = process.env.SMOKE_USER || 'smoke';
-const PASSWORD = process.env.SMOKE_PASSWORD || 'smoke test password';
+const { SMOKE_USER: USER, SMOKE_PASSWORD: PASSWORD } = process.env;
+if (!USER || !PASSWORD) throw new Error('Use the same SMOKE_USER and SMOKE_PASSWORD as the setup run. See the example at the top of this file.');
 const HOST = process.env.OFFLINE_HOST || '127.0.0.1';
 const PORT = 8443;
 const ORIGIN = `https://${HOST}:${PORT}`;
@@ -105,6 +106,13 @@ try {
   await step('the Bible places map opens offline', async () => {
     await go('/map?b=GEN&c=12');
     await page.waitForSelector('.place-map .pm-place');
+  });
+
+  await step('family and document indexes open offline on first use', async () => {
+    await go('/timeline?view=family&person=682');
+    await page.waitForSelector('.kin-root:has-text("Jacob")');
+    await go('/timeline?view=documents&q=Nebuchadnezzar');
+    await page.waitForSelector('a[href*="/art/collection/search/321524"]');
   });
 
   await step('search works offline', async () => {

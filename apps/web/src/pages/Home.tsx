@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import { CalendarCheck, GraduationCap, ChevronRight, ArrowRight, BookOpen, ScrollText, Check, Flag, Brain, MapPin, Hourglass } from 'lucide-react';
+import { CalendarCheck, GraduationCap, ChevronRight, ArrowRight, BookOpen, ScrollText, Check, Flag, Brain, MapPin, Hourglass, Network } from 'lucide-react';
 import { BOOK_BY_ID, noteReference, type NoteRange, parseRef, parseRefList, readerPath } from '@sb/shared';
 import { passageVerses, useBible, useContent } from '../lib/library';
 import { useMe } from '../lib/session';
@@ -124,6 +124,11 @@ export function Home() {
         <Link to="/timeline" className="card link row" style={{ marginTop: 8 }}>
           <Hourglass aria-hidden style={{ color: 'var(--accent)' }} />
           <span className="grow"><strong>Bible timeline</strong><span className="small quiet" style={{ display: 'block' }}>Trace Scripture and world history from Creation to today</span></span>
+          <ArrowRight aria-hidden />
+        </Link>
+        <Link to="/timeline?view=family" className="card link row" style={{ marginTop: 8 }}>
+          <Network aria-hidden style={{ color: 'var(--accent)' }} />
+          <span className="grow"><strong>Bible families</strong><span className="small quiet" style={{ display: 'block' }}>Follow relatives, compare lifetimes and trace the line to Jesus</span></span>
           <ArrowRight aria-hidden />
         </Link>
         <Link to="/timeline?view=documents" className="card link row" style={{ marginTop: 8 }}>
