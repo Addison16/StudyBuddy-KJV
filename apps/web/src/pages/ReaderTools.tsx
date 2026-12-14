@@ -4,7 +4,7 @@ import { motion, useReducedMotion } from 'motion/react';
 import {
   Ellipsis, Bookmark, Image as ImageIcon, HandHeart, Copy, Flag, NotebookPen, Share2, Sparkles, Trash2, Underline, X, Network, Languages, StickyNote, ScrollText,
 } from 'lucide-react';
-import { HIGHLIGHT_COLORS, formatSelection, selectedPassages, editionById, partId, partsOverlapping, rawText, type Chapter, type PartMark, formatPassage, formatVerse, newId, readerPath, vBook, vChapter, vVerse, type BiblePack, type Book, type StrongsEntry } from '@sb/shared';
+import { HIGHLIGHT_COLORS, formatSelection, selectedPassages, editionById, partId, partsOverlapping, rawText, type Chapter, type PartMark, type NoteRange, noteReference, noteOverlaps, formatVerse, newId, readerPath, vBook, vChapter, vVerse, type BiblePack, type Book, type StrongsEntry } from '@sb/shared';
 import { bibleNow, passageVerses, relatedVerses, strongsEntry, useContent, verseTextOf } from '../lib/library';
 import { deleteRecord, getRecord, putRecord, useCollection, useRecord } from '../lib/sync';
 import { setPrefs, usePrefs } from '../lib/prefs';
@@ -17,7 +17,7 @@ import { PlacesTab } from './Places';
 import { logFirst, logWords } from '../lib/game';
 import type { TextRange } from '../lib/selection';
 
-export interface Note { v: number; end?: number; html: string; text: string; tags?: string[]; followup?: string | null; createdAt: number; _conflict?: { data: Note; updatedAt: number } }
+export interface Note extends NoteRange { html: string; text: string; tags?: string[]; followup?: string | null; createdAt: number; _conflict?: { data: Note; updatedAt: number } }
 
 const COLOR_NAMES: Record<string, string> = { sun: 'Sun', leaf: 'Leaf', sky: 'Sky', rose: 'Rose', plum: 'Plum', clay: 'Clay' };
 
@@ -306,8 +306,8 @@ export function VerseNotes({ verse, notes, onEdit, onNew }: { verse: number; not
         {text}
       </blockquote>
       {notes.map((n) => (
-        <article key={n.id} className="verse-note" aria-label={`Note on ${formatPassage({ start: n.v, end: n.end ?? n.v })}`}>
-          {(n.end ?? n.v) !== n.v && <p className="tiny quiet verse-note-ref">On {formatPassage({ start: n.v, end: n.end ?? n.v })}</p>}
+        <article key={n.id} className="verse-note" aria-label={`Note on ${noteReference(n)}`}>
+          {(n.end ?? n.v) !== n.v && <p className="tiny quiet verse-note-ref">On {noteReference(n)}</p>}
           {n.html ? <div className="prose" dangerouslySetInnerHTML={{ __html: safeNoteHtml(n.html) }} /> : <p className="prose">{n.text}</p>}
           {!!n.tags?.length && <p className="word-list">{n.tags.map((t) => <span key={t} className="chip">{t}</span>)}</p>}
           <div className="row between verse-note-foot">
@@ -365,7 +365,7 @@ export function WordCard({ word }: { word: { text: string; strongs?: string; ver
               <div className="verse-list">
                 {data.sample.slice(0, 25).map((s) => (
                   <div key={s.id} className="item">
-                    <Link className="ref" to={readerPath(s.id)}>{s.ref}</Link>
+                    <Link className="ref" state={{ lookup: true, fromStudy: true }} to={readerPath(s.id)}>{s.ref}</Link>
                     <div className="text">{s.text}</div>
                   </div>
                 ))}
@@ -389,14 +389,10 @@ function useAskButton() {
 
 export type PanelTab = 'related' | 'reference' | 'topics' | 'notes' | 'intro' | 'words' | 'places';
 
-export function StudyPanel({ book, ch, verse, initial = 'related', nudge, onWord, onOpenNote }: {
-  book: Book; ch: number; verse: number; initial?: PanelTab;
-  /** Changes each time a reader tool asks for a tab, so asking again for the same tab switches back to it. */
-  nudge?: number;
+export function StudyPanel({ book, ch, verse, tab, onTab, onWord, onOpenNote }: {
+  book: Book; ch: number; verse: number; tab: PanelTab; onTab: (tab: PanelTab) => void;
   onWord: (text: string, strongs: string | undefined, verse: number) => void; onOpenNote: (n: Note & { id: string }) => void;
 }) {
-  const [tab, setTab] = useState(initial);
-  useEffect(() => setTab(initial), [initial, nudge]);
   const edition = editionById(usePrefs().edition);
   const content = useContent();
   const notes = useCollection<Note>('notes');
@@ -415,7 +411,7 @@ export function StudyPanel({ book, ch, verse, initial = 'related', nudge, onWord
     return () => { live = false; };
   }, [verse, tab]);
   const chNotes = (notes ?? []).filter((n) => vBook(n.v) === book.n && vChapter(n.v) === ch).sort((a, b) => a.v - b.v);
-  const coversVerse = (n: Note) => n.v <= verse && (n.end ?? n.v) >= verse;
+  const coversVerse = (n: Note) => noteOverlaps(n, verse);
   const here = chNotes.filter(coversVerse).sort((a, b) => Number(b.v === verse) - Number(a.v === verse));
   const other = chNotes.filter((n) => !coversVerse(n));
   const noteList = (items: typeof chNotes) => (
@@ -424,7 +420,7 @@ export function StudyPanel({ book, ch, verse, initial = 'related', nudge, onWord
         <li key={n.id}>
           <button className="list-item btn ghost block" style={{ justifyContent: 'flex-start', textAlign: 'left', borderRadius: 0, height: 'auto', whiteSpace: 'normal' }} onClick={() => onOpenNote(n)}>
             <span className="stack tight grow">
-              <strong className="small">{formatPassage({ start: n.v, end: n.end ?? n.v })}</strong>
+              <strong className="small">{noteReference(n)}</strong>
               <span className="small quiet">{n.text.slice(0, 160)}</span>
             </span>
           </button>
@@ -450,8 +446,13 @@ export function StudyPanel({ book, ch, verse, initial = 'related', nudge, onWord
   }, [met]);
 
   return (
-    <div className="sheet-body" style={{ paddingTop: 12 }}>
-      <Tabs label="Study panel" value={tab} onChange={setTab} items={[
+    <div className="sheet-body" style={{ paddingTop: 12 }} onClickCapture={e => {
+      const link = (e.target as Element).closest('a[href^="/read/"]');
+      if (!link || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+      // This history entry owns the panel, even when the citation points into this chapter.
+      history.replaceState({ ...history.state, studyReturn: { tab, verse, y: window.scrollY } }, '');
+    }}>
+      <Tabs label="Study panel" value={tab} onChange={onTab} items={[
         { id: 'related', label: 'Related' },
         { id: 'reference', label: 'Reference' },
         { id: 'topics', label: 'Topics' },
@@ -469,7 +470,7 @@ export function StudyPanel({ book, ch, verse, initial = 'related', nudge, onWord
           <div className="verse-list">
             {related?.map((r) => (
               <div key={r.ref} className="item">
-                <Link className="ref" to={readerPath(r.start)}>{r.ref}</Link>
+                <Link className="ref" state={{ lookup: true, fromStudy: true }} to={readerPath(r.start)}>{r.ref}</Link>
                 <div className="text">{r.text}</div>
               </div>
             ))}

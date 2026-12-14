@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatPassage, formatSelection, selectedPassages, parseRef, parseRefList, vid } from './index';
+import { notePassages, noteReference, noteOverlaps, formatPassage, formatSelection, selectedPassages, parseRef, parseRefList, vid } from './index';
 
 const fmt = (s: string) => parseRefList(s).map((p) => formatPassage(p));
 
@@ -73,4 +73,15 @@ describe('verse selections', () => {
     expect(formatSelection([vid(43, 3, 16), vid(43, 3, 17)])).toBe('John 3:16-17');
     expect(selectedPassages([])).toEqual([]);
   });
+});
+
+it('keeps gaps distinct from legacy continuous notes', () => {
+  const v = vid(43, 3, 16);
+  const gap = { v, end: v + 2, verses: [v, v + 2] };
+  expect(noteReference(gap)).toBe('John 3:16, 18');
+  expect(notePassages(gap)).toEqual(parseRefList('John 3:16, 18'));
+  expect(noteOverlaps(gap, v + 1)).toBe(false);
+  expect(noteOverlaps(gap, v + 1, v + 2)).toBe(true);
+  expect(noteOverlaps({ v, end: v + 2 }, v + 1)).toBe(true);
+  expect(noteReference({ v, end: v + 2 })).toBe('John 3:16-18');
 });

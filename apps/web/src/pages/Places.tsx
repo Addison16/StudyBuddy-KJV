@@ -60,7 +60,7 @@ export function PlacesTab({ book, ch }: { book: Book; ch: number }) {
             {!place.sure && <Unsure />}
             <span className="tiny place-verses">
               {verses.map((v, i) => (
-                <span key={v}>{i ? ', ' : ''}<Link to={readerPath(v)}>v. {vVerse(v)}</Link></span>
+                <span key={v}>{i ? ', ' : ''}<Link state={{ lookup: true, fromStudy: true }} to={readerPath(v)}>v. {vVerse(v)}</Link></span>
               ))}
               {' · '}
               <Link to={`/map?p=${place.id}`}>all {place.v.length} {place.v.length === 1 ? 'verse' : 'verses'}</Link>
@@ -107,7 +107,7 @@ export default function MapPage() {
       {places && (
         <>
           <p className="quiet">
-            {book && ch ? <>The places named in <Link to={readerPath(vid(book.n, ch, 1))}>{book.name} {ch}</Link>.</> : 'The places the Bible names most often. Find any other by name.'}
+            {book && ch ? <>The places named in <Link state={{ lookup: true, fromStudy: true }} to={readerPath(vid(book.n, ch, 1))}>{book.name} {ch}</Link>.</> : 'The places the Bible names most often. Find any other by name.'}
           </p>
           <div className="map-find">
             <SearchIcon aria-hidden size={18} />
@@ -158,7 +158,7 @@ function PlaceCard({ place, onClose }: { place: Place; onClose: () => void }) {
       <div className="verse-list">
         {list.map((v) => (
           <div key={v} className="item">
-            <Link className="ref" to={readerPath(v)}>{formatVerse(v)}</Link>
+            <Link className="ref" state={{ lookup: true, fromStudy: true }} to={readerPath(v)}>{formatVerse(v)}</Link>
             {b && <div className="text">{verseTextOf(b, v)}</div>}
           </div>
         ))}

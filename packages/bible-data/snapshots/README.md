@@ -3,6 +3,18 @@
 Sources that are web pages rather than downloadable files are kept here as fixed snapshots, so their
 checksums can be pinned in `../sources.json` like every other source.
 
+## cross-references.zip
+
+The [OpenBible.info cross references](https://a.openbible.info/data/cross-references.zip)
+are shared under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+The original archive dated 2026-12-14 is preserved here because its voting data changes.
+The build ranks positive votes, removes five links outside KJV numbering and keeps up to
+12 per verse. This dataset supplies Related only. It does not change Scripture.
+
+When refreshing, compare the rows with this snapshot, review all unmatched references,
+update the expected counts and pin the reviewed SHA-256 in sources.json. Run `pnpm data`
+and `pnpm data:verify` before committing the new snapshot.
+
 ## genekim-commentary.json.gz
 
 Dr. Gene Kim's verse-by-verse commentary: the 185 posts in the "commentary" series on

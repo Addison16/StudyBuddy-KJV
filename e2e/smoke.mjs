@@ -390,6 +390,41 @@ try {
     await page.waitForURL('**/read/john/3/17');
   });
 
+  await step('search keeps its scope and highlights a whole range', async () => {
+    await page.goto(`${BASE}/search?in=notes`);
+    const input = page.locator('input[name=q]');
+    await input.fill('grace');
+    await page.waitForSelector('[aria-selected=true]:has-text("My notes")');
+    await page.getByRole('tab', { name: /Bible/ }).click();
+    await page.waitForSelector('[aria-selected=true]:has-text("Bible")');
+    await input.fill('??');
+    await page.getByText('Enter a word or a Bible reference.').waitFor();
+    await input.fill('love');
+    await page.getByRole('button', { name: /Show more verses/ }).click();
+    await page.locator('.verse-list .item').nth(50).waitFor();
+    await input.fill('John 3:16-18');
+    await page.waitForSelector('.passage-preview');
+    await input.press('Enter');
+    await page.waitForURL('**/read/john/3/16?end=18');
+    await page.waitForFunction(() => [16, 17, 18].every(n => document.querySelector(`#v${n}.flash`)));
+  });
+
+  await step('a plan opens on day one and remembers the next reading', async () => {
+    await page.goto(`${BASE}/me/plans`);
+    const plan = page.locator('.card').filter({ hasText: 'The whole Bible in a year' }).first();
+    const start = plan.getByRole('button', { name: 'Start', exact: true });
+    await plan.waitFor();
+    if (!await start.count()) return; // Allow running the suite again in an existing account.
+    await start.click();
+    await page.waitForSelector('#plan-guide');
+    await closeCards();
+    if (await page.locator('.chapter-nav').count()) throw new Error('Two chapter controls');
+    await page.locator('#plan-guide a.btn.primary').first().click();
+    await page.waitForSelector('#plan-guide [aria-current=step]:has-text("Genesis 2")');
+    await page.getByRole('link', { name: 'Home', exact: true }).last().click();
+    await page.waitForSelector('a[href*="plan=bible-year&day=0&part=1"]');
+  });
+
   await step('the timeline opens at a chapter\'s event', async () => {
     await page.goto(`${BASE}/read/exodus/14`);
     await page.click('.on-timeline a');

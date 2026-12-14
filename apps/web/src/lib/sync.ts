@@ -80,8 +80,7 @@ export async function patchRecord(collection: Collection, id: string, patch: Rec
   await putRecord(collection, id, { ...(existing && !existing.deleted ? existing.data : {}), ...patch });
 }
 
-export async function deleteRecord(collection: Collection, id: string) {
-  const db = userDb();
+export async function deleteRecord(collection: Collection, id: string, db = userDb()) {
   const now = Date.now();
   await db.transaction('rw', db.records, db.outbox, async () => {
     const existing = await db.records.get([collection, id]);
@@ -93,7 +92,7 @@ export async function deleteRecord(collection: Collection, id: string) {
       baseVersion: pending?.baseVersion ?? existing.version, updatedAt: now, changeId: newId(),
     });
   });
-  schedulePush();
+  if (db === userDb()) schedulePush();
 }
 
 export async function getRecord<T = Record<string, any>>(collection: Collection, id: string): Promise<T | undefined> {

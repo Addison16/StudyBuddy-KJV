@@ -195,6 +195,21 @@ export function formatSelection(verses: number[]): string {
     : vVerse(run.start) + (run.end === run.start ? '' : '-' + vVerse(run.end))).join(', ');
 }
 
+/** Older notes store a continuous range. Only a selection with gaps needs an explicit list. */
+export interface NoteRange { v: number; end?: number; verses?: number[] }
+
+export function notePassages(n: NoteRange): Passage[] {
+  return n.verses?.length ? selectedPassages(n.verses) : [{ start: n.v, end: n.end ?? n.v }];
+}
+
+export function noteReference(n: NoteRange): string {
+  return n.verses?.length ? formatSelection(n.verses) : formatPassage({ start: n.v, end: n.end ?? n.v });
+}
+
+export function noteOverlaps(n: NoteRange, start: number, end = start): boolean {
+  return n.verses?.length ? n.verses.some(v => start <= v && v <= end) : n.v <= end && (n.end ?? n.v) >= start;
+}
+
 /** Find every Bible reference inside free text, for linking and for checking AI replies. */
 export function findRefs(text: string): { index: number; length: number; text: string; passage: Passage | null }[] {
   const names = BOOKS.flatMap((b) => [b.name, b.short, ...b.aliases.filter((a) => a.length > 2)])

@@ -357,15 +357,18 @@ if (nH < 8600 || nG < 5500) fail("Strong's dictionaries look incomplete");
 // ---------------------------------------------------------------- Related verses
 console.log('Related verses');
 const xz = unzipSync(readFileSync(join(cache, src('cross-references').file)));
-const xtxt = strFromU8(Object.values(xz)[0]);
+const xtxt = strFromU8(xz['cross_references.txt']);
+if (!xtxt.startsWith('From Verse\tTo Verse\tVotes')) fail('unexpected OpenBible format');
 const osis = (s: string): number => {
   const [b, c, v] = s.split('.');
   const book = findBook(b);
   if (!book) return 0;
+  const chapter = text[book.id]?.[Number(c) - 1];
+  if (!chapter?.v[Number(v) - 1]) return 0;
   return book.n * 1_000_000 + Number(c) * 1000 + Number(v);
 };
 const rel = new Map<number, [number, number, number][]>();
-let rows = 0;
+let rows = 0, unmatched = 0;
 for (const line of xtxt.split('\n')) {
   if (!line || line.startsWith('From')) continue;
   const [from, to, votesS] = line.split('\t');
@@ -374,12 +377,14 @@ for (const line of xtxt.split('\n')) {
   const f = osis(from);
   const [a, b] = to.split('-');
   const s = osis(a), e = b ? osis(b) : s;
-  if (!f || !s || !e) continue;
+  // OpenBible uses 3 John 1:15 in five links. The KJV ends at verse 14.
+  if (!f || !s || !e || e < s) { unmatched++; continue; }
   rows++;
   let list = rel.get(f);
   if (!list) rel.set(f, (list = []));
   list.push([s, e, votes]);
 }
+if (rows !== 341480 || unmatched !== 5) fail(`review OpenBible links: ${rows} valid, ${unmatched} unmatched`);
 const related: Record<string, number[][]> = {};
 let kept = 0;
 for (const [f, list] of rel) {

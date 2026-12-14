@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { ChevronRight, CalendarCheck, HandHeart, Sprout, NotebookPen, Highlighter, Brain, Bookmark, Check, Flag, RotateCcw, Trash2 } from 'lucide-react';
-import { HIGHLIGHT_COLORS, activityId, placePart, formatPassage, formatVerse, parseRef, parseRefList, readerPath } from '@sb/shared';
+import { HIGHLIGHT_COLORS, activityId, placePart, noteReference, noteOverlaps, formatVerse, parseRef, parseRefList, readerPath } from '@sb/shared';
 import { logActs, logFirst, planTicked, stamp } from '../lib/game';
 import { passageVerses, useBible, useContent, verseRawOf, verseTextOf } from '../lib/library';
 import { deleteRecord, patchRecord, putRecord, useCollection } from '../lib/sync';
 import { useListReturn } from '../lib/listReturn';
-import { readingLink } from '../components/PlanGuide';
+import { readingLink, planPosition, type Plan } from '../components/PlanGuide';
 import { useGame } from '../components/Game';
 import { Empty, Lines, useMedia, Tabs, toast, useTitle } from '../components/ui';
 import type { Note } from './ReaderTools';
@@ -99,8 +99,8 @@ function Notes() {
   if (!notes.length) return <Empty title="No notes yet" action={<Link className="btn primary" to="/read">Open the reader</Link>}>To make your first note, tap a verse in the reader, then choose Note.</Empty>;
   const passage = parseRef(q);
   const shown = notes.filter(n => (!tag || n.tags?.includes(tag)) && (passage
-    ? n.v <= passage.end && (n.end ?? n.v) >= passage.start
-    : [n.text, formatVerse(n.v), ...(n.tags ?? [])].join(' ').toLowerCase().includes(q.trim().toLowerCase()))).sort((a, b) => b.updatedAt - a.updatedAt);
+    ? noteOverlaps(n, passage.start, passage.end)
+    : [n.text, noteReference(n), ...(n.tags ?? [])].join(' ').toLowerCase().includes(q.trim().toLowerCase()))).sort((a, b) => b.updatedAt - a.updatedAt);
   return (
     <>
       <input type="search" className="input mb" aria-label="Find a note, tag or passage" placeholder="Find a note, tag or passage" value={q} onChange={e => setParams({ tag, q: e.target.value }, { replace: true })} />
@@ -116,7 +116,7 @@ function Notes() {
           <li key={n.id}>
             <Link className="list-item" to={readerPath(n.v) + '?note=' + encodeURIComponent(n.id)}>
               <span className="stack tight grow">
-                <strong className="small">{formatPassage({ start: n.v, end: n.end ?? n.v })}{n._conflict && <span className="badge" style={{ marginLeft: 8 }}>Two versions</span>}</strong>
+                <strong className="small">{noteReference(n)}{n._conflict && <span className="badge" style={{ marginLeft: 8 }}>Two versions</span>}</strong>
                 <span className="small" style={{ whiteSpace: 'pre-line' }}>{n.text.slice(0, 280)}{n.text.length > 280 ? '…' : ''}</span>
                 <span className="tiny quiet">{new Date(n.updatedAt).toLocaleDateString()}{n.tags?.length ? ` · ${n.tags.join(', ')}` : ''}</span>
               </span>
@@ -187,6 +187,7 @@ function Bookmarks() {
 }
 
 function Followups() {
+  const notes = useCollection('notes');
   const list = useCollection<{ text: string; ref?: string; noteId?: string; done: boolean; createdAt: number }>('followups');
   const [showDone, setShowDone] = useState(false);
   if (!list) return <Lines />;
@@ -201,7 +202,7 @@ function Followups() {
           return (
             <li key={f.id} className="row" style={{ minHeight: 56 }}>
               <Flag size={18} aria-hidden style={{ color: f.done ? 'var(--quiet)' : 'var(--accent)', flex: 'none' }} />
-              <span className="grow" style={{ textDecoration: f.done ? 'line-through' : undefined }}>{p ? <Link state={{ lookup: true }} to={readerPath(p.start) + (f.noteId ? '?note=' + encodeURIComponent(f.noteId) : '')}>{f.text}</Link> : f.text}</span>
+              <span className="grow" style={{ textDecoration: f.done ? 'line-through' : undefined }}>{p ? <Link state={{ lookup: true }} to={readerPath(p.start) + (f.noteId && notes?.some(n => n.id === f.noteId) ? '?note=' + encodeURIComponent(f.noteId) : '')}>{f.noteId && notes && !notes.some(n => n.id === f.noteId) ? `Note removed · Read ${f.ref}` : f.text}</Link> : f.text}</span>
               <button className="icon-btn" aria-label={f.done ? 'Mark not done' : 'Mark done'} onClick={() => void patchRecord('followups', f.id, { done: !f.done }).then(() => void (!f.done && logFirst('followup-done')))}>{f.done ? <RotateCcw /> : <Check />}</button>
               <button className="icon-btn" aria-label="Delete" onClick={() => { void deleteRecord('followups', f.id); toast('Deleted.', { label: 'Undo', run: () => void putRecord('followups', f.id, f) }); }}><Trash2 /></button>
             </li>
@@ -213,15 +214,16 @@ function Followups() {
 }
 
 function Plans() {
+  const navigate = useNavigate();
   const content = useContent();
-  const mine = useCollection<{ start: string; done: number[]; skipped?: number[] }>('plans');
+  const mine = useCollection<Plan>('plans');
   const [open, setOpen] = useState<string | null>(null);
   if (!content || !mine) return <Lines />;
   return (
     <div className="stack">
       {content.plans.map((plan) => {
         const p = mine.find((m) => m.id === plan.id);
-        const next = p ? plan.days.findIndex((_, i) => !p.done.includes(i)) : 0;
+        const { day: next, part } = planPosition(plan, p ?? { done: [] });
         return (
           <div key={plan.id} className="card">
             <div className="row between wrap">
@@ -232,13 +234,20 @@ function Plans() {
               {p ? (
                 <button className="btn small ghost" onClick={() => setOpen(open === plan.id ? null : plan.id)}>{open === plan.id ? 'Hide days' : 'Show days'}</button>
               ) : (
-                <button className="btn small primary" onClick={() => { void putRecord('plans', plan.id, { start: new Date().toISOString().slice(0, 10), done: [] }).then(() => logFirst('plan')); toast(`Started ${plan.name}. Today's reading is on Home.`); }}>Start</button>
+                <button className="btn small primary" onClick={async () => {
+                  try {
+                    await putRecord('plans', plan.id, { start: new Date().toISOString().slice(0, 10), done: [], day: 0, part: 0 });
+                    void logFirst('plan');
+                    navigate(readingLink(plan.id, 0, 0, plan.days[0][0]));
+                  } catch { toast('Could not start this plan. Try again.'); }
+                }}>Start</button>
               )}
             </div>
             {p && (
               <>
                 <div className="progress mt"><i style={{ width: `${(p.done.length / plan.days.length) * 100}%` }} /></div>
                 <p className="tiny quiet">{p.done.length} of {plan.days.length} days{next >= 0 ? `. Next: day ${next + 1}, ${plan.days[next].join(', ')}` : '. Finished.'}</p>
+                {next >= 0 && <Link className="btn small primary" to={readingLink(plan.id, next, part, plan.days[next][part])}>Resume {plan.days[next][part]}</Link>}
               </>
             )}
             {p && open === plan.id && (
@@ -252,7 +261,7 @@ function Plans() {
                       void patchRecord('plans', plan.id, { done, skipped }).then(() => planTicked(plan.id, done.length, plan.days.length));
                     }} />
                     <span className="small">Day {i + 1} · {d.join(', ')}</span>
-                  </label><Link className="small" to={readingLink(plan.id, i, 0, d[0])}>Read</Link></div>
+                  </label><Link className="small" to={readingLink(plan.id, i, i === next ? part : 0, d[i === next ? part : 0])}>Read</Link></div>
                 ))}
                 <button className="btn small ghost danger mt" onClick={() => { void deleteRecord('plans', plan.id); toast('Plan stopped.', { label: 'Undo', run: () => void putRecord('plans', plan.id, p) }); }}>Stop this plan</button>
               </div>

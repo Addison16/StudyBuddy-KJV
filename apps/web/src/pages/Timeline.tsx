@@ -50,7 +50,7 @@ export function TimelinePage() {
                 </div>
                 <div className="tl-what">
                   <h3>{e.title}</h3>
-                  <Link className="tl-ref" to={readerPath(e.v)}>{e.ref}</Link>
+                  <Link className="tl-ref" state={{ lookup: true, fromStudy: true }} to={readerPath(e.v)}>{e.ref}</Link>
                   {bible && <p className="tl-text">{verseTextOf(bible, e.v)}</p>}
                 </div>
               </li>

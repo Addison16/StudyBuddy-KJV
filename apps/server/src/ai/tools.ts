@@ -1,7 +1,7 @@
 // The library tools the assistant may call. The server answers every one from the app's own KJV and data,
 // so a quoted verse always comes from the real text.
 import { z } from 'zod';
-import { formatPassage, formatVerse, parseRef, findRefs, vVerse } from '@sb/shared';
+import { noteOverlaps, noteReference, type NoteRange, formatPassage, formatVerse, parseRef, findRefs, vVerse } from '@sb/shared';
 import { all } from '../db';
 import { library } from '../library';
 
@@ -125,11 +125,11 @@ export const TOOLS: ToolDef[] = [
       if (!p) return `No such reference: ${input.reference}`;
       const rows = all<{ data: string }>("SELECT data FROM records WHERE user_id = ? AND collection = 'notes' AND deleted = 0", ctx.userId);
       const notes = rows
-        .map((r) => JSON.parse(r.data) as { v?: number; end?: number; text?: string })
-        .filter((n) => n.v && n.v <= p.end && (n.end ?? n.v) >= p.start)
+        .map((r) => JSON.parse(r.data) as NoteRange & { text?: string })
+        .filter((n) => n.v && noteOverlaps(n, p.start, p.end))
         .slice(0, 20);
       if (!notes.length) return 'No notes on that passage.';
-      return notes.map((n) => `${formatVerse(n.v!)}: ${(n.text ?? '').slice(0, 1500)}`).join('\n\n');
+      return notes.map((n) => `${noteReference(n)}: ${(n.text ?? '').slice(0, 1500)}`).join('\n\n');
     },
   },
 ];

@@ -8,7 +8,7 @@ import { Hint, toast, useTitle } from '../components/ui';
 import { dueMemory } from './MyStudy';
 import { Notices } from '../components/Notices';
 import { useStudyList, useNextSessions } from './Studies';
-import { readingLink } from '../components/PlanGuide';
+import { readingLink, planPosition, type Plan } from '../components/PlanGuide';
 import { usePrefs } from '../lib/prefs';
 import { editionById } from '@sb/shared';
 import { YourTreeCard } from '../components/Game';
@@ -23,8 +23,9 @@ export function Home() {
   const { list } = useStudyList();
   const current = useNextSessions(list);
   const edition = editionById(usePrefs().edition);
+  const notes = useCollection<{ text: string; v: number }>('notes');
   const followups = useCollection<{ text: string; ref?: string; done: boolean; createdAt: number; noteId?: string }>('followups');
-  const plans = useCollection<{ start: string; done: number[] }>('plans');
+  const plans = useCollection<Plan>('plans');
   const memory = useCollection<{ ref: string; box: number; due: number }>('memory');
 
   const last = reading?.find((r) => r.id === 'last');
@@ -75,11 +76,11 @@ export function Home() {
           {plans?.map(p => {
             const plan = content?.plans.find(x => x.id === p.id);
             if (!plan) return null;
-            const day = plan.days.findIndex((_, i) => !p.done.includes(i));
+            const { day, part } = planPosition(plan, p);
             if (day < 0) return <Link key={p.id} to="/me/plans"><Check /><strong>{plan.name} · Finished</strong></Link>;
             const today = plan.days[day];
-            return <Link key={p.id} to={readingLink(plan.id, day, 0, today[0])}><CalendarCheck aria-hidden />
-              <span className="grow"><strong>{today.join(', ')}</strong><small>Day {day + 1} of {plan.days.length} · {plan.name}</small></span><ChevronRight />
+            return <Link key={p.id} to={readingLink(plan.id, day, part, today[part])}><CalendarCheck aria-hidden />
+              <span className="grow"><strong>Resume {today[part]}</strong><small>Day {day + 1} of {plan.days.length} · {plan.name}</small></span><ChevronRight />
             </Link>;
           })}
           {!plans?.length && <Link to="/me/plans"><CalendarCheck /><span className="grow"><strong>Choose a reading plan</strong><small>Find a pace that fits your day</small></span><ChevronRight /></Link>}
@@ -127,7 +128,7 @@ export function Home() {
               <li key={f.id} className="row" style={{ minHeight: 56 }}>
                 <Flag size={18} aria-hidden style={{ color: 'var(--accent)', flex: 'none' }} />
                 <span className="grow">
-                  {f.ref && parseRefList(f.ref)[0] ? <Link state={{ lookup: true }} to={readerPath(parseRefList(f.ref)[0].start) + (f.noteId ? '?note=' + encodeURIComponent(f.noteId) : '')}>{f.text}</Link> : f.text}
+                  {f.ref && parseRefList(f.ref)[0] ? <Link state={{ lookup: true }} to={readerPath(parseRefList(f.ref)[0].start) + (f.noteId && notes?.some(n => n.id === f.noteId) ? '?note=' + encodeURIComponent(f.noteId) : '')}>{f.noteId && notes && !notes.some(n => n.id === f.noteId) ? `Note removed · Read ${f.ref}` : f.text}</Link> : f.text}
                 </span>
                 <button className="icon-btn" aria-label="Mark done" onClick={() => {
                   void patchRecord('followups', f.id, { done: true }).then(() => logFirst('followup-done'));

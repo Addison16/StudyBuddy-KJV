@@ -229,7 +229,7 @@ export function passageVerses(b: BiblePack, p: { start: number; end: number }, m
 /** Search the whole Bible on the device. All words must appear; "quoted words" must appear together. */
 export function searchBible(b: BiblePack, query: string, opts: { testament?: 'OT' | 'NT'; book?: number } = {}, limit = 500) {
   const q = query.toLowerCase().trim();
-  if (q.length < 2) return { total: 0, results: [] as { id: number; text: string }[] };
+  if (q.length < 2 || !/[a-z0-9]/.test(q)) return { total: 0, results: [] as { id: number; text: string }[] };
   const phrases = [...q.matchAll(/"([^"]+)"/g)].map((m) => m[1].trim()).filter(Boolean);
   const words = q.replace(/"[^"]*"/g, ' ').split(/\s+/).filter(Boolean).map((w) => w.replace(/[^a-z0-9']/g, '')).filter(Boolean);
   const wordRes = words.map((w) => new RegExp(`\\b${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i'));

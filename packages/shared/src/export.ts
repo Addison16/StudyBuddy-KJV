@@ -1,7 +1,7 @@
 // "Export my study": a person's notes, highlights, bookmarks and prayers as one readable document,
 // in Bible order with the words of each verse. The same model is written as Markdown (to keep or move
 // to another app) and drawn as a page to print or save as a PDF.
-import { formatPassage, formatVerse } from './refs';
+import { noteReference, notePassages, type NoteRange, formatVerse } from './refs';
 import { placePart } from './marks';
 
 export interface ExportItem {
@@ -26,7 +26,7 @@ export interface StudyExport {
 
 export interface ExportInput {
   name: string;
-  notes: { v: number; end?: number; text: string; tags?: string[]; createdAt: number }[];
+  notes: (NoteRange & { text: string; tags?: string[]; createdAt: number })[];
   highlights: { v: number; color?: string | null; underline?: boolean; from?: number; to?: number; text?: string }[];
   bookmarks: { v: number; createdAt?: number }[];
   prayers: { text: string; ref?: string; createdAt: number; answeredAt?: number | null; answer?: string }[];
@@ -79,8 +79,8 @@ export function buildExport(input: ExportInput): StudyExport {
     .filter((n) => n.text.trim())
     .map((n) => ({
       key: n.v,
-      title: formatPassage({ start: n.v, end: n.end ?? n.v }),
-      quote: input.verse(n.v, n.end ?? n.v),
+      title: noteReference(n),
+      quote: notePassages(n).map(p => input.verse(p.start, p.end)).join(' … '),
       body: n.text.trim(),
       meta: [input.date(n.createdAt), n.tags?.length ? n.tags.map((t) => `#${t}`).join(' ') : ''].filter(Boolean).join(' · '),
     }));

@@ -3,9 +3,9 @@ import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Placeholder from '@tiptap/extension-placeholder';
 import { Bold, Italic, Link2, List, ListOrdered, Quote, Trash2 } from 'lucide-react';
-import { formatPassage, newId, vVerse } from '@sb/shared';
+import { noteReference, notePassages, type NoteRange, newId, vVerse } from '@sb/shared';
 import { bibleNow, passageVerses } from '../lib/library';
-import { deleteRecord, editingNote, getRecord, putRecord, useRecord } from '../lib/sync';
+import { deleteRecord, editingNote, putRecord, useRecord } from '../lib/sync';
 import { userDb } from '../lib/db';
 import { toast } from '../components/ui';
 import { logFirst } from '../lib/game';
@@ -14,7 +14,7 @@ import { safeNoteHtml, type Note } from './ReaderTools';
 export type NoteClose = () => Promise<boolean>;
 
 export default function NoteEditor({ target, onClose, inline, closeRef }: {
-  target: { v: number; end: number; id?: string };
+  target: NoteRange & { id?: string };
   onClose: () => void;
   inline?: boolean;
   closeRef: RefObject<NoteClose | null>;
@@ -31,9 +31,10 @@ export default function NoteEditor({ target, onClose, inline, closeRef }: {
   const pending = useRef<Note | null>(null);
   const tail = useRef(Promise.resolve(true));
   const deleting = useRef(false);
-  const ref = formatPassage({ start: target.v, end: target.end });
+  const [selection, setSelection] = useState<NoteRange>(target);
+  const ref = noteReference(selection);
   const b = bibleNow();
-  const verses = b ? passageVerses(b, { start: target.v, end: target.end }, 12) : [];
+  const verses = b ? notePassages(selection).flatMap(run => passageVerses(b, run, 12)).slice(0, 12) : [];
   const editor = useEditor({
     extensions: [StarterKit.configure({ heading: { levels: [3] }, link: { openOnClick: false } }), Placeholder.configure({ placeholder: 'Write what you see, what it means, or what you will do.' })],
     content: '',
@@ -46,7 +47,7 @@ export default function NoteEditor({ target, onClose, inline, closeRef }: {
   useEffect(() => {
     if (loaded.current || existing === undefined || !editor) return;
     loaded.current = true;
-    draft.current = existing ?? { v: target.v, end: target.end, html: '', text: '', createdAt: Date.now() };
+    draft.current = existing ?? { v: target.v, end: target.end, verses: target.verses, html: '', text: '', createdAt: Date.now() };
     if (existing) {
       editor.commands.setContent(safeNoteHtml(existing.html), { emitUpdate: false });
       setTags((existing.tags ?? []).join(', '));
@@ -72,9 +73,30 @@ export default function NoteEditor({ target, onClose, inline, closeRef }: {
     pending.current = null;
     tail.current = tail.current.then(async () => {
       try {
-        if (snapshot.text || target.id || (await db.records.get(['notes', id]))) {
+        await db.transaction('rw', db.records, db.outbox, async () => {
+          const previous = await db.records.get(['notes', id]);
+          if (!snapshot.text && !target.id && !previous) return;
+          const old = previous?.data?.followup;
+          if (old && old !== snapshot.followup) {
+            const row = await db.records.get(['followups', old]);
+            if (row?.data?.noteId === id) await deleteRecord('followups', old, db);
+          }
           await putRecord('notes', id, snapshot, db);
-          if (snapshot.text && db === userDb()) void logFirst('note');
+          if (snapshot.followup && snapshot.text) {
+            const ref = noteReference(snapshot);
+            const row = await db.records.get(['followups', snapshot.followup]);
+            const reminder = !row?.deleted && row?.data?.noteId === id ? row.data : null;
+            if (snapshot.followup !== old || !previous?.data?.text || (reminder && reminder.ref !== ref)) {
+              await putRecord('followups', snapshot.followup, {
+                done: false, createdAt: Date.now(), ...reminder,
+                text: `Come back to my note on ${ref}`, ref, noteId: id,
+              }, db);
+            }
+          }
+        });
+        if (snapshot.text && db === userDb()) {
+          void logFirst('note');
+          if (snapshot.followup) void logFirst('later');
         }
         setFailure(false);
         return true;
@@ -124,20 +146,31 @@ export default function NoteEditor({ target, onClose, inline, closeRef }: {
     pending.current = null;
     editingNote(id, false);
     await tail.current;
-    const cur = await getRecord<Note>('notes', id);
-    await deleteRecord('notes', id);
-    onClose();
-    if (cur) toast('Note deleted.', { label: 'Undo', run: () => void putRecord('notes', id, cur, db) });
+    try {
+      const removed = await db.transaction('rw', db.records, db.outbox, async () => {
+        const note = await db.records.get(['notes', id]);
+        if (!note?.data || note.deleted) return;
+        const linked = await db.records.where('collection').equals('followups')
+          .filter(r => !r.deleted && r.data?.noteId === id).toArray();
+        for (const r of linked) await deleteRecord('followups', r.id, db);
+        await deleteRecord('notes', id, db);
+        return [note, ...linked];
+      });
+      onClose();
+      if (removed) toast('Note deleted.', { label: 'Undo', run: () => {
+        void db.transaction('rw', db.records, db.outbox, async () => {
+          for (const r of removed) await putRecord(r.collection, r.id, r.data!, db);
+        }).catch(() => toast('Could not restore the note.'));
+      } });
+    } catch {
+      deleting.current = false;
+      if (draft.current) schedule({});
+      toast('Could not delete the note. Please try again.');
+    }
   }
   function toggleFollowup(on: boolean) {
     setFollowup(on);
-    const old = draft.current?.followup;
-    const fid = on ? newId() : null;
-    if (fid) {
-      void putRecord('followups', fid, { text: `Come back to my note on ${ref}`, ref, noteId: id, done: false, createdAt: Date.now() });
-      void logFirst('later');
-    } else if (old) void deleteRecord('followups', old);
-    schedule({ followup: fid });
+    schedule({ followup: on ? newId() : null });
     void flush();
   }
 
@@ -162,6 +195,12 @@ export default function NoteEditor({ target, onClose, inline, closeRef }: {
           <span key={v.id}>{verses.length > 1 && <sup className="vnum">{vVerse(v.id)}</sup>}{v.text} </span>
         ))}
       </blockquote>
+      {!target.id && selection.verses && (
+        <button type="button" className="btn small mb" onClick={() => {
+          setSelection({ ...selection, verses: undefined });
+          schedule({ verses: undefined });
+        }}>Include verses in between</button>
+      )}
       {existing?._conflict && (
         <div className="note-box mb">
           <strong>Two versions.</strong> This note was changed on two devices at once. The other version is kept here:
@@ -196,7 +235,7 @@ export default function NoteEditor({ target, onClose, inline, closeRef }: {
         <small>Separate tags with commas. Find tagged notes in My Study.</small>
       </label>
       <label className="setting">
-        <span><span className="label">Follow up later</span><br /><span className="hint">Shows this note on Home until you mark it done.</span></span>
+        <span><span className="label">Follow up later</span><br /><span className="hint">Write a note to add a reminder on Home.</span></span>
         <input type="checkbox" className="switch" checked={followup} onChange={(e) => void toggleFollowup(e.target.checked)} />
       </label>
       <div className="row between mt">

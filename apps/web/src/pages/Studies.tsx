@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { useListReturn } from '../lib/listReturn';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { motion, useReducedMotion } from 'motion/react';
 import { ArrowRight, SlidersHorizontal, Check, Copy, Download, FileUp, Pencil, Plus, Trash2 } from 'lucide-react';
 import { DEPTHS, SHELVES, shelfForDepth, type StudyDoc, type StudySummary } from '@sb/shared';
@@ -129,10 +130,17 @@ export function Studies() {
   const me = useMe();
   const navigate = useNavigate();
   const { list, reload } = useStudyList();
-  const [depth, setDepth] = useState(0);
+  const [params, setParams] = useSearchParams();
+  const remember = useListReturn();
+  const depth = DEPTHS.find(d => d.n === Number(params.get('depth')))?.n ?? 0;
+  function filter(key: string, value: string) {
+    const next = new URLSearchParams(params);
+    if (value) next.set(key, value); else next.delete(key);
+    setParams(next, { replace: true });
+  }
   const [create, setCreate] = useState(false);
   const [filters, setFilters] = useState(false);
-  const [query, setQuery] = useState('');
+  const query = params.get('q') ?? '';
   const resume = useNextSessions(list)[0];
   const matches = (s: StudySummary) => (!depth || s.depth === depth) &&
     [s.title, s.author, s.promise, ...(s.tags ?? [])].join(' ').toLowerCase().includes(query.trim().toLowerCase());
@@ -158,7 +166,7 @@ export function Studies() {
   }
 
   return (
-    <div className="page wide">
+    <div className="page wide" onClickCapture={remember}>
       <div className="row between mb"><h1>Studies</h1>
         <button className="btn small" onClick={() => setCreate(true)}><Plus />Create</button>
       </div>
@@ -174,7 +182,7 @@ export function Studies() {
       <div className="row between mt mb"><h2>Explore studies</h2>
         <button className="btn small" onClick={() => setFilters(true)}><SlidersHorizontal />{depth ? DEPTHS[depth - 1].name : 'Filters'}</button>
       </div>
-      <input className="input" type="search" placeholder="Find a study or topic" aria-label="Find a study or topic" value={query} onChange={e => setQuery(e.target.value)} />
+      <input className="input" type="search" placeholder="Find a study or topic" aria-label="Find a study or topic" value={query} onChange={e => filter('q', e.target.value)} />
       <Sheet title="Create a study" open={create} onClose={() => setCreate(false)}>
         <div className="row wrap">
           <label className="btn">
@@ -186,7 +194,7 @@ export function Studies() {
       </Sheet>
       <Sheet title="Filter by depth" open={filters} onClose={() => setFilters(false)}>
         <p className="quiet mb">Each study is rated by how deep it goes, from ankle deep to waters to swim in (Ezekiel 47:3-5).</p>
-        <Seg label="Depth"  value={depth} onChange={v => { setDepth(v); setFilters(false); }} items={[{ id: 0, label: 'All depths' }, ...DEPTHS.map((d) => ({ id: d.n, label: d.name }))]} />
+        <Seg label="Depth"  value={depth} onChange={v => { filter('depth', v ? String(v) : ''); setFilters(false); }} items={[{ id: 0, label: 'All depths' }, ...DEPTHS.map((d) => ({ id: d.n, label: d.name }))]} />
       </Sheet>
       {list && !visible.length && <p className="quiet mt">No matching studies. Try another topic or depth.</p>}
       {!list && <Lines />}

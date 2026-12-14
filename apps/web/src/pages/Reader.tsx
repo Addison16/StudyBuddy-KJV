@@ -1,11 +1,11 @@
 // The reader: Scripture first. Tapping a verse opens a slim bar of highlighters and markers beside it;
 // a note opens over the text with its verse pinned on top.
 import { lazy, Suspense, Fragment, memo, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { Link, useLocation, useNavigate, useParams } from 'react-router';
+import { Link, useLocation, useNavigate, useNavigationType, useParams } from 'react-router';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { LayoutGrid, BookOpen, BookOpenText, ChevronDown, ChevronLeft, ChevronRight, Hourglass, Languages, MapPin, Network, NotebookPen, PanelRight, Pause, ScrollText, Tags, Volume2, AlignLeft, List, TriangleAlert } from 'lucide-react';
 import {
-  parseRef, vBook, vChapter, APOCRYPHA, APOCRYPHA_BY_ID, APOCRYPHA_CAUTION, apocryphaIn, apocryphaMissing, editionWithBook, BOOKS, BOOK_BY_ID, eventsInChapter, fmtYear, FLAG_ADD, FLAG_ND, FLAG_WJ, bookByNumber, diffWords, editionById, formatPassage, isApocrypha, isPart, placePart, rawText, readerPath, segmentTokens, tokenText, vid, vVerse, verseText,
+  notePassages, noteOverlaps, type NoteRange, parseRef, vBook, vChapter, APOCRYPHA, APOCRYPHA_BY_ID, APOCRYPHA_CAUTION, apocryphaIn, apocryphaMissing, editionWithBook, BOOKS, BOOK_BY_ID, eventsInChapter, fmtYear, FLAG_ADD, FLAG_ND, FLAG_WJ, bookByNumber, diffWords, editionById, formatPassage, isApocrypha, isPart, placePart, rawText, readerPath, segmentTokens, tokenText, vid, vVerse, verseText,
   type ApocryphaBook, type DiffPart, type PartMark, type Segment, type Book, type Chapter, type Edition, type Token,
 } from '@sb/shared';
 import { fmtBytes } from '../lib/api';
@@ -28,7 +28,7 @@ import { useTimeline } from '../lib/timeline';
 import { chapterAct, logActs, logFirst } from '../lib/game';
 
 import type { NoteClose } from './NoteEditor';
-import { PlanGuide } from '../components/PlanGuide';
+import { PlanGuide, usePlanReading } from '../components/PlanGuide';
 
 const loadEditor = () => import('./NoteEditor');
 const NoteEditor = lazy(loadEditor);
@@ -55,6 +55,10 @@ export function Reader() {
   const location = useLocation();
   const query = new URLSearchParams(location.search);
   const noteId = query.get('note');
+  const navType = useNavigationType();
+  const returning = useMemo<{ tab: PanelTab; verse: number; y: number } | undefined>(
+    () => navType === 'POP' ? history.state?.studyReturn : undefined, [location.key, navType]);
+  const rangeEnd = Number(query.get('end')) || 0;
   const lookup = !!location.state?.lookup || !!noteId || query.has('plan');
   const closeNote = useRef<NoteClose | null>(null);
   const [appearance, setAppearance] = useState(false);
@@ -100,12 +104,13 @@ export function Reader() {
     setSelection((s) => s.picked.length ? { ...s, picked: [] } : s);
   }, []);
   const sidePanelRef = useRef<HTMLElement>(null);
-  const [noteFor, setNoteFor] = useState<{ v: number; end: number; id?: string } | null>(null);
+  const [noteFor, setNoteFor] = useState<NoteRange & { id?: string } | null>(null);
   const [word, setWord] = useState<{ text: string; strongs?: string; verse: number } | null>(null);
   const [picture, setPicture] = useState<{ text: string; ref: string } | null>(null);
-  const [panel, setPanel] = useState<PanelTab | null>(null);
+  const [panel, setPanel] = useState(false);
+  const sideOk = wide && prefs.tools === 'full' && !apocrypha;
   // A study panel tab asked for from the reader's tool row, and the verse it was asked for.
-  const [panelAt, setPanelAt] = useState<{ tab: PanelTab; verse: number; n: number } | null>(null);
+  const [panelAt, setPanelAt] = useState<{ tab: PanelTab; verse: number } | null>(null);
   // The verse whose notes are open from the note mark beside it.
   const [notePop, setNotePop] = useState<number | null>(null);
   const barRef = useRef<HTMLDivElement>(null);
@@ -123,6 +128,7 @@ export function Reader() {
   const bookmarks = useCollection<{ v: number }>('bookmarks');
   const notes = useCollection<Note>('notes');
   const base = book ? vid(book.n, ch, 0) : 0;
+  const reading = usePlanReading(query, base);
   const inChapter = useMemo(() => (highlights ?? []).filter((h) => h.v > base && h.v < base + 1000), [highlights, base]);
   const hlMap = useMemo(() => new Map(inChapter.filter((h) => !isPart(h)).map((h) => [h.v, h])), [inChapter]);
   // Highlights on part of a verse, by verse.
@@ -143,27 +149,31 @@ export function Reader() {
     const s = new Set<number>();
     for (const n of notes ?? []) {
       if (n.v <= base || n.v >= base + 1000) continue;
-      for (let v = n.v; v <= (n.end ?? n.v) && v < base + 1000; v++) s.add(v);
+      for (const run of notePassages(n)) {
+        for (let v = Math.max(run.start, base + 1); v <= run.end && v < base + 1000; v++) s.add(v);
+      }
     }
     return s;
   }, [notes, base]);
 
   const opened = useRef('');
   useEffect(() => {
-    setSelection({ picked: [], target: focusVerse });
-    setPanelAt(null);
-    setPanel(null);
+    if (returning) history.replaceState({ ...history.state, studyReturn: undefined }, '');
+    setSelection({ picked: [], target: returning ? vVerse(returning.verse) : focusVerse });
+    setPanelAt(returning ?? null);
+    setPanel(!!returning && !sideOk);
+    setWord(null);
     setTools(false);
     setNotePop(null);
     setNoteFor(null);
     opened.current = '';
-  }, [base, location.key, focusVerse]);
+  }, [base, location.key, focusVerse, returning]);
   useEffect(() => {
     if (!noteId || opened.current === location.key) return;
     const n = notes?.find(x => x.id === noteId && x.v > base && x.v < base + 1000);
     if (!n) return;
     opened.current = location.key;
-    setNoteFor({ id: n.id, v: n.v, end: n.end ?? n.v });
+    setNoteFor({ id: n.id, v: n.v, end: n.end, verses: n.verses });
   }, [notes, noteId, location.key, base]);
 
   // Resume using the visible passage only after the reader scrolls past a dismissed selection.
@@ -210,22 +220,41 @@ export function Reader() {
     };
   }, [book, chapter, ch, focusVerse, lookup]);
 
+  // The flash is part of render state so late highlights and notes cannot
+  // overwrite it when the reader first opens.
+  const [flashKey, setFlashKey] = useState<string | null>(null);
+  const flashStart = flashKey === location.key ? focusVerse : 0;
+  const flashEnd = flashStart ? Math.max(flashStart, rangeEnd) : 0;
+
   // Jump to a verse from a link, and let it glow for a moment.
   useEffect(() => {
     if (!chapter) return;
+    if (returning) {
+      window.scrollTo(0, returning.y);
+      return;
+    }
     if (focusVerse) {
       const el = document.getElementById(`v${focusVerse}`);
       if (el) {
         el.scrollIntoView({ block: 'center' });
-        el.classList.add('flash');
-        setTimeout(() => el.classList.remove('flash'), 1700);
+        setFlashKey(location.key);
+        const timer = setTimeout(() => setFlashKey(null), 1700);
+        return () => { clearTimeout(timer); setFlashKey(null); };
       }
     } else window.scrollTo(0, 0);
-  }, [chapter, focusVerse]);
+  }, [chapter, focusVerse, rangeEnd, returning, location.key]);
 
   const go = useCallback(
     (dir: 1 | -1) => {
       if (!book) return;
+      if (reading) {
+        const destination = dir < 0 ? reading.prevPath : reading.nextPath;
+        stopSpeaking();
+        if (destination) navigate(destination);
+        else if (dir > 0) document.getElementById('plan-guide')?.scrollIntoView({ block: 'center' });
+        else window.scrollTo(0, 0);
+        return;
+      }
       let b: Book = book;
       let c = ch + dir;
       // The Apocrypha is read in its own order, between Malachi and Matthew as the 1611 printed it.
@@ -248,9 +277,9 @@ export function Reader() {
         c = 1;
       }
       stopSpeaking();
-      navigate(`/read/${b.slug}/${c}`);
+      navigate(`/read/${b.slug}/${c}`, { state: lookup ? { lookup: true } : null });
     },
-    [book, ch, navigate, edition],
+    [book, ch, navigate, edition, lookup, reading],
   );
 
   // Arrow keys turn the page; a swipe does too, and the buttons below do the same.
@@ -340,9 +369,10 @@ export function Reader() {
   const selIds = sel.map((n) => base + n).sort((a, b) => a - b);
   const panelVerse = target ? base + target : panelAt?.verse ?? base + 1;
   useEffect(() => { sidePanelRef.current?.scrollTo(0, 0); }, [panelVerse]);
-  const sideOk = wide && prefs.tools === 'full' && !apocrypha;
+  const tab = panelAt?.tab ?? 'related';
+  const switchTab = (tab: PanelTab) => setPanelAt({ tab, verse: panelVerse });
   const showPanel = sideOk && prefs.panel;
-  const popNotes = notePop ? (notes ?? []).filter((n) => n.v <= base + notePop && (n.end ?? n.v) >= base + notePop).sort((a, b) => a.createdAt - b.createdAt) : [];
+  const popNotes = notePop ? (notes ?? []).filter((n) => noteOverlaps(n, base + notePop)).sort((a, b) => a.createdAt - b.createdAt) : [];
   // Anything open over the reader keeps its tools where they are.
   const covered = tools || appearance || !!sel.length || !!(noteFor && !showPanel) || !!panel || !!word || !!fnote || !!picture || picker || biblePicker || popNotes.length > 0;
   const [barHidden, showBar] = useAutoHide(barRef, prefs.readerBar !== 'pinned' && !!chapter, covered);
@@ -359,10 +389,10 @@ export function Reader() {
     const verse = base + (target || verseInView());
     if (closeNote.current && !await closeNote.current()) return;
     setTools(false);
-    setPanelAt({ tab, verse, n: Date.now() });
+    setPanelAt({ tab, verse });
     if (sideOk) {
       if (!prefs.panel) setPrefs({ panel: true });
-    } else setPanel(tab);
+    } else setPanel(true);
   }
   const kjv = packs.kjv;
 
@@ -488,7 +518,7 @@ export function Reader() {
               className={`icon-btn ${showPanel || panel ? 'active' : ''}`}
               onClick={() => {
                 if (showPanel) setPrefs({ panel: false });
-                else if (panel) setPanel(null);
+                else if (panel) setPanel(false);
                 else void openTool(panelAt?.tab ?? 'related');
               }}
               aria-label="Study panel"
@@ -500,21 +530,28 @@ export function Reader() {
         </div>
         {!apocrypha && (
           <div className="reader-dock" role="toolbar" aria-label="Study tools for the verse you are reading">
-            {DOCK.filter(t => ['related','words','notes'].includes(t.id)).map(({ id, label, Icon }) => (
+            {DOCK.filter(t => ['related','words','notes'].includes(t.id) || (wide && t.id === 'reference')).map(({ id, label, Icon }) => (
               <button
                 key={id}
                 type="button"
-                className={`dock-btn ${(showPanel ? (panelAt?.tab ?? 'related') === id && !noteFor : panel === id) ? 'on' : ''}`}
+                className={`dock-btn ${((showPanel || panel) && tab === id && !noteFor) ? 'on' : ''}`}
+                aria-pressed={(showPanel || panel) && tab === id && !noteFor}
                 onClick={() => openTool(id)}
               >
                 <Icon aria-hidden />{id === 'notes' ? 'Notes' : label}
               </button>
             ))}
-            <button className="dock-btn all-tools" onClick={() => setTools(true)}><LayoutGrid aria-hidden />Tools</button>
+            <button className={`dock-btn all-tools${(showPanel || panel) && !noteFor && !['related', 'words', 'notes', ...(wide ? ['reference'] : [])].includes(tab) ? ' on' : ''}`} onClick={() => setTools(true)}><LayoutGrid aria-hidden />Tools</button>
           </div>
         )}
         </div>
+        {reading && <div className="note-box mb row between wrap">
+          <span className="grow small"><strong>{reading.plan.name}</strong><br />
+            Day {reading.day + 1} of {reading.plan.days.length} · Reading {reading.part + 1} of {reading.refs.length}</span>
+          <Link className="small" to="/me/plans">Leave plan</Link>
+        </div>}
         {location.state?.fromStep && <button className="btn small mb" onClick={() => navigate(-1)}>← Back to {location.state.fromStep}</button>}
+        {location.state?.fromStudy && <button className="btn small mb" onClick={() => navigate(-1)}>← Back to study</button>}
         {lookup && !query.has('plan') && !noteId && !location.state?.fromStep &&
           <button className="btn small mb" onClick={() => navigate(location.pathname, { replace: true })}>Continue reading from here</button>}
         <AnimatePresence>
@@ -541,6 +578,7 @@ export function Reader() {
         <Hint id="reader-tap">Tap a verse to highlight it, bookmark it or write a note. Tap more verses to mark several at once. To mark just a few words, press and hold (or drag across them) and pick a color.</Hint>
         {compareEd ? (
           <CompareText
+            flashStart={flashStart} flashEnd={flashEnd}
             a={chapter}
             b={chapterB}
             edA={edition}
@@ -560,6 +598,7 @@ export function Reader() {
           />
         ) : (
         <ChapterText
+          flashStart={flashStart} flashEnd={flashEnd}
           chapter={chapter}
           book={book}
           ch={ch}
@@ -579,7 +618,7 @@ export function Reader() {
         />
         )}
         {!apocrypha && <ChapterEnd key={`${book.id}-${ch}`} book={book} ch={ch} chapter={chapter} />}
-        {query.has('plan') && <PlanGuide query={query} chapter={base} />}
+        {reading ? <PlanGuide reading={reading} /> :
         <nav className="chapter-nav"  aria-label="Chapters">
           <button className="btn" onClick={() => go(-1)} disabled={book.n === 1 && ch === 1}>
             <ChevronLeft /> Previous
@@ -587,7 +626,7 @@ export function Reader() {
           <button className="btn" onClick={() => go(1)} disabled={book.n === 66 && ch === book.chapters}>
             Next <ChevronRight />
           </button>
-        </nav>
+        </nav>}
       </div>
 
       {showPanel && (
@@ -595,7 +634,7 @@ export function Reader() {
           {noteFor ? (
             <Suspense fallback={<Lines />}><NoteEditor closeRef={closeNote} key={`${noteFor.v}-${noteFor.id ?? ''}`} target={noteFor} onClose={() => setNoteFor(null)} inline /></Suspense>
           ) : (
-            <StudyPanel book={book} ch={ch} verse={panelVerse} initial={panelAt?.tab ?? 'related'} nudge={panelAt?.n} onWord={onWord} onOpenNote={(n) => setNoteFor({ v: n.v, end: n.end ?? n.v, id: n.id })} />
+            <StudyPanel book={book} ch={ch} verse={panelVerse} tab={tab} onTab={switchTab} onWord={onWord} onOpenNote={(n) => setNoteFor({ v: n.v, end: n.end, verses: n.verses, id: n.id })} />
           )}
         </aside>
       )}
@@ -633,7 +672,8 @@ export function Reader() {
             onClose={clearSelection}
             onReference={() => void openTool('reference')}
             onNote={() => {
-              setNoteFor({ v: selIds[0], end: selIds[selIds.length - 1] });
+              const v = selIds[0], end = selIds[selIds.length - 1];
+              setNoteFor({ v, end, verses: end - v + 1 === selIds.length ? undefined : selIds });
               clearSelection();
             }}
             onReadNote={noteSet.has(panelVerse) ? () => openVerseNotes(target) : undefined}
@@ -677,8 +717,8 @@ export function Reader() {
         </Sheet>
       )}
       {!showPanel && (
-        <Sheet open={!!panel} onClose={() => setPanel(null)} title="Study panel">
-          <StudyPanel book={book} ch={ch} verse={panelVerse} initial={panel ?? 'related'} onWord={onWord} onOpenNote={(n) => { setPanel(null); setNoteFor({ v: n.v, end: n.end ?? n.v, id: n.id }); }} />
+        <Sheet open={!!panel} onClose={() => setPanel(false)} title="Study panel">
+          <StudyPanel book={book} ch={ch} verse={panelVerse} tab={tab} onTab={switchTab} onWord={onWord} onOpenNote={(n) => { setPanel(false); setNoteFor({ v: n.v, end: n.end, verses: n.verses, id: n.id }); }} />
         </Sheet>
       )}
       <Sheet open={!!word} onClose={() => setWord(null)} title={word?.text ?? 'Word'}>
@@ -691,7 +731,7 @@ export function Reader() {
             notes={popNotes}
             onEdit={(n) => {
               setNotePop(null);
-              setNoteFor({ v: n.v, end: n.end ?? n.v, id: n.id });
+              setNoteFor({ v: n.v, end: n.end, verses: n.verses, id: n.id });
             }}
             onNew={() => {
               setNotePop(null);
@@ -719,6 +759,7 @@ export function Reader() {
 /** The chapter in two Bibles, verse by verse: side by side on a wide screen, one under the other on a phone. Words that differ are marked in both. */
 function CompareText(p: {
   a: Chapter; b?: Chapter; edA: Edition; edB: Edition; loadingB: boolean; errorB?: string; book: Book; ch: number; sel: number[];
+  flashStart: number; flashEnd: number;
   hl: Map<number, Highlight>; parts: Map<number, PartMark[]>; bm: Set<number>; noted: Set<number>;
   onVerse: (n: number) => void; onNotes: (n: number) => void; onStop: () => void;
 }) {
@@ -779,7 +820,7 @@ function CompareText(p: {
           <div
             key={r.n}
             id={`v${r.n}`}
-            className={`compare-row ${p.sel.includes(r.n) ? 'sel' : ''} ${r.d && !r.d.same ? 'differs' : ''}`}
+            className={`compare-row ${r.n >= p.flashStart && r.n <= p.flashEnd ? 'flash' : ''} ${p.sel.includes(r.n) ? 'sel' : ''} ${r.d && !r.d.same ? 'differs' : ''}`}
             role="button"
             tabIndex={0}
             aria-pressed={p.sel.includes(r.n)}
@@ -988,6 +1029,7 @@ function VerseMarks({ n, bm, noted, onNotes }: { n: number; bm: boolean; noted: 
 
 interface TextProps {
   chapter: Chapter; book: Book; ch: number; layout: 'paragraph' | 'verse'; redLetters: boolean; sel: number[];
+  flashStart: number; flashEnd: number;
   hl: Map<number, Highlight>; parts: Map<number, PartMark[]>; bm: Set<number>; noted: Set<number>; wordsMode: boolean; edition: Edition;
   onVerse: (n: number) => void; onWord: (text: string, strongs: string | undefined, verse: number) => void; onNote: (note: string, n?: number) => void;
   /** Opens your notes on a verse, from the note mark beside it. */
@@ -1001,7 +1043,7 @@ const ChapterText = memo(function ChapterText(p: TextProps) {
     const n = i + 1;
     const id = base + n;
     const h = p.hl.get(id);
-    const cls = ['verse', h?.color ? `hl-${h.color}` : '', h?.underline ? 'ul' : '', p.sel.includes(n) ? 'sel' : '', p.parts.get(id)?.length ? 'has-parts' : ''].filter(Boolean).join(' ');
+    const cls = ['verse', n >= p.flashStart && n <= p.flashEnd ? 'flash' : '', h?.color ? `hl-${h.color}` : '', h?.underline ? 'ul' : '', p.sel.includes(n) ? 'sel' : '', p.parts.get(id)?.length ? 'has-parts' : ''].filter(Boolean).join(' ');
     const notes = notesByToken(v.f);
     const openMarginNote = (note: string) => p.onNote(note, n);
     const parts = p.parts.get(id);
