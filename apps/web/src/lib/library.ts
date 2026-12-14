@@ -7,7 +7,7 @@ import {
   type AnswerDoc, type BiblePack, type Edition, type PoolPassage, type Chapter, type StrongsEntry, type StudyDoc, type TemplateDoc,
 } from '@sb/shared';
 import { api, get } from './api';
-import { shared } from './db';
+import { packBytes, savePack, shared, type PackRow } from './db';
 
 export interface PackInfo { id: string; name: string; required: boolean; edition?: string; description: string; bytes: number; raw: number; sha256: string; license: string; credit: string; url?: string }
 export interface Content {
@@ -83,14 +83,14 @@ async function download(info: PackInfo): Promise<Blob> {
       }
     }
   }
-  await shared.packs.put({ id: info.id, sha256: info.sha256, bytes: loaded, gzip, blob, savedAt: Date.now() });
+  await savePack({ id: info.id, sha256: info.sha256, bytes: loaded, gzip, blob, savedAt: Date.now() });
   packState[info.id] = { status: 'ready' };
   emit();
   return blob;
 }
 
-async function unpack(row: { blob: Blob; gzip: boolean }): Promise<any> {
-  const buf = new Uint8Array(await row.blob.arrayBuffer());
+async function unpack(row: Pick<PackRow, 'blob' | 'gzip'>): Promise<any> {
+  const buf = await packBytes(row.blob);
   if (!row.gzip) return JSON.parse(strFromU8(buf));
   if (typeof DecompressionStream !== 'undefined') {
     const text = await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).text();

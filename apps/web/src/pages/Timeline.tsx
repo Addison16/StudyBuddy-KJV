@@ -42,14 +42,17 @@ function EraChart({ rows }: { rows: Row[] }) {
     {eras.slice(first, first + (small ? 7 : eras.length)).map(([start, label], offset) => {
       const i = first + offset;
       const slice = rows.filter(e => e.year >= start && e.year < (eras[i + 1]?.[0] ?? Infinity));
-      return <button key={start} aria-label={`${label} · ${slice.length} entries`} title={label} disabled={!slice.length}
+      return <button key={start} title={label} disabled={!slice.length}
         onClick={() => {
           const el = document.getElementById(`era-${start}`);
           el?.scrollIntoView({ block: 'start' }); el?.focus({ preventScroll: true });
         }}>
+        <strong className="sr-only">{label}. </strong>
         {tracks.map(t => {
           const count = slice.filter(t.test).length;
-          return <span key={t.label} style={{ background: count ? t.color : undefined }}>{count || ''}</span>;
+          return <span key={t.label} style={{ background: count ? t.color : undefined }}>
+            <b className="sr-only">{t.label} </b>{count || <b className="sr-only">0</b>}
+          </span>;
         })}
       </button>;
     })}

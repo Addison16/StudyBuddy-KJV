@@ -29,7 +29,7 @@ export interface PackRow {
   sha256: string;
   bytes: number;
   gzip: boolean;
-  blob: Blob;
+  blob: Blob | ArrayBuffer;
   savedAt: number;
 }
 
@@ -74,6 +74,22 @@ class SharedDb extends Dexie {
 }
 
 export const shared = new SharedDb();
+
+// Some WebKit sessions support IndexedDB but reject Blob values. Retry with the
+// same bytes, keeping existing offline downloads readable without a migration.
+export async function savePack(row: PackRow & { blob: Blob }) {
+  try {
+    await shared.packs.put(row);
+  } catch (error) {
+    const name = (error as Error).name;
+    if (name !== 'UnknownError' && name !== 'DataCloneError') throw error;
+    await shared.packs.put({ ...row, blob: await row.blob.arrayBuffer() });
+  }
+}
+
+export async function packBytes(blob: PackRow['blob']) {
+  return new Uint8Array(blob instanceof Blob ? await blob.arrayBuffer() : blob);
+}
 
 let current: UserDb | null = null;
 export function openUserDb(userId: string): UserDb {
