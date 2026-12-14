@@ -1,3 +1,4 @@
+import { StudyCover } from '../components/StudyCover';
 import { useEffect, useMemo, useState } from 'react';
 import { useListReturn } from '../lib/listReturn';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
@@ -100,29 +101,46 @@ export function useStudy(id: string | undefined, draft = false) {
   return { ...state, error };
 }
 
-function StudyCard({ s, progress, i }: { s: StudySummary; progress?: StudyProgress | null; i: number }) {
+function nextAction(action?: string) {
+  const labels: Record<string, string> = {
+    Read: 'Continue reading', Reflection: 'Resume reflection', Check: 'Answer question',
+    Teach: 'Continue lesson', Memorize: 'Practice verse', Pray: 'Continue prayer',
+    Act: 'Take the next step', 'Follow up': 'Review question',
+  };
+  return labels[action ?? ''] ?? 'Resume session';
+}
+
+function StudyCard({ s, next, i }: { s: StudySummary; next?: ReturnType<typeof useNextSessions>[number]; i: number }) {
+  const progress = useRecord<StudyProgress>('progress', s.id);
+  const done = progress?.done?.length ?? 0;
+  const step = next?.place;
+  const fraction = step && step.steps && !progress?.done.includes(step.session) ? step.step / step.steps : 0;
   const reduce = useReducedMotion();
   return (
     <motion.div initial={reduce ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 12) * 0.03, duration: 0.2 }}>
-      <Link to={`/studies/${s.id}`} className="card link study-card" style={{ height: '100%' }}>
-        <div className="row between"><DepthMeter depth={s.depth} /><ReviewBadge status={s.review} /></div>
-        <h3>{s.title}</h3>
+      <div className="card link study-card" style={{ height: '100%' }}>
+        <div className="study-heading">
+          <StudyCover id={s.id} />
+          <div>
+            <DepthMeter depth={s.depth} />
+            <h3><Link className="study-overview" to={`/studies/${s.id}`}>{s.title}</Link></h3>
+            <span className="tiny quiet">{s.sessions} session{s.sessions === 1 ? '' : 's'} · {s.minutes} min each</span>
+          </div>
+        </div>
         <p className="small quiet" style={{ margin: 0 }}>{s.promise}</p>
-        {progress?.done?.length ? <div className="progress"><i style={{ width: `${(progress.done.length / s.sessions) * 100}%` }} /></div> : null}
         <div className="meta">
-          <span>{s.sessions} session{s.sessions === 1 ? '' : 's'}</span>
-          <span>About {s.minutes} min each</span>
+          {s.review === 'draft' ? <span className="badge draft">Awaiting review</span> : <ReviewBadge status={s.review} />}
           {s.origin === 'user' && <span>By {s.author}</span>}
           {s.origin === 'user' && s.visibility === 'private' && (s.takedown ? <span className="badge down">Taken down</span> : <span className="badge">Private</span>)}
         </div>
-      </Link>
+        {next && <div className="tiny quiet">
+          Session {next.index + 1} of {s.sessions}{step && ` · Step ${step.step + 1} of ${step.steps}`}
+          <div className="progress"><i style={{ width: `${Math.min(100, 100 * (done + fraction) / s.sessions)}%` }} /></div>
+        </div>}
+        <Link className="study-cta" to={next?.url ?? (done === s.sessions ? `/studies/${s.id}` : `/studies/${s.id}/session/1`)}>{next ? nextAction(step?.action) : done === s.sessions ? 'Review study' : 'Start study'} <ArrowRight aria-hidden size={16} /></Link>
+      </div>
     </motion.div>
   );
-}
-
-function ProgressCard({ s }: { s: StudySummary }) {
-  const p = useRecord<StudyProgress>('progress', s.id);
-  return <StudyCard s={s} progress={p} i={0} />;
 }
 
 export function Studies() {
@@ -141,7 +159,8 @@ export function Studies() {
   const [create, setCreate] = useState(false);
   const [filters, setFilters] = useState(false);
   const query = params.get('q') ?? '';
-  const resume = useNextSessions(list)[0];
+  const continuing = useNextSessions(list);
+  const resume = continuing[0];
   const matches = (s: StudySummary) => (!depth || s.depth === depth) &&
     [s.title, s.author, s.promise, ...(s.tags ?? [])].join(' ').toLowerCase().includes(query.trim().toLowerCase());
   const visible = (list ?? []).filter(matches);
@@ -176,7 +195,7 @@ export function Studies() {
           <h2>{resume.place?.title ?? 'Continue your study'}</h2>
           {resume.place && <p className="small quiet">Step {resume.place.step + 1} of {resume.place.steps} · {resume.place.action}</p>}
           {resume.place && <div className="step-track" aria-hidden>{Array.from({ length: resume.place.steps }, (_, i) => <i key={i} className={i < resume.place!.step ? 'past' : i === resume.place!.step ? 'now' : ''} />)}</div>}
-          <Link className="btn primary" to={resume.url}>Continue {resume.place?.action.toLowerCase() ?? 'session'} <ArrowRight /></Link>
+          <Link className="btn primary" to={resume.url}>{nextAction(resume.place?.action)} <ArrowRight /></Link>
         </section>
       )}
       <div className="row between mt mb"><h2>Explore studies</h2>
@@ -202,7 +221,7 @@ export function Studies() {
       {mine.length > 0 && (
         <section className="shelf">
           <div className="shelf-head"><h2>Studies you wrote</h2></div>
-          <div className="cards">{mine.map((s, i) => <StudyCard key={s.id} s={s} i={i} />)}</div>
+          <div className="cards">{mine.map((s, i) => <StudyCard key={s.id} next={continuing.find(n => n.study.id === s.id)} s={s} i={i} />)}</div>
         </section>
       )}
 
@@ -212,7 +231,7 @@ export function Studies() {
         return (
           <section key={shelf.id} className="shelf">
             <div className="shelf-head"><h2>{shelf.name}</h2><p>{shelf.blurb}</p></div>
-            <div className="cards">{items.map((s) => <ProgressCard key={s.id} s={s} />)}</div>
+            <div className="cards">{items.map((s) => <StudyCard key={s.id} next={continuing.find(n => n.study.id === s.id)} s={s} i={0} />)}</div>
           </section>
         );
       })}
@@ -220,7 +239,7 @@ export function Studies() {
       <section className="shelf">
         <div className="shelf-head"><h2>Shared by others on this server</h2><p>Studies members have published for everyone.</p></div>
         {shared.length ? (
-          <div className="cards">{shared.map((s, i) => <StudyCard key={s.id} s={s} i={i} />)}</div>
+          <div className="cards">{shared.map((s, i) => <StudyCard key={s.id} next={continuing.find(n => n.study.id === s.id)} s={s} i={i} />)}</div>
         ) : (
           <p className="quiet small">{query || depth ? 'No shared studies match these filters.' : 'Studies shared with everyone will appear here.'}</p>
         )}

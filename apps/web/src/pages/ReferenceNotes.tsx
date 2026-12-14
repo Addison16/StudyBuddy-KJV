@@ -11,7 +11,9 @@ import { formatPassage, readerPath, vVerse, type Book, type NoteBody, type NoteE
 import { fmtBytes } from '../lib/api';
 import { bibleNow } from '../lib/library';
 import { MARGIN_SOURCE, NOTE_KINDS, notesFor, pickable, useNotesBook, useNotesSources } from '../lib/notes';
-import { setPrefs, usePrefs } from '../lib/prefs';
+import { PrivateNotes } from '../components/PrivateNotes';
+import { selectSource, useLocalEntries, useLocalSources } from '../lib/privateNotes';
+import { usePrefs } from '../lib/prefs';
 import { Lines } from '../components/ui';
 
 /** A note's paragraphs. Notes are data (plain, italic, bold and Bible-reference runs), never HTML. */
@@ -154,18 +156,39 @@ export function SourceCredit({ source }: { source: NotesSource }) {
   );
 }
 
+function Alternatives({ book, verse, sources }: { book: string; verse: number; sources: NotesSource[] }) {
+  const tsk = useNotesBook(sources.some(s => s.id === 'tsk') ? 'tsk' : null, book);
+  const gill = useNotesBook(sources.some(s => s.id === 'gill') ? 'gill' : null, book);
+  const links = tsk.data ? notesFor(tsk.data, verse).verse.flatMap(e => e.b.flat()).filter(r => typeof r !== 'string' && r[0] === 3).length : 0;
+  const commentary = gill.data && notesFor(gill.data, verse).verse.length;
+  return <div className="stack tight">
+    {!!links && <button className="btn small" onClick={() => void selectSource('tsk')}>Treasury · {links} cross-reference{links === 1 ? '' : 's'}</button>}
+    {!!commentary && <button className="btn small" onClick={() => void selectSource('gill')}>Read John Gill’s commentary</button>}
+  </div>;
+}
+
 export function ReferenceNotes({ book, ch, verse }: { book: Book; ch: number; verse: number }) {
   const prefs = usePrefs();
+  const { list, current } = useLocalSources();
+  const entries = useLocalEntries(current?.id, verse);
   const sources = useNotesSources();
   const visible = pickable(sources, prefs.shownNoteSets);
   // A set that is hidden (or was turned off in Settings) falls back to the margin notes.
-  const source = visible.find((s) => s.id === prefs.notesSource);
-  const id = source ? source.id : MARGIN_SOURCE.id;
+  const source = current ? undefined : visible.find((s) => s.id === prefs.notesSource);
+  const id = current?.id ?? source?.id ?? MARGIN_SOURCE.id;
   const { data, error, loading } = useNotesBook(source && source.kind !== 'books' ? id : null, book.id);
   const here = formatPassage({ start: verse, end: verse });
 
   let body: React.ReactNode;
-  if (id === MARGIN_SOURCE.id || !source) {
+  if (current) {
+    body = !entries ? <Lines /> : entries.length ? <div className="stack">
+      {entries.map((n, i) => <article className="local-note" key={i}>
+        <strong className="small">{formatPassage(n)}{n.heading && ` · ${n.heading}`}</strong>
+        <blockquote className="ref-quote">{n.text}</blockquote>
+        <small className="quiet">{current.author || n.author} · {current.title}</small>
+      </article>)}
+    </div> : <p className="quiet">{current.title} has no note on {here}. Choose another source above.</p>;
+  } else if (id === MARGIN_SOURCE.id || !source) {
     const c = bibleNow()?.text[book.id]?.[ch - 1];
     const v = c?.v[vVerse(verse) - 1];
     const list = [...(vVerse(verse) === 1 ? (c?.df ?? []).map(([, n]) => n) : []), ...(v?.f ?? []).map(([, n]) => n)];
@@ -177,7 +200,10 @@ export function ReferenceNotes({ book, ch, verse }: { book: Book; ch: number; ve
         })}
       </ul>
     ) : (
-      <p className="quiet">The translators printed no margin note on {here}.</p>
+      <div className="note-box small">
+        <p>No 1611 margin note is available for {here} in this edition.</p>
+        <Alternatives book={book.id} verse={verse} sources={visible} />
+      </div>
     );
   } else if (source.kind === 'books') {
     body = <p className="quiet">{source.short} is whole books to read, not notes on single verses. Open one below: each is a scan of the printed book, charts and all.</p>;
@@ -213,10 +239,14 @@ export function ReferenceNotes({ book, ch, verse }: { book: Book; ch: number; ve
 
   return (
     <div className="stack">
+      <h3 className="small reference-heading">{here}</h3>
       <label className="field">
         <span>Notes from</span>
-        <select className="select" value={id} onChange={(e) => setPrefs({ notesSource: e.target.value })} aria-describedby="notes-source-about">
+        <select className="select" value={id} onChange={(e) => void selectSource(e.target.value)} aria-describedby="notes-source-about">
           <option value={MARGIN_SOURCE.id}>{MARGIN_SOURCE.name}</option>
+          {!!list.length && <optgroup label="On this device">
+            {list.map(s => <option key={s.id} value={s.id}>{s.title}</option>)}
+          </optgroup>}
           {NOTE_KINDS.map(({ kind, label }) => {
             const group = visible.filter((s) => (s.kind ?? 'commentary') === kind);
             return group.length ? (
@@ -227,14 +257,14 @@ export function ReferenceNotes({ book, ch, verse }: { book: Book; ch: number; ve
           })}
         </select>
         <small id="notes-source-about">
-          {source ? <>{source.author}, <cite>{source.work}</cite>. {source.description}{source.coverage ? ` Covers ${source.coverage.replace(/ only$/, '')} only.` : ''}</> : MARGIN_SOURCE.description}
+          {current ? `${current.author || current.title} · ${current.count.toLocaleString()} notes on this device` : source ? <>{source.author}, <cite>{source.work}</cite>. {source.description}{source.coverage ? ` Covers ${source.coverage.replace(/ only$/, '')} only.` : ''}</> : MARGIN_SOURCE.description}
         </small>
       </label>
       {source?.caution && <SourceCaution text={source.caution} compact />}
-      <h3 className="small" style={{ margin: 0 }}>{here}</h3>
+      <PrivateNotes />
       {body}
       {source && <SourceDocuments source={source} />}
-      {source ? <SourceCredit source={source} /> : <p className="tiny quiet">From the 1611 translators, as printed in the 1769 text. Public domain.</p>}
+      {current ? null : source ? <SourceCredit source={source} /> : <p className="tiny quiet">From the 1611 translators, as printed in the 1769 text. Public domain.</p>}
     </div>
   );
 }

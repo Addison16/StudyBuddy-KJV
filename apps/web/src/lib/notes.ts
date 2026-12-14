@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react';
 import { gunzipSync, strFromU8 } from 'fflate';
 import { BOOKS, type NoteEntry, type NotesBook, type NotesSource } from '@sb/shared';
 import { get } from './api';
-import { shared } from './db';
+import { packBytes, savePack, shared, type PackRow } from './db';
 import { usePackState } from './library';
 
 /** The 1611 translators' margin notes are always available: they are part of the Bible download. */
@@ -56,8 +56,8 @@ async function fetchBook(source: string, book: string): Promise<Blob> {
   return await res.blob();
 }
 
-async function unpack(blob: Blob): Promise<NotesBook> {
-  const buf = new Uint8Array(await blob.arrayBuffer());
+async function unpack(blob: PackRow['blob']): Promise<NotesBook> {
+  const buf = await packBytes(blob);
   if (typeof DecompressionStream !== 'undefined') {
     return JSON.parse(await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
   }
@@ -75,12 +75,12 @@ export function loadNotesBook(source: string, book: string): Promise<NotesBook> 
       const info = (await notesSources()).find((s) => s.id === source)?.books[book];
       if (row) {
         if (info && info.sha256 !== row.sha256 && navigator.onLine) {
-          void fetchBook(source, book).then((blob) => shared.packs.put({ id, sha256: info.sha256, bytes: blob.size, gzip: true, blob, savedAt: Date.now() })).catch(() => undefined);
+          void fetchBook(source, book).then((blob) => savePack({ id, sha256: info.sha256, bytes: blob.size, gzip: true, blob, savedAt: Date.now() })).catch(() => undefined);
         }
         return unpack(row.blob);
       }
       const blob = await fetchBook(source, book);
-      await shared.packs.put({ id, sha256: info?.sha256 ?? '', bytes: blob.size, gzip: true, blob, savedAt: Date.now() });
+      await savePack({ id, sha256: info?.sha256 ?? '', bytes: blob.size, gzip: true, blob, savedAt: Date.now() });
       return unpack(blob);
     })();
     p.catch(() => memo.delete(id));
@@ -172,7 +172,7 @@ export async function downloadNotesSource(id: string) {
       const row = await shared.packs.get(rowId(id, b.id));
       if (!row || row.sha256 !== info.sha256) {
         const blob = await fetchBook(id, b.id);
-        await shared.packs.put({ id: rowId(id, b.id), sha256: info.sha256, bytes: blob.size, gzip: true, blob, savedAt: Date.now() });
+        await savePack({ id: rowId(id, b.id), sha256: info.sha256, bytes: blob.size, gzip: true, blob, savedAt: Date.now() });
         memo.delete(rowId(id, b.id));
       }
       loaded += info.bytes;

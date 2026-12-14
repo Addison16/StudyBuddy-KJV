@@ -762,11 +762,20 @@ mark.diff { background: color-mix(in srgb, var(--hl-sun) 45%, transparent); colo
 :root, [data-theme='parchment'] { --map-sea: #dfe8ea; --map-land: #f3ecdc; --map-coast: #b9ab90; --map-river: #8fb3c4; }
 [data-theme='sepia'] { --map-sea: #d8dccf; --map-land: #efe3c6; --map-coast: #b39f7c; --map-river: #8aa8b0; }
 [data-theme='night'] { --map-sea: #0f1b24; --map-land: #232833; --map-coast: #3d4554; --map-river: #2f5568; }
-.place-map { position: relative; height: 320px; border-radius: var(--r-card); overflow: hidden; background: var(--map-sea); border: 1px solid var(--line); touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+.place-map { position: relative; height: 320px; border-radius: var(--r-card); overflow: hidden; background: var(--map-sea); border: 1px solid var(--line); user-select: none; -webkit-user-select: none; cursor: grab; }
 .place-map:active { cursor: grabbing; }
 .place-map.in-panel { height: 260px; }
 .place-map.big { height: min(62vh, 640px); }
-.place-map svg { display: block; width: 100%; height: 100%; }
+.map-mode { display: none; }
+.place-map > svg { touch-action: pan-y pinch-zoom; -webkit-touch-callout: none; }
+.place-map.moving > svg { touch-action: none; }
+@media (any-pointer: coarse), (max-width: 680px) {
+  .map-mode { display: flex; gap: 6px; margin-block: 8px; }
+  .map-mode .btn { min-height: 44px; }
+  .place-map.big { height: min(52svh, 500px); }
+  .place-map .pm-controls .icon-btn { width: 44px; height: 44px; touch-action: manipulation; }
+}
+.place-map > svg { display: block; width: 100%; height: 100%; }
 .pm-land { fill: var(--map-land); stroke: var(--map-coast); stroke-width: 1px; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
 .pm-lake { fill: var(--map-sea); stroke: var(--map-coast); stroke-width: 0.8px; vector-effect: non-scaling-stroke; }
 .pm-river { fill: none; stroke: var(--map-river); stroke-width: 1.4px; vector-effect: non-scaling-stroke; stroke-linecap: round; stroke-linejoin: round; }
@@ -776,6 +785,7 @@ mark.diff { background: color-mix(in srgb, var(--hl-sun) 45%, transparent); colo
 .pm-place.unsure .pm-pin { fill: var(--raised); stroke: var(--accent); stroke-dasharray: 3 2; }
 .pm-place.on .pm-pin { fill: var(--text); stroke: var(--raised); stroke-dasharray: none; }
 .pm-label { font-family: var(--sans); font-weight: 600; fill: var(--text); paint-order: stroke; stroke: var(--map-land); stroke-width: 3px; vector-effect: non-scaling-stroke; stroke-linejoin: round; pointer-events: none; }
+.pm-place .pm-label { pointer-events: visiblePainted; }
 .pm-place.area .pm-label { font-family: var(--serif); font-style: italic; font-weight: 500; fill: var(--quiet); letter-spacing: 0.04em; }
 .pm-place.on .pm-label { fill: var(--accent); }
 .pm-controls { position: absolute; top: 8px; right: 8px; display: flex; flex-direction: column; gap: 4px; }

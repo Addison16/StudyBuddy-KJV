@@ -33,6 +33,10 @@ describe('the timeline', () => {
     expect(by('creates the heaven').year).toBe(-4004);
     expect(by('flood begins').am).toBe(1656);
     expect(by('Red Sea').year).toBe(-1491);
+    expect(by('Jesus is baptized').year).toBe(27);
+    expect(by('Jesus is crucified').am).toBe(4036);
+    expect(t.events.filter(e => e.year === 33).every(e => e.am === 4036)).toBe(true);
+    expect(t.events.every(e => e.year !== 0)).toBe(true);
     for (let i = 1; i < t.events.length; i++) expect(t.events[i].am).toBeGreaterThanOrEqual(t.events[i - 1].am);
   });
 });

@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
-import { CalendarCheck, GraduationCap, ChevronRight, ArrowRight, BookOpen, Check, Flag, Brain, MapPin, Hourglass } from 'lucide-react';
-import { BOOK_BY_ID, parseRef, parseRefList, readerPath } from '@sb/shared';
+import { CalendarCheck, GraduationCap, ChevronRight, ArrowRight, BookOpen, ScrollText, Check, Flag, Brain, MapPin, Hourglass } from 'lucide-react';
+import { BOOK_BY_ID, noteReference, type NoteRange, parseRef, parseRefList, readerPath } from '@sb/shared';
 import { passageVerses, useBible, useContent } from '../lib/library';
 import { useMe } from '../lib/session';
 import { patchRecord, useCollection } from '../lib/sync';
@@ -23,7 +23,7 @@ export function Home() {
   const { list } = useStudyList();
   const current = useNextSessions(list);
   const edition = editionById(usePrefs().edition);
-  const notes = useCollection<{ text: string; v: number }>('notes');
+  const notes = useCollection<NoteRange & { text: string }>('notes');
   const followups = useCollection<{ text: string; ref?: string; done: boolean; createdAt: number; noteId?: string }>('followups');
   const plans = useCollection<Plan>('plans');
   const memory = useCollection<{ ref: string; box: number; due: number }>('memory');
@@ -39,10 +39,11 @@ export function Home() {
   const due = dueMemory(memory ?? []);
   const hour = new Date().getHours();
   const greet = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
-  const firstTime = !last && !current.length;
+  const firstTime = !last && !current.length && !plans?.length;
+  const recent = notes?.filter(n => n.text).sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 3);
 
   return (
-    <div className="page">
+    <div className="page home-page">
       <div className="page-head">
         <div>
           <p className="eyebrow">{new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</p>
@@ -52,6 +53,8 @@ export function Home() {
 
       <Notices />
 
+      <div className="home-grid">
+      <div>
       <section className="reading-hero">
         <svg viewBox="0 0 358 160" aria-hidden preserveAspectRatio="xMaxYMax slice">
           <circle cx="283" cy="54" r="24" fill="#ffe2a6" />
@@ -70,6 +73,7 @@ export function Home() {
       </section>
       {firstTime && <Link className="small overview-link" to="/studies/meet-jesus">See all 21 sessions in the Gospel of John</Link>}
 
+      </div>
       <section className="next-section">
         <div className="section-head"><h2>Up next</h2><Link to="/me/plans" className="small">All plans</Link></div>
         <div className="destination-list">
@@ -80,7 +84,12 @@ export function Home() {
             if (day < 0) return <Link key={p.id} to="/me/plans"><Check /><strong>{plan.name} · Finished</strong></Link>;
             const today = plan.days[day];
             return <Link key={p.id} to={readingLink(plan.id, day, part, today[part])}><CalendarCheck aria-hidden />
-              <span className="grow"><strong>Resume {today[part]}</strong><small>Day {day + 1} of {plan.days.length} · {plan.name}</small></span><ChevronRight />
+              <span className="grow">
+                <strong>Resume {today[part]}</strong>
+                <small>Day {day + 1} of {plan.days.length}{today.length > 1 && ` · Reading ${part + 1} of ${today.length}`}</small>
+                <span className="progress plan-progress"><i style={{ width: `${100 * (p.done.length + part / today.length) / plan.days.length}%` }} /></span>
+                <small>{plan.name}</small>
+              </span><ChevronRight />
             </Link>;
           })}
           {!plans?.length && <Link to="/me/plans"><CalendarCheck /><span className="grow"><strong>Choose a reading plan</strong><small>Find a pace that fits your day</small></span><ChevronRight /></Link>}
@@ -93,6 +102,7 @@ export function Home() {
         </div>
       </section>
 
+      <div className="home-reading">
       {vodRef && (
         <section className="section">
           <p className="eyebrow">Verse for today</p>
@@ -113,11 +123,26 @@ export function Home() {
         </Link>
         <Link to="/timeline" className="card link row" style={{ marginTop: 8 }}>
           <Hourglass aria-hidden style={{ color: 'var(--accent)' }} />
-          <span className="grow"><strong>Bible timeline</strong><span className="small quiet" style={{ display: 'block' }}>From the creation to Paul in Rome, by Ussher's dates</span></span>
+          <span className="grow"><strong>Bible timeline</strong><span className="small quiet" style={{ display: 'block' }}>Trace Scripture and world history from Creation to today</span></span>
+          <ArrowRight aria-hidden />
+        </Link>
+        <Link to="/timeline?view=documents" className="card link row" style={{ marginTop: 8 }}>
+          <ScrollText aria-hidden style={{ color: 'var(--accent)' }} />
+          <span className="grow"><strong>Documents timeline</strong><span className="small quiet" style={{ display: 'block' }}>Examine inscriptions, scrolls and early Bibles</span></span>
           <ArrowRight aria-hidden />
         </Link>
       </section>
 
+      </div>
+      <div className="home-saved">
+      {!!recent?.length && <section className="section">
+        <div className="section-head"><h2>Recent notes</h2><Link className="small" to="/me/notes">All notes</Link></div>
+        <div className="destination-list">{recent.map(n =>
+          <Link key={n.id} to={readerPath(n.v) + '?note=' + encodeURIComponent(n.id)}>
+            <span className="grow"><strong>{noteReference(n)}</strong><small>{n.text.slice(0, 90)}{n.text.length > 90 && '…'}</small></span>
+            <ChevronRight aria-hidden />
+          </Link>)}</div>
+      </section>}
       <section className="section">
         <div className="section-head"><h2>Follow up</h2>{open.length > 0 && <Link to="/me/followups" className="small">See all</Link>}</div>
         {open.length === 0 ? (
@@ -139,6 +164,8 @@ export function Home() {
           </ul>
         )}
       </section>
+      </div>
+      </div>
       <Hint id="home-ask">Your highlights, notes and progress are saved on this device and copied to your server, so they follow you to every device you sign in on.</Hint>
     </div>
   );

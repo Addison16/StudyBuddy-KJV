@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import type { Timeline } from '@sb/shared';
 import { get } from './api';
 
-const KEY = 'sb-timeline';
+const KEY = 'sb-timeline-v2';
 let data: Timeline | null = null;
 let loading: Promise<Timeline | null> | null = null;
 
@@ -36,7 +36,7 @@ export function loadTimeline(): Promise<Timeline | null> {
       return data;
     },
   ));
-  return data ? Promise.resolve(data) : fresh;
+  return fresh;
 }
 
 export function useTimeline(): { timeline: Timeline | null; failed: boolean } {

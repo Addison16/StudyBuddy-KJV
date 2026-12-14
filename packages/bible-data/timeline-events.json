@@ -50,7 +50,7 @@
     { "ref": "Luke 1:13", "year": -6, "title": "The birth of John the Baptist is foretold" },
     { "ref": "Luke 2:7", "year": -5, "title": "Jesus Christ is born in Bethlehem" },
     { "ref": "Matthew 2:11", "year": -4, "title": "Wise men worship the young child" },
-    { "ref": "Matthew 3:16", "year": 26, "title": "Jesus is baptized" },
+    { "ref": "Matthew 3:16", "year": 27, "anchor": "Mt 3:16,17", "title": "Jesus is baptized" },
     { "ref": "John 2:9", "year": 30, "title": "Water made wine at Cana" },
     { "ref": "John 19:30", "year": 33, "title": "Jesus is crucified" },
     { "ref": "Matthew 28:6", "year": 33, "title": "He is risen" },

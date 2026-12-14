@@ -126,7 +126,7 @@ export default function MapPage() {
           )}
           {q.trim() && !found.length && <p className="small quiet">No place by that name.</p>}
           <PlaceMap outline={places.outline} places={shown} selected={pick} onSelect={select} zoomIn label={book && ch ? `Map of the places named in ${book.name} ${ch}` : 'Map of the Bible lands'} className="big" />
-          {chosen && <PlaceCard place={chosen} onClose={() => navigate(book && ch ? `/map?b=${book.id}&c=${ch}` : '/map', { replace: true })} />}
+          {chosen && <PlaceCard key={chosen.id} place={chosen} onClose={() => navigate(book && ch ? `/map?b=${book.id}&c=${ch}` : '/map', { replace: true })} />}
           {!chosen && (
             <ul className="chips-row" style={{ marginTop: 12 }} aria-label="Places on the map">
               {shown.map((p) => (
