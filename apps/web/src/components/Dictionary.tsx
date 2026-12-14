@@ -18,7 +18,7 @@ export function DictBodyView({ body, onTerm }: { body: DictBody; onTerm: (key: s
             if (r[0] === 1) return <em key={j}>{r[1]}</em>;
             if (r[0] === 2) return <strong key={j}>{r[1]}</strong>;
             if (r[0] === 4) return <button key={j} type="button" className="reflink" onClick={() => onTerm(r[2])}>{r[1]}</button>;
-            return <Link key={j} className="reflink" to={readerPath(r[2])} title={formatPassage({ start: r[2], end: r[3] })}>{r[1]}</Link>;
+            return <Link key={j} className="reflink" state={{ lookup: true, fromStudy: true }} to={readerPath(r[2])} title={formatPassage({ start: r[2], end: r[3] })}>{r[1]}</Link>;
           })}
         </p>
       ))}

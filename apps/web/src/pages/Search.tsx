@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { BOOKS, formatPassage, formatVerse, parseRef, readerPath } from '@sb/shared';
+import { BOOKS, noteReference, noteOverlaps, formatPassage, formatVerse, parseRef, readerPath, vVerse, vBook, vChapter, verseCount, type Passage } from '@sb/shared';
 import { BookOpen, ArrowRight, History } from 'lucide-react';
 import { useListReturn } from '../lib/listReturn';
 import { useMe } from '../lib/session';
@@ -8,6 +8,12 @@ import { passageVerses, searchBible, useBible, useContent } from '../lib/library
 import { useCollection } from '../lib/sync';
 import { Lines, Tabs, useDebounced, useTitle } from '../components/ui';
 import type { Note } from './ReaderTools';
+
+function passageLink(p: Passage) {
+  if (p.end <= p.start || vBook(p.start) !== vBook(p.end) || vChapter(p.start) !== vChapter(p.end) ||
+    (vVerse(p.start) === 1 && vVerse(p.end) === verseCount(vBook(p.start), vChapter(p.start)))) return readerPath(p.start);
+  return `${readerPath(p.start)}${vVerse(p.start) === 1 ? '/1' : ''}?end=${vVerse(p.end)}`;
+}
 
 function Mark({ text, q }: { text: string; q: string }) {
   const words = q.toLowerCase().replace(/"/g, ' ').split(/\s+/).filter((w) => w.length > 1);
@@ -26,8 +32,10 @@ export function Search() {
   const tab = (params.get('in') ?? 'bible') as 'bible' | 'studies' | 'notes';
   const testament = (params.get('testament') ?? '') as 'OT' | 'NT' | '';
   const book = Number(params.get('book')) || 0;
+  const limit = Math.min(31102, Math.max(50, Number(params.get('limit')) || 50));
   function update(values: Record<string, string>) {
     const next = new URLSearchParams(params);
+    if (!('limit' in values)) next.delete('limit');
     for (const [key, value] of Object.entries(values)) value ? next.set(key, value) : next.delete(key);
     setParams(next, { replace: true });
   }
@@ -45,8 +53,8 @@ export function Search() {
   const asRef = parseRef(q);
   const textQuery = asRef ? '' : dq;
   const preview = bible && asRef ? passageVerses(bible, asRef, 4) : [];
-  const bibleRes = useMemo(() => (bible && textQuery.trim().length > 1 ? searchBible(bible, textQuery, { testament: testament || undefined, book: book || undefined }) : null), [bible, textQuery, testament, book]);
-  const noteRes = (notes ?? []).filter((n) => asRef ? n.v <= asRef.end && (n.end ?? n.v) >= asRef.start : dq.trim().length > 1 && (n.text.toLowerCase().includes(dq.toLowerCase()) || n.tags?.some((t) => t.toLowerCase() === dq.toLowerCase())));
+  const bibleRes = useMemo(() => (bible && textQuery.trim().length > 1 ? searchBible(bible, textQuery, { testament: testament || undefined, book: book || undefined }, limit) : null), [bible, textQuery, testament, book, limit]);
+  const noteRes = (notes ?? []).filter((n) => asRef ? noteOverlaps(n, asRef.start, asRef.end) : dq.trim().length > 1 && (n.text.toLowerCase().includes(dq.toLowerCase()) || n.tags?.some((t) => t.toLowerCase() === dq.toLowerCase())));
   const overlaps = (ref: string) => {
     const passage = parseRef(ref);
     return passage && asRef && passage.start <= asRef.end && passage.end >= asRef.start;
@@ -68,18 +76,18 @@ export function Search() {
           const entered = parseRef(new FormData(e.currentTarget).get('q')?.toString() ?? '');
           if (entered) {
             rememberRef(formatPassage(entered));
-            navigate(readerPath(entered.start), { state: { lookup: true } });
+            navigate(passageLink(entered), { state: { lookup: true } });
           }
         }}
       >
-        <input className="input" style={{ fontSize: 18, minHeight: 52 }} type="search" name="q" autoFocus={!q} placeholder="Search the Bible, or type a reference like John 3:16" value={q} onChange={e => update({ q: e.target.value, in: '' })} aria-label="Search" />
+        <input className="input" style={{ fontSize: 18, minHeight: 52 }} type="search" name="q" autoFocus={!q} placeholder="Search the Bible, or type a reference like John 3:16" value={q} onChange={e => update({ q: e.target.value })} aria-label="Search" />
       </form>
       {asRef && (
         <section className="card mt passage-preview">
           <p className="eyebrow">KJV passage</p>
           <h2>{formatPassage(asRef)}</h2>
           <p className="passage">{preview.slice(0, 3).map(v => v.text).join(' ')}{preview.length > 3 ? ' …' : ''}</p>
-          <Link className="btn primary" state={{ lookup: true }} onClick={() => rememberRef(formatPassage(asRef))} to={readerPath(asRef.start)}>
+          <Link className="btn primary" state={{ lookup: true }} onClick={() => rememberRef(formatPassage(asRef))} to={passageLink(asRef)}>
             <BookOpen /> Open in reader <ArrowRight />
           </Link>
         </section>
@@ -95,6 +103,9 @@ export function Search() {
         <button onClick={() => update({ in: tab === 'notes' ? '' : 'notes' })} aria-expanded={tab === 'notes'}>My notes ({noteRes.length})</button>
         <button onClick={() => update({ in: tab === 'studies' ? '' : 'studies' })} aria-expanded={tab === 'studies'}>Studies and answers ({studyRes.length + answerRes.length})</button>
       </div>}
+      {!asRef && <Link className="btn small mb" to={`/dictionary${q.trim() ? `?q=${encodeURIComponent(q.trim())}` : ''}`}>
+        <BookOpen aria-hidden /> Bible dictionaries <ArrowRight aria-hidden />
+      </Link>}
       {tab === 'bible' && !asRef && (
         <>
           <div className="row wrap mb">
@@ -110,16 +121,18 @@ export function Search() {
           </div>
           {!bible && <Lines />}
           {dq.trim().length < 2 && <p className="quiet small">Every word you type must appear in the verse. Put words in "quotes" to find them together.</p>}
-          {bibleRes && bibleRes.total === 0 && <p className="quiet">No verses contain all of those words.</p>}
+          {bibleRes && bibleRes.total === 0 && <p className="quiet">{/[a-z0-9]/i.test(dq) ? 'No verses contain all of those words.' : 'Enter a word or a Bible reference.'}</p>}
           <div className="verse-list" aria-live="polite">
-            {bibleRes?.results.slice(0, 300).map((r) => (
+            {bibleRes?.results.map((r) => (
               <div key={r.id} className="item">
                 <Link className="ref" state={{ lookup: true }} onClick={() => rememberRef(formatVerse(r.id))} to={readerPath(r.id)}>{formatVerse(r.id)}</Link>
                 <div className="text"><Mark text={r.text} q={dq} /></div>
               </div>
             ))}
           </div>
-          {bibleRes && bibleRes.total > 300 && <p className="quiet small mt">Showing the first 300 of {bibleRes.total}. Add a word or choose a book to narrow it.</p>}
+          {bibleRes && bibleRes.total > limit && <button className="btn block mt" onClick={() => update({ limit: String(limit + 50) })}>
+            Show more verses · {limit} of {bibleRes.total}
+          </button>}
         </>
       )}
       {tab === 'notes' && (
@@ -128,7 +141,7 @@ export function Search() {
             <li key={n.id}>
               <Link className="list-item" to={readerPath(n.v) + '?note=' + encodeURIComponent(n.id)}>
                 <span className="stack tight grow">
-                  <strong className="small">{formatPassage({ start: n.v, end: n.end ?? n.v })}</strong>
+                  <strong className="small">{noteReference(n)}</strong>
                   <span className="small quiet"><Mark text={n.text.slice(0, 200)} q={dq} /></span>
                 </span>
               </Link>
@@ -148,7 +161,6 @@ export function Search() {
           {!!q && studyRes.length + answerRes.length === 0 && <li className="quiet">No matching studies or answers.</li>}
         </ul>
       )}
-      <p className="small mt"><Link to={`/dictionary${q.trim() ? `?q=${encodeURIComponent(q.trim())}` : ''}`}>Look up a person, place or subject in Bible dictionaries</Link></p>
       {!!recent.length && <div className="row wrap mt small"><History aria-hidden size={16} />Recent
         {recent.map(ref => <button key={ref} className="chip" onClick={() => update({ q: ref, in: '' })}>{ref}</button>)}
       </div>}

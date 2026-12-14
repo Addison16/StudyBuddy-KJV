@@ -48,7 +48,8 @@
       "id": "cross-references",
       "file": "cross-references.zip",
       "url": "https://a.openbible.info/data/cross-references.zip",
-      "sha256": "ec8144fd34f09d0f4790f1ea13f38a61d3e9d2ac98852343a9f2647c9781d85f",
+      "local": "snapshots/cross-references.zip",
+      "sha256": "ab02b3c0e5d53cdeafcf7328026dddfd75ca3be661f6e61d8e3bb26f940decd8",
       "license": "CC BY 4.0",
       "credit": "Cross references from OpenBible.info, drawn mainly from the Treasury of Scripture Knowledge"
     },

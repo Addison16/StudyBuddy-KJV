@@ -76,7 +76,7 @@ export function RefText({ text, onRef }: { text: string; onRef?: (p: Passage, la
     if (r.index < at) return;
     out.push(text.slice(at, r.index));
     out.push(
-      <button key={i} type="button" className="reflink" onClick={() => (onRef ? onRef(r.passage!, r.text) : navigate(readerPath(r.passage!.start)))}>
+      <button key={i} type="button" className="reflink" onClick={() => (onRef ? onRef(r.passage!, r.text) : navigate(readerPath(r.passage!.start), { state: { lookup: true } }))}>
         {r.text}
       </button>,
     );
@@ -336,7 +336,14 @@ export function Tabs<T extends string>({ value, onChange, items, label }: { valu
     return () => { el.removeEventListener('scroll', update); ro?.disconnect(); };
   }, [items.length]);
   useEffect(() => {
-    ref.current?.querySelector<HTMLElement>('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    // Scroll only the horizontal strip. scrollIntoView also moves the chapter
+    // when a sticky panel sits inside the reader's scroll padding.
+    const strip = ref.current;
+    const tab = strip?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!strip || !tab) return;
+    const outer = strip.getBoundingClientRect(), inner = tab.getBoundingClientRect();
+    if (inner.left < outer.left) strip.scrollLeft += inner.left - outer.left;
+    else if (inner.right > outer.right) strip.scrollLeft += inner.right - outer.right;
   }, [value]);
   return (
     <div className="tabs" role="tablist" aria-label={label} ref={ref}>
@@ -349,7 +356,7 @@ export function Tabs<T extends string>({ value, onChange, items, label }: { valu
             event.preventDefault();
             const i = (next + items.length) % items.length;
             onChange(items[i].id);
-            ref.current?.querySelectorAll<HTMLButtonElement>('[role=tab]')[i]?.focus();
+            ref.current?.querySelectorAll<HTMLButtonElement>('[role=tab]')[i]?.focus({ preventScroll: true });
           }} onClick={() => onChange(it.id)}>
           {it.label}
         </button>
