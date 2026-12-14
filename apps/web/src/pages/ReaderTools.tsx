@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { motion, useReducedMotion } from 'motion/react';
 import {
-  Ellipsis, Bookmark, Image as ImageIcon, HandHeart, Copy, Flag, NotebookPen, Share2, Sparkles, Trash2, Underline, X, Network, Languages, StickyNote,
+  Ellipsis, Bookmark, Image as ImageIcon, HandHeart, Copy, Flag, NotebookPen, Share2, Sparkles, Trash2, Underline, X, Network, Languages, StickyNote, ScrollText,
 } from 'lucide-react';
 import { HIGHLIGHT_COLORS, formatSelection, selectedPassages, editionById, partId, partsOverlapping, rawText, type Chapter, type PartMark, formatPassage, formatVerse, newId, readerPath, vBook, vChapter, vVerse, type BiblePack, type Book, type StrongsEntry } from '@sb/shared';
 import { bibleNow, passageVerses, relatedVerses, strongsEntry, useContent, verseTextOf } from '../lib/library';
@@ -24,10 +24,10 @@ const COLOR_NAMES: Record<string, string> = { sun: 'Sun', leaf: 'Leaf', sky: 'Sk
 // ---------------------------------------------------------------- the verse tool bar
 
 export function VerseTools(props: {
-  verses: number[]; hl: Map<number, Highlight>; bookmarked: boolean; aiEnabled: boolean;
+  verses: number[]; activeVerse: number; hl: Map<number, Highlight>; bookmarked: boolean; aiEnabled: boolean;
   /** Highlights on part of a verse, by verse. */
   parts?: Map<number, PartMark[]>;
-  onClose: () => void; onNote: () => void; onRelated: () => void; onWords: () => void;
+  onClose: () => void; onNote: () => void; onReference: () => void; onRelated: () => void; onWords: () => void;
   /** Opens the notes already written on the picked verse, when it has any. */
   onReadNote?: () => void;
   /** Make a picture of the verses: their words and their reference with the Bible's short name. */
@@ -35,7 +35,7 @@ export function VerseTools(props: {
   /** The Bible on screen, when it is not the KJV: copy and share use its text and name. Word meanings need the KJV's Strong's numbers. */
   edition?: { pack: BiblePack; short: string; strongs: boolean };
 }) {
-  const { verses, hl } = props;
+  const { verses, activeVerse, hl } = props;
   const reduce = useReducedMotion();
   const wide = useMedia('(min-width: 1024px)');
   const ask = useAsk();
@@ -62,7 +62,7 @@ export function VerseTools(props: {
         box.style.removeProperty('left');
         box.style.removeProperty('max-width');
       }
-      const last = document.getElementById(`v${vVerse(verses[verses.length - 1])}`);
+      const last = document.getElementById(`v${vVerse(activeVerse)}`);
       if (!last) return;
       const rect = last.getBoundingClientRect();
       const bottom = window.innerHeight - parseFloat(getComputedStyle(box).bottom) - box.offsetHeight - 12;
@@ -75,7 +75,7 @@ export function VerseTools(props: {
     observer.observe(box);
     window.addEventListener('resize', position);
     return () => { observer.disconnect(); window.removeEventListener('resize', position); };
-  }, [wide, selected, folded]);
+  }, [wide, selected, activeVerse, folded]);
 
   async function setHighlight(patch: Partial<Highlight>) {
     const before = verses.map((v) => [v, hl.get(v)] as const);
@@ -150,7 +150,12 @@ export function VerseTools(props: {
       transition={reduce ? { duration: 0.1 } : { type: 'spring', stiffness: 520, damping: 40, duration: 0.16 }}
     >
       <div className="row between">
-        <span className="ref grow">{ref}</span>
+        <span className="ref grow">{tooTall && verses.length === 1 ? formatVerse(activeVerse, 'short') : ref}</span>
+        {!folded && (
+          <button className="btn small ghost" onClick={props.onReference} aria-label={`Reference for ${formatVerse(activeVerse)}`}>
+            <ScrollText aria-hidden />{!tooTall && 'Reference'}
+          </button>
+        )}
         {(tooTall || folded) && <button className="btn small ghost" aria-expanded={!folded} onClick={() => setFolded(!folded)}>
           {folded ? 'Show tools' : 'Hide tools'}
         </button>}
@@ -402,9 +407,31 @@ export function StudyPanel({ book, ch, verse, initial = 'related', nudge, onWord
     if (tab !== 'related') return;
     setRelated(null);
     setRelErr(undefined);
-    relatedVerses(verse).then(setRelated, (e) => setRelErr((e as Error).message));
+    let live = true;
+    relatedVerses(verse).then(
+      (items) => { if (live) setRelated(items); },
+      (e) => { if (live) setRelErr((e as Error).message); },
+    );
+    return () => { live = false; };
   }, [verse, tab]);
   const chNotes = (notes ?? []).filter((n) => vBook(n.v) === book.n && vChapter(n.v) === ch).sort((a, b) => a.v - b.v);
+  const coversVerse = (n: Note) => n.v <= verse && (n.end ?? n.v) >= verse;
+  const here = chNotes.filter(coversVerse).sort((a, b) => Number(b.v === verse) - Number(a.v === verse));
+  const other = chNotes.filter((n) => !coversVerse(n));
+  const noteList = (items: typeof chNotes) => (
+    <ul className="list">
+      {items.map((n) => (
+        <li key={n.id}>
+          <button className="list-item btn ghost block" style={{ justifyContent: 'flex-start', textAlign: 'left', borderRadius: 0, height: 'auto', whiteSpace: 'normal' }} onClick={() => onOpenNote(n)}>
+            <span className="stack tight grow">
+              <strong className="small">{formatPassage({ start: n.v, end: n.end ?? n.v })}</strong>
+              <span className="small quiet">{n.text.slice(0, 160)}</span>
+            </span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
   const intro = content?.intros[book.id];
   const b = bibleNow();
   const words = useMemo(() => {
@@ -450,7 +477,7 @@ export function StudyPanel({ book, ch, verse, initial = 'related', nudge, onWord
           {related && related.length > 0 && <p className="tiny quiet mt">From OpenBible.info, drawn mainly from the Treasury of Scripture Knowledge.</p>}
         </div>
       )}
-      {tab === 'reference' && <ReferenceNotes book={book} ch={ch} verse={verse} />}
+      {tab === 'reference' && <ReferenceNotes key={verse} book={book} ch={ch} verse={verse} />}
       {tab === 'topics' && <VerseTopics verse={verse} />}
       {tab === 'places' && <PlacesTab book={book} ch={ch} />}
       {tab === 'words' && words && (
@@ -475,20 +502,15 @@ export function StudyPanel({ book, ch, verse, initial = 'related', nudge, onWord
         </div>
       )}
       {tab === 'notes' && (
-        <div>
-          {!chNotes.length && <p className="quiet">No notes in {book.name} {ch} yet. Tap a verse, then Note.</p>}
-          <ul className="list">
-            {chNotes.map((n) => (
-              <li key={n.id}>
-                <button className="list-item btn ghost block" style={{ justifyContent: 'flex-start', textAlign: 'left', borderRadius: 0, height: 'auto', whiteSpace: 'normal' }} onClick={() => onOpenNote(n)}>
-                  <span className="stack tight grow">
-                    <strong className="small">{formatPassage({ start: n.v, end: n.end ?? n.v })}</strong>
-                    <span className="small quiet">{n.text.slice(0, 160)}</span>
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
+        <div className="stack">
+          <h3 className="small">Notes on {formatVerse(verse)}</h3>
+          {here.length ? noteList(here) : <p className="quiet">No notes on this verse yet. Tap the verse, then Note.</p>}
+          {other.length > 0 && (
+            <details key={verse} className="ref-intro">
+              <summary>Other notes in {book.name} {ch} ({other.length})</summary>
+              {noteList(other)}
+            </details>
+          )}
         </div>
       )}
       {tab === 'intro' && (
