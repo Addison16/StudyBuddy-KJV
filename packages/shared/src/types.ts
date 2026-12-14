@@ -386,11 +386,11 @@ export type HighlightColor = (typeof HIGHLIGHT_COLORS)[number];
 // ---------- AI ----------
 
 export const AI_PROVIDER_KINDS = {
-  openrouter: { label: 'OpenRouter', baseUrl: 'https://openrouter.ai/api/v1', api: 'openai', needsKey: true, note: 'Sign in with one button. One account reaches models from many companies.' },
+  openrouter: { label: 'OpenRouter', baseUrl: 'https://openrouter.ai/api/v1', api: 'openai', needsKey: true, note: 'Paste a key from OpenRouter. Requests use your OpenRouter account.' },
   anthropic: { label: 'Anthropic (Claude)', baseUrl: 'https://api.anthropic.com', api: 'anthropic', needsKey: true, note: 'Paste an API key from console.anthropic.com. Billed by Anthropic by use.' },
   openai: { label: 'OpenAI (GPT)', baseUrl: 'https://api.openai.com/v1', api: 'openai', needsKey: true, note: 'Paste an API key from platform.openai.com. Billed by OpenAI by use.' },
   google: { label: 'Google (Gemini)', baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', api: 'openai', needsKey: true, note: 'Keys come from Google AI Studio.' },
-  xai: { label: 'xAI (Grok)', baseUrl: 'https://api.x.ai/v1', api: 'openai', needsKey: true, note: 'Paste an API key from console.x.ai.' },
+  xai: { label: 'xAI (Grok)', baseUrl: 'https://api.x.ai/v1', api: 'openai', needsKey: true, note: 'Paste an API key from console.x.ai. This uses the xAI API account.' },
   mistral: { label: 'Mistral', baseUrl: 'https://api.mistral.ai/v1', api: 'openai', needsKey: true, note: 'Paste an API key from console.mistral.ai.' },
   deepseek: { label: 'DeepSeek', baseUrl: 'https://api.deepseek.com/v1', api: 'openai', needsKey: true, note: 'Paste an API key from platform.deepseek.com.' },
   ollama: { label: 'Ollama (local)', baseUrl: 'http://localhost:11434/v1', api: 'openai', needsKey: false, note: 'Enter the address of the machine running Ollama. Nothing leaves your network.' },

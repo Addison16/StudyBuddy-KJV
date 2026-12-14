@@ -1,7 +1,8 @@
+import { AiConnection } from '../components/AiConnection';
 import { Fragment, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { Copy, Download, EyeOff, KeyRound, Link2, Mail, Pencil, Plus, Trash2, Check, Undo2, UserPlus, X } from 'lucide-react';
-import { AI_PROVIDER_KINDS, type AiProviderKind, type Takedown } from '@sb/shared';
+import type { Takedown } from '@sb/shared';
 import { del, fmtBytes, fmtDate, get, patch, post, put } from '../lib/api';
 import { dayOf } from '@sb/shared';
 import { dayLabel } from '../lib/group';
@@ -17,10 +18,6 @@ export default function Admin() {
   const [params, setParams] = useSearchParams();
   const compact = useMedia('(max-width: 940px)');
   const tab = (params.get('tab') as Tab) || 'people';
-  useEffect(() => {
-    const r = params.get('openrouter');
-    if (r) toast(r === 'ok' ? 'OpenRouter is connected for everyone.' : 'OpenRouter sign-in did not finish. Please try again.');
-  }, [params]);
   if (me.user.role !== 'admin') return <div className="page"><h1>Admin</h1><p className="quiet">Only admins can open this page.</p></div>;
   return (
     <div className="page wide">
@@ -420,11 +417,6 @@ function AiAdmin() {
   const { refresh } = useSession();
   const [d, setD] = useState<{ server: AiProvider[]; settings: AiSettingsT } | null>(null);
   const [usage, setUsage] = useState<{ name: string; requests: number; tokensIn: number; tokensOut: number }[]>([]);
-  const [kind, setKind] = useState<AiProviderKind>('anthropic');
-  const [key, setKey] = useState('');
-  const [base, setBase] = useState('');
-  const [error, setError] = useState<unknown>();
-  const [busy, setBusy] = useState(false);
   const load = () => {
     void get<{ server: AiProvider[]; settings: AiSettingsT }>('/ai/providers').then(setD);
     void get<{ usage: typeof usage }>('/admin/ai/usage').then((r) => setUsage(r.usage));
@@ -435,23 +427,7 @@ function AiAdmin() {
     load();
     await refresh();
   }
-  async function add() {
-    setBusy(true);
-    setError(undefined);
-    try {
-      await post('/ai/providers', { scope: 'server', kind, apiKey: key || undefined, baseUrl: base || undefined });
-      setKey('');
-      load();
-      await refresh();
-      toast('Connected for everyone.');
-    } catch (e) {
-      setError(e);
-    } finally {
-      setBusy(false);
-    }
-  }
   if (!d) return <Lines />;
-  const k = AI_PROVIDER_KINDS[kind];
   return (
     <div className="stack">
       <div className="card stack">
@@ -469,20 +445,7 @@ function AiAdmin() {
           <h2>Shared connection</h2>
           {d.server.map((p) => <ProviderRow key={p.id} p={p} onChange={load} />)}
           {!d.server.length && <p className="quiet small">No shared connection yet.</p>}
-          <div className="card stack">
-            <a className="btn primary" style={{ alignSelf: 'flex-start' }} href="/api/v1/ai/openrouter/start?scope=server">Sign in with OpenRouter</a>
-            <label className="field">
-              <span>Or use a key from</span>
-              <select className="select" value={kind} onChange={(e) => setKind(e.target.value as AiProviderKind)}>
-                {Object.entries(AI_PROVIDER_KINDS).filter(([id]) => id !== 'openrouter').map(([id, v]) => <option key={id} value={id}>{v.label}</option>)}
-              </select>
-              <small>{k.note}</small>
-            </label>
-            {k.needsKey && <label className="field"><span>API key</span><input className="input" type="password" autoComplete="off" value={key} onChange={(e) => setKey(e.target.value)} /></label>}
-            {(!k.needsKey || !k.baseUrl) && <label className="field"><span>Address</span><input className="input" placeholder={k.baseUrl || 'https://'} value={base} onChange={(e) => setBase(e.target.value)} /></label>}
-            <ErrorBox error={error} />
-            <button className="btn" style={{ alignSelf: 'flex-start' }} disabled={busy || (k.needsKey && !key)} onClick={() => void add()}>{busy ? 'Checking…' : 'Connect for everyone'}</button>
-          </div>
+          <AiConnection scope="server" onConnected={load} />
         </>
       )}
       <h2 className="mt">Use in the last 30 days</h2>

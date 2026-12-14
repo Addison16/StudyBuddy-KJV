@@ -640,6 +640,15 @@ details.push > div { padding: 0 0 14px 22px; }
 /* ------------------------------------------------------------------ ask */
 
 .chat { display: flex; flex-direction: column; gap: 14px; }
+.ai-chats { background: linear-gradient(115deg, var(--tint), transparent), var(--raised); }
+.ai-chats .btn { flex-basis: 70px; padding-inline: 9px; }
+.ai-chats p, .ai-handoff p, .ai-connect p { margin: 0; }
+.ai-connect .seg button { flex: 1 1 auto; padding-inline: 8px; }
+.ai-connect summary, .ai-handoff summary { cursor: pointer; color: var(--accent); font-weight: 550; }
+.ai-connect details p { margin-top: 10px; }
+.ai-connect .btn, .ai-handoff .btn { white-space: normal; padding-inline: 12px; text-align: center; }
+.ai-handoff .btn { flex-basis: 130px; }
+.ai-handoff textarea[readonly] { font-size: 16px; }
 .msg { max-width: 92%; }
 .msg.me { align-self: flex-end; background: var(--tint); padding: 10px 14px; border-radius: 14px 14px 4px 14px; }
 .msg.ai { align-self: flex-start; }

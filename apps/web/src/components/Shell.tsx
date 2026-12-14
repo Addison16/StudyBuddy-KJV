@@ -60,7 +60,7 @@ export function Shell({ children }: { children: ReactNode }) {
           <Link to="/" className="brand"><Logo size={29} />{me?.server.serverName ?? 'Study Buddy'}</Link>
           <span className="spacer" />
           {!/^\/studies\/(new|[^/]+\/edit)$/.test(loc.pathname) && <SavePill />}
-          {me?.ai.enabled && (
+          {me && me.ai.mode !== 'off' && (
             <button className="icon-btn" aria-label="Ask" onClick={() => ask.open({})}>
               <Sparkles />
             </button>

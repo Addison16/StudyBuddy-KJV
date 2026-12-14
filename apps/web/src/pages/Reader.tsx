@@ -667,7 +667,7 @@ export function Reader() {
             hl={hlMap}
             parts={partMap}
             bookmarked={selIds.every((v) => bmSet.has(v))}
-            aiEnabled={!!me?.ai.enabled}
+            aiEnabled={!!me && me.ai.mode !== 'off'}
             edition={edition.id !== 'kjv' && shown.pack ? { pack: shown.pack, short: edition.short, strongs: edition.strongs } : undefined}
             onClose={clearSelection}
             onReference={() => void openTool('reference')}

@@ -3,11 +3,13 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useNavigate } from 'react-router';
 import { LoaderCircle, Send, Sparkles } from 'lucide-react';
 import { readerPath } from '@sb/shared';
+import { chatApps, type ChatApp } from '../lib/chat-apps';
+import { ChatAppQuestion } from '../components/ChatAppQuestion';
 import { streamPost } from '../lib/api';
 import { useSession } from '../lib/session';
 import { Prose, Sheet } from '../components/ui';
 
-type AskContext = { ref?: string; word?: { text: string; strongs?: string }; answerId?: string; mode?: 'chat' | 'explain' | 'word' | 'notes' | 'builder' | 'practice'; prompt?: string };
+type AskContext = { app?: ChatApp['id']; ref?: string; word?: { text: string; strongs?: string }; answerId?: string; mode?: 'chat' | 'explain' | 'word' | 'notes' | 'builder' | 'practice'; prompt?: string };
 let state: { open: boolean; ctx: AskContext; key: number } = { open: false, ctx: {}, key: 0 };
 const subs = new Set<() => void>();
 const set = (s: Partial<typeof state>) => {
@@ -28,16 +30,23 @@ export function AskPanel() {
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [input, setInput] = useState('');
   const [chatId, setChatId] = useState<string>();
+  const [target, setTarget] = useState('');
+  const ai = me?.ai;
+  const provider = ai?.providers.find((p) => `provider-${p.id}` === target);
+  const external = chatApps.find((c) => c.id === target);
+  const pending = msgs.some((m) => m.busy);
   const abort = useRef<AbortController | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!ask.isOpen) return;
+    const first = ai?.providers[0];
+    setTarget(ask.ctx.app ?? (first ? `provider-${first.id}` : chatApps[0].id));
     setMsgs([]);
     setChatId(undefined);
     const auto = ask.ctx.prompt ?? (ask.ctx.word ? `What does "${ask.ctx.word.text}" mean here?` : ask.ctx.mode === 'explain' && ask.ctx.ref ? `Help me understand ${ask.ctx.ref}.` : '');
-    setInput(auto);
-  }, [ask.key]); // eslint-disable-line react-hooks/exhaustive-deps
+    setInput(ask.isOpen ? auto : '');
+    return () => abort.current?.abort();
+  }, [ask.key, ask.isOpen, me?.user.id]);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: 'end', behavior: 'smooth' });
@@ -45,7 +54,7 @@ export function AskPanel() {
 
   async function send() {
     const text = input.trim();
-    if (!text) return;
+    if (!text || !provider || pending) return;
     setInput('');
     abort.current?.abort();
     const ctl = new AbortController();
@@ -55,7 +64,7 @@ export function AskPanel() {
     try {
       await streamPost(
         '/ai/chat',
-        { chatId, message: text, mode: ask.ctx.mode ?? (ask.ctx.word ? 'word' : 'chat'), context: { ref: ask.ctx.ref, word: ask.ctx.word, answerId: ask.ctx.answerId } },
+        { chatId, providerId: provider.id, message: text, mode: ask.ctx.mode ?? (ask.ctx.word ? 'word' : 'chat'), context: { ref: ask.ctx.ref, word: ask.ctx.word, answerId: ask.ctx.answerId } },
         (event, data) => {
           if (event === 'start') setChatId(data.chatId);
           else if (event === 'text') update((m) => ({ ...m, text: m.text + data.d, status: undefined }));
@@ -72,12 +81,28 @@ export function AskPanel() {
     }
   }
 
-  const ai = me?.ai;
   return (
     <Sheet open={ask.isOpen} onClose={ask.close} title={<span className="row"><Sparkles size={18} aria-hidden /> Ask</span>} label="Ask" wide>
-      {!ai?.enabled ? (
-        <p className="quiet">AI help is not connected. An admin can switch it on, or you can add your own key in Settings.</p>
-      ) : (
+      {!ai || ai.mode === 'off' ? <p className="quiet">AI help is switched off on this server.</p> : <>
+        <label className="field mb">
+          <span>Where do you want the reply?</span>
+          <select className="select" value={target} disabled={pending} onChange={(e) => {
+            setTarget(e.target.value);
+            // Never send one service the previous service's chat history.
+            setChatId(undefined);
+            setMsgs([]);
+          }}>
+            {!!ai.providers.length && <optgroup label="In the reader">
+              {ai.providers.map((p) => <option key={p.id} value={`provider-${p.id}`}>{p.label} · {p.shared ? 'Shared' : 'Personal'}{p.keyLast4 ? ` · ${p.keyLast4}` : ''}</option>)}
+            </optgroup>}
+            <optgroup label="Copy to your own chat">
+              {chatApps.map((app) => <option key={app.id} value={app.id}>{app.label} · Open separately</option>)}
+            </optgroup>
+          </select>
+        </label>
+        {external && <ChatAppQuestion key={ask.key} app={external} question={input} change={setInput} passage={ask.ctx.ref}
+          read={(verse) => { ask.close(); navigate(readerPath(verse)); }} />}
+        {provider && (
         <>
           {ask.ctx.ref && <p className="tiny quiet">Reading {ask.ctx.ref}. The passage goes with your question.</p>}
           <div className="chat" aria-live="polite">
@@ -134,13 +159,14 @@ export function AskPanel() {
                 }
               }}
             />
-            <button className="btn primary" type="submit" aria-label="Send" disabled={!input.trim()}>
+            <button className="btn primary" type="submit" aria-label="Send" disabled={!input.trim() || pending}>
               <Send />
             </button>
           </form>
-          {ai.mode === 'shared' && ai.providers.some((p) => p.shared) && <p className="tiny quiet">Shared key: {ai.usedToday} of {ai.dailyLimit} questions used today.</p>}
+          {provider.shared && <p className="tiny quiet">Shared key · {ai.usedToday} of {ai.dailyLimit} questions used today.</p>}
         </>
-      )}
+        )}
+      </>}
     </Sheet>
   );
 }

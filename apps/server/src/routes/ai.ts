@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { openRouterRoutes } from '../ai/openrouter';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { formatPassage, newId, parseRef } from '@sb/shared';
@@ -10,7 +10,7 @@ import { checkReferences } from '../ai/tools';
 import {
   aiStatusFor, createProvider, listModels, pickProvider, publicProvider, recordUsage, resolve, usageToday, type ProviderRow,
 } from '../ai/providers';
-import { HttpError, audit, forbidden, getSettings, notFound, now, parse, publicOrigin, saveSettings, token } from '../util';
+import { HttpError, audit, forbidden, getSettings, notFound, now, parse, saveSettings } from '../util';
 
 export async function aiRoutes(app: FastifyInstance) {
   app.get('/api/v1/ai/status', async (req) => aiStatusFor(requireUser(req)));
@@ -210,46 +210,5 @@ export async function aiRoutes(app: FastifyInstance) {
     }
   });
 
-  // ---------------------------------------------------------------- OpenRouter sign-in (OAuth with PKCE)
-
-  app.get('/api/v1/ai/openrouter/start', async (req, reply) => {
-    const u = requireUser(req);
-    const { scope = 'user' } = req.query as { scope?: 'user' | 'server' };
-    if (scope === 'server') requireAdmin(req);
-    else if (getSettings().ai.mode === 'off') throw new HttpError(400, 'ai_off', 'The admin has switched AI help off on this server.');
-    const state = token(16);
-    const verifier = token(48);
-    const challenge = createHash('sha256').update(verifier).digest('base64url');
-    run('DELETE FROM oauth_states WHERE created_at < ?', now() - 30 * 60 * 1000);
-    run('INSERT INTO oauth_states(state, user_id, verifier, scope, created_at) VALUES(?, ?, ?, ?, ?)', state, u.id, verifier, scope, now());
-    const callback = `${publicOrigin(req)}/api/v1/ai/openrouter/callback?state=${state}`;
-    const url = `https://openrouter.ai/auth?callback_url=${encodeURIComponent(callback)}&code_challenge=${challenge}&code_challenge_method=S256`;
-    return reply.redirect(url);
-  });
-
-  app.get('/api/v1/ai/openrouter/callback', async (req, reply) => {
-    const { code, state } = req.query as { code?: string; state?: string };
-    const st = state ? one<{ user_id: string; verifier: string; scope: 'user' | 'server'; created_at: number }>('SELECT * FROM oauth_states WHERE state = ?', state) : undefined;
-    const back = st?.scope === 'server' ? '/admin?tab=ai' : '/settings?tab=ai';
-    if (!code || !st || now() - st.created_at > 30 * 60 * 1000) return reply.redirect(`${back}&openrouter=failed`);
-    run('DELETE FROM oauth_states WHERE state = ?', state);
-    try {
-      const res = await fetch('https://openrouter.ai/api/v1/auth/keys', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ code, code_verifier: st.verifier, code_challenge_method: 'S256' }),
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const { key } = (await res.json()) as { key: string };
-      const row = await createProvider({ scope: st.scope, userId: st.user_id, kind: 'openrouter', apiKey: key, label: 'OpenRouter', test: true });
-      if (st.scope === 'server') {
-        const s = getSettings().ai;
-        saveSettings({ ai: { ...s, sharedProviderId: row.id, mode: s.mode === 'off' ? 'shared' : s.mode } });
-      }
-      return reply.redirect(`${back}&openrouter=connected`);
-    } catch (e) {
-      req.log.warn({ err: (e as Error).message }, 'openrouter exchange failed');
-      return reply.redirect(`${back}&openrouter=failed`);
-    }
-  });
+  openRouterRoutes(app);
 }
