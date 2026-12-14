@@ -140,6 +140,43 @@ try {
     }
   });
 
+  await step('study tools follow the last verse picked, even after closing the toolbar', async () => {
+    const sheet = page.locator('.sheet');
+    const close = async () => {
+      await page.keyboard.press('Escape');
+      await page.waitForSelector('[role=dialog]', { state: 'detached' });
+    };
+    const openReference = async (ref) => {
+      const peek = page.locator('.bar-peek');
+      if (await peek.isVisible()) await peek.click();
+      await page.click('.reader-dock .all-tools');
+      await page.locator('.add-menu').getByText('Reference', { exact: true }).click();
+      await sheet.getByRole('heading', { name: ref, exact: true }).waitFor();
+    };
+
+    await page.click('#v1');
+    await page.click('#v16');
+    await page.locator('.tools').getByRole('button', { name: 'Reference for John 3:16' }).click();
+    await sheet.getByRole('heading', { name: 'John 3:16', exact: true }).waitFor();
+    await sheet.getByRole('tab', { name: 'Words' }).click();
+    await sheet.getByText('Words in John 3:16.').waitFor();
+    await sheet.getByRole('tab', { name: 'Notes' }).click();
+    await sheet.getByRole('heading', { name: 'Notes on John 3:16' }).waitFor();
+    await close();
+
+    await page.click('[aria-label="Close tools"]');
+    await page.waitForSelector('.tools', { state: 'detached' });
+    await openReference('John 3:16');
+    await close();
+
+    await page.goto(`${BASE}/read/john/3/4`);
+    await page.waitForSelector('#v4');
+    await openReference('John 3:4');
+    await close();
+    await page.goto(`${BASE}/read/john/3`);
+    await page.waitForSelector('#v16');
+  });
+
   await step('copy only the selected verses and leave the text uncovered', async () => {
     await page.context().grantPermissions(['clipboard-write', 'clipboard-read']);
     await page.click('#v16');

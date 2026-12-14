@@ -1,6 +1,6 @@
 // The reader: Scripture first. Tapping a verse opens a slim bar of highlighters and markers beside it;
 // a note opens over the text with its verse pinned on top.
-import { lazy, Suspense, Fragment, memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { lazy, Suspense, Fragment, memo, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { LayoutGrid, BookOpen, BookOpenText, ChevronDown, ChevronLeft, ChevronRight, Hourglass, Languages, MapPin, Network, NotebookPen, PanelRight, Pause, ScrollText, Tags, Volume2, AlignLeft, List, TriangleAlert } from 'lucide-react';
@@ -94,7 +94,12 @@ export function Reader() {
   const chapterB: Chapter | undefined = compareEd && second.pack && book ? second.pack.text[book.id]?.[ch - 1] : undefined;
   useTitle(book ? `${book.name} ${ch}` : 'Read');
 
-  const [sel, setSel] = useState<number[]>([]);
+  // Keep the study verse when the toolbar closes. Only passage actions need Scripture order.
+  const [{ picked: sel, target }, setSelection] = useState({ picked: [] as number[], target: focusVerse });
+  const clearSelection = useCallback(() => {
+    setSelection((s) => s.picked.length ? { ...s, picked: [] } : s);
+  }, []);
+  const sidePanelRef = useRef<HTMLElement>(null);
   const [noteFor, setNoteFor] = useState<{ v: number; end: number; id?: string } | null>(null);
   const [word, setWord] = useState<{ text: string; strongs?: string; verse: number } | null>(null);
   const [picture, setPicture] = useState<{ text: string; ref: string } | null>(null);
@@ -130,23 +135,29 @@ export function Reader() {
   const { ranges: textSel, clear: clearTextSel } = useTextSelection(chapter, base);
   // Picking words closes the verse tools, so the highlighters for those words show.
   useEffect(() => {
-    if (textSel) setSel([]);
-  }, [textSel]);
+    const id = textSel?.[0]?.v;
+    if (id && id > base && id < base + 1000) setSelection({ picked: [], target: vVerse(id) });
+  }, [textSel, base]);
   const bmSet = useMemo(() => new Set((bookmarks ?? []).map((b) => b.v)), [bookmarks]);
   const noteSet = useMemo(() => {
     const s = new Set<number>();
-    for (const n of notes ?? []) if (n.v > base && n.v < base + 1000) s.add(n.v);
+    for (const n of notes ?? []) {
+      if (n.v <= base || n.v >= base + 1000) continue;
+      for (let v = n.v; v <= (n.end ?? n.v) && v < base + 1000; v++) s.add(v);
+    }
     return s;
   }, [notes, base]);
 
   const opened = useRef('');
   useEffect(() => {
-    setSel([]);
+    setSelection({ picked: [], target: focusVerse });
     setPanelAt(null);
+    setPanel(null);
+    setTools(false);
     setNotePop(null);
     setNoteFor(null);
     opened.current = '';
-  }, [base, location.key]);
+  }, [base, location.key, focusVerse]);
   useEffect(() => {
     if (!noteId || opened.current === location.key) return;
     const n = notes?.find(x => x.id === noteId && x.v > base && x.v < base + 1000);
@@ -154,6 +165,15 @@ export function Reader() {
     opened.current = location.key;
     setNoteFor({ id: n.id, v: n.v, end: n.end ?? n.v });
   }, [notes, noteId, location.key, base]);
+
+  // Resume using the visible passage only after the reader scrolls past a dismissed selection.
+  const followReading = useEffectEvent((verse: number) => {
+    if (!target || sel.length || textSel || panel || tools) return;
+    const rect = document.getElementById(`v${target}`)?.getBoundingClientRect();
+    if (rect && (rect.bottom <= 0 || rect.top >= window.innerHeight)) {
+      setSelection({ picked: [], target: verse });
+    }
+  });
 
   // Pin an explicit verse until the reader scrolls. A quick lookup never replaces their place.
   useEffect(() => {
@@ -163,6 +183,7 @@ export function Reader() {
     let timer: ReturnType<typeof setTimeout>;
     const save = () => {
       const verse = interacted ? verseInView() : focusVerse;
+      if (interacted) followReading(verse);
       if (verse === lastSaved || verse > chapter.v.length) return;
       lastSaved = verse;
       void putRecord('reading', 'last', { book: book.id, ch, verse, at: Date.now() });
@@ -240,15 +261,33 @@ export function Reader() {
       if (t.closest('input, textarea, [contenteditable], select, [role=tablist]') || e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === 'ArrowRight') go(1);
       if (e.key === 'ArrowLeft') go(-1);
-      if (e.key === 'Escape') setSel([]);
+      if (e.key === 'Escape') clearSelection();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [go]);
+  }, [go, clearSelection]);
   const touch = useRef<{ x: number; y: number; t: number } | null>(null);
 
-  const toggleVerse = useCallback((n: number) => setSel((s) => (s.includes(n) ? s.filter((x) => x !== n) : [...s, n].sort((a, b) => a - b))), []);
+  const toggleVerse = useCallback((n: number) => {
+    setSelection(({ picked }) => {
+      const next = picked.includes(n) ? picked.filter((x) => x !== n) : [...picked, n];
+      return { picked: next, target: next.at(-1) ?? n };
+    });
+  }, []);
+  const openVerseNotes = useCallback((n: number) => {
+    setSelection({ picked: [], target: n });
+    setNotePop(n);
+  }, []);
   const onWord = useCallback((text: string, strongs: string | undefined, verse: number) => setWord({ text, strongs, verse }), []);
+
+  const onReaderWord = useCallback((text: string, strongs: string | undefined, verse: number) => {
+    setSelection({ picked: [], target: vVerse(verse) });
+    onWord(text, strongs, verse);
+  }, [onWord]);
+  const onMarginNote = useCallback((note: string, n = 1) => {
+    setSelection({ picked: [], target: n });
+    setFnote(note);
+  }, []);
 
   function stopSpeaking() {
     speakRun.current++;
@@ -298,10 +337,12 @@ export function Reader() {
   useEffect(() => {
     if (sel.length) void loadEditor().catch(() => undefined);
   }, [sel.length]);
-  const selIds = sel.map((n) => base + n);
+  const selIds = sel.map((n) => base + n).sort((a, b) => a - b);
+  const panelVerse = target ? base + target : panelAt?.verse ?? base + 1;
+  useEffect(() => { sidePanelRef.current?.scrollTo(0, 0); }, [panelVerse]);
   const sideOk = wide && prefs.tools === 'full' && !apocrypha;
   const showPanel = sideOk && prefs.panel;
-  const popNotes = notePop ? (notes ?? []).filter((n) => n.v === base + notePop).sort((a, b) => a.createdAt - b.createdAt) : [];
+  const popNotes = notePop ? (notes ?? []).filter((n) => n.v <= base + notePop && (n.end ?? n.v) >= base + notePop).sort((a, b) => a.createdAt - b.createdAt) : [];
   // Anything open over the reader keeps its tools where they are.
   const covered = tools || appearance || !!sel.length || !!(noteFor && !showPanel) || !!panel || !!word || !!fnote || !!picture || picker || biblePicker || popNotes.length > 0;
   const [barHidden, showBar] = useAutoHide(barRef, prefs.readerBar !== 'pinned' && !!chapter, covered);
@@ -315,9 +356,9 @@ export function Reader() {
     return 1;
   }
   async function openTool(tab: PanelTab) {
+    const verse = base + (target || verseInView());
     if (closeNote.current && !await closeNote.current()) return;
     setTools(false);
-    const verse = base + (sel[0] ?? verseInView());
     setPanelAt({ tab, verse, n: Date.now() });
     if (sideOk) {
       if (!prefs.panel) setPrefs({ panel: true });
@@ -445,7 +486,11 @@ export function Reader() {
           {!apocrypha && (
             <button
               className={`icon-btn ${showPanel || panel ? 'active' : ''}`}
-              onClick={() => (wide && prefs.tools === 'full' ? setPrefs({ panel: !prefs.panel }) : setPanel(panel ? null : 'related'))}
+              onClick={() => {
+                if (showPanel) setPrefs({ panel: false });
+                else if (panel) setPanel(null);
+                else void openTool(panelAt?.tab ?? 'related');
+              }}
               aria-label="Study panel"
             >
               {wide ? <PanelRight /> : <BookOpenText />}
@@ -510,7 +555,7 @@ export function Reader() {
             bm={bmSet}
             noted={noteSet}
             onVerse={apocrypha ? noop : toggleVerse}
-            onNotes={setNotePop}
+            onNotes={openVerseNotes}
             onStop={() => setPrefs({ compare: '' })}
           />
         ) : (
@@ -528,9 +573,9 @@ export function Reader() {
           wordsMode={wordsMode && edition.strongs}
           edition={edition}
           onVerse={apocrypha ? noop : toggleVerse}
-          onWord={onWord}
-          onNote={setFnote}
-          onNotes={setNotePop}
+          onWord={onReaderWord}
+          onNote={onMarginNote}
+          onNotes={openVerseNotes}
         />
         )}
         {!apocrypha && <ChapterEnd key={`${book.id}-${ch}`} book={book} ch={ch} chapter={chapter} />}
@@ -546,11 +591,11 @@ export function Reader() {
       </div>
 
       {showPanel && (
-        <aside className="side-panel" aria-label="Study panel">
+        <aside ref={sidePanelRef} className="side-panel" aria-label="Study panel">
           {noteFor ? (
             <Suspense fallback={<Lines />}><NoteEditor closeRef={closeNote} key={`${noteFor.v}-${noteFor.id ?? ''}`} target={noteFor} onClose={() => setNoteFor(null)} inline /></Suspense>
           ) : (
-            <StudyPanel book={book} ch={ch} verse={selIds[0] ?? panelAt?.verse ?? (focusVerse ? base + focusVerse : base + 1)} initial={panelAt?.tab ?? 'related'} nudge={panelAt?.n} onWord={onWord} onOpenNote={(n) => setNoteFor({ v: n.v, end: n.end ?? n.v, id: n.id })} />
+            <StudyPanel book={book} ch={ch} verse={panelVerse} initial={panelAt?.tab ?? 'related'} nudge={panelAt?.n} onWord={onWord} onOpenNote={(n) => setNoteFor({ v: n.v, end: n.end ?? n.v, id: n.id })} />
           )}
         </aside>
       )}
@@ -579,20 +624,19 @@ export function Reader() {
           <VerseTools
             key="tools"
             verses={selIds}
+            activeVerse={panelVerse}
             hl={hlMap}
             parts={partMap}
             bookmarked={selIds.every((v) => bmSet.has(v))}
             aiEnabled={!!me?.ai.enabled}
             edition={edition.id !== 'kjv' && shown.pack ? { pack: shown.pack, short: edition.short, strongs: edition.strongs } : undefined}
-            onClose={() => setSel([])}
+            onClose={clearSelection}
+            onReference={() => void openTool('reference')}
             onNote={() => {
               setNoteFor({ v: selIds[0], end: selIds[selIds.length - 1] });
-              setSel([]);
+              clearSelection();
             }}
-            onReadNote={sel.some((n) => noteSet.has(base + n)) ? () => {
-              setNotePop(sel.find((n) => noteSet.has(base + n)) ?? null);
-              setSel([]);
-            } : undefined}
+            onReadNote={noteSet.has(panelVerse) ? () => openVerseNotes(target) : undefined}
             onRelated={() => {
               void logFirst('related');
               void openTool('related');
@@ -600,7 +644,7 @@ export function Reader() {
             onWords={() => void openTool('words')}
             onPicture={(p) => {
               setPicture(p);
-              setSel([]);
+              clearSelection();
             }}
           />
         )}
@@ -634,7 +678,7 @@ export function Reader() {
       )}
       {!showPanel && (
         <Sheet open={!!panel} onClose={() => setPanel(null)} title="Study panel">
-          <StudyPanel book={book} ch={ch} verse={selIds[0] ?? panelAt?.verse ?? base + (focusVerse || 1)} initial={panel ?? 'related'} onWord={onWord} onOpenNote={(n) => { setPanel(null); setNoteFor({ v: n.v, end: n.end ?? n.v, id: n.id }); }} />
+          <StudyPanel book={book} ch={ch} verse={panelVerse} initial={panel ?? 'related'} onWord={onWord} onOpenNote={(n) => { setPanel(null); setNoteFor({ v: n.v, end: n.end ?? n.v, id: n.id }); }} />
         </Sheet>
       )}
       <Sheet open={!!word} onClose={() => setWord(null)} title={word?.text ?? 'Word'}>
@@ -945,7 +989,7 @@ function VerseMarks({ n, bm, noted, onNotes }: { n: number; bm: boolean; noted: 
 interface TextProps {
   chapter: Chapter; book: Book; ch: number; layout: 'paragraph' | 'verse'; redLetters: boolean; sel: number[];
   hl: Map<number, Highlight>; parts: Map<number, PartMark[]>; bm: Set<number>; noted: Set<number>; wordsMode: boolean; edition: Edition;
-  onVerse: (n: number) => void; onWord: (text: string, strongs: string | undefined, verse: number) => void; onNote: (n: string) => void;
+  onVerse: (n: number) => void; onWord: (text: string, strongs: string | undefined, verse: number) => void; onNote: (note: string, n?: number) => void;
   /** Opens your notes on a verse, from the note mark beside it. */
   onNotes: (n: number) => void;
 }
@@ -959,6 +1003,7 @@ const ChapterText = memo(function ChapterText(p: TextProps) {
     const h = p.hl.get(id);
     const cls = ['verse', h?.color ? `hl-${h.color}` : '', h?.underline ? 'ul' : '', p.sel.includes(n) ? 'sel' : '', p.parts.get(id)?.length ? 'has-parts' : ''].filter(Boolean).join(' ');
     const notes = notesByToken(v.f);
+    const openMarginNote = (note: string) => p.onNote(note, n);
     const parts = p.parts.get(id);
     const seg = parts?.length ? segmentTokens(v.t, parts) : null;
     const lost = !!seg?.unplaced.length;
@@ -995,13 +1040,13 @@ const ChapterText = memo(function ChapterText(p: TextProps) {
           {v.o && <sup className="vnum-own" title={`Numbered ${v.o} in the ${p.edition.name}`}><span className="sr-only">(the {p.edition.short}’s {v.o})</span><span aria-hidden>{v.o}</span></sup>}
           <VerseMarks n={n} bm={p.bm.has(id)} noted={p.noted.has(id)} onNotes={p.onNotes} />
           {v.t.map((t, ti) => (
-            <TokenView key={ti} t={t} red={p.redLetters} after={notes.get(ti)} onNote={p.onNote} segs={seg?.pieces[ti]} />
+            <TokenView key={ti} t={t} red={p.redLetters} after={notes.get(ti)} onNote={openMarginNote} segs={seg?.pieces[ti]} />
           ))}
           {v.x && (
             <span className="verse-missing">
               {v.x}
               {[...notes.values()].flat().map((note, i) => (
-                <button key={i} type="button" className="fn" aria-label={`Translators' note: ${note}`} onClick={() => p.onNote(note)}>†</button>
+                <button key={i} type="button" className="fn" aria-label={`Translators' note: ${note}`} onClick={() => openMarginNote(note)}>†</button>
               ))}
             </span>
           )}
