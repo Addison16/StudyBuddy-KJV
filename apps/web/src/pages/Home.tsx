@@ -133,7 +133,7 @@ export function Home() {
         </Link>
         <Link to="/timeline?view=documents" className="card link row" style={{ marginTop: 8 }}>
           <ScrollText aria-hidden style={{ color: 'var(--accent)' }} />
-          <span className="grow"><strong>Documents timeline</strong><span className="small quiet" style={{ display: 'block' }}>Examine inscriptions, scrolls and early Bibles</span></span>
+          <span className="grow"><strong>Documents timeline</strong><span className="small quiet" style={{ display: 'block' }}>Dead Sea Scrolls, Textus Receptus and the resurrection</span></span>
           <ArrowRight aria-hidden />
         </Link>
       </section>

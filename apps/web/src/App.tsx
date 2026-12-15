@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router';
 import { SessionProvider, useSession } from './lib/session';
 import { setPrefs, usePrefs } from './lib/prefs';
+import { PlanProvider } from './lib/plan';
 import { Shell } from './components/Shell';
 import { Lines, toast } from './components/ui';
 import { Join, NewPassword, Reset, Setup, SignIn, Welcome } from './pages/Auth';
@@ -61,7 +62,7 @@ function Gate() {
     );
   if (!prefs.welcomed) return <Welcome onDone={() => setPrefs({ welcomed: true })} />;
   return (
-    <Shell>
+    <PlanProvider key={phase.me.user.id}><Shell>
       <ScrollTop />
       <Suspense fallback={<div className="page"><Lines /></div>}>
         <Routes>
@@ -95,7 +96,7 @@ function Gate() {
           <Route path="*" element={<div className="page"><h1>Not found</h1><p className="quiet">That page does not exist.</p></div>} />
         </Routes>
       </Suspense>
-    </Shell>
+    </Shell></PlanProvider>
   );
 }
 

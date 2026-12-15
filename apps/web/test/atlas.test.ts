@@ -3,6 +3,7 @@ import { isValidVerse, parseRef } from '@sb/shared';
 import { axis, civil, collection, extended, extent, kingdoms, periods } from '../src/atlas/chronology';
 import { byName, flood, lifeEnd, lives, luke, matthew, overlap, peopleNamed, personById } from '../src/atlas/family';
 import { questions } from '../src/atlas/Evidence';
+import { matchesRecord, shelves } from '../src/lib/witnesses';
 import { documents } from '../src/lib/history';
 
 describe('the history chart', () => {
@@ -26,7 +27,7 @@ describe('the history chart', () => {
   });
 
   it('has individual museum links and keeps assigned dates distinct from inscribed or printed ones', () => {
-    expect(documents).toHaveLength(30);
+    expect(documents).toHaveLength(86);
     expect(collection).toHaveLength(433);
     expect(new Set(collection.map(e => e.href)).size).toBe(collection.length);
     for (const e of collection) {
@@ -34,12 +35,53 @@ describe('the history chart', () => {
       expect(e.href).toBe('https://www.metmuseum.org/art/collection/search/' + e.object);
       if (e.ref) expect(parseRef(e.ref)).not.toBeNull();
       if (e.method === 'Dated record') expect(e.date).toMatch(/^dated /);
-      expect(['Estimated', 'Dated record', 'Printed date']).toContain(e.method);
+      expect(['Estimated', 'Dated record', 'Printed date', 'Conflicting dates']).toContain(e.method);
     }
     expect(collection.find(r => r.object === 449212)?.year).toBe(1092);
     expect(collection.find(r => r.object === 466569)?.method).toBe('Printed date');
     expect(collection.find(r => r.object === 321524)?.year).toBe(-604);
     expect(collection.some(r => r.object === 327069 || r.object === 327384)).toBe(false);
+  });
+  it('orders all museum records within their public date labels and flags the contradictory conversion', () => {
+    for (const e of collection) {
+      const century = e.date.match(/\b(\d{1,2})(?:st|nd|rd|th)\b/);
+      const first = (e.date.split('(')[0].split(/AH(?: \d+)?\//).at(-1) ?? '').match(/\b(\d{3,4})\b/);
+      if (first) {
+        expect(e.year, e.date).toBe(Number(first[1]) * (/B\.?C/.test(e.date) ? -1 : 1));
+      } else if (century) {
+        expect(Math.ceil(e.year / 100), e.date).toBe(Number(century[1]));
+        if (/^first half/.test(e.date)) expect(e.year % 100).toBeLessThanOrEqual(50);
+      } else {
+        expect(e.date).toBe('late 1100s');
+        expect(e.year).toBe(1175);
+      }
+    }
+    expect(collection.find(r => r.object === 763940)?.method).toBe('Conflicting dates');
+    expect(collection.find(r => r.object === 449111)?.year).toBe(901);
+    expect(collection.find(r => r.object === 449695)?.year).toBe(993);
+  });
+  it('validates every curated date, destination, KJV passage and collection', () => {
+    expect(new Set(documents.map(e => e.title)).size).toBe(documents.length);
+    for (const d of documents) {
+      expect(d.year, d.title).not.toBe(0);
+      expect(d.date, d.title).toMatch(/BC|AD/);
+      expect(new URL(d.href).protocol).toBe('https:');
+      if (d.alternate) expect(new URL(d.alternate.href).protocol).toBe('https:');
+      if (d.ref) expect(parseRef(d.ref), d.title + ' · ' + d.ref).not.toBeNull();
+      if (d.method === 'Printed date') expect(d.date).toContain('AD ' + d.year);
+    }
+    expect(shelves.map(s => documents.filter(d => d.shelves?.includes(s.id)).length)).toEqual([18,17,25,21,9]);
+  });
+  it('can find scrolls, Greek editions, names and resurrection testimony independent of case or spelling', () => {
+    const find = (q: string) => documents.filter(e => matchesRecord(e, q));
+    for (const q of ['Dead See Scrolls', 'DSS', 'Qumran']) expect(find(q)).toHaveLength(18);
+    for (const q of ['TR', 'textua recepticous', 'Textus Receptus', 'Received Text']) expect(find(q)).toHaveLength(17);
+    expect(find('TR 1633').some(d => d.year === 1633)).toBe(true);
+    expect(find('DSS Isaiah').some(d => d.title.includes('Great Isaiah'))).toBe(true);
+    expect(find('Papyrus 46')[0]).toMatchObject({year:200,kind:'Surviving copy'});
+    expect(find('risen').some(d => d.ref === '1 Corinthians 15:3-8' && d.kind === 'Composition' && d.year === 55)).toBe(true);
+    expect(find('Jesus Christ').some(d => d.title.includes('Megiddo'))).toBe(true);
+    expect(find('resurrection').some(d => /Tacitus|Josephus|Megiddo|4Q521/.test(d.title))).toBe(false);
   });
   it('can find related sources for every study question', () => {
     for (const q of questions) {

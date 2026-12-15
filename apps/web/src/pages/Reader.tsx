@@ -12,6 +12,7 @@ import { fmtBytes } from '../lib/api';
 import { useBible, useEditionText, usePackState } from '../lib/library';
 import { usePrefs, setPrefs } from '../lib/prefs';
 import { putRecord, useCollection } from '../lib/sync';
+import { usePlan } from '../lib/plan';
 import { useSession } from '../lib/session';
 import { Hint, Lines, Sheet, useMedia, useTitle } from '../components/ui';
 import { SelectionBar, StudyPanel, VerseNotes, VerseTools, WordCard, type Note, type PanelTab } from './ReaderTools';
@@ -368,6 +369,13 @@ export function Reader() {
   }, [sel.length]);
   const selIds = sel.map((n) => base + n).sort((a, b) => a - b);
   const panelVerse = target ? base + target : panelAt?.verse ?? base + 1;
+  const { setPassage } = usePlan();
+  const selectedPassage = !apocrypha && base && (target || panelAt?.verse)
+    ? formatPassage({ start: panelVerse, end: panelVerse }) : undefined;
+  useEffect(() => {
+    setPassage(selectedPassage);
+    return () => setPassage(undefined);
+  }, [selectedPassage, setPassage]);
   useEffect(() => { sidePanelRef.current?.scrollTo(0, 0); }, [panelVerse]);
   const tab = panelAt?.tab ?? 'related';
   const switchTab = (tab: PanelTab) => setPanelAt({ tab, verse: panelVerse });

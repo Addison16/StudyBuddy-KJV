@@ -6,10 +6,11 @@ import { readerPath } from '@sb/shared';
 import { chatApps, type ChatApp } from '../lib/chat-apps';
 import { ChatAppQuestion } from '../components/ChatAppQuestion';
 import { streamPost } from '../lib/api';
+import { usePlan } from '../lib/plan';
 import { useSession } from '../lib/session';
 import { Prose, Sheet } from '../components/ui';
 
-type AskContext = { app?: ChatApp['id']; ref?: string; word?: { text: string; strongs?: string }; answerId?: string; mode?: 'chat' | 'explain' | 'word' | 'notes' | 'builder' | 'practice'; prompt?: string };
+type AskContext = { app?: ChatApp['id'] | 'plan' | 'other'; ref?: string; word?: { text: string; strongs?: string }; answerId?: string; mode?: 'chat' | 'explain' | 'word' | 'notes' | 'builder' | 'practice'; prompt?: string };
 let state: { open: boolean; ctx: AskContext; key: number } = { open: false, ctx: {}, key: 0 };
 const subs = new Set<() => void>();
 const set = (s: Partial<typeof state>) => {
@@ -17,8 +18,12 @@ const set = (s: Partial<typeof state>) => {
   subs.forEach((f) => f());
 };
 export function useAsk() {
+  const plan = usePlan();
   const s = useSyncExternalStore((f) => (subs.add(f), () => subs.delete(f)), () => state);
-  return { isOpen: s.open, ctx: s.ctx, key: s.key, open: (ctx: AskContext) => set({ open: true, ctx, key: state.key + 1 }), close: () => set({ open: false }) };
+  return { isOpen: s.open, ctx: s.ctx, key: s.key,
+    open: (ctx: AskContext) => set({ open: true,
+      ctx: !ctx.app && plan?.active && ctx.mode !== 'notes' ? { ...ctx, app: 'plan' } : ctx, key: state.key + 1 }),
+    close: () => set({ open: false }) };
 }
 
 interface Msg { role: 'user' | 'assistant'; text: string; refs?: { text: string; ref: string | null; start?: number; valid: boolean; verse?: string }[]; status?: string; error?: string; busy?: boolean }
@@ -32,6 +37,7 @@ export function AskPanel() {
   const [chatId, setChatId] = useState<string>();
   const [target, setTarget] = useState('');
   const ai = me?.ai;
+  const plan = usePlan();
   const provider = ai?.providers.find((p) => `provider-${p.id}` === target);
   const external = chatApps.find((c) => c.id === target);
   const pending = msgs.some((m) => m.busy);
@@ -40,7 +46,7 @@ export function AskPanel() {
 
   useEffect(() => {
     const first = ai?.providers[0];
-    setTarget(ask.ctx.app ?? (first ? `provider-${first.id}` : chatApps[0].id));
+    setTarget(ask.ctx.app && ask.ctx.app !== 'other' ? ask.ctx.app : (first ? `provider-${first.id}` : chatApps[0].id));
     setMsgs([]);
     setChatId(undefined);
     const auto = ask.ctx.prompt ?? (ask.ctx.word ? `What does "${ask.ctx.word.text}" mean here?` : ask.ctx.mode === 'explain' && ask.ctx.ref ? `Help me understand ${ask.ctx.ref}.` : '');
@@ -82,16 +88,18 @@ export function AskPanel() {
   }
 
   return (
-    <Sheet open={ask.isOpen} onClose={ask.close} title={<span className="row"><Sparkles size={18} aria-hidden /> Ask</span>} label="Ask" wide>
+    <Sheet open={ask.isOpen && ask.ctx.app !== 'plan'} onClose={ask.close} title={<span className="row"><Sparkles size={18} aria-hidden /> Ask</span>} label="Ask" wide>
       {!ai || ai.mode === 'off' ? <p className="quiet">AI help is switched off on this server.</p> : <>
         <label className="field mb">
           <span>Where do you want the reply?</span>
           <select className="select" value={target} disabled={pending} onChange={(e) => {
+            if (e.target.value === 'plan') return ask.open({ ...ask.ctx, prompt: input, app: 'plan' });
             setTarget(e.target.value);
             // Never send one service the previous service's chat history.
             setChatId(undefined);
             setMsgs([]);
           }}>
+            <option value="plan">ChatGPT · {plan.active ? "My plan" : "Connect my plan"}</option>
             {!!ai.providers.length && <optgroup label="In the reader">
               {ai.providers.map((p) => <option key={p.id} value={`provider-${p.id}`}>{p.label} · {p.shared ? 'Shared' : 'Personal'}{p.keyLast4 ? ` · ${p.keyLast4}` : ''}</option>)}
             </optgroup>}

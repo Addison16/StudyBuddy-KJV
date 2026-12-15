@@ -89,6 +89,26 @@ def scripture():
     write('events', events)
 
 
+def filing_year(label):
+    # The Met's numeric fields can disagree with the public date label.
+    # Match the civil component first, even for "AH 417/1026" and "383 AH/993".
+    civil = re.search(r'\bAH(?:\s+\d+)?\s*/\s*(\d{3,4})\b', label, re.I)
+    if civil:
+        return int(civil[1])
+    direct = re.match(r'(?:(?:possibly|probably|ca\.?)\s*)*(\d{3,4})\b', label, re.I)
+    if direct:
+        return int(direct[1]) * (-1 if re.search(r'B\.?C', label) else 1)
+    century = re.search(r'\b(\d{1,2})(?:st|nd|rd|th)\b', label)
+    if century:
+        prefix = label[:century.start()]
+        offset = (76 if 'late' in prefix else 51 if 'second half' in prefix
+                  else 26 if 'mid' in prefix else 1)
+        return (int(century[1]) - 1) * 100 + offset
+    if label == 'late 1100s':
+        return 1175
+    raise ValueError(f'Unrecognized museum date {label!r}')
+
+
 def collection():
     # Selected CC0 object metadata. Keep the curatorial date label intact.
     # Numeric fields are filing keys and some encode centuries as single years.
@@ -125,10 +145,7 @@ def collection():
                 category = 'Bible manuscripts'
             if not category:
                 continue
-            # Use the first civil year on the object label when available.
-            civil = re.search(r'AH/(\d{4})', label) or re.match(r'(?:ca\. ?)?(\d{4})(?!s)', label)
-            if civil and category != 'Clay records':
-                year = int(civil[1]) * (-1 if year < 0 else 1)
+            year = filing_year(label)
             period = row['Period'] or row['Culture'] or row['Country']
             key = (category, title, label, period)
             if key in seen:
