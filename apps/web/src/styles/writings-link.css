@@ -1,0 +1,26 @@
+.wr-banner, .wr-hero {
+  background: radial-gradient(ellipse at 0% 0%, #74413c 0%, transparent 63%), linear-gradient(118deg, #532732, #34202c);
+  color: #fff8e9;
+  border-radius: var(--r-card);
+  position: relative;
+  isolation: isolate;
+}
+.wr-banner::after, .wr-hero::after {
+  content: ''; position: absolute; inset: 5px; border-radius: calc(var(--r-card) - 4px);
+  border: 1px solid #eabb754f; pointer-events: none; z-index: -1;
+}
+.wr-banner { display: flex; align-items: center; gap: 14px; padding: 15px 20px 15px 12px; text-decoration: none; margin: 0 0 18px; }
+.wr-banner:hover::after { border-color: #efca8d; }
+.wr-banner .wr-plate { width: 92px; flex: none; }
+.wr-banner > svg:last-child { color: #f4d79b; flex: none; }
+.wr-label { font: 700 11px/1.5 var(--sans); text-transform: uppercase; color: #f6d697; letter-spacing: .11em; display: block; }
+.wr-banner strong { display: block; font: 600 21px/1.25 var(--serif); margin: 3px 0; }
+.wr-caption { display: block; color: #f6e5d3; font-size: 14px; line-height: 1.45; }
+@media (max-width: 540px) {
+  .wr-banner { display: grid; grid-template-columns: 58px 1fr; gap: 10px; padding-right: 14px; }
+  .wr-banner .wr-plate { width: 100%; }
+  .wr-banner strong { font-size: 18px; }
+  .wr-banner .wr-label { font-size: 10px; letter-spacing: .065em; }
+  .wr-banner > svg:last-child { display: none; }
+  .wr-caption { font-size: 13px; }
+}

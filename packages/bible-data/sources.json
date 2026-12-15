@@ -29,6 +29,24 @@
       "credit": "The Holy Bible, 1611 edition, original spelling. TEI transcription by Lou Burnard (github.com/lb42/KJV_1611, release 1.0, 2018), made from the kingjamesbibleonline.org transcription of the 1611 first edition."
     },
     {
+      "id": "esther-1611",
+      "file": "esther-1611.json.gz",
+      "local": "snapshots/esther-1611.json.gz",
+      "url": "https://en.wikisource.org/w/index.php?oldid=12366815",
+      "sha256": "6315594023b33a50ad43f0cb4538d9d9d70616ee6921d5c000a17956f4846c6f",
+      "license": "Public domain text (1611)",
+      "credit": "The rest of Esther, 1611 King James Bible, transcribed at English Wikisource (revision 12366815)."
+    },
+    {
+      "id": "other-writings",
+      "file": "other-writings.json.gz",
+      "local": "snapshots/other-writings.json.gz",
+      "url": "https://github.com/Addison16/StudyBuddy-KJV/blob/main/packages/bible-data/snapshots/README.md",
+      "sha256": "2d30b9ef57ecb73e86919369c2b002241c0d1dbc1294ba4471e4a1253dc04c0b",
+      "license": "Public domain English translations",
+      "credit": "1 Enoch and Jubilees translated by R. H. Charles, Jasher (1887 reprint). Texts via Sacred Texts and CCEL."
+    },
+    {
       "id": "strongs-hebrew",
       "file": "strongs-hebrew-dictionary.js",
       "url": "https://raw.githubusercontent.com/openscriptures/strongs/master/hebrew/strongs-hebrew-dictionary.js",

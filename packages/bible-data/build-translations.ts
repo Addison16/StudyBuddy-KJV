@@ -58,7 +58,10 @@ for (const cfg of TRANSLATIONS) {
   console.log(`  ${st.books} books, ${st.verses} verses (${st.direct} by number, ${st.aligned} by their words), ${st.apocrypha} Apocrypha books, ${st.leftOut.length} left out, ${st.joined.length} joined, ${Date.now() - t0} ms`);
   if (st.books !== 66) throw new Error(`${e.name} has ${st.books} books of the Bible`);
 
-  const pack: BiblePack = { format: 1, source: src.credit, edition: e.id, text: built.text };
+  // The historical Douay source includes extra books and additions. The reader always has 66.
+  const text = { ...built.text };
+  for (const id of e.apocryphaBooks ?? []) delete text[id];
+  const pack: BiblePack = { format: 1, source: src.credit, edition: e.id, text };
   const raw = JSON.stringify(pack);
   const gz = gzipSync(Buffer.from(raw), { level: 9 });
   writeFileSync(join(out, `${e.pack}.json.gz`), gz);
@@ -80,7 +83,7 @@ for (const cfg of TRANSLATIONS) {
     detail.push(`Verses placed with few words in common with the KJV verse (${st.weak.length}; most are lists of names spelled differently, or a freer wording). Checked by eye where listed in verify-translations.ts:`, '');
     detail.push(st.weak.map((w) => `${w.ref} (its ${w.src})`).join(', '), '');
   }
-  if (st.apocrypha) detail.push(`Apocrypha, each shown with the warning before every book: ${APOCRYPHA.filter((a) => built.text[a.id]).map((a) => `${a.name} (${built.text[a.id].length} ch.)`).join(', ')}.`, '');
+  if (st.apocrypha) detail.push(`Apocrypha in the source, excluded from the Bible reader (Studies uses the 1611 text): ${APOCRYPHA.filter((a) => built.text[a.id]).map((a) => `${a.name} (${built.text[a.id].length} ch.)`).join(', ')}.`, '');
 }
 writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
 const reports = join(here, '../../docs/reports');

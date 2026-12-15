@@ -1,3 +1,4 @@
+import { WritingsLink } from '../components/WritingsLink';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { Check, Flag, MessageCircleQuestion, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react';
@@ -179,6 +180,7 @@ export function AnswerPage() {
       </section>
       <section className="answer-part">
         <h2>Go deeper</h2>
+        {a.id === "canon" && <WritingsLink />}
         {study && <Link className="card link mb" to={`/studies/${study.id}`}><p className="eyebrow">Study</p><strong>{study.title}</strong></Link>}
         {!!a.deeper.read?.length && <p>Read <RefText text={a.deeper.read.join('; ')} /></p>}
         {!!a.deeper.further?.length && <ul className="small">{a.deeper.further.map((f) => <li key={f}>{f}</li>)}</ul>}

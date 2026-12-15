@@ -48,3 +48,8 @@ Third-party material that is not covered by the license above:
   Art Open Access collection (https://github.com/metmuseum/openaccess), made available under CC0 1.0
   (https://creativecommons.org/publicdomain/zero/1.0/). The selection adds topics and sort years.
   The app links to the museum records. No museum images are bundled.
+- The study-only collection contains public-domain texts of the 1611 King James Apocrypha
+  (Lou Burnard transcription and English Wikisource contributors for the Rest of Esther),
+  R. H. Charles's translations of 1 Enoch and Jubilees, and the 1887 reprint of Jasher.
+  Digital sources include Sacred Texts and the Christian Classics Ethereal Library.
+  See packages/bible-data/snapshots/README.md for editions, credits and transcription changes.

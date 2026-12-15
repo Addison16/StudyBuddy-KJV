@@ -19,6 +19,7 @@ import { PracticeRound } from './pages/PracticeRound';
 import { GroupPage } from './pages/Group';
 import MapPage from './pages/Places';
 import { ExportPage } from './pages/Export';
+const Apocrypha = lazy(() => import('./pages/Apocrypha'));
 const TimelinePage = lazy(() => import('./pages/Timeline'));
 
 const Builder = lazy(() => import('./pages/Builder'));
@@ -78,6 +79,8 @@ function Gate() {
           <Route path="/export" element={<ExportPage />} />
           <Route path="/timeline" element={<TimelinePage />} />
           <Route path="/studies" element={<Studies />} />
+          <Route path="/studies/apocrypha" element={<Apocrypha />} />
+          <Route path="/studies/apocrypha/:book/:chapter?" element={<Apocrypha />} />
           <Route path="/studies/new" element={<Builder />} />
           <Route path="/studies/:id" element={<StudyPage />} />
           <Route path="/studies/:id/edit" element={<Builder />} />

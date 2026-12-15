@@ -100,14 +100,14 @@ The other 1435 places are below. Most are 1611 readings that later editions chan
 | Tobit 12:9 | shall purge away all sinne | yes | Quoted in the Apocrypha caution. |
 | Ecclesiasticus 3:30 | almes maketh an attonement for sinnes | yes | Quoted in the Apocrypha caution. |
 | 2 Maccabees 15:38 | slenderly, and meanly, it is that which I could attaine vnto | yes | Quoted in the Apocrypha caution. |
-| 2 Maccabees 12:45 | he made a reconciliation for the dead | yes | Cited in the Apocrypha caution. |
-| Wisdom 8:20 | I came into a body vndefiled | yes | Cited in the Apocrypha caution. |
-| Judith 1:7 | Nabuchodonosor king of the Assyrians | yes | Cited in the Apocrypha caution. |
-| Baruch 1:1 | wrote in Babylon | yes | Cited in the Apocrypha caution. |
-| 1 Maccabees 4:46 | vntill there should come a Prophet | yes | Cited in the Apocrypha caution. |
-| 1 Maccabees 9:27 | a Prophet was not seene amongst them | yes | Cited in the Apocrypha caution. |
-| Tobit 5:12 | I am Azarias | yes | Cited in the Apocrypha caution. |
-| Tobit 6:7 | we must make a smoke thereof | yes | Cited in the Apocrypha caution. |
+| 2 Maccabees 12:45 | he made a reconciliation for the dead | yes | 1611 Apocrypha study text. |
+| Wisdom 8:20 | I came into a body vndefiled | yes | 1611 Apocrypha study text. |
+| Judith 1:7 | Nabuchodonosor king of the Assyrians | yes | 1611 Apocrypha study text. |
+| Baruch 1:1 | wrote in Babylon | yes | 1611 Apocrypha study text. |
+| 1 Maccabees 4:46 | vntill there should come a Prophet | yes | 1611 Apocrypha study text. |
+| 1 Maccabees 9:27 | a Prophet was not seene amongst them | yes | 1611 Apocrypha study text. |
+| Tobit 5:12 | I am Azarias | yes | 1611 Apocrypha study text. |
+| Tobit 6:7 | we must make a smoke thereof | yes | 1611 Apocrypha study text. |
 
 
 #### Transcription errors corrected
@@ -1653,7 +1653,9 @@ These look like errors, but the scan shows the 1611 printed them so. They are ke
 
 ### The Apocrypha
 
-Compared with King James Version with the Apocrypha (1769 standard text), from eBible.org: used to check the 1611 Apocrypha's chapters, verses and words <https://ebible.org/Scriptures/eng-kjv_usfm.zip>. 5600 verses shown; 508 differ by more than spelling, mostly 1611 readings that the 1769 revision changed.
+In the separate study pack. The rest of Esther, 1611 King James Bible, transcribed at English Wikisource (revision 12366815). <https://en.wikisource.org/w/index.php?oldid=12366815>. The Rest of Esther runs from 10:4 to 16:24. The other thirteen texts use the source above.
+
+Compared with King James Version with the Apocrypha (1769 standard text), from eBible.org: used to check the 1611 Apocrypha's chapters, verses and words <https://ebible.org/Scriptures/eng-kjv_usfm.zip>. 5705 verses shown; 516 differ by more than spelling, mostly 1611 readings that the 1769 revision changed.
 
 | Book | Shown | Verses per chapter |
 |---|---|---|
@@ -1661,7 +1663,7 @@ Compared with King James Version with the Apocrypha (1769 standard text), from e
 | 2 Esdras | 16 chapters, 874 verses | every chapter has the same number of verses as eBible |
 | Tobit | 14 chapters, 244 verses | every chapter has the same number of verses as eBible |
 | Judith | 16 chapters, 339 verses | every chapter has the same number of verses as eBible |
-| Rest of Esther | not shown | the transcription has 6 chapter files, all of them copies of chapter 10:4-13 |
+| Rest of Esther | 7 chapters, 105 verses | every chapter has the same number of verses as eBible |
 | Wisdom | 19 chapters, 436 verses | every chapter has the same number of verses as eBible |
 | Ecclesiasticus | 51 chapters, 1393 verses | every chapter has the same number of verses as eBible |
 | Baruch | 6 chapters, 213 verses | every chapter has the same number of verses as eBible |

@@ -4,6 +4,12 @@ Every release of Study Buddy KJV, newest first. The Docker image for each one is
 
 To update a running server: make a backup (Admin, Storage and backups), then run `docker compose pull && docker compose up -d`. The database upgrades itself when the new version starts.
 
+## 0.5.3
+
+- Read the [1611 Apocrypha and other writings](docs/releases/v0.5.3.md) in Studies or Group. Each text has a KJV comparison, a discussion question and an example answer.
+- Restore the Rest of Esther from its own 1611 transcription. Browse 1 Enoch, Jubilees and the later Jasher in their own collection.
+- Keep Bible editions and progress at 66 books, preserve old bookmarks, and save the separate study collection for offline use.
+
 ## 0.5.2
 
 - [Chat with an eligible ChatGPT plan](docs/chatgpt.md) inside the reader. Move the floating button, attach a verse, minimize a draft and reopen conversations by account.

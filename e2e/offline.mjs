@@ -79,6 +79,8 @@ try {
     await page.reload();
     await page.waitForSelector('nav >> text=Read');
     await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+    await go('/studies/apocrypha/1-enoch/1');
+    await page.waitForSelector('.wr-reading');
     await go('/map');
     await page.waitForSelector('.place-map .pm-place');
     await go('/read/john/1');
@@ -113,6 +115,15 @@ try {
     await page.waitForSelector('.kin-root:has-text("Jacob")');
     await go('/timeline?view=documents&q=Nebuchadnezzar');
     await page.waitForSelector('a[href*="/art/collection/search/321524"]');
+  });
+
+  await step('the study-only shelf and KJV comparison work offline', async () => {
+    await go('/studies/apocrypha/1-enoch');
+    await page.waitForSelector('.wr-excerpt:has-text("And behold!")');
+    await page.locator('.wr-kjv summary').first().click();
+    await page.waitForSelector('.wr-kjv p:has-text("Enoch")');
+    await go('/studies/apocrypha/rest-of-esther/16');
+    await page.waitForSelector('.wr-reading p:last-child:has-text("24")');
   });
 
   await step('search works offline', async () => {

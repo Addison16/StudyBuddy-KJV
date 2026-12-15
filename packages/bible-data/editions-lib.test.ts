@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cambridgeParts, sameWord, toTokens, wordDiff } from './editions-lib';
-import { APOCRYPHA, isApocrypha } from '../shared/src/editions';
+import { APOCRYPHA, WRITINGS } from '../shared/src/editions';
 import { BOOKS } from '../shared/src/books';
 
 const text = (t: ReturnType<typeof toTokens>) => t.map((x) => (typeof x === 'string' ? x : x[0])).join('');
@@ -36,14 +36,15 @@ describe('1611 spelling match', () => {
   });
 });
 
-describe('Apocrypha books', () => {
-  it('never share a book number with the Bible, and every one carries a warning', () => {
-    const max = Math.max(...BOOKS.map((b) => b.n));
-    for (const b of APOCRYPHA) {
-      expect(b.n).toBeGreaterThan(max);
-      expect(isApocrypha(b)).toBe(true);
-      expect(b.caution.length).toBeGreaterThan(40);
+describe('Study writings', () => {
+  it('keeps all study texts out of Bible references and separates the two collections', () => {
+    expect(BOOKS).toHaveLength(66);
+    expect(APOCRYPHA).toHaveLength(14);
+    expect(WRITINGS.filter(b => b.source === '1611')).toEqual(APOCRYPHA);
+    expect(new Set(WRITINGS.map(b => b.slug)).size).toBe(17);
+    for (const b of WRITINGS) {
+      expect(b).not.toHaveProperty('n');
+      expect(BOOKS.some(x => b.id === x.id || b.slug === x.slug)).toBe(false);
     }
-    expect(isApocrypha(BOOKS[0])).toBe(false);
   });
 });

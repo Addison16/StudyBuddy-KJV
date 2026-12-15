@@ -43,6 +43,10 @@ const PAGES = [
   { name: 'map', path: '/map?b=GEN&c=12&p=a64f355', wait: '.place-map svg' },
   { name: 'search', path: '/search?q=living%20water', wait: 'text=John 4:10' },
   { name: 'studies', path: '/studies' },
+  { name: 'writings', path: '/studies/apocrypha', wait: '.wr-entry' },
+  { name: 'comparison', path: '/studies/apocrypha/tobit?view=group', wait: '.wr-excerpt',
+    open: async (p) => { await p.click('.wr-kjv summary'); await p.click('.wr-response button'); } },
+  { name: 'study-reading', path: '/studies/apocrypha/rest-of-esther/10?v=5', wait: '.wr-highlight' },
   { name: 'study', path: '/studies/meet-jesus' },
   // A returning reader may be on a reflection or question. Wait for the active lesson block.
   { name: 'session', path: '/studies/meet-jesus/session/1', wait: '.block .block-label' },
