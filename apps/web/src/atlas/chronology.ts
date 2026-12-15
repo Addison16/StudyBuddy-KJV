@@ -21,10 +21,13 @@ export const collection: RecordItem[] = (objects as [number, HistoryItem['topic'
     const context = object === 321524
       ? 'Nebuchadnezzar describes a Babylonian temple project. Kings names the same ruler in a different setting.'
       : '';
+    const conflict = object === 763940;
+    const warning = conflict ? 'The catalog pairs AH 1265 with AD 1860. AH 1265 falls in 1848–49. Filed under the listed civil year while the discrepancy remains unresolved.' : '';
     return {
       object, topic: printed ? 'Bible printing' : topic, year, date: date.replace('; ', ' · '), title,
-      method: dated ? 'Dated record' : printed ? 'Printed date' : 'Estimated',
-      detail: [period, context].filter(Boolean).join(' · '), ref: object === 321524 ? '2 Kings 24:1' : undefined,
+      method: conflict ? 'Conflicting dates' : dated ? 'Dated record' : printed ? 'Printed date' : 'Estimated',
+      detail: [period, context, warning].filter(Boolean).join(' · '), ref: object === 321524 ? '2 Kings 24:1' : undefined,
+      alternate: conflict ? { label: 'British Library · AH 1265', href: 'https://searcharchives.bl.uk/catalog/032-003690072' } : undefined,
       source: 'The Met · ' + object, href: metObject(object),
     };
   },

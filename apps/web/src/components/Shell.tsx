@@ -7,6 +7,7 @@ import { fmtBytes, fmtTimeLeft } from '../lib/api';
 import { useSession } from '../lib/session';
 import { cancel, pause, resume, useUploads } from '../lib/uploads';
 import { Logo, SavePill, Sheet, Toaster, toast } from './ui';
+import { PlanChat } from './PlanChat';
 import { AskPanel, useAsk } from '../pages/Ask';
 import { Celebrations, GameProvider } from './Game';
 
@@ -104,6 +105,7 @@ export function Shell({ children }: { children: ReactNode }) {
       </Sheet>
       <UploadTray />
       <AskPanel />
+      <PlanChat />
       <Celebrations />
       <Toaster />
     </div>

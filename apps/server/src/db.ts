@@ -259,6 +259,21 @@ export const MIGRATIONS: string[] = [
     last_day TEXT
   );
   `,
+  // A personal ChatGPT plan is never a shared provider. Keep its history separate.
+  `
+  CREATE TABLE chatgpt_host (id INTEGER PRIMARY KEY CHECK(id = 1), host TEXT NOT NULL);
+  CREATE TABLE chatgpt_accounts (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    profile TEXT NOT NULL,
+    credentials TEXT,
+    active INTEGER NOT NULL DEFAULT 0,
+    welcomed INTEGER NOT NULL DEFAULT 0
+  );
+  CREATE UNIQUE INDEX chatgpt_active ON chatgpt_accounts(user_id) WHERE active = 1;
+  ALTER TABLE ai_chats ADD COLUMN chatgpt_id TEXT REFERENCES chatgpt_accounts(id) ON DELETE CASCADE;
+  CREATE INDEX chatgpt_history ON ai_chats(user_id,chatgpt_id,updated_at DESC);
+  `,
 ];
 
 export function openDb(file = paths.db): DatabaseSync {

@@ -1,6 +1,6 @@
 import { lazy, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { BookOpen, ChevronLeft, ChevronRight, Globe2, ScrollText } from 'lucide-react';
+import { BookOpen, BookMarked, Cross, Sunrise, Languages, ChevronLeft, ChevronRight, Globe2, ScrollText } from 'lucide-react';
 import { ageOf, fmtYear, type TimelineEvent } from '@sb/shared';
 import { Lines, useTitle } from '../components/ui';
 import { useTimeline } from '../lib/timeline';
@@ -9,7 +9,8 @@ import { annals, crucifixion, documents, historyEvents } from '../lib/history';
 import { bySa, collection, extended, kingdoms, theo, type RecordItem } from '../atlas/chronology';
 import { PassageLink, Source } from '../atlas/Links';
 import { useListReturn } from '../lib/listReturn';
-import { Evidence } from '../atlas/Evidence';
+import { matchesRecord, shelves } from '../lib/witnesses';
+import { Evidence, questions } from '../atlas/Evidence';
 import Chart from '../atlas/Chart';
 import Panorama from '../atlas/Panorama';
 import '../styles/history.css';
@@ -34,6 +35,9 @@ const catalog = [...documents, ...collection];
 const subjects = [...new Set(catalog.map(d => d.topic))];
 const methods = [...new Set(catalog.map(d => d.method))];
 const pageSize = 30;
+const shelfIcons = { scrolls: ScrollText, received: Languages, jesus: Cross, risen: Sunrise, english: BookMarked };
+const choices = shelves.map(s => ({ ...s, count: documents.filter(d => d.shelves?.includes(s.id)).length,
+  study: questions.findIndex(q => 'shelf' in q && q.shelf === s.id) }));
 
 function AboutDates({ docs }: { docs: boolean }) {
   return <details className="history-details">
@@ -41,6 +45,7 @@ function AboutDates({ docs }: { docs: boolean }) {
     {!docs && <p><Source href={annals}>Ussher’s Annals of the World</Source> gives traditional dates. AM means Anno Mundi, his count from Creation. The build checks the chapter under his heading. Historians debate many dates, including <Source href={crucifixion}>AD 30 and AD 33 for the crucifixion</Source>. Compare another chronology under Bible.</p>}
     <p><strong>Dated record</strong> means a recorded date on a work, or on the manuscript to which a leaf belongs. <strong>Printed date</strong> identifies an edition. Calendar conversions can be approximate.</p>
     <p><strong>Estimated</strong> reflects handwriting, archaeology or a catalog attribution. <strong>Radiocarbon</strong> dates a material within a probability range. A copy, its contents and its discovery may all have different dates.</p>
+    {docs && <p><strong>Composition</strong> dates the writing of a text. <strong>Surviving copy</strong> dates a particular manuscript. Biblical books use the cited scholar’s range, which other scholars may dispute. <strong>Conflicting dates</strong> flags incompatible catalog dates or calendar conversions.</p>}
     <p>Overlapping ranges have no certain order. The chart uses representative years and approximate political periods. Museum records retain the catalog’s date labels. BCE corresponds to BC and CE to AD.</p>
     {docs && <p>Each catalog entry links to its source. Some are pieces of a larger manuscript. Many everyday records give historical context without mentioning any person in Scripture. See <Source href="https://www.metmuseum.org/hubs/open-access">The Met Open Access</Source>.</p>}
   </details>;
@@ -70,11 +75,12 @@ function TimelineView() {
   const q = params.get('q') ?? '';
   const topic = params.get('topic') ?? '';
   const method = params.get('date') ?? '';
+  const shelf = docs ? choices.find(c => c.id === params.get('shelf')) : undefined;
   const catalogOpen = docs && (params.has('catalog') || !!(topic || method || q));
   const reverse = params.get('order') === 'newest';
   const today = useMemo(() => new Date(), []);
   const resultHead = useRef<HTMLDivElement>(null);
-  const paged = catalogOpen || more;
+  const paged = docs || more;
   const needsBible = !docs && !family && !more;
   const rows = useMemo(() => {
     const all: Row[] = more ? [...extended] : docs ? [...(catalogOpen ? catalog : documents)]
@@ -82,11 +88,15 @@ function TimelineView() {
     const needle = q.toLowerCase().trim().replace(/['’]/g, '');
     return all.filter(e => {
       if ('method' in e && docs && ((topic && topic !== e.topic) || (method && method !== e.method))) return false;
+      if ('method' in e && e.topic) {
+        if (shelf && !e.shelves?.includes(shelf.id)) return false;
+        return matchesRecord(e, q);
+      }
       const context = 'method' in e ? [e.date, e.topic, e.source, e.detail, e.method].join(' ') :
         isBible(e) ? `${ageOf(e.am).name} AM ${e.am}` : '';
       return [e.title, e.ref, fmtYear(e.year), context].join(' ').toLowerCase().replace(/['’]/g, '').includes(needle);
     }).sort((a,b) => (a.year - b.year) * (reverse ? -1 : 1));
-  }, [q, more, docs, view, catalogOpen, topic, method, reverse, timeline]);
+  }, [q, more, docs, view, catalogOpen, topic, method, reverse, timeline, shelf]);
 
   const pages = paged ? Math.max(1, Math.ceil(rows.length / pageSize)) : 1;
   const page = Math.min(pages, Math.max(1, Math.floor(Number(params.get('page'))) || 1));
@@ -155,16 +165,30 @@ function TimelineView() {
           <>Traditional dates from Ussher’s Annals. Switch to Extended for more events in a separate chronology.</>}</p>
       </>}
       {docs && <nav className="history-tabs" aria-label="Document views">
-        <Link to="/timeline?view=documents" aria-current={!compare && !catalogOpen ? 'page' : undefined}>Highlights</Link>
-        <Link to="/timeline?view=documents&catalog=1" aria-current={!compare && catalogOpen ? 'page' : undefined}>All {catalog.length}</Link>
+        <Link to="/timeline?view=documents" aria-current={!compare && !catalogOpen && !shelf ? 'page' : undefined}>Highlights</Link>
+        <Link to="/timeline?view=documents&catalog=1" aria-current={!compare && catalogOpen && !shelf ? 'page' : undefined}>All {catalog.length}</Link>
         <Link to="/timeline?view=documents&case=0" aria-current={compare ? 'page' : undefined}>Compare</Link>
       </nav>}
       {compare ? <Evidence /> : <>
-        {docs && !catalogOpen && <Link className="history-family-link" to="/timeline?view=documents&case=0">Compare the evidence · Isaiah, Jesus and Islam <ChevronRight size={16} aria-hidden /></Link>}
+        {docs && <>
+          <div className="doc-shelves" role="group" aria-label="Featured document collections">
+            {choices.map(c => {
+              const Icon = shelfIcons[c.id];
+              return <button key={c.id} type="button" aria-pressed={shelf === c}
+                onClick={() => setParams({ view, ...(shelf === c ? {} : { shelf: c.id }), ...(reverse ? { order: 'newest' } : {}) }, { replace: true })}>
+                <span><Icon size={21} aria-hidden /><small>{c.count}</small></span>
+                <strong>{c.title}</strong><span>{c.hint}</span>
+              </button>;
+            })}
+          </div>
+          {shelf && <p className="small">{shelf.intro}</p>}
+          {(!catalogOpen || shelf) && <Link className="history-family-link" to={'/timeline?view=documents&case=' + (shelf && shelf.study >= 0 ? shelf.study : 0)}>
+            {shelf && shelf.study >= 0 ? questions[shelf.study].question : 'Compare the evidence · Isaiah, Jesus and Islam'} <ChevronRight size={16} aria-hidden /></Link>}
+        </>}
         {view === 'all' && <h2 className="mt">Explore the entries</h2>}
         <AboutDates docs={docs} />
         <div className="history-tools">
-          <input className="input" type="search" aria-label="Find an event, reference or document" placeholder={docs ? 'Search all records, e.g. Isaiah' : 'Search names, places or dates'} value={q} onChange={e => filter('q', e.target.value)} />
+          <input className="input" type="search" aria-label="Find an event, reference or document" placeholder={shelf ? 'Search this collection' : docs ? 'Search all records, e.g. P46' : 'Search names, places or dates'} value={q} onChange={e => filter('q', e.target.value)} />
           <select className="select" aria-label="Jump to era" value="" onChange={e => jump(e.target.value)}>
             <option value="">Jump to era</option>
             {sections.map(g => <option key={g.start} value={`era-${g.start}`}>{g.label}</option>)}
@@ -182,7 +206,7 @@ function TimelineView() {
         </div>
         <div className="row between wrap" id="results" tabIndex={-1} ref={resultHead}>
           <span className="small quiet" role="status">{rows.length} {docs ? 'documents and collections' : 'entries'}</span>
-          {(q || topic || method) && <button className="btn small ghost" onClick={() => setParams({ view, ...(more ? {series:'extended'} : {}), ...(catalogOpen ? {catalog:'1'} : {}) }, { replace: true })}>Clear filters</button>}
+          {(q || topic || method || shelf) && <button className="btn small ghost" onClick={() => setParams({ view, ...(more ? {series:'extended'} : {}), ...(catalogOpen ? {catalog:'1'} : {}) }, { replace: true })}>Clear filters</button>}
           {pager}
         </div>
         {needsBible && failed && !timeline && <p className="quiet">Connect once to load the Bible dates for offline reading.</p>}
@@ -207,10 +231,11 @@ function TimelineView() {
                 <span className="date-tag" data-method={method}>{method}</span>
               </div>
               <div className="tl-what">
-                <span className="lane-label"><Icon size={14} aria-hidden />{scripture ? `Bible · ${ageOf(e.am).name}` : record ? `Document · ${item?.topic}` : item ? 'World history' : 'Bible · Theographic'}</span>
+                <span className="lane-label"><Icon size={14} aria-hidden />{scripture ? `Bible · ${ageOf(e.am).name}` : record ? `${item?.kind ?? 'Document'} · ${item?.topic}` : item ? 'World history' : 'Bible · Theographic'}</span>
                 <h3>{e.title}</h3>
                 {e.ref && <PassageLink reference={e.ref} />}
-                {item ? <>{item.detail && <p className="small">{item.detail}</p>}<Source href={item.href}>{item.source}</Source></> :
+                {item ? <>{item.detail && <p className="small">{item.detail}</p>}<div className="row wrap"><Source href={item.href}>{item.source}</Source>
+                    {item.alternate && <Source href={item.alternate.href}>{item.alternate.label}</Source>}</div></> :
                   bible && <p className="tl-text">{verseTextOf(bible, verse)}</p>}
               </div>
             </li>;

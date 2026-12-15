@@ -9,6 +9,7 @@ import { PassageLink, Source } from './Links';
 
 type Pin = {
   id: string; year: number; title: string; date: string; lane: 'Bible' | 'World' | 'Records' | 'Kingdoms' | 'Lifespan';
+  kind?: string; method?: string; alternate?: HistoryItem['alternate'];
   ref?: string; verse?: number; detail?: string; source?: string; href?: string;
 };
 const scales = [.23, .46, .92, 1.84, 3.68, 7.36];
@@ -143,7 +144,7 @@ export default function Chart({ events, today, focus }: { events: TimelineEvent[
     <div className="atlas-tools">
       <select className="select" aria-label="Choose a milestone" value={pin.id}
         onChange={e => choose(pins.find(p => p.id === e.target.value)!)}>
-        {pins.map(p => <option key={p.id} value={p.id}>{fmtYear(p.year)} · {p.title}</option>)}
+        {pins.map(p => <option key={p.id} value={p.id}>{p.lane === 'Records' ? p.date : fmtYear(p.year)} · {p.title}</option>)}
       </select>
       <button className="btn" aria-label="Zoom out" onClick={() => setZoom(zoom - 1)} disabled={!zoom}><Minus /></button>
       <button className="btn" aria-label="Zoom in" onClick={() => setZoom(zoom + 1)} disabled={zoom === scales.length - 1}><Plus /></button>
@@ -217,19 +218,20 @@ export default function Chart({ events, today, focus }: { events: TimelineEvent[
     </div>
     <div className="atlas-key">{tracks.map((name,i) => <span key={name} className={'track-' + i}>{name}</span>)}<span>Lives &amp; kingdoms</span></div>
     <div className="atlas-detail" aria-live="polite" aria-atomic="true">
-      <div className="lane-label"><Icon size={15} aria-hidden />{pin.lane} · {pin.date}</div>
+      <div className="lane-label"><Icon size={15} aria-hidden />{pin.kind ?? pin.lane} · {pin.date}{pin.lane === 'Records' && ' · ' + pin.method}</div>
       <h2>{pin.title}</h2>
       {pin.verse && bible && <p className="tl-text">{verseTextOf(bible, pin.verse)}</p>}
       {pin.detail && <p className="small">{pin.detail}</p>}
       <div className="row wrap">
         {pin.ref && <PassageLink reference={pin.ref} />}
         {pin.lane === 'Lifespan' && <Link className="tl-ref" to={`/timeline?view=family&line=life&with=${pin.title}`}>Compare lifespans</Link>}
+        {pin.alternate && <Source href={pin.alternate.href}>{pin.alternate.label}</Source>}
         {pin.href && pin.source && <Source href={pin.href}>{pin.source}</Source>}
       </div>
     </div>
     {groupPins.length > 1 && <details key={groupPins[0].id} className="atlas-group">
       <summary>{groupPins.length} nearby entries in this group</summary>
-      {groupPins.map(p => <button key={p.id} aria-pressed={p.id === key} onClick={() => choose(p)}>{fmtYear(p.year)} · {p.title}</button>)}
+      {groupPins.map(p => <button key={p.id} aria-pressed={p.id === key} onClick={() => choose(p)}>{p.lane === 'Records' ? p.date : fmtYear(p.year)} · {p.title}</button>)}
     </details>}
   </section>;
 }

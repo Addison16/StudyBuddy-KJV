@@ -1,3 +1,5 @@
+import { chatgptAuth, planAccess, planUser } from '../ai/chatgpt-auth';
+import { planChat, planError, planModels } from '../ai/chatgpt';
 import { openRouterRoutes } from '../ai/openrouter';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
@@ -88,19 +90,27 @@ export async function aiRoutes(app: FastifyInstance) {
     }
   });
 
+  chatgptAuth(app);
+  app.get('/api/v1/ai/chatgpt/models', { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, async req => {
+    const u = planUser(req);
+    const { account } = parse(z.object({ account: z.string().min(1).max(80) }), req.query);
+    return planModels(await planAccess(u.id, account));
+  });
+
   // ---------------------------------------------------------------- chat
 
   app.get('/api/v1/ai/chats', async (req) => {
     const u = requireUser(req);
-    return { chats: all('SELECT id, title, context, created_at AS createdAt, updated_at AS updatedAt FROM ai_chats WHERE user_id = ? ORDER BY updated_at DESC LIMIT 100', u.id) };
+    const { account } = parse(z.object({ account: z.string().min(1).max(80).optional() }), req.query);
+    return { chats: all('SELECT id, title, context, created_at AS createdAt, updated_at AS updatedAt FROM ai_chats WHERE user_id = ? AND chatgpt_id IS ? ORDER BY updated_at DESC LIMIT 100', u.id, account ?? null) };
   });
 
   app.get('/api/v1/ai/chats/:id', async (req) => {
     const u = requireUser(req);
     const { id } = req.params as { id: string };
-    const chat = one('SELECT id, title, context FROM ai_chats WHERE id = ? AND user_id = ?', id, u.id);
+    const chat = one('SELECT id, title, context, chatgpt_id AS account FROM ai_chats WHERE id = ? AND user_id = ?', id, u.id);
     if (!chat) throw notFound('That conversation');
-    const messages = all<{ id: string; role: string; content: string; meta: string | null }>('SELECT id, role, content, meta FROM ai_messages WHERE chat_id = ? ORDER BY created_at', id);
+    const messages = all<{ id: string; role: string; content: string; meta: string | null }>('SELECT id, role, content, meta FROM ai_messages WHERE chat_id = ? ORDER BY created_at, rowid', id);
     return { chat, messages: messages.map((m) => ({ ...m, meta: m.meta ? JSON.parse(m.meta) : null })) };
   });
 
@@ -116,6 +126,7 @@ export async function aiRoutes(app: FastifyInstance) {
       z.object({
         chatId: z.string().optional(),
         providerId: z.string().optional(),
+        chatgptAccount: z.string().trim().min(1).max(80).optional(),
         model: z.string().max(200).optional(),
         message: z.string().trim().min(1).max(8000),
         mode: z.enum(['chat', 'explain', 'word', 'notes', 'builder', 'practice']).default('chat'),
@@ -130,12 +141,17 @@ export async function aiRoutes(app: FastifyInstance) {
       }),
       req.body,
     );
-    const provider = pickProvider(u, body.providerId);
+    const account = body.chatgptAccount;
+    if (account && (body.providerId || body.context.includeNotes || body.mode === 'notes')) {
+      throw new HttpError(400, 'chatgpt_input', 'Use one personal connection without private notes.');
+    }
+    const provider = account ? null : pickProvider(u, body.providerId);
+    const access = account ? await planAccess(planUser(req).id, account) : null;
     const s = getSettings().ai;
-    if (provider.shared && u.role !== 'admin' && usageToday(u.id) >= s.dailyLimit) {
+    if (provider?.shared && u.role !== 'admin' && usageToday(u.id) >= s.dailyLimit) {
       throw new HttpError(429, 'ai_limit', `You have used today's ${s.dailyLimit} AI questions on the shared key. It resets tomorrow, or you can add your own key in Settings.`);
     }
-    const model = body.model || provider.row.default_model || s.defaultModel;
+    const model = body.model || (provider ? provider.row.default_model || s.defaultModel : undefined);
     if (!model) throw new HttpError(400, 'no_model', 'Choose a model for this AI connection in Settings.');
 
     // Context: the passage on screen, the tapped word, or the answer being practised.
@@ -155,12 +171,14 @@ export async function aiRoutes(app: FastifyInstance) {
 
     // Conversation history
     let chatId = body.chatId;
-    if (chatId && !one('SELECT 1 FROM ai_chats WHERE id = ? AND user_id = ?', chatId, u.id)) chatId = undefined;
+    if (chatId && !one('SELECT 1 FROM ai_chats WHERE id=? AND user_id=? AND chatgpt_id IS ?', chatId, u.id, account ?? null)) {
+      throw notFound('That conversation');
+    }
     if (!chatId) {
       chatId = newId();
-      run('INSERT INTO ai_chats(id, user_id, title, context, created_at, updated_at) VALUES(?, ?, ?, ?, ?, ?)', chatId, u.id, body.message.slice(0, 80), JSON.stringify(body.context), now(), now());
+      run('INSERT INTO ai_chats(id, user_id, title, context, created_at, updated_at, chatgpt_id) VALUES(?, ?, ?, ?, ?, ?, ?)', chatId, u.id, body.message.slice(0, 80), JSON.stringify(body.context), now(), now(), account ?? null);
     }
-    const prior = all<{ role: 'user' | 'assistant'; content: string }>('SELECT role, content FROM ai_messages WHERE chat_id = ? ORDER BY created_at DESC LIMIT 20', chatId).reverse();
+    const prior = all<{ role: 'user' | 'assistant'; content: string }>('SELECT role, content FROM ai_messages WHERE chat_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 20', chatId).reverse();
     run('INSERT INTO ai_messages(id, chat_id, role, content, created_at) VALUES(?, ?, ?, ?, ?)', newId(), chatId, 'user', body.message, now());
 
     reply.hijack();
@@ -172,16 +190,19 @@ export async function aiRoutes(app: FastifyInstance) {
       'x-accel-buffering': 'no',
     });
     const send = (event: string, data: unknown) => res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
-    send('start', { chatId, model, provider: provider.row.label });
+    const cancel = new AbortController();
+    if (account) res.on('close', () => cancel.abort());
+    send('start', { chatId, model, provider: provider?.row.label ?? 'ChatGPT' });
     try {
-      const result = await runChat({
-        provider,
-        model,
-        history: [...prior, { role: 'user', content: body.message }],
-        context: ctxLines.join('\n\n'),
+      const history = [...prior, { role: 'user' as const, content: body.message }];
+      const context = ctxLines.join('\n\n');
+      const handlers = { text: (d: string) => send('text', { d }), status: (message: string) => send('status', { message }) };
+      const result = access ? await planChat(access, model, history, context, handlers, cancel.signal) : await runChat({
+        provider: provider!,
+        model, history, context,
         mode: body.mode,
         ctx: { userId: u.id, allowNotes: !!body.context.includeNotes || body.mode === 'notes' },
-        handlers: { text: (d) => send('text', { d }), status: (m) => send('status', { message: m }) },
+        handlers,
       });
       let text = result.text.trim();
       if (result.stop === 'refused' && !text) {
@@ -194,9 +215,14 @@ export async function aiRoutes(app: FastifyInstance) {
       const messageId = newId();
       run('INSERT INTO ai_messages(id, chat_id, role, content, meta, created_at) VALUES(?, ?, ?, ?, ?, ?)', messageId, chatId, 'assistant', text, JSON.stringify({ refs, model, stop: result.stop, tools: result.toolsUsed }), now());
       run('UPDATE ai_chats SET updated_at = ? WHERE id = ?', now(), chatId);
-      recordUsage(u.id, provider.shared, result.tokensIn, result.tokensOut);
+      if (provider) recordUsage(u.id, provider.shared, result.tokensIn, result.tokensOut);
       send('done', { chatId, messageId, stop: result.stop });
     } catch (e) {
+      if (account) {
+        const error = e instanceof HttpError ? e : planError();
+        if (!cancel.signal.aborted) send('error', { code: error.code, message: error.message });
+        return;
+      }
       const err = e as { status?: number; message?: string };
       req.log.warn({ err: err.message }, 'ai request failed');
       const msg =

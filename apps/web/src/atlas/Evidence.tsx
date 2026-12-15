@@ -1,6 +1,7 @@
 import { Link, useSearchParams } from 'react-router';
 import { ArrowUpRight, BookOpen, Landmark } from 'lucide-react';
 import { isaiah, jehu, papyrus, pilate, quran, scrolls, sinai, tacitus } from '../lib/history';
+import { josephus, megiddo, paul, pliny, receivedHistory, resurrection } from '../lib/witnesses';
 import { metObject } from './chronology';
 import { PassageLink, Source } from './Links';
 
@@ -54,6 +55,28 @@ export const questions = [
     witnesses: [['Psalms scroll · 11Q Psalms a', scrolls]],
     result: 'The scroll preserves familiar psalms in another order as well as compositions outside the KJV collection. Its arrangement illustrates the difference between the wording of a psalm and the order of a book.',
     term: 'Cave 11',
+  }, {
+    question: 'Who saw Jesus after he rose?', title: 'The resurrection of Jesus Christ', shelf: 'risen',
+    refs: ['1 Corinthians 15:3-8', '1 Corinthians 15:14-20', 'Luke 24:34-43', 'John 20:24-29', 'Acts 1:3'],
+    reading: 'Paul names Cephas, the twelve, James and other apostles. He reports an appearance to over five hundred at once and says he also saw Christ. What does he say he received, and what does he claim personally?',
+    witnesses: [['Date of 1 Corinthians · AD 50s', paul], ['Cambridge · resurrection tradition', resurrection],
+      ['P46 · 1 Corinthians 15', papyrus(46) + '?OSIS=1Cor.15.20'], ['P75 · Luke 24:34', papyrus(75) + '?OSIS=Luke.24.34']],
+    result: 'Paul explicitly proclaims that Christ rose bodily and stakes the truth of the gospel on it. His letter records this testimony within a generation of the crucifixion. P46 preserves that testimony in a later copy. The five hundred are people Paul mentions in one account. Their individual statements do not survive here. The records show how early this was proclaimed. Believing God raised Jesus involves judging that testimony and its meaning.',
+    term: 'P46',
+  }, {
+    question: 'Which records name Jesus outside the Bible?', title: 'Names and titles', shelf: 'jesus',
+    refs: ['Galatians 1:19', 'John 20:28', 'Philippians 2:9-11'],
+    reading: 'Look for the personal name Jesus and the title Christ. Which writers describe an execution, which identify a relative and which describe worship?',
+    witnesses: [['Josephus · Antiquities 20.200', josephus], ['Tacitus · Annals 15.44', tacitus], ['Pliny · letter 10.96', pliny], ['Megiddo · Greek dedication', megiddo]],
+    result: 'Josephus identifies James through Jesus called Christ. Tacitus reports the execution of Christus under Pilate. Pliny describes hymns to Christ. The mosaic dedication calls Jesus Christ God. These sources corroborate different details about Jesus and early worship. None describes seeing him after his death.',
+    term: 'Megiddo',
+  }, {
+    question: 'Which Greek text stands behind the KJV?', title: 'Textus Receptus', shelf: 'received',
+    refs: ['1 John 5:7-8', 'John 3:16'],
+    reading: 'Compare the dates of Erasmus, Stephanus and Beza with the first King James Bible. Where does the label Received Text enter the history?',
+    witnesses: [['History of the Greek editions', receivedHistory], ['King James Bible · Library of Congress', 'https://www.loc.gov/exhibits/bibles/other-bibles.html'], ['Scrivener’s reconstruction', 'https://ebible.org/grctr/INT01.htm']],
+    result: 'The KJV New Testament draws on a family of Greek editions printed before 1611. The name Textus Receptus grew out of the 1633 Elzevir preface. Scrivener later reconstructed the underlying Greek readings from the English translation.',
+    term: 'Textus Receptus',
   },
 ] as const;
 
@@ -78,7 +101,7 @@ export function Evidence() {
         {item.witnesses.map(([name, href]) => <Source key={href} href={href}>{name}</Source>)}
       </section>
       <section><h4>What the evidence supports</h4><p>{item.result}</p></section>
-      <Link className="btn small" to={'/timeline?view=documents&q=' + encodeURIComponent(item.term)}>Find related records <ArrowUpRight aria-hidden /></Link>
+      <Link className="btn small" to={'/timeline?view=documents&' + ('shelf' in item ? 'shelf=' + item.shelf : 'q=' + encodeURIComponent(item.term))}>Find related records <ArrowUpRight aria-hidden /></Link>
     </article>
   </div>;
 }

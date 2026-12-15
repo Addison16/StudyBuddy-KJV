@@ -1,4 +1,5 @@
 import { AiConnection } from '../components/AiConnection';
+import { PlanSettings } from '../components/PlanSettings';
 import { chatApps } from '../lib/chat-apps';
 import { useAsk } from './Ask';
 import { PrivateNotes } from '../components/PrivateNotes';
@@ -339,8 +340,9 @@ function AiSettings() {
   useEffect(() => void load(), []);
   return (
     <div className="stack">
+      <PlanSettings />
       <div className="card stack ai-chats">
-        <h2>Use your chat subscription</h2>
+        <h2>Open a separate chat</h2>
         <p className="quiet small">Choose a chat to prepare a KJV question. Copy it into your own account, then bring the reply back to check the verses. No API key needed.</p>
         <div className="row wrap">
           {chatApps.map((app) => <button className="btn grow" key={app.id} onClick={() => ask.open({ app: app.id })}>{app.label}</button>)}

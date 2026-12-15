@@ -45,7 +45,7 @@ Read the KJV, mark it up, keep notes, work through guided studies, write your ow
 - **Verse pictures**: tap a verse, then Picture, to make an image of it to save or send, in six quiet backgrounds, three shapes and the reader's own fonts. It is drawn on the device, so it works offline.
 - [**Bible timeline**](docs/history.md) from Creation to today. Drag the chart, zoom in or choose a milestone. Follow Scripture alongside 27 periods of world history. Compare the 58 Ussher entries with a separate 501-event chronology.
 - **Bible families** with 3,066 searchable people, a chart comparing 23 lifetimes from Adam to Joseph, and verse links for both Gospel genealogies.
-- **Documents timeline** with 30 highlights and 433 more museum records. Filter by subject and dating method, then compare seven historical questions with the KJV and original sources.
+- [**Documents timeline**](docs/history.md) with 86 highlights and 433 additional museum records. Explore the Dead Sea Scrolls, Textus Receptus, Jesus Christ, the resurrection and English Bibles. Compare ten questions against KJV passages and historical sources.
 - [Private commentary imports](docs/private-commentary.md) with a file preview, verse ranges, downloadable examples and a CSV template. Each reader imports their own material on each device.
 - A **map of Bible places**: the study panel's Places tab maps every place named in the chapter, and the Bible places page finds any of 1,189 places by name with every KJV verse that names it. It is drawn from a bundled outline, so it works offline, and marks places whose location scholars still dispute. Data from OpenBible.info (CC BY 4.0) and Natural Earth.
 - A **prayer list** in My Study: add a prayer (or tap Pray on a verse), mark the days you prayed, and mark it answered with how God answered. Share one with the group page if you like, and others who joined can tell you they prayed.
@@ -66,6 +66,8 @@ Read the KJV, mark it up, keep notes, work through guided studies, write your ow
 - A **practice mode** helps you put the answer in your own words.
 
 ### Ask (optional AI help)
+
+- [ChatGPT inside Study Buddy](docs/chatgpt.md) lets readers with an eligible plan move the floating chat button, attach a KJV verse and return to the conversation after following a reference.
 - Off until an admin turns it on. Works with **OpenRouter, Anthropic, OpenAI, Google, xAI, Mistral, DeepSeek**, or a local **Ollama** or **LM Studio**. See [AI help](#ai-help-optional).
 - The assistant looks verses up in the KJV on your own server rather than quoting from memory, and can read a person's own notes only when they allow it.
 
@@ -184,7 +186,11 @@ AI help is **off by default**. An admin picks one of three modes under **Admin, 
 
 Keys are stored encrypted and are never sent back to the browser. The usage list shows how many questions each person asked, never what they asked.
 
-### Use your existing chat account
+### ChatGPT inside Study Buddy
+
+For personal self-hosting, open **Settings → AI help** and [connect your own eligible ChatGPT plan](docs/chatgpt.md). Complete the first approval on a computer. On the phone, use the same Study Buddy login. Tap the floating button to chat or drag it out of the way. The plan connection has its own local history. Existing ChatGPT conversations stay separate.
+
+### Open a separate chat
 
 With AI help enabled, select a passage and tap **Ask**, or go to **Settings → AI help**. Choose **ChatGPT**, **Claude** or **Grok**. Preview the KJV question, tap **Copy prompt** and open the chat. Paste and send the question in your own account. You can bring the reply back to **Check a reply against the KJV**. It finds references locally so you can check the wording in the reader. It cannot verify a claim or quotation for you.
 

@@ -4,6 +4,16 @@ Every release of Study Buddy KJV, newest first. The Docker image for each one is
 
 To update a running server: make a backup (Admin, Storage and backups), then run `docker compose pull && docker compose up -d`. The database upgrades itself when the new version starts.
 
+## 0.5.2
+
+- [Chat with an eligible ChatGPT plan](docs/chatgpt.md) inside the reader. Move the floating button, attach a verse, minimize a draft and reopen conversations by account.
+- [Explore 519 documents and collections](docs/history.md) with five shortcuts and ten comparison studies. Review composition and manuscript dates separately, see conflicting dates and follow new KJV links.
+- Sort museum records by their civil date labels and preserve ranges on the chart.
+
+## 0.5.1
+
+- [AI help and OpenRouter updates](docs/releases/v0.5.1.md) added separate chat prompts and a one-time authorization code option.
+
 ## 0.5.0 (2026-12-14)
 
 ### New

@@ -11,7 +11,21 @@ Open **Home → Bible timeline**. Start with **Jesus** to see the world of the G
 - **Tap a band** to see a lifetime or a kingdom. Look below the slider for the passage, source and context. Follow a verse and use Back to return to your place.
 - **Bible** opens a searchable list. Select **Ussher** for the 58 milestones used on the chart or **Extended** for 501 events in a second chronology. Choose an era or search for a name. A passage opens at its first verse.
 - **Families** follows people through their parents, spouses and children. Search by name or alias. When names repeat, use the verse beside each match to tell people apart. Choose a relative and use Back to retrace a branch.
-- **Documents** opens 30 highlights. Choose **All 463** to include 433 more museum objects. Searching or setting a filter also opens the full catalog. Try `Nebuchadnezzar` or `Isaiah`. Choose **Compare** for seven studies that connect a specific question with KJV readings and historical sources.
+- **Documents** opens 86 highlights. Choose **All 519** to include 433 more museum objects. Tap a collection to see only those records, then search or narrow the dates within it. **Clear filters** resets the selection. **Compare** opens ten studies pairing KJV passages with historical sources.
+
+## Explore a collection
+
+<img src="screenshots/phone-documents.jpg" width="300" alt="The Documents timeline with five collections and date filters">
+
+| Collection | What to look for |
+| --- | --- |
+| Dead Sea Scrolls · 18 | Start with the Great Isaiah Scroll and Isaiah 53. Compare the Jewish hope of resurrection in 4Q521 with Matthew 11. The wider Judean Desert collection includes a Greek scroll from Nahal Hever and a legal papyrus. |
+| Textus Receptus · 17 | Follow Erasmus, Stephanus, Beza and the Elzevirs. The name comes from the 1633 preface. The 1611 KJV draws on earlier editions. Scrivener later reconstructed their readings behind the English New Testament. |
+| Jesus Christ · 25 | Compare Josephus on James, Tacitus on the execution, Pliny on worship and the Megiddo dedication naming Jesus Christ. |
+| The resurrection · 21 | Read 1 Corinthians 15:3–8. Compare Paul’s testimony in the AD 50s with P46, a surviving copy from around AD 200. Follow the Gospel narratives, Acts and later Christian letters. |
+| English Bibles · 9 | Explore manuscript translations, Tyndale, Coverdale, the Geneva Bible and the first KJV editions. |
+
+A text can appear in several collections. For a focused search, try `DSS Isaiah`, `4Q521`, `TR 1633`, `P46` or `Megiddo`. The resurrection study distinguishes reports of encounters with Jesus from later copies, inscriptions and outside accounts of Christian worship.
 
 <p>
 <img src="screenshots/phone-families.jpg" width="30%" alt="Jacob with his parents and verse links">
@@ -40,9 +54,12 @@ The app keeps the indexes on the device for offline use after the app finishes d
 | Dated record | An explicit date associated with a record or its parent manuscript. Calendar conversions can vary. |
 | Printed date | The printing of a particular edition. |
 | Estimated | A catalog attribution or an estimate from such evidence as handwriting or archaeological context. |
+| Conflicting dates | Sources disagree or a calendar conversion conflicts with the date on a catalog record. Both readings are shown. |
 | Radiocarbon | A tested material within a probability range, such as the parchment used by a scribe. |
 
-Museum dates retain the catalog wording. BCE corresponds to BC and CE to AD. Ranges use a representative year for sorting. Overlapping ranges can have an uncertain order. Some entries are leaves from larger works. Many everyday records provide historical context. The comparison studies separate what an object or text attests from theological interpretation.
+**Composition** estimates when an author wrote a work. **Surviving copy** refers to the physical witness. A Bible reference can link to the surrounding KJV passage even when a fragment preserves only a few words. The range attributed to a book is the linked source’s estimate. Other scholars may favor an earlier or later date.
+
+Museum dates retain the catalog wording. BCE corresponds to BC and CE to AD. Museum records sort by the first civil year where available. Century labels use a point inside the stated century or part of it. The position of a marker serves navigation and adds no precision to the date. Overlapping ranges can have an uncertain order. Some entries are leaves from larger works. Many everyday records provide historical context. The comparison studies separate what an object or text attests from theological interpretation.
 
 ## Sources and reuse
 

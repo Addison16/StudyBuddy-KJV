@@ -16,7 +16,8 @@ const USER = process.env.SMOKE_USER || 'test' + randomBytes(6).toString('hex');
 const PASSWORD = process.env.SMOKE_PASSWORD || randomBytes(24).toString('hex');
 
 const browser = await chromium.launch();
-const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+const page = await context.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 page.setDefaultTimeout(20000);
@@ -441,6 +442,71 @@ try {
     await page.getByLabel('Dating method').selectOption('Printed date');
     await page.waitForSelector('.tl-event:has-text("1611")');
     await page.waitForSelector('.tl-event:has-text("Birmingham")', { state: 'detached' });
+  });
+
+  await step('open the document collections and go straight to Paul’s testimony', async () => {
+    await page.goto(`${BASE}/timeline?view=documents`);
+    await page.getByRole('button', { name: /Dead Sea Scrolls/ }).click();
+    await page.waitForSelector('.tl-event:has-text("4Q521")');
+    await page.getByRole('button', { name: /Textus Receptus/ }).click();
+    await page.waitForSelector('.tl-event:has-text("Scrivener")');
+    await page.getByRole('button', { name: /The resurrection/ }).click();
+    await page.getByRole('link', { name: 'Who saw Jesus after he rose?' }).click();
+    await page.locator('.evidence article .tl-ref').first().click();
+    await page.waitForURL('**/read/1-corinthians/15/3?end=8');
+    await page.waitForSelector('article.scripture');
+  });
+
+  await step('move the floating chat, reopen the draft and send only the selected verse', async () => {
+    const tab = await context.newPage();
+    tab.on('pageerror', e => errors.push(e.message));
+    tab.setDefaultTimeout(15000);
+    try {
+      // Simulate the optional account only on this tab. Never charge an account
+      // or change the server's AI policy during the smoke test.
+      const id = randomBytes(10).toString('hex');
+      await tab.route('**/api/v1/auth/me', async route => {
+        const response = await route.fetch();
+        const json = await response.json();
+        json.ai.mode = 'byok';
+        await route.fulfill({ response, json });
+      });
+      await tab.route('**/api/v1/ai/chatgpt', route => route.fulfill({ json: { accounts: [
+        { id, active: true, enabled: true, connected: true, label: 'Test account', welcome: false },
+      ] } }));
+      await tab.route('**/api/v1/ai/chatgpt/models?*', route => route.fulfill({ json: { models: [{ id: 'test', name: 'Test' }] } }));
+      let sent;
+      await tab.route('**/api/v1/ai/chat', route => {
+        sent = route.request().postDataJSON();
+        return route.fulfill({ contentType: 'text/event-stream',
+          body: 'event: start\ndata: {"chatId":"demo"}\n\nevent: text\ndata: {"d":"Read John 3:16."}\n\nevent: done\ndata: {}\n\n' });
+      });
+      await tab.goto(`${BASE}/read/john/3/16`);
+      const dot = tab.locator('.chat-dot');
+      await tab.waitForSelector('article.scripture');
+      await dot.waitFor();
+      const before = await dot.boundingBox();
+      await tab.mouse.move(before.x + 23, before.y + 23);
+      await tab.mouse.down();
+      await tab.mouse.move(before.x - 94, before.y - 135, { steps: 8 });
+      await tab.mouse.up();
+      await tab.reload();
+      await dot.waitFor();
+      if ((await dot.boundingBox()).x > before.x - 80) throw new Error('Chat position lost');
+      await dot.click();
+      await tab.getByRole('button', {name: '+ Add John 3:16', exact: true}).click();
+      const draft = tab.getByLabel('Message ChatGPT');
+      await draft.fill('Explain this verse');
+      await tab.keyboard.press('Escape');
+      await dot.click();
+      if (await draft.inputValue() !== 'Explain this verse') throw new Error('Chat draft lost');
+      await tab.getByRole('button', {name: 'Send to ChatGPT'}).click();
+      await tab.waitForSelector('.msg.ai:has-text("Read John")');
+      if (sent.chatgptAccount !== id || sent.context.ref !== 'John 3:16' || sent.context.includeNotes || sent.providerId)
+        throw new Error('Chat account or selected passage changed');
+    } finally {
+      await tab.close();
+    }
   });
 
   await step('chart zoom, milestone navigation and the return from a passage', async () => {
