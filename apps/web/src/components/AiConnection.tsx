@@ -6,8 +6,28 @@ import { post } from '../lib/api';
 import { useSession } from '../lib/session';
 import { ErrorBox } from './ui';
 
+const keyPages: Partial<Record<AiProviderKind, string>> = {
+  openrouter: 'https://openrouter.ai/settings/keys', openai: 'https://platform.openai.com/api-keys',
+  anthropic: 'https://platform.claude.com/settings/keys', xai: 'https://console.x.ai/',
+  google: 'https://aistudio.google.com/apikey', mistral: 'https://console.mistral.ai/',
+  deepseek: 'https://platform.deepseek.com/',
+};
 type Scope = 'user' | 'server';
-type Challenge = { state: string; url: string };
+type Challenge = { state: string; url: string; expires: number };
+const lifetime = 10 * 60_000;
+
+// iOS can discard the Study Buddy page while the reader approves in Safari.
+// Keep only the public challenge and its deadline in this tab, never the code.
+function readChallenge(key: string): Challenge | undefined {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(key) ?? 'null') as Challenge | null;
+    if (!saved || !Number.isFinite(saved.expires) || saved.expires <= Date.now() ||
+        saved.expires > Date.now() + lifetime || typeof saved.state !== 'string') return;
+    const url = new URL(saved.url);
+    if (url.origin === 'https://openrouter.ai' && url.pathname === '/auth' &&
+        !url.username && !url.password && !url.searchParams.has('callback_url')) return saved;
+  } catch { /* A reader can still finish in this tab without storage. */ }
+}
 type Method = 'router' | 'key' | 'local';
 const results: Record<string, string> = {
   address: 'The return address needs HTTPS or localhost. Check PUBLIC_URL on your server or use a one-time code.',
@@ -20,20 +40,25 @@ const results: Record<string, string> = {
 const codeError = (value: string) => Object.hasOwn(results, value) ? results[value] : 'OpenRouter sign-in did not finish. Try a one-time code or a key.';
 const local = (id: string) => id === 'ollama' || id === 'lmstudio';
 
-export function AiConnection({ scope, onConnected }: { scope: Scope; onConnected: () => void | Promise<void> }) {
-  const { refresh } = useSession();
+export function AiConnection({ scope, onConnected }: { scope: Scope; onConnected?: () => void | Promise<void> }) {
+  const { me, refresh } = useSession();
   const [params, setParams] = useSearchParams();
+  const storageKey = `sb-openrouter-${scope}-${me!.user.id}`;
   const [method, setMethod] = useState<Method>('router');
   const [kind, setKind] = useState<AiProviderKind>('openrouter');
   const [key, setKey] = useState('');
   const [base, setBase] = useState('');
-  const [challenge, setChallenge] = useState<Challenge>();
+  const [challenge, setChallenge] = useState<Challenge | undefined>(() =>
+    params.has('openrouter') ? undefined : readChallenge(storageKey));
   const [code, setCode] = useState('');
   const [error, setError] = useState<unknown>();
   const [busy, setBusy] = useState(false);
   const [confirmed, setConfirmed] = useState('');
   const info = AI_PROVIDER_KINDS[kind];
   const shared = scope === 'server';
+  // An installed app and the browser used for approval can have different
+  // cookies. Keep the PKCE session in this app and bring back only the code.
+  const standalone = matchMedia('(display-mode: standalone)').matches || !!(navigator as { standalone?: boolean }).standalone;
   const success = shared ? 'Server connection saved.' : 'Connected. Choose it in Ask.';
   const result = params.get('openrouter');
   useEffect(() => {
@@ -49,6 +74,26 @@ export function AiConnection({ scope, onConnected }: { scope: Scope; onConnected
     const timeout = window.setTimeout(() => setConfirmed(''), 8000);
     return () => window.clearTimeout(timeout);
   }, [confirmed]);
+
+  useEffect(() => {
+    try {
+      if (challenge) sessionStorage.setItem(storageKey, JSON.stringify(challenge));
+      else sessionStorage.removeItem(storageKey);
+    } catch { /* Private browsing may disable session storage. */ }
+    if (!challenge) return;
+    const expire = () => {
+      if (Date.now() < challenge.expires) return;
+      setChallenge(undefined);
+      setCode('');
+      setError(new Error('This code expired. Start again to get a new one.'));
+    };
+    const timer = window.setTimeout(expire, Math.max(0, challenge.expires - Date.now()));
+    document.addEventListener('visibilitychange', expire);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', expire);
+    };
+  }, [challenge, storageKey]);
 
   function select(next: Method, provider: AiProviderKind) {
     if (busy) return;
@@ -69,7 +114,9 @@ export function AiConnection({ scope, onConnected }: { scope: Scope; onConnected
     try {
       if (method === 'router') {
         if (!challenge) {
-          setChallenge(await post<Challenge>('/ai/openrouter/code', { scope }));
+          const expires = Date.now() + lifetime;
+          const { state, url } = await post<Pick<Challenge, 'state' | 'url'>>('/ai/openrouter/code', { scope });
+          setChallenge({ state, url, expires });
           return;
         }
         const reply = await post<{ result: string }>('/ai/openrouter/redeem', { state: challenge.state, code: code.trim() });
@@ -79,8 +126,9 @@ export function AiConnection({ scope, onConnected }: { scope: Scope; onConnected
       }
       setKey('');
       setBase('');
-      await onConnected();
+      await onConnected?.();
       await refresh();
+      setError(undefined);
       setConfirmed(success);
     } catch (e) {
       setError(e);
@@ -94,7 +142,7 @@ export function AiConnection({ scope, onConnected }: { scope: Scope; onConnected
   }
   return (
     <div className="card stack ai-connect">
-      <h2>{shared ? 'Add a server connection' : 'Get replies in the reader'}</h2>
+      <h2>{shared ? 'Add a server connection' : 'Other AI connections'}</h2>
       {confirmed && <p className="row small" role="status" style={{ color: 'var(--ok)' }}><Check size={18} aria-hidden /> {confirmed}</p>}
       <div className="seg" role="group" aria-label="Connection method">
         <button type="button" disabled={busy} aria-pressed={method === 'router'} onClick={() => select('router', 'openrouter')}>OpenRouter</button>
@@ -108,7 +156,7 @@ export function AiConnection({ scope, onConnected }: { scope: Scope; onConnected
           <p className="small quiet">OpenRouter uses its own account and credits. Your chat subscriptions stay separate.</p>
           {challenge ? (
             <>
-              <p className="small">Open the link, approve with OpenRouter and return to this tab within 10 minutes. Keep the code private.</p>
+              <p className="small">Approve with OpenRouter, then return here and paste the code. It expires 10 minutes after you start. Keep it private.</p>
               <a className="btn primary" href={challenge.url} target="_blank" rel="noopener noreferrer">Open OpenRouter <ExternalLink aria-hidden /></a>
               <label className="field">
                 <span>One-time code</span>
@@ -119,8 +167,12 @@ export function AiConnection({ scope, onConnected }: { scope: Scope; onConnected
             </>
           ) : (
             <>
-              <a className="btn primary" href={`/api/v1/ai/openrouter/start?scope=${scope}`}>Sign in with OpenRouter</a>
-              <button className="btn" disabled={busy} onClick={() => void connect()}><KeyRound aria-hidden /> {busy ? 'Preparing…' : 'Use a one-time code'}</button>
+              {standalone && <p className="small quiet">For this installed app, bring the one-time code back here after approval.</p>}
+              {!standalone && <a className="btn primary" href={`/api/v1/ai/openrouter/start?scope=${scope}`}>Sign in with OpenRouter</a>}
+              <button className={standalone ? 'btn primary' : 'btn'} disabled={busy} onClick={() => void connect()}>
+                <KeyRound aria-hidden /> {busy ? 'Preparing…' : standalone ? 'Sign in with OpenRouter' : 'Use a one-time code'}
+              </button>
+              {standalone && <a className="btn small ghost" href={`/api/v1/ai/openrouter/start?scope=${scope}`}>Use browser redirect</a>}
               <details className="small">
                 <summary>Can’t sign in from this network?</summary>
                 <p>Try opening <a href="https://openrouter.ai/" target="_blank" rel="noopener noreferrer">OpenRouter</a> directly in your browser. A one-time code helps if the return to Study Buddy fails. It still requires OpenRouter sign-in.</p>
@@ -138,7 +190,9 @@ export function AiConnection({ scope, onConnected }: { scope: Scope; onConnected
             </select>
             <small>{info.note}</small>
           </label>
-          {kind === 'openrouter' && <a href="https://openrouter.ai/settings/keys" target="_blank" rel="noopener noreferrer" className="small">Manage OpenRouter keys ↗</a>}
+          {method === 'key' && keyPages[kind] && <a className="btn small" href={keyPages[kind]} target="_blank" rel="noopener noreferrer">
+            Open {info.label} console <ExternalLink aria-hidden />
+          </a>}
           {method === 'key' && (
             <label className="field">
               <span>API key{!info.needsKey && ' (optional)'}</span>

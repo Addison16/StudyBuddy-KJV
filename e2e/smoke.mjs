@@ -501,6 +501,99 @@ try {
     await page.waitForSelector('article.scripture');
   });
 
+  await step('show the dot only for a personal AI connection and remember the choice through sign-in', async () => {
+    const tab = await context.newPage();
+    tab.on('pageerror', e => errors.push(e.message));
+    tab.setDefaultTimeout(12000);
+    try {
+      await tab.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }));
+      const shared = { id: 'shared', label: 'Shared test', scope: 'server', shared: true, keyLast4: 'demo' };
+      const personal = { id: 'mine', label: 'OpenRouter', scope: 'user', shared: false, keyLast4: 'demo' };
+      const providers = [shared, { ...personal, id: 'local', label: 'Local', keyLast4: null }];
+      const account = { id: 'demo', active: true, enabled: true, connected: true, label: 'Test plan', welcome: false };
+      let accounts = [];
+      await tab.route('**/api/v1/auth/me', async route => {
+        const response = await route.fetch();
+        const json = await response.json();
+        json.ai = { ...json.ai, mode: 'shared', enabled: true, canAddOwn: true, providers };
+        await route.fulfill({ response, json });
+      });
+      await tab.route('**/api/v1/ai/chatgpt', route => route.fulfill({ json: { accounts } }));
+      await tab.route('**/api/v1/ai/chatgpt/finish', route => {
+        if (route.request().postDataJSON().error) return route.fulfill({
+          status: 400, json: { error: { code: 'chatgpt_cancel', message: 'ChatGPT sign-in was cancelled.' } },
+        });
+        accounts = [account];
+        return route.fulfill({ json: { accounts, enabled: true } });
+      });
+      await tab.route('**/api/v1/ai/chatgpt/account', route => {
+        accounts = [];
+        return route.fulfill({ json: { accounts, revoked: true } });
+      });
+      const dot = tab.locator('.chat-dot');
+      const toggle = tab.getByRole('switch', { name: 'Floating chat dot' });
+      const settings = BASE + '/settings?tab=ai';
+      await tab.goto(BASE);
+      await tab.getByRole('button', { name: 'Your account' }).click();
+      await tab.getByRole('link', { name: 'AI connections' }).click();
+      await tab.getByText('Appears after you connect', { exact: false }).waitFor();
+      if (await dot.count()) throw new Error('Shared or anonymous AI created a floating dot');
+      await toggle.uncheck();
+      await tab.goto('about:blank'); // Return from the provider as a new document.
+      await tab.goto(settings + '#chatgpt=state=mock&code=test');
+      await tab.getByText('Active on your devices').waitFor();
+      if (new URL(tab.url()).hash) throw new Error('The sign-in result stayed in the address bar');
+      if (await toggle.isChecked() || await dot.count()) throw new Error('Sign-in overrode the hidden dot');
+      await tab.goto('about:blank');
+      await tab.goto(settings + '#chatgpt=state=mock&error=access_denied');
+      await tab.getByText('ChatGPT sign-in was cancelled.').waitFor();
+      await tab.getByText('Active on your devices').waitFor();
+      await tab.reload();
+      await tab.getByRole('button', { name: 'Open chat', exact: true }).waitFor();
+      if (await toggle.isChecked() || await dot.count()) throw new Error('Hidden dot returned on reload');
+      await toggle.check();
+      await dot.waitFor();
+      await tab.getByRole('button', { name: 'Disconnect', exact: true }).click();
+      await dot.waitFor({ state: 'detached' });
+      accounts = [{ ...account, connected: false }, { ...account, id: 'no-plan', enabled: false }];
+      await tab.reload();
+      await tab.getByText('Plan access needed').waitFor();
+      if (await dot.count()) throw new Error('Disconnected account or missing plan access enabled the dot');
+      await tab.route('**/api/v1/ai/openrouter/code', route => route.fulfill({
+        json: { state: 'test', url: 'https://openrouter.ai/auth' },
+      }));
+      await tab.route('**/api/v1/ai/openrouter/redeem', route => {
+        const data = route.request().postDataJSON();
+        if (data.state !== 'test' || data.code !== 'one-time') return route.abort();
+        providers.push(personal);
+        return route.fulfill({ json: { result: 'connected' } });
+      });
+      await tab.getByRole('button', { name: 'Sign in with OpenRouter' }).click();
+      // The phone may reload this tab while the approval page is open.
+      await tab.getByLabel('One-time code', { exact: true }).fill('never-store-this');
+      await tab.reload();
+      if (await tab.getByLabel('One-time code', { exact: true }).inputValue()) throw new Error('Saved a one-time code');
+      await tab.getByLabel('One-time code', { exact: true }).fill('one-time');
+      await tab.getByRole('button', { name: 'Finish sign-in' }).click();
+      await tab.getByRole('button', { name: 'Open OpenRouter chat' }).click();
+      const target = tab.getByLabel('Where do you want the reply?');
+      await target.waitFor();
+      if (await target.inputValue() !== 'provider-mine') throw new Error('Dot opened the shared connection');
+      await tab.keyboard.press('Escape');
+      await tab.reload();
+      await dot.waitFor();
+      if (await tab.getByLabel('One-time code', { exact: true }).count()) throw new Error('Redeemed challenge returned');
+      await tab.route('**/api/v1/ai/providers/mine', route => {
+        providers.pop();
+        return route.fulfill({ json: { ok: true } });
+      });
+      await tab.getByRole('button', { name: 'Remove OpenRouter' }).click();
+      await dot.waitFor({ state: 'detached' });
+      await tab.getByRole('button', { name: 'Ask', exact: true }).click();
+      await tab.getByRole('link', { name: 'Sign in to AI' }).waitFor();
+    } finally { await tab.close(); }
+  });
+
   await step('move the floating chat, reopen the draft and send only the selected verse', async () => {
     const tab = await context.newPage();
     tab.on('pageerror', e => errors.push(e.message));

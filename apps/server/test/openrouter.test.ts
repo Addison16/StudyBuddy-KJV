@@ -64,7 +64,9 @@ it('uses a clean callback and session-bound state, consumes it once, and stores 
   const path = `/callback?state=${url.searchParams.get('state')}&code=test`;
   expect((await request(path, undefined, 'admin')).headers.location).toMatch(/openrouter=session/);
   expect(network).not.toHaveBeenCalled();
-  expect((await request(path)).headers.location).toBe('/settings?tab=ai&openrouter=connected');
+  const done = await request(path);
+  expect(done.headers.location).toBe('/settings?tab=ai&openrouter=connected');
+  expect(done.headers['referrer-policy']).toBe('no-referrer');
   const exchange = JSON.parse(network.mock.calls[0][1].body);
   expect(createHash('sha256').update(exchange.code_verifier).digest('base64url')).toBe(url.searchParams.get('code_challenge'));
   expect((await request(path)).headers.location).toMatch(/openrouter=session/);

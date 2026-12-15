@@ -1,5 +1,5 @@
 import { AiConnection } from '../components/AiConnection';
-import { PlanSettings } from '../components/PlanSettings';
+import { ChatPreferences, PlanSettings } from '../components/PlanSettings';
 import { chatApps } from '../lib/chat-apps';
 import { useAsk } from './Ask';
 import { PrivateNotes } from '../components/PrivateNotes';
@@ -75,13 +75,19 @@ export function Settings() {
       <div className="page-head"><h1>Settings</h1></div>
       <Tabs<Tab> label="Settings" value={tab} onChange={(v) => setParams({ tab: v }, { replace: true })} items={[
         { id: 'reading', label: 'Reading' }, { id: 'levels', label: 'Levels' }, { id: 'offline', label: 'Offline' },
-        ...(me.ai.canAddOwn || me.ai.enabled ? [{ id: 'ai' as Tab, label: 'AI help' }] : []),
+        ...(me.ai.mode !== 'off' || me.user.role === 'admin' ? [{ id: 'ai' as Tab, label: 'AI help' }] : []),
         { id: 'account', label: 'Account' },
       ]} />
       {tab === 'reading' && <Reading />}
       {tab === 'levels' && <Levels />}
       {tab === 'offline' && <Offline />}
-      {tab === 'ai' && me.ai.mode !== 'off' && <AiSettings />}
+      {tab === 'ai' && (me.ai.mode !== 'off' ? <AiSettings /> : <section className="card stack">
+        <h2>AI help is off</h2>
+        {me.user.role === 'admin' ? <>
+          <p>Choose “People bring their own key” to let each reader connect a personal account.</p>
+          <Link className="btn primary" to="/admin?tab=ai">Manage AI access</Link>
+        </> : <p>Ask your server administrator about turning on AI help.</p>}
+      </section>)}
       {tab === 'account' && <Account />}
     </div>
   );
@@ -335,12 +341,17 @@ function AiSettings() {
   const me = useMe();
   const ask = useAsk();
   const { refresh } = useSession();
-  const [own, setOwn] = useState<AiProvider[]>([]);
-  const load = () => get<{ own: AiProvider[] }>('/ai/providers').then((r) => setOwn(r.own), () => undefined);
-  useEffect(() => void load(), []);
+  const own = me.ai.providers.filter(p => p.scope === 'user');
   return (
     <div className="stack">
+      <ChatPreferences />
       <PlanSettings />
+      {own.length > 0 && <section>
+        <h2 className="mb">Your connections</h2>
+        {own.map(p => <ProviderRow key={p.id} p={p} onChange={() => void refresh()} />)}
+      </section>}
+      <AiConnection scope="user" />
+      {me.ai.mode === 'shared' && <p className="quiet small">The shared connection allows up to {me.ai.dailyLimit} questions a day per person. You can choose it in Ask.</p>}
       <div className="card stack ai-chats">
         <h2>Open a separate chat</h2>
         <p className="quiet small">Choose a chat to prepare a KJV question. Copy it into your own account, then bring the reply back to check the verses. No API key needed.</p>
@@ -348,14 +359,6 @@ function AiSettings() {
           {chatApps.map((app) => <button className="btn grow" key={app.id} onClick={() => ask.open({ app: app.id })}>{app.label}</button>)}
         </div>
       </div>
-      {me.ai.mode === 'shared' && <p className="quiet small">The shared connection allows up to {me.ai.dailyLimit} questions a day per person. You can choose your own connection in Ask.</p>}
-      {own.length > 0 && (
-        <div>
-          <h2 className="mb">Your connections</h2>
-          {own.map((p) => <ProviderRow key={p.id} p={p} onChange={() => { void load(); void refresh(); }} />)}
-        </div>
-      )}
-      <AiConnection scope="user" onConnected={load} />
     </div>
   );
 }

@@ -26,13 +26,25 @@ const tokens = z.object({
   id_token: z.string().min(1).optional(), expires_in: z.number().positive(),
   token_type: z.string().regex(/^Bearer$/i), scope: z.string().optional(),
 });
-type Profile = { client: string; sub: string; email?: string };
-type Credentials = { access: string; refresh?: string; idToken: string; expires: number; scopes: string[] };
+type Profile = { web?: boolean; client: string; sub: string; email?: string };
+type Credentials = { reconnect?: boolean; access: string; refresh?: string; idToken: string; expires: number; scopes: string[] };
 type Row = { id: string; user_id: string; profile: string; credentials: string | null; active: number; welcomed: number };
 type Attempt = { verifier: string; nonce: string; redirect: string; account?: string; client: string };
 const profile = (r: Row): Profile => JSON.parse(decrypt(r.profile));
 const credentials = (r: Row): Credentials | null => r.credentials ? JSON.parse(decrypt(r.credentials)) : null;
-const permitted = (c: Credentials | null) => !!c?.scopes.includes(permission) && c.scopes.includes('resource.invoke');
+const usable = (c: Credentials | null) => !!c && !c.reconnect && (c.expires > now() || !!c.refresh);
+const permitted = (c: Credentials | null) => usable(c) && !!c?.scopes.includes(permission) && c.scopes.includes('resource.invoke');
+
+// Only a registered public client approved for plan use can return directly
+// to HTTPS. Dynamic registrations always use the device's loopback listener.
+// Never derive a registered redirect from Host or a browser-supplied URL.
+function webClient() {
+  const client = clientId.safeParse(process.env.CHATGPT_PLAN_CLIENT_ID?.trim()).data;
+  const origin = process.env.PUBLIC_URL?.replace(/\/+$/, '');
+  const url = origin && URL.parse(origin);
+  if (!client || !url || url.protocol !== 'https:' || origin !== url.origin) return;
+  return { client, origin, redirect: origin + prefix + '/callback' };
+}
 const bound = (state: string, session: string) => sha256(JSON.stringify(['chatgpt', state, session]));
 
 export function planUser(req: FastifyRequest) {
@@ -55,10 +67,11 @@ function activate(user: string, id: string) {
   run('UPDATE chatgpt_accounts SET active=1 WHERE user_id=? AND id=?', user, id);
 }
 function status(user: string) {
-  return { accounts: all<Row>('SELECT * FROM chatgpt_accounts WHERE user_id=? ORDER BY rowid', user).map(row => {
-    const c = credentials(row);
-    return { id: row.id, label: (profile(row).email || 'ChatGPT') + ' · ' + row.id.slice(-5),
-      active: !!row.active, connected: !!c, enabled: permitted(c), welcome: !row.welcomed && permitted(c) };
+  return { userId: user, webOrigin: webClient()?.origin, accounts: all<Row>('SELECT * FROM chatgpt_accounts WHERE user_id=? ORDER BY rowid', user).map(row => {
+    const c = credentials(row), p = profile(row);
+    const enabled = permitted(c);
+    return { id: row.id, label: (p.email || 'ChatGPT') + ' · ' + row.id.slice(-5),
+      web: !!p.web, saved: !!c, active: !!row.active && enabled, connected: usable(c), enabled, welcome: !row.welcomed && enabled };
   }) };
 }
 
@@ -119,17 +132,31 @@ async function exclusive<T>(id: string, task: () => Promise<T>): Promise<T> {
   locks.set(id, next);
   try { return await next; } finally { if (locks.get(id) === next) locks.delete(id); }
 }
+// A late 401 from an older request must not disable a newer sign-in.
+export function rejectPlanAccess(user: string, id: string, access: string) {
+  const row = getAccount(user, id);
+  const c = credentials(row);
+  if (c && c.access === access) {
+    run('UPDATE chatgpt_accounts SET active=0, credentials=? WHERE id=? AND user_id=? AND credentials=?',
+      encrypt(JSON.stringify({ ...c, reconnect: true })), id, user, row.credentials);
+  }
+}
 export function planAccess(user: string, id: string) {
   return exclusive(id, async () => {
     const row = getAccount(user, id);
     if (!row.active || getSettings().ai.mode === 'off') throw reconnect();
     let c = credentials(row);
     if (!c || !permitted(c)) throw reconnect();
-    if (c.expires <= now() + 60_000) {
-      if (!c.refresh) throw reconnect();
+    if (c.refresh && c.expires <= now() + 60_000) {
       const identity = profile(row);
-      const next = await grant({ grant_type: 'refresh_token', client_id: identity.client, refresh_token: c.refresh }, c);
-      if (next.idToken !== c.idToken && (await verifyIdentity(next.idToken, identity.client)).sub !== identity.sub) throw reconnect();
+      let next: Credentials;
+      try {
+        next = await grant({ grant_type: 'refresh_token', client_id: identity.client, refresh_token: c.refresh }, c);
+        if (next.idToken !== c.idToken && (await verifyIdentity(next.idToken, identity.client)).sub !== identity.sub) throw reconnect();
+      } catch (error) {
+        if (error instanceof HttpError && error.code === 'chatgpt_reconnect') rejectPlanAccess(user, id, c.access);
+        throw error;
+      }
       const updated = run('UPDATE chatgpt_accounts SET credentials=? WHERE id=? AND user_id=? AND credentials=?',
         encrypt(JSON.stringify(next)), id, user, row.credentials);
       if (!updated.changes || !permitted(next) || !getAccount(user, id).active || getSettings().ai.mode === 'off') throw reconnect();
@@ -159,33 +186,42 @@ export function chatgptAuth(app: FastifyInstance) {
   app.get(prefix, async req => status(planUser(req).id));
   app.post(prefix + '/start', limit, async req => {
     const u = planUser(req);
-    const { account, port } = parse(z.object({ account: z.string().max(80).optional(), port: z.number().int().min(1).max(65535) }), req.body);
+    const { account, port } = parse(z.object({ account: z.string().min(1).max(80).optional(),
+      port: z.number().int().min(1).max(65535).optional() }).strict(), req.body);
     const existing = account ? getAccount(u.id, account) : undefined;
-    const client = existing ? profile(existing).client : dynamic;
+    const saved = existing && profile(existing);
+    const web = port == null ? webClient() : undefined;
+    if ((!web && !port) || (saved && (!!saved.web !== !!web || (web && saved.client !== web.client)))) {
+      throw new HttpError(400, 'chatgpt_method', 'Use the original sign-in method for this account or add a new connection.');
+    }
+    const client = web?.client ?? saved?.client ?? dynamic;
     run('INSERT OR IGNORE INTO chatgpt_host(id,host) VALUES(1,?)', 'urn:uuid:' + randomUUID());
     const host = one<{ host: string }>('SELECT host FROM chatgpt_host WHERE id=1')!.host;
-    const attempt: Attempt = { verifier: token(48), nonce: token(), redirect: `http://127.0.0.1:${port}/auth/callback`, client, account };
+    const attempt: Attempt = { verifier: token(48), nonce: token(), redirect: web?.redirect ?? `http://127.0.0.1:${port}/auth/callback`, client, account };
     const state = token();
     run('DELETE FROM oauth_states WHERE created_at < ?', now() - ttl);
     run('INSERT INTO oauth_states VALUES(?,?,?,?,?)', bound(state, u.sessionId), u.id, encrypt(JSON.stringify(attempt)), 'chatgpt', now());
     const url = new URL(issuer + '/api/accounts/authorize');
     url.search = new URLSearchParams({ client_id: client, ext_agent_host_id: host, response_type: 'code',
-      ...(!existing ? { agent_name_hint: 'Study Buddy KJV' } : existing.credentials && !permitted(credentials(existing)) ? { prompt: 'consent' } : {}),
+      ...(client === dynamic ? { agent_name_hint: 'Study Buddy KJV' } : existing?.credentials && !permitted(credentials(existing)) ? { prompt: 'consent' } : {}),
       redirect_uri: attempt.redirect, scope, resource, state, nonce: attempt.nonce, code_challenge_method: 'S256',
       code_challenge: createHash('sha256').update(attempt.verifier).digest('base64url') }).toString();
     // Leave account selection to OpenAI. Do not expose a retained ID token
     // to JavaScript on another device during reauthorization.
     return { url: url.href };
   });
-  app.post(prefix + '/finish', limit, async req => {
+  async function finish(req: FastifyRequest, web = false) {
     const u = planUser(req);
     const b = parse(z.object({ state: z.string().length(43), code: z.string().min(1).max(4096).optional(),
-      client_id: clientId.optional(), error: z.string().max(200).optional() }), req.body);
+      client_id: clientId.optional(), error: z.string().max(200).optional() }), web ? req.query : req.body);
     const row = one<{ verifier: string; created_at: number }>(
       "DELETE FROM oauth_states WHERE scope='chatgpt' AND state=? AND user_id=? RETURNING verifier,created_at", bound(b.state, u.sessionId), u.id);
     if (!row || now() - row.created_at >= ttl) throw expired();
-    if (b.error || !b.code) throw new HttpError(400, 'chatgpt_cancel', 'ChatGPT sign-in was cancelled. Your existing connections are unchanged.');
+    if (b.error != null || !b.code) throw new HttpError(400, 'chatgpt_cancel', 'ChatGPT sign-in was cancelled. Your existing connections are unchanged.');
     const attempt: Attempt = JSON.parse(decrypt(row.verifier));
+    const registration = webClient();
+    if (web ? !registration || attempt.redirect !== registration.redirect || attempt.client !== registration.client
+        : !attempt.redirect.startsWith('http://127.0.0.1:')) throw expired();
     const client = attempt.client === dynamic ? b.client_id : attempt.client;
     if (!client || (b.client_id && client !== b.client_id)) throw expired();
     const id = attempt.account ?? newId();
@@ -197,7 +233,7 @@ export function chatgptAuth(app: FastifyInstance) {
       if (old && profile(old).sub !== identity.sub) throw expired();
       if (!one('SELECT 1 FROM sessions WHERE id=? AND user_id=?', u.sessionId, u.id) || getSettings().ai.mode === 'off') throw expired();
       tx(() => {
-        const p = encrypt(JSON.stringify(identity)), secret = encrypt(JSON.stringify(c));
+        const p = encrypt(JSON.stringify({ ...identity, web })), secret = encrypt(JSON.stringify(c));
         if (old) run('UPDATE chatgpt_accounts SET profile=?, credentials=? WHERE id=? AND user_id=?', p, secret, id, u.id);
         else run('INSERT INTO chatgpt_accounts(id,user_id,profile,credentials) VALUES(?,?,?,?)', id, u.id, p, secret);
         if (permitted(c)) activate(u.id, id);
@@ -205,6 +241,19 @@ export function chatgptAuth(app: FastifyInstance) {
       });
       return { ...status(u.id), enabled: permitted(c) };
     });
+  }
+  app.post(prefix + '/finish', limit, req => finish(req));
+  app.get(prefix + '/callback', limit, async (req, reply) => {
+    if (!webClient()) return reply.code(404).send();
+    reply.header('cache-control', 'no-store').header('referrer-policy', 'no-referrer');
+    // Consume the code on the server. Only a fixed result reaches the app.
+    let result: string;
+    try {
+      result = (await finish(req, true)).enabled ? 'connected' : 'permission';
+    } catch (error) {
+      result = error instanceof HttpError && error.code === 'chatgpt_cancel' ? 'cancelled' : 'retry';
+    }
+    return reply.redirect('/settings?tab=ai&chatgpt_status=' + result);
   });
   app.post(prefix + '/account', limit, async req => {
     const u = planUser(req);

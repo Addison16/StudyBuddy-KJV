@@ -189,7 +189,7 @@ Keys are stored encrypted and are never sent back to the browser. The usage list
 
 ### ChatGPT inside Study Buddy
 
-For personal self-hosting, open **Settings → AI help** and [connect your own eligible ChatGPT plan](docs/chatgpt.md). Complete the first approval on a computer. On the phone, use the same Study Buddy login. Tap the floating button to chat or drag it out of the way. The plan connection has its own local history. Existing ChatGPT conversations stay separate.
+Open **Your account → AI connections** to [connect your own eligible ChatGPT plan](docs/chatgpt.md) or sign in to OpenRouter. The standard self-hosted ChatGPT setup uses a one-time computer approval for a remote server. Direct HTTPS return requires an approved public plan client. The dot appears for a personal plan or key. Turn off **Floating chat dot** on this device and use **Ask** whenever you prefer. ChatGPT conversations in Study Buddy have their own local history.
 
 ### Open a separate chat
 

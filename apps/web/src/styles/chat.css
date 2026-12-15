@@ -32,6 +32,16 @@
 }
 @keyframes chat-spin { to { transform:rotate(360deg); } }
 .plan-settings summary { cursor:pointer; font-weight:600; padding-block:8px; }
+.chat-preferences label { gap:12px; cursor:pointer; min-height:48px; }
+.chat-preferences .quiet { font-size:13px; line-height:1.45; }
+.chat-preferences .switch { margin-left:auto; }
+.plan-settings .plan-login { width:100%; padding:10px; }
+.plan-settings p,.ai-connect p,.ai-chats p { margin-block:0; }
+.plan-settings details > .plan-login + p { margin-top:12px; }
+.plan-settings .plan-login::-webkit-details-marker { display:none; }
+.plan-settings details[open] > summary svg { transform:rotate(90deg); }
+.plan-settings .plan-steps .btn { display:flex; }
+.plan-settings .plan-steps code { margin-block:6px; }
 .plan-login { background:#161616; color:white; border:1px solid #888; }
 .plan-login:hover { background:#303030; color:white; }
 .plan-steps { padding-left:22px; }

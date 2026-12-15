@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { get, post, ApiError } from './api';
 import { openUserDb } from './db';
 import { adoptPrefs, switchPreferences } from './prefs';
@@ -108,20 +108,34 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('sb:signed-out', onOut);
   }, [load]);
 
+  const currentUser = phase.kind === 'ready' || phase.kind === 'new-password' ? phase.me.user.id : undefined;
+  const latestRefresh = useRef(0);
+  const refresh = useCallback(async () => {
+    const request = ++latestRefresh.current;
+    const me = await get<Me>('/auth/me');
+    // A resume request must never restore a key removed by a newer request.
+    if (request !== latestRefresh.current) return;
+    const cached = localStorage.getItem('sb-me');
+    if (localStorage.getItem('sb-logout-pending') || !cached) return;
+    // A different tab may have switched readers. Reopen the right database
+    // before showing its profile, chats or settings.
+    if (me.user.id !== currentUser || me.user.mustChangePassword) return load();
+    if ((JSON.parse(cached) as Me).user.id !== currentUser) return;
+    localStorage.setItem('sb-me', JSON.stringify(me));
+    setPhase({ kind: 'ready', me });
+  }, [currentUser, load]);
+
   const value: Ctx = {
     phase,
     me: phase.kind === 'ready' ? phase.me : null,
-    refresh: async () => {
-      const me = await get<Me>('/auth/me');
-      localStorage.setItem('sb-me', JSON.stringify(me));
-      setPhase({ kind: 'ready', me });
-    },
+    refresh,
     signedIn: (me) => {
       localStorage.removeItem('sb-logout-pending');
       if (me.user.mustChangePassword) return setPhase({ kind: 'new-password', me });
       void begin(me).then(() => setPhase({ kind: 'ready', me }));
     },
     signOut: async () => {
+      latestRefresh.current++;
       stopSync();
       // Signing out offline must not restore the old session on the next online launch.
       localStorage.setItem('sb-logout-pending', '1');

@@ -21,14 +21,13 @@ export function PlanChat() {
   const plan = usePlan();
   const ask = useAsk();
   const [waiting, setWaiting] = useState(false);
+  const dotLabel = plan.active ? 'ChatGPT' : plan.pending ? undefined : plan.personal?.label;
   const open = ask.isOpen && ask.ctx.app === 'plan';
   useEffect(() => () => { ask.close(); }, [me.user.id]);
   if (me.ai.mode === 'off') return null;
   return <>
-    {!ask.isOpen && plan.visible && <ChatDot key={plan.reset} user={me.user.id} pending={waiting} open={() => {
-      if (!plan.active) plan.reload();
-      ask.open({ app: 'plan' });
-    }}/>}
+    {!ask.isOpen && plan.online && plan.visible && dotLabel &&
+      <ChatDot key={plan.reset} user={me.user.id} pending={waiting} label={dotLabel} open={ask.openChat} />}
     {plan.active ? <ConversationPanel key={plan.active.id} account={plan.active} open={open} waiting={setWaiting} /> :
       <Sheet open={open} label="ChatGPT" title={title} onClose={ask.close}>
         <div className="plan-intro">
@@ -45,7 +44,7 @@ export function PlanChat() {
 
 function ConversationPanel({ account, open, waiting }: { account: Account; open: boolean; waiting: (v: boolean) => void }) {
   const ask = useAsk();
-  const { passage } = usePlan();
+  const { passage, reload } = usePlan();
   const navigate = useNavigate();
   const [models, setModels] = useState<Model[]>([]);
   const [model, setModel] = useState('');
@@ -75,9 +74,13 @@ function ConversationPanel({ account, open, waiting }: { account: Account; open:
       if (abort.signal.aborted) return;
       setModels(r.models);
       setModel(r.models[0]?.id ?? '');
-    }, e => { if (!abort.signal.aborted) setError(e.message); });
+    }, e => {
+      if (abort.signal.aborted) return;
+      setError(e.message);
+      if (e instanceof ApiError && e.code === 'chatgpt_reconnect') reload();
+    });
     return () => abort.abort();
-  }, [open, endpoint, retry, models.length]);
+  }, [open, endpoint, retry, models.length, reload]);
 
   useEffect(() => {
     if (!open || handled.current === ask.key) return;
@@ -178,6 +181,7 @@ function ConversationPanel({ account, open, waiting }: { account: Account; open:
           }
           if (event === 'error') {
             setError(data.message);
+            if (data.code === 'chatgpt_reconnect') reload();
             complete = true;
             if (!answer) {
               setDraft(text);
@@ -189,6 +193,7 @@ function ConversationPanel({ account, open, waiting }: { account: Account; open:
       if (!complete && !ctl.signal.aborted) setError('The reply stopped early. Check your connection and try again.');
     } catch (e) {
       if (!ctl.signal.aborted) {
+        if (e instanceof ApiError && e.code === 'chatgpt_reconnect') reload();
         setError(e instanceof ApiError ? e.message : 'Check your internet connection and try again.');
         if (!answer) { setDraft(text); setMessages(m => m.slice(0, -2)); }
       }

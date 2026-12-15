@@ -12,7 +12,7 @@ export function readPosition(raw: string | null): Point {
   return { x: 1, y: .88 };
 }
 
-export function ChatDot({ user, open, pending }: { user: string; open: () => void; pending: boolean }) {
+export function ChatDot({ user, open, pending, label }: { label: string; user: string; open: () => void; pending: boolean }) {
   const key = positionKey(user);
   const frame = useRef<HTMLDivElement>(null);
   const [point, setPoint] = useState(() => readPosition(localStorage.getItem(key)));
@@ -44,8 +44,8 @@ export function ChatDot({ user, open, pending }: { user: string; open: () => voi
   }, []);
   return <div className="chat-frame no-print" ref={frame}>
     <button type="button" className={'chat-dot' + (pending ? ' waiting' : '')}
-      aria-label="Open ChatGPT chat" aria-haspopup="dialog"
-      title="ChatGPT · Drag to move, or use the arrow keys"
+      aria-label={`Open ${label} chat`} aria-haspopup="dialog"
+      title={`${label} · Drag to move, or use the arrow keys`}
       style={{left: point.x * 100 + '%', top: point.y * 100 + '%'}}
       onPointerDown={e => {
         if (!e.isPrimary || e.button !== 0) return;

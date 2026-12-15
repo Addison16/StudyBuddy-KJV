@@ -1,26 +1,109 @@
-import { useState } from 'react';
-import { Check, MessageCircle, RotateCcw } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router';
+import { ChevronRight, Copy, Laptop, MessageCircle, RotateCcw } from 'lucide-react';
 import { post } from '../lib/api';
-import { usePlan, usageUrl } from '../lib/plan';
+import { manage, usePlan, usageUrl, type Account } from '../lib/plan';
 import { useAsk } from '../pages/Ask';
+import { toast } from './ui';
+
+export function ChatPreferences() {
+  const plan = usePlan();
+  const ask = useAsk();
+  const name = plan.active ? 'ChatGPT' : plan.personal?.label;
+  return <section className="card chat-preferences">
+    <label className="row">
+      <span className="plan-icon"><MessageCircle size={20} aria-hidden /></span>
+      <span className="grow stack tight">
+        <strong>Floating chat dot</strong>
+        <span className="small quiet" id="dot-hint">
+          {!plan.visible ? 'Off on this device. You can still use Ask.'
+            : !plan.online ? 'Hidden while offline.'
+            : name ? `Opens ${name}. Drag to move it.`
+            : plan.pending ? 'Checking connections…' : 'Appears after you connect a personal account or key.'}
+        </span>
+      </span>
+      <input type="checkbox" role="switch" className="switch" aria-label="Floating chat dot" aria-describedby="dot-hint"
+        checked={plan.visible} onChange={plan.toggle} />
+    </label>
+    {name && <div className="row wrap mt">
+      <button className="btn primary grow" onClick={ask.openChat}>Open chat</button>
+      {plan.visible && <button className="btn ghost small" onClick={plan.reposition}><RotateCcw aria-hidden />Reset position</button>}
+    </div>}
+  </section>;
+}
+
+function ComputerSetup() {
+  const { reload, pending, active } = usePlan();
+  const [waiting, setWaiting] = useState(false);
+  const [copy, setCopy] = useState('');
+  useEffect(() => {
+    if (!waiting || active) return;
+    const timer = window.setInterval(() => { if (!document.hidden) reload(); }, 5000);
+    const stop = window.setTimeout(() => setWaiting(false), 600000);
+    return () => { window.clearInterval(timer); window.clearTimeout(stop); };
+  }, [waiting, active, reload]);
+  const link = location.origin + manage;
+  // Only include ordinary HTTPS hostnames in copyable shell commands.
+  const command = 'node study-buddy-connect.mjs' + (/^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(location.origin) ? ' ' + location.origin : '');
+  async function copyText(value: string) {
+    try { await navigator.clipboard.writeText(value); toast(value === link ? 'Setup link copied.' : 'Command copied.'); }
+    catch { setCopy(value); }
+  }
+  return <details onToggle={e => setWaiting(e.currentTarget.open)}>
+    <summary className="btn plan-login">Set up ChatGPT <ChevronRight aria-hidden /></summary>
+    <p className="small mt">On this server, OpenAI needs a one-time return to the computer running the browser. After approval, chat here on any device with the same Study Buddy login.</p>
+    <ol className="plan-steps small">
+      <li>Open this page on that computer.
+        <button className="btn small mt" onClick={() => void copyText(link)}><Copy aria-hidden />Copy setup link</button>
+        {copy === link && <input className="input" aria-label="Setup link" value={link} readOnly onFocus={e => e.target.select()} />}
+      </li>
+      <li><a href="/study-buddy-connect.mjs" download="study-buddy-connect.mjs">Download the helper</a>. With <a href="https://nodejs.org/en/download" target="_blank" rel="noreferrer">Node.js 22+</a>, run this in Downloads
+        <code>{command}</code>
+        <button className="btn small" onClick={() => void copyText(command)}><Copy aria-hidden />Copy command</button>
+        {copy === command && <input className="input" aria-label="Setup command" value={command} readOnly onFocus={e => e.target.select()} />}
+      </li>
+      <li>Open the link it prints for <strong>{location.hostname}</strong>. Choose <strong>Continue with ChatGPT</strong> and approve plan access. Keep the helper open until you return.</li>
+    </ol>
+    <div className="row wrap">
+      <button className="btn small" onClick={reload} disabled={pending}>Check connection</button>
+      {waiting && !active && <span className="tiny quiet" role="status">Waiting for approval…</span>}
+    </div>
+  </details>;
+}
 
 export function PlanSettings() {
   const plan = usePlan();
-  const ask = useAsk();
+  const [params, setParams] = useSearchParams();
   const [busy, setBusy] = useState(false);
   const [warning, setWarning] = useState('');
+  const result = params.get('chatgpt_status');
   const local = location.hostname === '127.0.0.1' && location.protocol === 'http:';
-  const port = local ? Number(location.port || '80') : Number(new URLSearchParams(location.search).get('chatgpt_port'));
-  const ready = local || (location.protocol === 'https:' && Number.isInteger(port) && port > 0 && port <= 65535);
+  const port = local ? Number(location.port || '80') : Number(params.get('chatgpt_port'));
+  const listener = local || (location.protocol === 'https:' && Number.isInteger(port) && port > 0 && port <= 65535);
+  const web = plan.webOrigin === location.origin;
   const locked = busy || plan.pending;
-  async function authorize(account?: string) {
-    if (locked || !ready) return;
+  useEffect(() => {
+    if (!result) return;
+    if (result === 'permission') setWarning('Signed in without plan access. Choose Enable plan and approve usage if available.');
+    else if (result === 'cancelled') setWarning('ChatGPT sign-in was cancelled.');
+    else if (result !== 'connected') setWarning('Sign-in could not finish. Start again in the same browser and use your usual Study Buddy address.');
+    const clean = new URLSearchParams(params);
+    clean.delete('chatgpt_status');
+    setParams(clean, { replace: true });
+  }, [result, params, setParams]);
+
+  async function authorize(account?: Account) {
+    if (locked) return;
     setBusy(true);
     setWarning('');
     try {
-      const reply = await post<{ url: string }>('/ai/chatgpt/start', { port, account });
-      if (new URL(reply.url).origin !== 'https://auth.openai.com') throw new Error('Could not verify the sign-in link.');
-      location.assign(reply.url);
+      const useWeb = account ? account.web : web && !listener;
+      const reply = await post<{ url: string }>('/ai/chatgpt/start', { port: useWeb ? undefined : port, account: account?.id });
+      const url = new URL(reply.url);
+      if (url.origin !== 'https://auth.openai.com' || url.pathname !== '/api/accounts/authorize') {
+        throw new Error('Could not verify the sign-in link.');
+      }
+      location.assign(url.href);
     } catch (e) {
       setWarning((e as Error).message);
       setBusy(false);
@@ -28,45 +111,29 @@ export function PlanSettings() {
   }
 
   return <section className="card stack plan-settings">
-    <div className="row">
-      <span className="plan-icon"><MessageCircle size={20} aria-hidden /></span>
-      <div className="grow"><h2>ChatGPT in Study Buddy</h2>
-        <div className="tiny quiet">{plan.active ? 'Using ChatGPT plan' : 'Use your own ChatGPT plan'}</div></div>
-      {plan.active && <Check color="var(--ok)" aria-hidden />}
+    <div className="row between">
+      <h2>ChatGPT</h2>
+      {plan.active && <a className="small" href={usageUrl} target="_blank" rel="noreferrer">Manage usage</a>}
     </div>
-    {plan.active && <button className="btn primary" onClick={() => ask.open({app:'plan'})}>Open chat</button>}
-    <p className="small quiet">Your own Study Buddy login can use your plan on your phone and computer. Eligible requests use your plan allowance or approved credits. No API key required.</p>
     {plan.accounts.map(a => <div className="plan-account" key={a.id}>
       <strong>{a.label}</strong>
-      <div className="small quiet">{a.active ? 'Active on your devices' : a.enabled ? 'Connected' : a.connected ? 'Plan access needed' : 'Signed out'}</div>
+      <div className="small quiet">{!a.connected ? 'Signed out' : !a.enabled ? 'Plan access needed' : a.active ? 'Active on your devices' : 'Connected'}</div>
       <div className="row wrap">
-        {a.enabled && !a.active && <button className="btn small" disabled={locked} onClick={() => void plan.update(a.id,'select')}>Use this account</button>}
-        {ready && <button className="btn small" disabled={locked} onClick={() => void authorize(a.id)}>{a.connected && !a.enabled ? 'Enable plan' : 'Reconnect'}</button>}
-        {a.connected && <button className="btn small ghost" disabled={locked} onClick={() => void plan.update(a.id,'disconnect')}>Disconnect</button>}
+        {a.connected && a.enabled && !a.active && <button className="btn small" disabled={locked} onClick={() => void plan.update(a.id,'select')}>Use this account</button>}
+        {(a.web ? web : listener) && <button className="btn small" disabled={locked} onClick={() => void authorize(a)}>{a.connected && !a.enabled ? 'Enable plan' : 'Reconnect'}</button>}
+        {(a.connected || a.saved) && <button className="btn small ghost" disabled={locked} onClick={() => void plan.update(a.id,'disconnect')}>Disconnect</button>}
       </div>
     </div>)}
     {(warning || plan.error) && <div className="error-box" role="alert">{warning || plan.error}</div>}
-    <details key={String(ready) + String(!!plan.active)} open={!plan.active || ready && !local}>
-      <summary>{plan.accounts.length ? 'Connect or add an account' : 'Connect ChatGPT once'}</summary>
-      {ready ? <>
-        <p className="small">Only connect to a Study Buddy server you trust. It stores your sign-in encrypted and saves your chats. Approve plan use on OpenAI’s page. You can disconnect here anytime.</p>
-        <button className="btn block plan-login" disabled={locked} onClick={() => void authorize()}>Continue with ChatGPT</button>
-      </> : <>
-        <p className="small">Use a computer for this first step. Then return to the same Study Buddy account on your phone and tap the chat button.</p>
-        <ol className="plan-steps small">
-          <li>On your computer, sign in here using your server’s HTTPS address.</li>
-          <li><a href="/study-buddy-connect.mjs" download="study-buddy-connect.mjs">Download the sign-in helper</a>. It needs <a href="https://nodejs.org/en/download" target="_blank" rel="noreferrer">Node.js 22 or later</a>.</li>
-          <li>Open a terminal in Downloads and run <code>node study-buddy-connect.mjs</code></li>
-          <li>Enter your Study Buddy address. Open the link it prints in this browser, choose <strong>Continue with ChatGPT</strong> and approve plan use. Keep the terminal open until you return.</li>
-        </ol>
-        <p className="small quiet">If the app runs on this computer, open it through <code>http://127.0.0.1:8080</code> using its actual port to skip the helper.</p>
-        <button className="btn small" onClick={plan.reload} disabled={locked}>Check connection</button>
-      </>}
-    </details>
-    <label className="row small"><input type="checkbox" checked={plan.visible} onChange={plan.toggle} /> Show floating chat button on this device</label>
-    <div className="row wrap between">
-      <button className="btn small ghost" onClick={plan.reposition}><RotateCcw size={15} aria-hidden />Reset position</button>
-      <a className="small" href={usageUrl} target="_blank" rel="noreferrer">Manage usage</a>
-    </div>
+    {plan.pending && !plan.accounts.length ? <p className="small quiet" role="status">Checking ChatGPT…</p> :
+      <details key={String(!!plan.active)} open={!plan.active || listener && !local}>
+        <summary className="row between">{plan.active ? 'Connect another account' : 'Use your ChatGPT plan'}<ChevronRight size={18} aria-hidden /></summary>
+        <div className="stack">
+          <p className="small quiet">Approve plan usage with OpenAI. Your Study Buddy server saves chats and encrypts your sign-in. Only connect to a server you trust.</p>
+          {web || listener ? <button className="btn plan-login" disabled={locked} onClick={() => void authorize()}>Continue with ChatGPT</button>
+            : location.protocol === 'https:' ? <ComputerSetup />
+            : <p className="small"><Laptop size={16} aria-hidden /> Open Study Buddy over HTTPS or on the same computer at <code>http://127.0.0.1:{location.port || '8080'}</code>.</p>}
+        </div>
+      </details>}
   </section>;
 }
