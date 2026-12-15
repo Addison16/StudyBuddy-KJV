@@ -24,14 +24,17 @@ const list = process.argv.includes('--verify') ? [...sources.files, ...sources.v
 // Zenodo answers 403 to Node's default user agent ("node"), and the Docker build has no curl to fall back on.
 const HEADERS = { 'user-agent': 'StudyBuddy-KJV-data-fetch', 'accept-encoding': 'identity' };
 
-/** The bytes exactly as the server sends them: node:https never undoes a Content-Encoding. */
-function rawGet(url: string, hops = 5): Promise<Buffer> {
+// A stalled mirror can keep an otherwise healthy build open indefinitely.
+// Share one deadline across redirects and compressed-byte fallback per try.
+const downloadSeconds = 180;
+/** Read the original bytes even when the server adds Content-Encoding. */
+function rawGet(url: string, signal: AbortSignal, hops = 5): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     const get = url.startsWith('https:') ? httpsGet : httpGet;
-    get(url, { headers: HEADERS }, (res) => {
+    get(url, { headers: HEADERS, signal }, (res) => {
       if (res.statusCode && res.statusCode >= 300 && res.statusCode < 400 && res.headers.location && hops > 0) {
         res.resume();
-        return resolve(rawGet(new URL(res.headers.location, url).toString(), hops - 1));
+        return resolve(rawGet(new URL(res.headers.location, url).toString(), signal, hops - 1));
       }
       if (res.statusCode !== 200) return reject(new Error(`HTTP ${res.statusCode}`));
       const parts: Buffer[] = [];
@@ -57,21 +60,22 @@ async function download(url: string): Promise<Buffer> {
 
 async function downloadOnce(url: string): Promise<Buffer> {
   try {
-    const res = await fetch(url, { headers: HEADERS });
+    const signal = AbortSignal.timeout(downloadSeconds * 1000);
+    const res = await fetch(url, { headers: HEADERS, signal });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     // Some servers label a .gz file "Content-Encoding: gzip", and fetch then hands back the unpacked
     // bytes, which can never match the pinned checksum. curl keeps the bytes exactly as sent.
     const enc = res.headers.get('content-encoding');
     if (enc && enc !== 'identity') {
       await res.body?.cancel();
-      return await rawGet(url);
+      return await rawGet(url, signal);
     }
     return Buffer.from(await res.arrayBuffer());
   } catch (err) {
     // Some networks only allow traffic through a proxy that curl honours and Node's fetch does not.
     console.warn(`  fetch failed (${(err as Error).message}), trying curl`);
     try {
-      return execFileSync('curl', ['-sSfL', url], { maxBuffer: 128 * 1024 * 1024 });
+      return execFileSync('curl', ['-sSfL', '--max-time', String(downloadSeconds), url], { maxBuffer: 128 * 1024 * 1024 });
     } catch (e) {
       // No curl (as in the Docker build): report the download's own error.
       if ((e as NodeJS.ErrnoException).code === 'ENOENT') throw err;

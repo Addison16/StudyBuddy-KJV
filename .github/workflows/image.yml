@@ -45,6 +45,14 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "series=${version%.*}" >> "$GITHUB_OUTPUT"
 
+      # Share the public PDFs already cached by the content checks. A cold
+      # build still fetches them, and data:fetch verifies every checksum.
+      - name: Restore pinned Bible sources for Docker
+        uses: actions/cache/restore@v4
+        with:
+          path: packages/bible-data/.cache
+          key: bible-sources-${{ hashFiles('packages/bible-data/sources.json') }}
+          restore-keys: bible-sources-
       - uses: docker/setup-qemu-action@v3
 
       - uses: docker/setup-buildx-action@v3
