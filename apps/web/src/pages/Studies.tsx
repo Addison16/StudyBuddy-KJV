@@ -1,3 +1,4 @@
+import { WritingsLink } from '../components/WritingsLink';
 import { StudyCover } from '../components/StudyCover';
 import { useEffect, useMemo, useState } from 'react';
 import { useListReturn } from '../lib/listReturn';
@@ -189,6 +190,7 @@ export function Studies() {
       <div className="row between mb"><h1>Studies</h1>
         <button className="btn small" onClick={() => setCreate(true)}><Plus />Create</button>
       </div>
+      {!query.trim() && <WritingsLink />}
       {resume && (
         <section className="card study-resume">
           <p className="eyebrow">{resume.study.title} · Session {resume.index + 1} of {resume.study.sessions}</p>
@@ -216,6 +218,9 @@ export function Studies() {
         <Seg label="Depth"  value={depth} onChange={v => { filter('depth', v ? String(v) : ''); setFilters(false); }} items={[{ id: 0, label: 'All depths' }, ...DEPTHS.map((d) => ({ id: d.n, label: d.name }))]} />
       </Sheet>
       {list && !visible.length && <p className="quiet mt">No matching studies. Try another topic or depth.</p>}
+      {query.trim() && <Link to={`/studies/apocrypha?q=${encodeURIComponent(query)}`} className="btn mt small">
+        Search the Apocrypha &amp; other writings
+      </Link>}
       {!list && <Lines />}
 
       {mine.length > 0 && (

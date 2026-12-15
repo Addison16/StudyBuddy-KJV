@@ -262,6 +262,39 @@ try {
     await page.waitForSelector('article.scripture:not(.compare) #v16');
   });
 
+  await step('separate 1611 studies, other writings and group discussion', async () => {
+    await go('/studies');
+    await page.waitForSelector('.wr-banner');
+    await closeCards();
+    await page.click('.wr-banner');
+    await page.waitForSelector('.wr-entry');
+    if (await page.locator('.wr-entry').count() !== 14) throw new Error('Incomplete 1611 contents');
+    await page.click('.wr-tabs a:has-text("Other books")');
+    await page.waitForSelector('.wr-entry strong:has-text("1 Enoch")');
+    if (await page.locator('.wr-entry').count() !== 3) throw new Error('Mixed collections');
+    await page.click('.wr-tabs a:has-text("Group study")');
+    await page.waitForSelector('.wr-intro h2:has-text("Practice a gracious answer")');
+    await page.fill('.wr-search input', 'Sirach');
+    await page.waitForSelector('.wr [role=status]:has-text("1 result")');
+    await page.click('.wr-main-link:has-text("Ecclesiasticus")');
+    await page.waitForSelector('.wr-excerpt:has-text("attonement")', { timeout: 60000 });
+    await page.waitForSelector('.wr-response button:has-text("Reveal a KJV response")');
+    if (await page.locator('.wr-response h2:has-text("A KJV response")').count()) throw new Error('Answer revealed early');
+    await page.click('.wr-response button');
+    await page.waitForSelector('.wr-response h2:has-text("A KJV response")');
+    await page.click('.wr-primary a.btn');
+    await page.waitForSelector('.wr-highlight:has-text("attonement")');
+    await page.getByLabel('Chapter', { exact: true }).selectOption('4');
+    await page.waitForSelector('h1:has-text("Ecclesiasticus 4")');
+    await page.click('[aria-label="Previous chapter"]');
+    await page.waitForSelector('h1:has-text("Ecclesiasticus 3")');
+    await go('/studies/apocrypha?q=Tobit%2012%3A9');
+    await page.click('.wr a:has-text("Open Tobit 12:9")');
+    await page.waitForSelector('.wr-highlight:has-text("shall purge away all sinne")');
+    await go('/read/john/3');
+    await page.waitForSelector('article.scripture.ed-kjv #v16');
+  });
+
   await step('read another translation, where it leaves a verse out, then back to the KJV', async () => {
     await closeCards();
     await page.click('.edition-btn');
@@ -280,6 +313,17 @@ try {
     await page.click('.bible-picker >> text=Done');
     await page.waitForSelector('#v1 .vnum-own >> text=50:3', { timeout: 60000 });
     await page.waitForSelector('.numbering-note');
+    await closeCards();
+    await page.click('.chapter-btn');
+    await page.waitForSelector('.picker-books');
+    if (await page.locator('.picker-books button').count() !== 66) throw new Error('Bible picker must stop at 66 books');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('.sheet', { state: 'detached' });
+    await go('/read/tobit/12/9');
+    await page.waitForSelector('.wr-highlight:has-text("shall purge away all sinne")', { timeout: 60000 });
+    if (await page.locator('.reader-dock, .chapter-btn').count()) throw new Error('Bible controls on a study reading');
+    await go('/read/psalms/51');
+    await page.waitForSelector('#v1 .vnum-own >> text=50:3');
     await closeCards();
     await page.click('.edition-btn');
     await page.click('.bible-picker [role=radio]:has-text("King James Version")');

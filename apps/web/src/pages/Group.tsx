@@ -1,5 +1,6 @@
 // The group page: one shared goal in chapters, and the people who joined, sorted by name.
 // No ranking, no one person's share, no points. A church is not a contest.
+import { WritingsLink } from '../components/WritingsLink';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { useMe } from '../lib/session';
@@ -25,6 +26,7 @@ export function GroupPage() {
         <BackLink to="/me/progress">Progress</BackLink>
         <h1 className="mt">Group</h1>
         <p className="quiet">The group page is not turned on for this server.</p>
+        <WritingsLink group />
       </div>
     );
   }
@@ -46,6 +48,7 @@ export function GroupPage() {
     <div className="page">
       <BackLink to="/me/progress">Progress</BackLink>
       <div className="page-head mt"><div><h1>Group</h1><p>Reading together toward one goal. “Let us consider one another to provoke unto love and to good works.” Hebrews 10:24</p></div></div>
+      <WritingsLink group />
 
       {g ? (
         <section className="card together-goal" aria-labelledby="goal-h">

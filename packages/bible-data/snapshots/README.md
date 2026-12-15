@@ -3,6 +3,21 @@
 Sources that are web pages rather than downloadable files are kept here as fixed snapshots, so their
 checksums can be pinned in `../sources.json` like every other source.
 
+## Study-only writings
+
+`esther-1611.json.gz` and `other-writings.json.gz` contain the public-domain text of historical editions. Study Buddy ships the chapter text in a separate optional download. The KJV responses and discussion questions are Study Buddy’s own notes. No modern Bible translations or study Bible commentary are bundled in this pack.
+
+- The 1611 King James Apocrypha uses [Lou Burnard’s TEI transcription](https://doi.org/10.5281/zenodo.1285692) for 13 texts. Its ES2 files repeat part of chapter 10. For the whole Rest of Esther use [English Wikisource, revision 12366815](https://en.wikisource.org/w/index.php?oldid=12366815), transcribed by Wikisource contributors. The extractor restores the seven initial letters from the image descriptions, removes page numbers and marginal notes, changes long s to s and expands the marks for “and”, “whom” and “commandement”. The original verse range is 10:4–16:24. The [editions report](../../../docs/reports/editions-check.md) compares all 14 works with eBible’s later KJV text.
+- [1 Enoch](https://sacred-texts.com/book/the-book-of-enoch), R. H. Charles, *The Book of Enoch*, 1917, via the Internet Sacred Text Archive. The 108 chapters keep Charles’s inline numbering and critical marks. Brackets are part of his edition. E and Gg label parallel readings in chapters 22, 27 and 32. We display chapter 91 in verse order, combining the two sections separated by chapter 93 in the source.
+- [Jubilees](https://ccel.org/ccel/c/charles/otpseudepig/files/jubilee/index.htm), R. H. Charles, *The Apocrypha and Pseudepigrapha of the Old Testament*, Oxford, Clarendon Press, 1913. All 50 numbered chapters, scanned and edited by Joshua Williams and hosted by the Christian Classics Ethereal Library (CCEL).
+- [The Book of Jasher](https://www.ccel.org/ccel/anonymous/jasher/home.html), 1840 English translation, J. H. Parry & Co. reprint, 1887, via CCEL. All 91 chapters of the later Hebrew retelling. Its title alone cannot identify it with the source cited in Joshua 10:13 and 2 Samuel 1:18.
+
+### Refreshing the snapshots
+
+The build uses only the checked-in snapshots. To review a new transcription, save the source pages locally in an empty directory. Name Esther `estW.html`, the CCEL chapter pages `jubc1.html` through `jubc50.html` and `jasc1.html` through `jasc91.html`. The CCEL chapter URLs are siblings of each index, named `1.htm`, `2.htm` and so on. For Enoch, save the numbered chapter links in the contents’ order as `enst1.html` through `enst109.html`. Count the second part of chapter 91 separately and skip the preliminaries and errata.
+
+With Python 3, Beautiful Soup 4 and lxml, run `python3 packages/bible-data/extract-writings.py /path/to/pages`. It removes navigation, page breaks and editorial headings and normalizes whitespace. Compare the resulting text with the previous snapshots before updating the compressed SHA-256 values in `sources.json`. Run `pnpm data`, `pnpm data:verify` and `pnpm test`. The tests check book identity, chapter coverage, KJV references, study passage ranges and selected readings. A checksum verifies the snapshot’s integrity.
+
 ## cross-references.zip
 
 The [OpenBible.info cross references](https://a.openbible.info/data/cross-references.zip)

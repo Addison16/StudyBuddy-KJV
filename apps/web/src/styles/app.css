@@ -510,17 +510,9 @@ mark.part.ul { text-decoration: underline; text-decoration-color: var(--accent);
 .choice .block { display: block; margin-top: 2px; }
 [data-theme='night'] .choice[aria-checked='true'] { background: color-mix(in srgb, var(--accent) 16%, var(--raised)); }
 
-/* ---- The 1611's chapter contents, and the Apocrypha's marking */
+/* ---- The 1611's chapter contents */
 .chapter-contents { font: italic 0.92em/1.5 var(--serif); color: var(--quiet); margin: 0 0 14px; padding-left: 12px; border-left: 2px solid var(--line); font-size: calc(var(--text-size) * 0.82); }
-.apocrypha-caution { border: 1px solid color-mix(in srgb, var(--warn) 45%, var(--line)); background: color-mix(in srgb, var(--warn) 8%, var(--raised)); border-radius: 12px; padding: 12px 14px; margin: 0 0 16px; font-size: 15px; line-height: 1.5; }
-.apocrypha-caution p { margin: 0 0 8px; }
-.apocrypha-caution p:last-child { margin-bottom: 0; }
-.apocrypha-caution .ac-label { display: flex; align-items: center; gap: 8px; color: var(--warn); font-family: var(--sans); text-transform: uppercase; letter-spacing: 0.06em; font-size: 13px; }
-.apocrypha-caution .ac-label svg { width: 18px; height: 18px; flex: none; }
-.apocrypha-caution .ac-book { font-weight: 550; }
-.apocrypha-caution .btn { margin-left: -12px; }
-[data-theme='night'] .apocrypha-caution { border-color: color-mix(in srgb, #e0b25a 40%, var(--line)); background: color-mix(in srgb, #e0b25a 8%, var(--raised)); }
-[data-theme='night'] .apocrypha-caution .ac-label, [data-theme='night'] .edition-card .features li.warn { color: #e0b25a; }
+[data-theme='night'] .edition-card .features li.warn { color: #e0b25a; }
 .source-caution { display: flex; gap: 10px; align-items: flex-start; border: 1px solid color-mix(in srgb, var(--warn) 45%, var(--line)); background: color-mix(in srgb, var(--warn) 8%, var(--raised)); border-radius: 10px; padding: 10px 12px; margin: 0 0 10px; font-size: 14px; line-height: 1.5; }
 .source-caution svg { width: 18px; height: 18px; flex: none; color: var(--warn); margin-top: 2px; }
 .source-caution.compact { font-size: 13px; padding: 8px 10px; }
@@ -529,11 +521,6 @@ mark.part.ul { text-decoration: underline; text-decoration-color: var(--accent);
 .opt-in-row .switch { flex: none; }
 [data-theme='night'] .source-caution { border-color: color-mix(in srgb, #e0b25a 40%, var(--line)); background: color-mix(in srgb, #e0b25a 8%, var(--raised)); }
 [data-theme='night'] .source-caution svg, [data-theme='night'] .source-caution-line { color: #e0b25a; }
-.apocrypha-group { margin-top: 8px; padding: 2px 12px 10px; border-radius: 12px; border: 1px dashed color-mix(in srgb, var(--warn) 50%, var(--line)); background: color-mix(in srgb, var(--warn) 5%, transparent); }
-.apocrypha-group .group-label { display: flex; align-items: center; gap: 6px; color: var(--warn); }
-.apocrypha-group .group-label svg { width: 14px; height: 14px; }
-[data-theme='night'] .apocrypha-group .group-label { color: #e0b25a; }
-.picker-books button.apocrypha { font-style: italic; }
 .picker-books button:disabled { opacity: 0.45; cursor: not-allowed; text-decoration: line-through; }
 
 /* ------------------------------------------------------------------ rich text (notes, teaching) */

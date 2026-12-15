@@ -36,6 +36,7 @@ Read the KJV, mark it up, keep notes, work through guided studies, write your ow
 - Search the whole Bible.
 
 ### Study
+- [**Apocrypha & other writings**](docs/releases/v0.5.3.md) in Studies and Group. Read all 14 parts of the 1611 KJB Apocrypha, with a separate shelf for 1 Enoch, Jubilees and Jasher. Compare passages against the KJV and practice answering 17 questions. The Bible picker and reading goals stay at 66 books. [Phone preview](docs/screenshots/phone-apocrypha.jpg) · [Group study preview](docs/screenshots/desktop-apocrypha.jpg).
 - **15 guided studies, 177 sessions**, on three shelves: First Steps, Growing and Deep Waters. Each study shows its depth, from *Ankle deep* to *Waters to swim in*, so people can pick one that fits.
 - Each session mixes reading, teaching, questions with explained answers, memory verses, prayer and a step to take.
 - **"Where Christians differ"** sections where Bible-believing churches disagree, such as baptism, spiritual gifts and the millennium.

@@ -76,7 +76,7 @@ export function BiblePicker({ onDone }: { onDone: () => void }) {
             {feature(edition.strongs, 'Word meanings (Strong’s)')}
             {edition.footnotes ? feature(true, 'The translators’ footnotes (†)') : feature(edition.marginMarks, 'Margin note marks in the text')}
             {feature(edition.redLetters, 'Words of Christ in red')}
-            {edition.apocrypha && <li className="warn"><span aria-hidden>!</span><span>Includes the Apocrypha, clearly marked as not Scripture</span></li>}
+            {edition.apocrypha && <li className="warn"><span aria-hidden>!</span><span><Link to="/studies/apocrypha" onClick={onDone}>1611 Apocrypha in Studies</Link> · Outside the 66 books</span></li>}
             {!edition.kjvText && <li className="off"><Minus aria-hidden /><span>Read aloud by the device’s voice; the recordings are of the KJV</span></li>}
           </ul>
           {state?.status === 'downloading' && (

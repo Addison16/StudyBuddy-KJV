@@ -8,7 +8,7 @@
 //   - the verses a translation leaves out are exactly the ones listed below, so a changed source
 //     cannot add or lose a verse unnoticed;
 //   - verses placed by their words match the KJV verse well on average;
-//   - the Douay-Rheims Apocrypha books have the chapters the app lists, and nothing else is in any pack.
+//   - the extra books are present in the Douay-Rheims source and absent from every Bible pack.
 // Rebuilding a pack from the pinned sources gives the same pack, so what ships is what was checked.
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -72,7 +72,6 @@ const KNOWN: Record<string, [string, string][]> = {
     ['MAL 4:1', 'For behold the day shall come kindled as a furnace'],
     ['JHN 3:16', 'For God so loved the world, as to give his only begotten Son'],
     ['1JN 5:7', 'the Father, the Word, and the Holy Ghost'],
-    ['SUS 1:1', 'Joakim'],
     // The Vulgate's order is the other way round in these two pairs.
     ['MAT 5:4', 'Blessed are they that mourn'],
     ['MAT 5:5', 'Blessed are the meek'],
@@ -143,13 +142,8 @@ for (const cfg of TRANSLATIONS) {
       });
     });
   });
-  const allowed = new Set([...BOOKS.map((b) => b.id), ...(e.apocryphaBooks ?? [])]);
+  const allowed = new Set(BOOKS.map((b) => b.id));
   for (const id of Object.keys(pack.text)) if (!allowed.has(id)) fail(`${label}: unexpected book ${id}`);
-  for (const id of e.apocryphaBooks ?? []) {
-    const a = APOCRYPHA.find((x) => x.id === id)!;
-    const n = pack.text[id]?.length ?? 0;
-    if (n !== a.chapters) fail(`${label}: ${a.name} has ${n} chapters, the app lists ${a.chapters}`);
-  }
   // No markup left over.
   const json = JSON.stringify(pack.text);
   const leftover = json.match(/\\\\[a-z]+\d?\*?|\|strong=|\u0003|\\u0003/);
@@ -172,10 +166,17 @@ for (const cfg of TRANSLATIONS) {
   const files: Record<string, string> = {};
   for (const [name, bytes] of Object.entries(unzipSync(readFileSync(join(here, '.cache', src.file))))) if (name.endsWith('.usfm')) files[name] = strFromU8(bytes);
   const again = buildTranslation(cfg, e.short, files, base);
+  if (e.id === 'dra' && !at({ ...pack, text: again.text }, 'SUS 1:1')?.includes('Joakim')) fail('Susanna missing from the Douay source');
+  for (const id of e.apocryphaBooks ?? []) {
+    const a = APOCRYPHA.find((x) => x.id === id)!;
+    const n = again.text[id]?.length ?? 0;
+    if (n !== a.chapters) fail(`${label}: ${a.name} has ${n} chapters, expected ${a.chapters}`);
+    delete again.text[id];
+  }
   if (JSON.stringify(again.text) !== json) fail(`${label}: the pack is not what the pinned source builds; run pnpm data:translations`);
   const min = MIN_LIKENESS[cfg.id];
   if (min !== undefined && again.stats.alignScore < min) fail(`${label}: verses placed by their words match the KJV ${Math.round(again.stats.alignScore * 100)}% on average, below ${min * 100}%`);
-  console.log(`  ${label}: ${again.stats.verses + again.stats.apocryphaVerses} verses, ${out.length} left out, ${again.stats.joined.length} joined${again.stats.aligned ? `, placed by words ${Math.round(again.stats.alignScore * 100)}%` : ''}`);
+  console.log(`  ${label}: ${again.stats.verses} verses, ${out.length} left out, ${again.stats.joined.length} joined${again.stats.aligned ? `, placed by words ${Math.round(again.stats.alignScore * 100)}%` : ''}`);
 }
 
 if (problems.length) {

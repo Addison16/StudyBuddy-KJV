@@ -1,12 +1,12 @@
 // The reader: Scripture first. Tapping a verse opens a slim bar of highlighters and markers beside it;
 // a note opens over the text with its verse pinned on top.
 import { lazy, Suspense, Fragment, memo, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { Link, useLocation, useNavigate, useNavigationType, useParams } from 'react-router';
+import { Link, Navigate, useLocation, useNavigate, useNavigationType, useParams } from 'react-router';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { LayoutGrid, BookOpen, BookOpenText, ChevronDown, ChevronLeft, ChevronRight, Hourglass, Languages, MapPin, Network, NotebookPen, PanelRight, Pause, ScrollText, Tags, Volume2, AlignLeft, List, TriangleAlert } from 'lucide-react';
+import { LayoutGrid, BookOpen, BookOpenText, ChevronDown, ChevronLeft, ChevronRight, Hourglass, Languages, MapPin, Network, NotebookPen, PanelRight, Pause, ScrollText, Tags, Volume2, AlignLeft, List } from 'lucide-react';
 import {
-  notePassages, noteOverlaps, type NoteRange, parseRef, vBook, vChapter, APOCRYPHA, APOCRYPHA_BY_ID, APOCRYPHA_CAUTION, apocryphaIn, apocryphaMissing, editionWithBook, BOOKS, BOOK_BY_ID, eventsInChapter, fmtYear, FLAG_ADD, FLAG_ND, FLAG_WJ, bookByNumber, diffWords, editionById, formatPassage, isApocrypha, isPart, placePart, rawText, readerPath, segmentTokens, tokenText, vid, vVerse, verseText,
-  type ApocryphaBook, type DiffPart, type PartMark, type Segment, type Book, type Chapter, type Edition, type Token,
+  notePassages, noteOverlaps, type NoteRange, parseRef, vBook, vChapter, APOCRYPHA, BOOKS, BOOK_BY_ID, eventsInChapter, fmtYear, FLAG_ADD, FLAG_ND, FLAG_WJ, bookByNumber, diffWords, editionById, formatPassage, isPart, placePart, rawText, readerPath, segmentTokens, tokenText, vid, vVerse, verseText,
+  type DiffPart, type PartMark, type Segment, type Book, type Chapter, type Edition, type Token,
 } from '@sb/shared';
 import { fmtBytes } from '../lib/api';
 import { useBible, useEditionText, usePackState } from '../lib/library';
@@ -51,7 +51,20 @@ function OnTimeline({ book, ch }: { book: number; ch: number }) {
   );
 }
 
+// Redirect old bookmarks before mounting the Bible reader or touching reading progress.
 export function Reader() {
+  const { book, chapter, verse } = useParams();
+  const old = APOCRYPHA.find(b => b.slug === book?.toLowerCase() || b.id === book?.toUpperCase());
+  if (old) {
+    const n = Number(chapter) || old.first;
+    const printed = old.id === 'ESG' && n >= 1 && n <= 7 ? n + 9 : n;
+    const focus = Number(verse) > 0 ? `?v=${Number(verse)}` : '';
+    return <Navigate replace to={`/studies/apocrypha/${old.slug}/${printed}${focus}`} />;
+  }
+  return <BibleReader />;
+}
+
+function BibleReader() {
   const params = useParams();
   const location = useLocation();
   const query = new URLSearchParams(location.search);
@@ -80,9 +93,8 @@ export function Reader() {
 
   // Where to read: the address, else where you stopped, else John 1.
   const book: Book | undefined = params.book
-    ? BOOKS.find((b) => b.slug === params.book) ?? BOOK_BY_ID[params.book.toUpperCase()] ?? APOCRYPHA.find((b) => b.slug === params.book) ?? APOCRYPHA_BY_ID[params.book.toUpperCase()]
+    ? BOOKS.find((b) => b.slug === params.book) ?? BOOK_BY_ID[params.book.toUpperCase()]
     : undefined;
-  const apocrypha = isApocrypha(book);
   // Fetch the places map while reading, so the Places tab opens offline later.
   useEffect(() => warmPlaces(), []);
   useEffect(() => {
@@ -109,7 +121,7 @@ export function Reader() {
   const [word, setWord] = useState<{ text: string; strongs?: string; verse: number } | null>(null);
   const [picture, setPicture] = useState<{ text: string; ref: string } | null>(null);
   const [panel, setPanel] = useState(false);
-  const sideOk = wide && prefs.tools === 'full' && !apocrypha;
+  const sideOk = wide && prefs.tools === 'full';
   // A study panel tab asked for from the reader's tool row, and the verse it was asked for.
   const [panelAt, setPanelAt] = useState<{ tab: PanelTab; verse: number } | null>(null);
   // The verse whose notes are open from the note mark beside it.
@@ -188,7 +200,7 @@ export function Reader() {
 
   // Pin an explicit verse until the reader scrolls. A quick lookup never replaces their place.
   useEffect(() => {
-    if (!book || !chapter || isApocrypha(book) || lookup) return;
+    if (!book || !chapter || lookup) return;
     let interacted = false;
     let lastSaved = -1;
     let timer: ReturnType<typeof setTimeout>;
@@ -258,21 +270,13 @@ export function Reader() {
       }
       let b: Book = book;
       let c = ch + dir;
-      // The Apocrypha is read in its own order, between Malachi and Matthew as the 1611 printed it.
-      // Next and Previous never step from Scripture into it, so it is only opened on purpose from the book picker.
-      const step = (from: Book, d: 1 | -1): Book | undefined => {
-        if (!isApocrypha(from)) return bookByNumber(from.n + d);
-        const list = apocryphaIn(edition);
-        const i = list.findIndex((a) => a.id === from.id) + d;
-        return i < 0 ? BOOK_BY_ID.MAL : i >= list.length ? BOOK_BY_ID.MAT : list[i];
-      };
       if (c < 1) {
-        const prev = step(book, -1);
+        const prev = bookByNumber(book.n - 1);
         if (!prev) return;
         b = prev;
         c = prev.chapters;
       } else if (c > book.chapters) {
-        const next = step(book, 1);
+        const next = bookByNumber(book.n + 1);
         if (!next) return;
         b = next;
         c = 1;
@@ -280,7 +284,7 @@ export function Reader() {
       stopSpeaking();
       navigate(`/read/${b.slug}/${c}`, { state: lookup ? { lookup: true } : null });
     },
-    [book, ch, navigate, edition, lookup, reading],
+    [book, ch, navigate, lookup, reading],
   );
 
   // Arrow keys turn the page; a swipe does too, and the buttons below do the same.
@@ -336,7 +340,7 @@ export function Reader() {
     if (r.top < 80 || r.bottom > window.innerHeight - 120) el.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }
   // The recordings are of the KJV, so they play only with a King James text on screen.
-  const recording = book && !isApocrypha(book) && edition.kjvText && prefs.voice !== 'device' ? audioFor(audioIdx, book.id, ch) : null;
+  const recording = book && edition.kjvText && prefs.voice !== 'device' ? audioFor(audioIdx, book.id, ch) : null;
   function readAloud() {
     if (!chapter || !book) return;
     if (speaking) return stopSpeaking();
@@ -354,7 +358,7 @@ export function Reader() {
         if (run !== speakRun.current) return;
         markReading(0);
         setSpeaking(false);
-        if (done && !isApocrypha(book)) void logActs([chapterAct(heard.book, heard.ch, 'listen')]);
+        if (done) void logActs([chapterAct(heard.book, heard.ch, 'listen')]);
       },
     });
     setSpeaking(ok);
@@ -370,7 +374,7 @@ export function Reader() {
   const selIds = sel.map((n) => base + n).sort((a, b) => a - b);
   const panelVerse = target ? base + target : panelAt?.verse ?? base + 1;
   const { setPassage } = usePlan();
-  const selectedPassage = !apocrypha && base && (target || panelAt?.verse)
+  const selectedPassage = base && (target || panelAt?.verse)
     ? formatPassage({ start: panelVerse, end: panelVerse }) : undefined;
   useEffect(() => {
     setPassage(selectedPassage);
@@ -428,21 +432,6 @@ export function Reader() {
             <Lines n={8} />
           </div>
         )}
-      </div>
-    );
-  }
-  if (book && !chapter && apocrypha && (!edition.apocrypha || apocryphaMissing(book as ApocryphaBook, edition))) {
-    const has = editionWithBook(book.id);
-    return (
-      <div className="page">
-        <div className="empty">
-          <h3>{book.name} is in the Apocrypha</h3>
-          <p>{edition.apocrypha ? apocryphaMissing(book as ApocryphaBook, edition) : `The ${edition.name} does not print the Apocrypha.`} It is not part of the Bible, and the KJV leaves it out.</p>
-          <div className="row wrap" style={{ justifyContent: 'center' }}>
-            {has && <button className="btn primary" onClick={() => setPrefs({ edition: has.id })}>Read it in the {has.name}</button>}
-            <button className="btn" onClick={() => navigate('/read/matthew/1')}>Go to Matthew</button>
-          </div>
-        </div>
       </div>
     );
   }
@@ -516,42 +505,38 @@ export function Reader() {
           {!compact && <><button className="icon-btn" onClick={() => setPrefs({ layout: prefs.layout === 'paragraph' ? 'verse' : 'paragraph' })} aria-label={prefs.layout === 'paragraph' ? 'Show one verse per line' : 'Show paragraphs'}>
             {prefs.layout === 'paragraph' ? <List /> : <AlignLeft />}
           </button>
-          {prefs.tools === 'full' && edition.strongs && !apocrypha && (
+          {prefs.tools === 'full' && edition.strongs && (
             <button className={`icon-btn ${wordsMode ? 'active' : ''}`} onClick={() => setWordsMode(!wordsMode)} aria-pressed={wordsMode} aria-label="Tap words to see their meaning">
               <Languages />
             </button>
           )}
-          {!apocrypha && (
-            <button
-              className={`icon-btn ${showPanel || panel ? 'active' : ''}`}
-              onClick={() => {
-                if (showPanel) setPrefs({ panel: false });
-                else if (panel) setPanel(false);
-                else void openTool(panelAt?.tab ?? 'related');
-              }}
-              aria-label="Study panel"
-            >
-              {wide ? <PanelRight /> : <BookOpenText />}
-            </button>
-          )}
+          <button
+            className={`icon-btn ${showPanel || panel ? 'active' : ''}`}
+            onClick={() => {
+              if (showPanel) setPrefs({ panel: false });
+              else if (panel) setPanel(false);
+              else void openTool(panelAt?.tab ?? 'related');
+            }}
+            aria-label="Study panel"
+          >
+            {wide ? <PanelRight /> : <BookOpenText />}
+          </button>
           </>}
         </div>
-        {!apocrypha && (
-          <div className="reader-dock" role="toolbar" aria-label="Study tools for the verse you are reading">
-            {DOCK.filter(t => ['related','words','notes'].includes(t.id) || (wide && t.id === 'reference')).map(({ id, label, Icon }) => (
-              <button
-                key={id}
-                type="button"
-                className={`dock-btn ${((showPanel || panel) && tab === id && !noteFor) ? 'on' : ''}`}
-                aria-pressed={(showPanel || panel) && tab === id && !noteFor}
-                onClick={() => openTool(id)}
-              >
-                <Icon aria-hidden />{id === 'notes' ? 'Notes' : label}
-              </button>
-            ))}
-            <button className={`dock-btn all-tools${(showPanel || panel) && !noteFor && !['related', 'words', 'notes', ...(wide ? ['reference'] : [])].includes(tab) ? ' on' : ''}`} onClick={() => setTools(true)}><LayoutGrid aria-hidden />Tools</button>
-          </div>
-        )}
+        <div className="reader-dock" role="toolbar" aria-label="Study tools for the verse you are reading">
+          {DOCK.filter(t => ['related','words','notes'].includes(t.id) || (wide && t.id === 'reference')).map(({ id, label, Icon }) => (
+            <button
+              key={id}
+              type="button"
+              className={`dock-btn ${((showPanel || panel) && tab === id && !noteFor) ? 'on' : ''}`}
+              aria-pressed={(showPanel || panel) && tab === id && !noteFor}
+              onClick={() => openTool(id)}
+            >
+              <Icon aria-hidden />{id === 'notes' ? 'Notes' : label}
+            </button>
+          ))}
+          <button className={`dock-btn all-tools${(showPanel || panel) && !noteFor && !['related', 'words', 'notes', ...(wide ? ['reference'] : [])].includes(tab) ? ' on' : ''}`} onClick={() => setTools(true)}><LayoutGrid aria-hidden />Tools</button>
+        </div>
         </div>
         {reading && <div className="note-box mb row between wrap">
           <span className="grow small"><strong>{reading.plan.name}</strong><br />
@@ -579,10 +564,9 @@ export function Reader() {
             </motion.button>
           )}
         </AnimatePresence>
-        {apocrypha && <ApocryphaCaution book={book as ApocryphaBook} edition={edition} first={ch === 1} />}
         {chapter.s && <p className="chapter-contents">{chapter.s}</p>}
         {chapter.n && <p className="numbering-note">{chapter.n}</p>}
-        {!apocrypha && <OnTimeline book={book.n} ch={ch} />}
+        {<OnTimeline book={book.n} ch={ch} />}
         <Hint id="reader-tap">Tap a verse to highlight it, bookmark it or write a note. Tap more verses to mark several at once. To mark just a few words, press and hold (or drag across them) and pick a color.</Hint>
         {compareEd ? (
           <CompareText
@@ -600,7 +584,7 @@ export function Reader() {
             parts={partMap}
             bm={bmSet}
             noted={noteSet}
-            onVerse={apocrypha ? noop : toggleVerse}
+            onVerse={toggleVerse}
             onNotes={openVerseNotes}
             onStop={() => setPrefs({ compare: '' })}
           />
@@ -619,13 +603,13 @@ export function Reader() {
           noted={noteSet}
           wordsMode={wordsMode && edition.strongs}
           edition={edition}
-          onVerse={apocrypha ? noop : toggleVerse}
+          onVerse={toggleVerse}
           onWord={onReaderWord}
           onNote={onMarginNote}
           onNotes={openVerseNotes}
         />
         )}
-        {!apocrypha && <ChapterEnd key={`${book.id}-${ch}`} book={book} ch={ch} chapter={chapter} />}
+        {<ChapterEnd key={`${book.id}-${ch}`} book={book} ch={ch} chapter={chapter} />}
         {reading ? <PlanGuide reading={reading} /> :
         <nav className="chapter-nav"  aria-label="Chapters">
           <button className="btn" onClick={() => go(-1)} disabled={book.n === 1 && ch === 1}>
@@ -664,7 +648,7 @@ export function Reader() {
             onClose={() => setListening(false)}
           />
         )}
-        {textSel && !apocrypha && (
+        {textSel && (
           <SelectionBar key="selbar" ranges={textSel} parts={partMap} chapter={chapter} base={base} onDone={clearTextSel} />
         )}
         {sel.length > 0 && (
@@ -1221,9 +1205,6 @@ function ChapterPicker({ current, ch, edition, onPick }: { current: Book; ch: nu
     if (passage) onPick(bookByNumber(vBook(passage.start))!, vChapter(passage.start), vVerse(passage.start));
   };
   const groups = [...new Set(list.map((b) => `${b.t}|${b.group}`))];
-  const apo = edition.apocrypha ? APOCRYPHA.filter((b) => edition.apocryphaBooks?.includes(b.id)).filter(match) : [];
-  // The 1611 printed the Apocrypha after Malachi, before Matthew.
-  const ntAt = groups.findIndex((g) => g.startsWith('NT|'));
   return (
     <div>
       <input className="input" placeholder="Book or reference, e.g. John 3:16" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Find a book"
@@ -1233,11 +1214,15 @@ function ChapterPicker({ current, ch, edition, onPick }: { current: Book; ch: nu
         }}
       />
       {passage && <button className="btn primary mt" onClick={jump}>Open {formatPassage(passage)}</button>}
-      {groups.map((g, gi) => {
+      {q.trim() && !list.length && !passage && (
+        <Link className="btn mt" to={`/studies/apocrypha?q=${encodeURIComponent(q)}`}>
+          Search the Apocrypha &amp; other writings · Study only
+        </Link>
+      )}
+      {groups.map(g => {
         const [t, name] = g.split('|');
         return (
           <div key={g}>
-            {gi === (ntAt < 0 ? -1 : ntAt) && apo.length > 0 && <ApocryphaGroup books={apo} edition={edition} current={current} onPick={onPick} onBook={setBook} />}
             <p className="group-label">{t === 'OT' ? 'Old Testament' : 'New Testament'} · {name}</p>
             <div className="picker-books">
               {list.filter((b) => `${b.t}|${b.group}` === g).map((b) => (
@@ -1248,46 +1233,9 @@ function ChapterPicker({ current, ch, edition, onPick }: { current: Book; ch: nu
           </div>
         );
       })}
-      {(ntAt < 0) && apo.length > 0 && <ApocryphaGroup books={apo} edition={edition} current={current} onPick={onPick} onBook={setBook} />}
+      {edition.apocrypha && !q.trim() && <Link className="btn mt" to="/studies/apocrypha">Apocrypha · Study only</Link>}
     </div>
   );
 }
-
-function ApocryphaGroup({ books, edition, current, onPick, onBook }: { books: ApocryphaBook[]; edition: Edition; current: Book; onPick: (b: Book, c: number) => void; onBook: (b: Book) => void }) {
-  return (
-    <div className="apocrypha-group">
-      <p className="group-label"><TriangleAlert aria-hidden /> Apocrypha · not part of the Bible</p>
-      <p className="tiny quiet" style={{ margin: '0 0 8px' }}>
-        {edition.id === 'av1611' ? 'Printed in the 1611 between the Testaments, but never counted as Scripture.' : `The ${edition.name} prints these among the Old Testament books; Protestant Bibles do not count them as Scripture. The additions to Esther and Daniel are shown here as books of their own.`}
-      </p>
-      <div className="picker-books">
-        {books.map((b) => {
-          const missing = apocryphaMissing(b, edition);
-          return (
-            <button key={b.id} className={`apocrypha ${b.id === current.id ? 'current' : ''}`} disabled={!!missing} title={missing || undefined}
-              onClick={() => (b.chapters === 1 ? onPick(b, 1) : onBook(b))} aria-label={`${b.name}, Apocrypha${missing ? '. Not available' : ''}`}>{b.name}</button>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-/** The label before every Apocrypha chapter, with the full warning at the start of each book. */
-function ApocryphaCaution({ book, edition, first }: { book: ApocryphaBook; edition: Edition; first: boolean }) {
-  const [open, setOpen] = useState(first);
-  useEffect(() => setOpen(first), [first, book.id]);
-  return (
-    <aside className="apocrypha-caution" aria-label="Apocrypha warning">
-      <p className="ac-label"><TriangleAlert aria-hidden /> <strong>{APOCRYPHA_CAUTION.title}</strong></p>
-      <p className="ac-book">{book.caution}</p>
-      {open ? [edition.apocryphaNote, ...APOCRYPHA_CAUTION.body].filter(Boolean).map((t, i) => <p key={i}>{t}</p>) : (
-        <button className="btn ghost small" onClick={() => setOpen(true)}>Why was it removed?</button>
-      )}
-    </aside>
-  );
-}
-
-function noop() {}
 
 export { formatPassage, readerPath, vVerse };

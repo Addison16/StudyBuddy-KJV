@@ -1,7 +1,7 @@
 // Builds the two extra Bibles a reader can switch to: the KJV as Cambridge printed it about 1920, and
 // the AV 1611 in its original spelling. Run after build-bible.ts: it reads the default KJV pack to borrow
 // paragraph breaks and to check against, and adds its packs to packs.json.
-// Output: apps/server/library/{kjv-cambridge,av1611}.json.gz and their entries in packs.json.
+// Output: apps/server/library/{kjv-cambridge,av1611,study-writings}.json.gz and their entries in packs.json.
 // Every check that matters for accuracy is in verify-editions.ts; this file stops only on things that
 // mean the source is not the file that was checked.
 import { createHash } from 'node:crypto';
@@ -10,14 +10,14 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { strFromU8, unzipSync } from 'fflate';
-import { editionById } from '../shared/src/editions';
+import { APOCRYPHA, WRITINGS, WRITINGS_PACK, editionById, type WritingsPack } from '../shared/src/editions';
 import type { BiblePack } from '../shared/src/types';
-import { parseCambridge, parse1611, type Src1611 } from './editions-lib';
+import { parseCambridge, parse1611, plainOf, type Src1611 } from './editions-lib';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const cache = join(here, '.cache');
 const out = join(here, '../../apps/server/library');
-type Source = { id: string; file: string; license: string; credit: string; innerFile?: string; innerSha256?: string; dataPath?: string };
+type Source = { id: string; file: string; sha256: string; license: string; credit: string; innerFile?: string; innerSha256?: string; dataPath?: string };
 const sources = JSON.parse(readFileSync(join(here, 'sources.json'), 'utf8')).files as Source[];
 const src = (id: string) => sources.find((s) => s.id === id)!;
 const sha = (b: Uint8Array) => createHash('sha256').update(b).digest('hex');
@@ -57,7 +57,29 @@ console.log(`  transcription errors corrected (each checked against a scan): ${a
 console.log(`  divine names put back in capitals where the 1769 text prints them so: ${avText.stats.ndRestored}`);
 
 // ---------------------------------------------------------------- write
-function writePack(id: string, pack: BiblePack) {
+function readSnapshot(s: Source): WritingsPack {
+  const bytes = readFileSync(join(cache, s.file));
+  if (sha(bytes) !== s.sha256) fail(`Checksum failed for ${s.file}`);
+  return JSON.parse(gunzipSync(bytes).toString('utf8'));
+}
+
+// Never ship a noncanonical book in a Bible pack. Keep the 1611 spelling, including u/v and i/j.
+const esther = src('esther-1611');
+const other = src('other-writings');
+const writings: WritingsPack = { ...readSnapshot(esther), ...readSnapshot(other) };
+for (const { id } of APOCRYPHA) {
+  if (id === 'ESG') continue;
+  writings[id] = avText.text[id].map(ch => ch.v.map(v => plainOf(v.t)));
+  delete avText.text[id];
+}
+for (const { id, chapters } of WRITINGS) {
+  const rows = writings[id];
+  if (base.text[id]) fail(`Bible book ID used for a study text: ${id}`);
+  if (rows?.length !== chapters || rows.some(c => !c.length || c.some(v => !v.trim()))) fail(`Incomplete study text for ${id}`);
+}
+if (Object.keys(writings).length !== WRITINGS.length || Object.keys(avText.text).length !== 66) fail('Unexpected book count');
+
+function writePack(id: string, pack: BiblePack | WritingsPack) {
   const gz = gzipSync(Buffer.from(JSON.stringify(pack)), { level: 9 });
   writeFileSync(join(out, `${id}.json.gz`), gz);
   return { bytes: gz.length, raw: JSON.stringify(pack).length, sha256: createHash('sha256').update(gz).digest('hex') };
@@ -66,12 +88,19 @@ const camPack: BiblePack = { format: 1, source: cam.credit, edition: 'kjv-cambri
 const avPack: BiblePack = { format: 1, source: av.credit, edition: 'av1611', text: avText.text };
 const manifestPath = join(out, 'packs.json');
 const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as { packs: { id: string }[] };
-manifest.packs = manifest.packs.filter((p) => p.id !== 'kjv-cambridge' && p.id !== 'av1611');
+manifest.packs = manifest.packs.filter((p) => p.id !== 'kjv-cambridge' && p.id !== 'av1611' && p.id !== WRITINGS_PACK);
 for (const [pack, s] of [[camPack, cam], [avPack, av]] as const) {
   const e = editionById(pack.edition);
   const w = writePack(e.pack, pack);
   manifest.packs.push({ id: e.pack, name: e.name, required: false, edition: e.id, description: e.description, ...w, license: s.license, credit: s.credit } as { id: string });
   console.log(`  ${e.pack}.json.gz ${(w.bytes / 1024 / 1024).toFixed(2)} MB`);
 }
+manifest.packs.push({
+  id: WRITINGS_PACK, name: 'Apocrypha & other writings', required: false,
+  description: 'Study only, outside the 66 books. All 14 parts of the 1611 Apocrypha, plus 1 Enoch, Jubilees and Jasher.',
+  ...writePack(WRITINGS_PACK, writings), license: av.license + ' ' + other.license,
+  credit: [av.credit, esther.credit, other.credit].join(' '),
+} as { id: string });
 writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
+console.log(`  ${WRITINGS_PACK}.json.gz includes ${APOCRYPHA.length} Apocrypha texts and ${WRITINGS.length - APOCRYPHA.length} other works`);
 console.log('Done.');

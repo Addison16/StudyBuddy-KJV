@@ -15,7 +15,7 @@ RUN pnpm install --frozen-lockfile
 COPY . .
 # The KJV, the extra Bibles and translations, Strong's, related verses, reference notes, Bible dictionaries, Bible places and the timeline are downloaded and checked here, unless they are already in the build context.
 RUN if [ ! -f apps/server/library/kjv.json.gz ]; then pnpm data:fetch && pnpm data:bible; fi \
- && if [ ! -f apps/server/library/av1611.json.gz ]; then pnpm data:fetch && pnpm data:editions; fi \
+ && if [ ! -f apps/server/library/av1611.json.gz ] || [ ! -f apps/server/library/study-writings.json.gz ]; then pnpm data:fetch && pnpm data:editions; fi \
  && if [ ! -f apps/server/library/bsb.json.gz ]; then pnpm data:fetch && pnpm data:translations; fi \
  && if [ ! -f apps/server/library/notes.json ]; then pnpm data:fetch && pnpm data:notes; fi \
  && if [ ! -f apps/server/library/places.json ]; then pnpm data:fetch && pnpm data:places; fi \
