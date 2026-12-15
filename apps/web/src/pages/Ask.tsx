@@ -1,16 +1,16 @@
 // Ask: optional AI help. It answers from the KJV, shows its verses, and every reply can be checked in the reader.
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { LoaderCircle, Send, Sparkles } from 'lucide-react';
 import { readerPath } from '@sb/shared';
 import { chatApps, type ChatApp } from '../lib/chat-apps';
 import { ChatAppQuestion } from '../components/ChatAppQuestion';
 import { streamPost } from '../lib/api';
-import { usePlan } from '../lib/plan';
+import { manage, usePlan } from '../lib/plan';
 import { useSession } from '../lib/session';
 import { Prose, Sheet } from '../components/ui';
 
-type AskContext = { app?: ChatApp['id'] | 'plan' | 'other'; ref?: string; word?: { text: string; strongs?: string }; answerId?: string; mode?: 'chat' | 'explain' | 'word' | 'notes' | 'builder' | 'practice'; prompt?: string };
+type AskContext = { providerId?: string; app?: ChatApp['id'] | 'plan' | 'other'; ref?: string; word?: { text: string; strongs?: string }; answerId?: string; mode?: 'chat' | 'explain' | 'word' | 'notes' | 'builder' | 'practice'; prompt?: string };
 let state: { open: boolean; ctx: AskContext; key: number } = { open: false, ctx: {}, key: 0 };
 const subs = new Set<() => void>();
 const set = (s: Partial<typeof state>) => {
@@ -21,6 +21,8 @@ export function useAsk() {
   const plan = usePlan();
   const s = useSyncExternalStore((f) => (subs.add(f), () => subs.delete(f)), () => state);
   return { isOpen: s.open, ctx: s.ctx, key: s.key,
+    openChat: () => set({ open: true, key: state.key + 1,
+      ctx: plan.active ? { app: 'plan' } : { app: 'other', providerId: plan.personal?.id } }),
     open: (ctx: AskContext) => set({ open: true,
       ctx: !ctx.app && plan?.active && ctx.mode !== 'notes' ? { ...ctx, app: 'plan' } : ctx, key: state.key + 1 }),
     close: () => set({ open: false }) };
@@ -32,11 +34,19 @@ export function AskPanel() {
   const ask = useAsk();
   const { me } = useSession();
   const navigate = useNavigate();
-  const [msgs, setMsgs] = useState<Msg[]>([]);
-  const [input, setInput] = useState('');
-  const [chatId, setChatId] = useState<string>();
-  const [target, setTarget] = useState('');
   const ai = me?.ai;
+  // Shell keys this panel by the opening action. Select the requested account
+  // on the very first render, even when the shared provider is listed first.
+  const [target, setTarget] = useState(() => {
+    if (ask.ctx.app && ask.ctx.app !== 'other') return ask.ctx.app;
+    const id = ask.ctx.providerId ?? ai?.providers[0]?.id;
+    return id ? `provider-${id}` : chatApps[0].id;
+  });
+  const [msgs, setMsgs] = useState<Msg[]>([]);
+  const [input, setInput] = useState(() => ask.ctx.prompt ?? (ask.ctx.word
+    ? `What does "${ask.ctx.word.text}" mean here?`
+    : ask.ctx.mode === 'explain' && ask.ctx.ref ? `Help me understand ${ask.ctx.ref}.` : ''));
+  const [chatId, setChatId] = useState<string>();
   const plan = usePlan();
   const provider = ai?.providers.find((p) => `provider-${p.id}` === target);
   const external = chatApps.find((c) => c.id === target);
@@ -44,15 +54,7 @@ export function AskPanel() {
   const abort = useRef<AbortController | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    const first = ai?.providers[0];
-    setTarget(ask.ctx.app && ask.ctx.app !== 'other' ? ask.ctx.app : (first ? `provider-${first.id}` : chatApps[0].id));
-    setMsgs([]);
-    setChatId(undefined);
-    const auto = ask.ctx.prompt ?? (ask.ctx.word ? `What does "${ask.ctx.word.text}" mean here?` : ask.ctx.mode === 'explain' && ask.ctx.ref ? `Help me understand ${ask.ctx.ref}.` : '');
-    setInput(ask.isOpen ? auto : '');
-    return () => abort.current?.abort();
-  }, [ask.key, ask.isOpen, me?.user.id]);
+  useEffect(() => () => abort.current?.abort(), [ask.isOpen]);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: 'end', behavior: 'smooth' });
@@ -90,6 +92,11 @@ export function AskPanel() {
   return (
     <Sheet open={ask.isOpen && ask.ctx.app !== 'plan'} onClose={ask.close} title={<span className="row"><Sparkles size={18} aria-hidden /> Ask</span>} label="Ask" wide>
       {!ai || ai.mode === 'off' ? <p className="quiet">AI help is switched off on this server.</p> : <>
+        <div className="row between mb">
+          <Link className="btn small" to={manage} onClick={ask.close}>
+            {plan.active || plan.personal ? 'Manage AI connections' : 'Sign in to AI'}
+          </Link>
+        </div>
         <label className="field mb">
           <span>Where do you want the reply?</span>
           <select className="select" value={target} disabled={pending} onChange={(e) => {
@@ -99,6 +106,7 @@ export function AskPanel() {
             setChatId(undefined);
             setMsgs([]);
           }}>
+            {!provider && !external && target !== 'plan' && <option value={target} disabled>Connection removed. Choose another.</option>}
             <option value="plan">ChatGPT · {plan.active ? "My plan" : "Connect my plan"}</option>
             {!!ai.providers.length && <optgroup label="In the reader">
               {ai.providers.map((p) => <option key={p.id} value={`provider-${p.id}`}>{p.label} · {p.shared ? 'Shared' : 'Personal'}{p.keyLast4 ? ` · ${p.keyLast4}` : ''}</option>)}

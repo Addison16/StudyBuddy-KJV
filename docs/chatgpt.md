@@ -10,10 +10,20 @@ The floating chat button opens a conversation beside the KJV. You can read a ver
 
 Study Buddy uses [Sign in with ChatGPT](https://developers.openai.com/siwc/token-sharing-open-source) for personal, self-hosted installations. This preview depends on your plan, workspace, region and permissions. OpenAI determines which models are available. Anyone planning a paid or remotely managed service should follow OpenAI’s [hosted app guidance](https://developers.openai.com/siwc/token-sharing-open-source) first.
 
-1. In **Admin → AI**, turn on **People bring their own key**. The shared mode also allows a personal connection. You can leave the server’s API key empty in personal mode.
-2. Sign in to your own Study Buddy account on a computer and open **Settings → AI help**. Only use a server and administrator you trust. Anyone with access to that server or its backups may have access to stored data.
-3. Follow the instructions below for your installation. Approve plan usage on OpenAI’s page. Your password stays with OpenAI.
-4. Return to this same Study Buddy account on your phone. Refresh once if it was already open. Tap the floating chat button to choose an available model and ask a question.
+1. In **Admin → AI**, choose **People bring their own key** or shared mode. Each reader connects a personal account. You can leave the server key empty in personal mode.
+2. Open **Your account → AI connections** or **Settings → AI help**. The same page is available through **Ask**. Choose the sign-in option offered for your installation below. Only use a server and administrator you trust. Anyone with access to the server or its backups may have access to stored data.
+3. Approve plan usage on OpenAI’s page. Your password stays with OpenAI. If you approved sign-in alone, choose **Enable plan** when available.
+4. Come back to the same Study Buddy account. Tap **Open chat** or **Ask**. Anyone with access to your signed-in Study Buddy account can use that connection.
+
+### My server offers Continue with ChatGPT over HTTPS
+
+Choose **Continue with ChatGPT**. Finish in the browser where you started. If a home-screen app opens a browser with a different login, start in that browser with the same Study Buddy account. Once linked, return to the app.
+
+**Server owners** can enable this route only with a [registered public client](https://developers.openai.com/siwc/request-client-id) specifically approved by OpenAI for [plan usage](https://developers.openai.com/siwc/quickstart) with an HTTPS redirect and the direct Responses scopes. A regular identity-only registration or API key cannot authorize plan use. Leave `CHATGPT_PLAN_CLIENT_ID` unset on standard self-hosted installations.
+
+- Set `PUBLIC_URL` to the exact HTTPS origin readers use, for example `https://study.example.org`. Use no path, query, fragment or credentials.
+- Register that origin followed by `/api/v1/ai/chatgpt/callback` with OpenAI. Configure `CHATGPT_PLAN_CLIENT_ID` with the approved **public** client ID and restart the server. This path uses PKCE without a client secret. Keep OAuth query strings out of reverse proxy logs.
+- Sign in from that address. The callback checks the original session, single-use state, registration, PKCE, identity and plan grants. The browser returns to settings with a result. Existing accounts retain their original sign-in method.
 
 ### The app runs on this computer
 
@@ -23,14 +33,26 @@ Open `http://127.0.0.1:8080` using your published port, sign in there and select
 
 OpenAI returns the browser to an address on the computer where you sign in. Study Buddy provides a small one-time helper for that step. It runs on your computer and listens only on `127.0.0.1`. Your NAS needs no extra inbound port.
 
-1. On a computer with [Node.js 22 or later](https://nodejs.org/en/download), open the **HTTPS** address of your own Study Buddy server. In **Settings → AI help**, download the [sign-in helper](../apps/web/public/study-buddy-connect.mjs).
-2. Open a terminal in the folder where you saved it and run `node study-buddy-connect.mjs`.
-3. Enter the same HTTPS address. Open the link it prints in the browser profile where you signed in to Study Buddy. Keep the terminal open.
+1. On a computer with [Node.js 22 or later](https://nodejs.org/en/download), open the **HTTPS** address of your own Study Buddy server. In **Your account → AI connections → Set up ChatGPT**, download the [sign-in helper](../apps/web/public/study-buddy-connect.mjs).
+2. Choose **Copy command** in the setup steps. Check that it names your server and run it in a terminal in the download folder. Alternatively, run `node study-buddy-connect.mjs` and enter the HTTPS address when prompted.
+3. Open the link it prints in the browser profile where you signed in to Study Buddy. Keep the terminal open.
 4. In Study Buddy, select **Continue with ChatGPT** or **Reconnect** beside your saved account. After approval, the helper redirects the browser back to your server and exits. The server verifies the single-use code and the original Study Buddy session. If the helper expires after ten minutes, run it again and use the new link.
 
-No terminal, helper or additional sign-in is needed for everyday use on your phone while the connection remains valid. If approval is unavailable you can still use **Other AI options** to prepare a question for a separate chat.
+While **Set up ChatGPT** is open, your phone checks for approval for ten minutes. You can also tap **Check connection**. After that, everyday use on your phone needs no helper while the connection remains valid. [OpenAI’s self-hosting guide](https://developers.openai.com/siwc/token-sharing-open-source/self-hosted-vms) explains why an ordinary remote installation needs the local browser callback.
+
+## Other AI connections
+
+- **OpenRouter** supports sign-in from the app. Approve using your OpenRouter account and credits. The installed app uses a [one-time code](https://openrouter.ai/docs/guides/overview/auth/oauth) by default so the approval can finish in a different browser. Bring that code back to the original Study Buddy tab within ten minutes. If the tab reloads, the pending sign-in can resume when session storage is available. Enter the code again if needed. Study Buddy never saves the code in browser storage. A regular browser can redirect straight back.
+- **API key** lets you open the provider’s own console and connect a personal key. API billing is separate from consumer chat subscriptions. Never enter account passwords or session cookies. **Local** connects to Ollama or LM Studio at an address the server can reach.
+- **Open a separate chat** prepares a question for your own ChatGPT, Claude or Grok window. Those links never sign the reader in or enable the dot.
 
 ## Study with the button
+
+The dot appears when you’re online with an active ChatGPT plan or a personal connection with a saved key. It opens the active plan first, otherwise Ask with the first personal key selected. You can see the provider before sending. Shared connections and keyless local models stay available through **Ask**.
+
+The **Floating chat dot** switch in **Your account → AI connections** belongs to this reader on this device. Turning it off keeps the account connected. Reconnecting and resetting the position preserve your choice. Use **Ask** or **Open chat** while it is hidden.
+
+The following conversation features are for ChatGPT.
 
 - **Move it** by dragging with a finger or mouse. With keyboard focus on the button, use the arrow keys or Home and End. **Settings → AI help** lets you reset its position or hide it on this device.
 - **Add a passage** with the reference chip in chat, or select the verse in the reader and choose **Ask**. Review the reference before sending. Tap the chip to remove it. Open the verse links in the reply to check each claim.

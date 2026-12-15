@@ -87,7 +87,7 @@ export function openRouterRoutes(app: FastifyInstance) {
     return reply.redirect(begin(req, scope, 'redirect', `${origin.origin}${prefix}/callback`).url);
   });
   app.get(`${prefix}/callback`, async (req, reply) => {
-    reply.header('cache-control', 'no-store');
+    reply.header('cache-control', 'no-store').header('referrer-policy', 'no-referrer');
     const { code, state } = req.query as { code?: string; state?: string };
     const { scope, result } = await finish(req, 'redirect', code, state);
     return reply.redirect(`${back(scope)}&openrouter=${result}`);

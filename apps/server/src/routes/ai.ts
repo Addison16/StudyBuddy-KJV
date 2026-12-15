@@ -1,4 +1,4 @@
-import { chatgptAuth, planAccess, planUser } from '../ai/chatgpt-auth';
+import { chatgptAuth, planAccess, planUser, rejectPlanAccess } from '../ai/chatgpt-auth';
 import { planChat, planError, planModels } from '../ai/chatgpt';
 import { openRouterRoutes } from '../ai/openrouter';
 import type { FastifyInstance } from 'fastify';
@@ -94,7 +94,13 @@ export async function aiRoutes(app: FastifyInstance) {
   app.get('/api/v1/ai/chatgpt/models', { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, async req => {
     const u = planUser(req);
     const { account } = parse(z.object({ account: z.string().min(1).max(80) }), req.query);
-    return planModels(await planAccess(u.id, account));
+    const access = await planAccess(u.id, account);
+    try {
+      return await planModels(access);
+    } catch (error) {
+      if (error instanceof HttpError && error.code === 'chatgpt_reconnect') rejectPlanAccess(u.id, account, access);
+      throw error;
+    }
   });
 
   // ---------------------------------------------------------------- chat
@@ -220,6 +226,7 @@ export async function aiRoutes(app: FastifyInstance) {
     } catch (e) {
       if (account) {
         const error = e instanceof HttpError ? e : planError();
+        if (access && error.code === 'chatgpt_reconnect') rejectPlanAccess(u.id, account, access);
         if (!cancel.signal.aborted) send('error', { code: error.code, message: error.message });
         return;
       }

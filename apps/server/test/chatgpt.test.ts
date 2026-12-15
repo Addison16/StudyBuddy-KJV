@@ -96,6 +96,7 @@ beforeEach(async () => {
   saveSettings({ ai: { ...getSettings().ai, mode: 'byok' } });
   (await db()).run('DELETE FROM chatgpt_accounts');
   vi.stubEnv('PUBLIC_URL','https://study.example.org');
+  vi.stubEnv('CHATGPT_PLAN_CLIENT_ID', undefined);
   upstream.mockClear();
   scope = scopes;
   lifetime = 3600;
@@ -189,6 +190,109 @@ it('streams with the selected KJV passage, keeps history separate and never fall
   expect(quota.body).not.toContain(access);
   expect(inputs).toHaveLength(2);
   expect(inputs[1].input).toHaveLength(3);
+});
+
+it('only uses the fixed HTTPS return with a configured public plan client and the initiating session', async () => {
+  const path = '/chatgpt/callback';
+  expect((await request('/chatgpt/start', {})).statusCode).toBe(400);
+  expect((await request(path)).statusCode).toBe(404);
+  vi.stubEnv('CHATGPT_PLAN_CLIENT_ID', client);
+  const origin = 'https://study.example.org';
+  for (const bad of [undefined, 'http://localhost', origin + '/other', origin + '?query', 'https://name@study.example.org']) {
+    vi.stubEnv('PUBLIC_URL', bad);
+    expect((await request('/chatgpt/start', {})).statusCode).toBe(400);
+  }
+  vi.stubEnv('PUBLIC_URL', origin + '/');
+  expect((await request('/chatgpt')).json().webOrigin).toBe(origin);
+  expect((await request('/chatgpt/start', { redirect: origin })).statusCode).toBe(400);
+  const begin = async () => {
+    const result = await request('/chatgpt/start', {});
+    auth = new URL(result.json().url).searchParams;
+    expect(auth.get('client_id')).toBe(client);
+    expect(auth.has('agent_name_hint')).toBe(false);
+    expect(auth.get('redirect_uri')).toBe(origin + '/api/v1/ai' + path);
+    return path + '?state=' + auth.get('state');
+  };
+  const back = '/settings?tab=ai&chatgpt_status=';
+  const callback = await begin() + '&code=' + random();
+  expect((await request(callback, undefined, other)).headers.location).toBe(back + 'retry');
+  expect((await request(callback, undefined, secondSession)).headers.location).toBe(back + 'retry');
+  expect(upstream).not.toHaveBeenCalled();
+  const done = await request(callback);
+  expect(done.headers.location).toBe(back + 'connected');
+  expect(done.headers['cache-control']).toBe('no-store');
+  expect(done.headers['referrer-policy']).toBe('no-referrer');
+  expect(calls[0].get('redirect_uri')).toBe(auth.get('redirect_uri'));
+  expect(createHash('sha256').update(calls[0].get('code_verifier')!).digest('base64url')).toBe(auth.get('code_challenge'));
+  expect((await request(callback)).headers.location).toBe(back + 'retry');
+  const [account] = (await request('/chatgpt')).json().accounts;
+  expect(account).toMatchObject({active:true, web:true, connected:true, enabled:true});
+  expect((await request('/chatgpt/start',{account:account.id,port:1234})).statusCode).toBe(400);
+  expect((await request(await begin() + '&error=access_denied')).headers.location).toBe(back + 'cancelled');
+  expect((await request(await begin() + '&code=x&client_id=another')).headers.location).toBe(back + 'retry');
+  expect(calls).toHaveLength(1);
+  scope = 'openid profile email';
+  expect((await request(await begin() + '&code=' + random())).headers.location).toBe(back + 'permission');
+  expect((await request('/chatgpt')).json().accounts[0].active).toBe(true);
+});
+
+it('keeps the browser and loopback completion paths separate', async () => {
+  vi.stubEnv('CHATGPT_PLAN_CLIENT_ID', client);
+  const local = await start();
+  expect((await request('/chatgpt/callback?' + new URLSearchParams({ ...local, state: local.state! }))).headers.location).toContain('retry');
+  const web = await request('/chatgpt/start', {});
+  const state = new URL(web.json().url).searchParams.get('state');
+  expect((await request('/chatgpt/finish', {state,code: random()})).statusCode).toBe(400);
+  expect(upstream).not.toHaveBeenCalled();
+});
+
+it('refuses a pending HTTPS approval if the registered address or client changed', async () => {
+  for (const field of ['PUBLIC_URL', 'CHATGPT_PLAN_CLIENT_ID']) {
+    vi.stubEnv('PUBLIC_URL', 'https://study.example.org');
+    vi.stubEnv('CHATGPT_PLAN_CLIENT_ID', client);
+    const begin = await request('/chatgpt/start', {});
+    const state = new URL(begin.json().url).searchParams.get('state');
+    vi.stubEnv(field, field === 'PUBLIC_URL' ? 'https://different.example.org' : 'oaiapp_changed');
+    const result = await request('/chatgpt/callback?state=' + state + '&code=' + random());
+    expect(result.headers.location).toBe('/settings?tab=ai&chatgpt_status=retry');
+  }
+  expect(upstream).not.toHaveBeenCalled();
+  expect((await request('/chatgpt')).json()).toMatchObject({ userId: 'reader', accounts: [] });
+});
+
+it('preserves a reconnected plan when an older request fails late', async () => {
+  const id = await connect();
+  const { rejectPlanAccess } = await import('../src/ai/chatgpt-auth');
+  rejectPlanAccess('reader', id, random());
+  expect((await request('/chatgpt')).json().accounts[0]).toMatchObject({ active: true, connected: true });
+  expect((await request('/chatgpt', undefined, other)).json()).toMatchObject({ userId: 'other', accounts: [] });
+});
+
+it('keeps the account available when renewal is temporarily unavailable', async () => {
+  lifetime = 5;
+  const id = await connect();
+  const url = '/chatgpt/models?account=' + id;
+  upstream.mockResolvedValueOnce(new Response(null, { status: 503 }));
+  expect((await request(url)).statusCode).toBe(502);
+  expect((await request('/chatgpt')).json().accounts[0]).toMatchObject({ active: true, enabled: true });
+  expect((await request(url)).statusCode).toBe(200);
+});
+
+it('retires rejected sign-ins and allows an explicit reconnection', async () => {
+  lifetime = 10;
+  const id = await connect();
+  const url = '/chatgpt/models?account=' + id;
+  upstream.mockResolvedValueOnce(new Response(null, { status: 400 }));
+  expect((await request(url)).statusCode).toBe(409);
+  expect((await request('/chatgpt')).json().accounts[0]).toMatchObject({ active:false, connected:false, enabled:false });
+  lifetime = 3600;
+  expect((await request('/chatgpt/finish', await start(id))).json().accounts[0].active).toBe(true);
+  upstream.mockResolvedValueOnce(new Response(null, { status: 429 }));
+  expect((await request(url)).statusCode).toBe(429);
+  expect((await request('/chatgpt')).json().accounts[0].active).toBe(true);
+  upstream.mockResolvedValueOnce(new Response(null, { status: 401 }));
+  expect((await request(url)).statusCode).toBe(409);
+  expect((await request('/chatgpt')).json().accounts[0].active).toBe(false);
 });
 
 it('honors admin policy, HTTPS and the local callback boundary', async () => {

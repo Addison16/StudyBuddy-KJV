@@ -4,6 +4,12 @@ Every release of Study Buddy KJV, newest first. The Docker image for each one is
 
 To update a running server: make a backup (Admin, Storage and backups), then run `docker compose pull && docker compose up -d`. The database upgrades itself when the new version starts.
 
+## 0.5.4
+
+- Manage personal AI connections from **Your account** or **Ask**. The [setup guide](docs/chatgpt.md) covers phone approval, self-hosted ChatGPT setup and direct HTTPS return for approved clients.
+- Keep a pending OpenRouter sign-in available after a tab reload until it expires. The one-time code stays out of browser storage.
+- Show the floating chat dot only with a personal ChatGPT plan or saved personal key. Turn it off per reader and device. Signing in again preserves the setting.
+
 ## 0.5.3
 
 - Read the [1611 Apocrypha and other writings](docs/releases/v0.5.3.md) in Studies or Group. Each text has a KJV comparison, a discussion question and an example answer.

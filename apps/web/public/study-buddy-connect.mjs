@@ -4,14 +4,18 @@
 import { createServer } from 'node:http';
 import { createInterface } from 'node:readline/promises';
 
-const prompt = createInterface({ input: process.stdin, output: process.stdout });
-const address = await prompt.question('Paste the HTTPS address of your own Study Buddy server and press Enter\n');
-prompt.close();
+let address = process.argv[2];
+if (!address) {
+  const prompt = createInterface({ input: process.stdin, output: process.stdout });
+  address = await prompt.question('Paste the HTTPS address of your own Study Buddy server and press Enter\n');
+  prompt.close();
+}
 const site = URL.parse(address.trim());
 if (!site || site.protocol !== 'https:' || site.username || site.password) {
   console.error('Use the HTTPS address you normally visit to read your Bible.');
   process.exit(1);
 }
+console.log('Returning to ' + site.origin + '. Continue only if this is your own Study Buddy server.');
 const listener = createServer((req, res) => {
   const callback = new URL(req.url, 'http://127.0.0.1');
   res.setHeader('Referrer-Policy', 'no-referrer');

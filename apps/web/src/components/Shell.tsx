@@ -8,6 +8,7 @@ import { useSession } from '../lib/session';
 import { cancel, pause, resume, useUploads } from '../lib/uploads';
 import { Logo, SavePill, Sheet, Toaster, toast } from './ui';
 import { PlanChat } from './PlanChat';
+import { manage } from '../lib/plan';
 import { AskPanel, useAsk } from '../pages/Ask';
 import { Celebrations, GameProvider } from './Game';
 
@@ -33,7 +34,7 @@ export function Shell({ children }: { children: ReactNode }) {
     window.addEventListener('scroll', on, { passive: true });
     return () => window.removeEventListener('scroll', on);
   }, []);
-  useEffect(() => setMenu(false), [loc.pathname]);
+  useEffect(() => setMenu(false), [loc.pathname, loc.search]);
 
   // A new version of the app is offered, never forced.
   const { needRefresh: [needRefresh], updateServiceWorker } = useRegisterSW({ immediate: true });
@@ -88,6 +89,11 @@ export function Shell({ children }: { children: ReactNode }) {
               <Settings size={20} aria-hidden /> Settings
             </Link>
           </li>
+          {me && (me.ai.mode !== 'off' || me.user.role === 'admin') && <li>
+            <Link className="list-item" to={manage} onClick={() => setMenu(false)}>
+              <Sparkles size={20} aria-hidden /> AI connections
+            </Link>
+          </li>}
           {me?.user.role === 'admin' && (
             <li>
               <Link className="list-item" to="/admin">
@@ -104,7 +110,7 @@ export function Shell({ children }: { children: ReactNode }) {
         <p className="quiet tiny mt">Signed in as {me?.user.username}. Study Buddy {me?.server.version}.</p>
       </Sheet>
       <UploadTray />
-      <AskPanel />
+      <AskPanel key={ask.key} />
       <PlanChat />
       <Celebrations />
       <Toaster />
