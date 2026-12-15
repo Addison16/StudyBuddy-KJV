@@ -34,11 +34,19 @@ export function AskPanel() {
   const ask = useAsk();
   const { me } = useSession();
   const navigate = useNavigate();
-  const [msgs, setMsgs] = useState<Msg[]>([]);
-  const [input, setInput] = useState('');
-  const [chatId, setChatId] = useState<string>();
-  const [target, setTarget] = useState('');
   const ai = me?.ai;
+  // Shell keys this panel by the opening action. Select the requested account
+  // on the very first render, even when the shared provider is listed first.
+  const [target, setTarget] = useState(() => {
+    if (ask.ctx.app && ask.ctx.app !== 'other') return ask.ctx.app;
+    const id = ask.ctx.providerId ?? ai?.providers[0]?.id;
+    return id ? `provider-${id}` : chatApps[0].id;
+  });
+  const [msgs, setMsgs] = useState<Msg[]>([]);
+  const [input, setInput] = useState(() => ask.ctx.prompt ?? (ask.ctx.word
+    ? `What does "${ask.ctx.word.text}" mean here?`
+    : ask.ctx.mode === 'explain' && ask.ctx.ref ? `Help me understand ${ask.ctx.ref}.` : ''));
+  const [chatId, setChatId] = useState<string>();
   const plan = usePlan();
   const provider = ai?.providers.find((p) => `provider-${p.id}` === target);
   const external = chatApps.find((c) => c.id === target);
@@ -46,15 +54,7 @@ export function AskPanel() {
   const abort = useRef<AbortController | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    const first = ask.ctx.providerId ? ai?.providers.find(p => p.id === ask.ctx.providerId) : ai?.providers[0];
-    setTarget(ask.ctx.app && ask.ctx.app !== 'other' ? ask.ctx.app : (first ? `provider-${first.id}` : chatApps[0].id));
-    setMsgs([]);
-    setChatId(undefined);
-    const auto = ask.ctx.prompt ?? (ask.ctx.word ? `What does "${ask.ctx.word.text}" mean here?` : ask.ctx.mode === 'explain' && ask.ctx.ref ? `Help me understand ${ask.ctx.ref}.` : '');
-    setInput(ask.isOpen ? auto : '');
-    return () => abort.current?.abort();
-  }, [ask.key, ask.isOpen, me?.user.id]);
+  useEffect(() => () => abort.current?.abort(), [ask.isOpen]);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: 'end', behavior: 'smooth' });
@@ -106,6 +106,7 @@ export function AskPanel() {
             setChatId(undefined);
             setMsgs([]);
           }}>
+            {!provider && !external && target !== 'plan' && <option value={target} disabled>Connection removed. Choose another.</option>}
             <option value="plan">ChatGPT · {plan.active ? "My plan" : "Connect my plan"}</option>
             {!!ai.providers.length && <optgroup label="In the reader">
               {ai.providers.map((p) => <option key={p.id} value={`provider-${p.id}`}>{p.label} · {p.shared ? 'Shared' : 'Personal'}{p.keyLast4 ? ` · ${p.keyLast4}` : ''}</option>)}

@@ -579,6 +579,17 @@ try {
       const target = tab.getByLabel('Where do you want the reply?');
       await target.waitFor();
       if (await target.inputValue() !== 'provider-mine') throw new Error('Dot opened the shared connection');
+      let recipient;
+      await tab.route('**/api/v1/ai/chat', route => {
+        recipient = route.request().postDataJSON().providerId;
+        return route.fulfill({ contentType: 'text/event-stream',
+          body: 'event: text\ndata: {"d":"Personal reply"}\n\nevent: done\ndata: {}\n\n' });
+      });
+      const question = tab.getByLabel('Your question', { exact: true });
+      await question.fill('Explain John 3:16');
+      await question.press('Enter');
+      await tab.locator('.msg.ai:has-text("Personal reply")').waitFor();
+      if (recipient !== personal.id) throw new Error('Personal question routed to the wrong connection');
       await tab.keyboard.press('Escape');
       await tab.reload();
       await dot.waitFor();

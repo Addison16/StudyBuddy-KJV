@@ -110,7 +110,7 @@ export function Shell({ children }: { children: ReactNode }) {
         <p className="quiet tiny mt">Signed in as {me?.user.username}. Study Buddy {me?.server.version}.</p>
       </Sheet>
       <UploadTray />
-      <AskPanel />
+      <AskPanel key={ask.key} />
       <PlanChat />
       <Celebrations />
       <Toaster />
