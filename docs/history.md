@@ -11,7 +11,7 @@ Open **Home → Bible timeline**. Start with **Jesus** to see the world of the G
 - **Tap a band** to see a lifetime or a kingdom. Look below the slider for the passage, source and context. Follow a verse and use Back to return to your place.
 - **Bible** opens a searchable list. Select **Ussher** for the 58 milestones used on the chart or **Extended** for 501 events in a second chronology. Choose an era or search for a name. A passage opens at its first verse.
 - **Families** follows people through their parents, spouses and children. Search by name or alias. When names repeat, use the verse beside each match to tell people apart. Choose a relative and use Back to retrace a branch.
-- **Documents** opens 86 highlights. Choose **All 519** to include 433 more museum objects. Tap a collection to see only those records, then search or narrow the dates within it. **Clear filters** resets the selection. **Compare** opens ten studies pairing KJV passages with historical sources.
+- **Documents** opens 87 highlights. Choose **All 520** to include 433 more museum objects. Tap a collection to see only those records, then search or narrow the dates within it. **Clear filters** resets the selection. **Compare** opens ten studies pairing KJV passages with historical sources.
 
 ## Explore a collection
 
@@ -21,7 +21,7 @@ Open **Home → Bible timeline**. Start with **Jesus** to see the world of the G
 | --- | --- |
 | Dead Sea Scrolls · 18 | Start with the Great Isaiah Scroll and Isaiah 53. Compare the Jewish hope of resurrection in 4Q521 with Matthew 11. The wider Judean Desert collection includes a Greek scroll from Nahal Hever and a legal papyrus. |
 | Textus Receptus · 17 | Follow Erasmus, Stephanus, Beza and the Elzevirs. The name comes from the 1633 preface. The 1611 KJV draws on earlier editions. Scrivener later reconstructed their readings behind the English New Testament. |
-| Jesus Christ · 25 | Compare Josephus on James, Tacitus on the execution, Pliny on worship and the Megiddo dedication naming Jesus Christ. |
+| Jesus Christ · 26 | Compare Josephus on Pilate and James, Tacitus on the execution, Pliny on worship and the Megiddo dedication naming Jesus Christ. |
 | The resurrection · 21 | Read 1 Corinthians 15:3–8. Compare Paul’s testimony in the AD 50s with P46, a surviving copy from around AD 200. Follow the Gospel narratives, Acts and later Christian letters. |
 | English Bibles · 9 | Explore manuscript translations, Tyndale, Coverdale, the Geneva Bible and the first KJV editions. |
 
@@ -35,11 +35,12 @@ A text can appear in several collections. For a focused search, try `DSS Isaiah`
 
 The app keeps the indexes on the device for offline use after the app finishes downloading. External collections and scans need an internet connection.
 
-## Try three studies
+## Try four studies
 
 1. **Did Adam and Lamech live at the same time?** Open **Families → Lifespans** and select Adam. Lamech’s row shows 56 years of overlap in this reading of Genesis 5. Tap the references to check the figures. An overlap by itself cannot tell us whether they met.
 2. **Where do the Gospel genealogies differ?** In **Families**, compare David’s row in **Luke 3** and **Matthew 1**. Follow Nathan in Luke and Solomon in Matthew. The lists retain each passage’s KJV spelling. Luke’s human names are displayed in reverse verse order so both lists run toward Jesus. Read Matthew 1:16–18 and Luke 3:23 for how the authors describe Joseph.
 3. **How old is the Great Isaiah Scroll?** Open **Documents → Compare** and choose the question about Isaiah 53. Read the KJV verses, then open the Israel Museum source. On **History** look for the discovery in 1947. A copy date, the composition of a text and the discovery of the physical copy answer different questions.
+4. **What did Josephus write about Pilate?** Open **Documents → Compare → Did the Romans execute Jesus?** Read John 19:13–18 and Mark 15:15 in the KJV, then compare [Jewish Antiquities 18.63–64](https://www.posenlibrary.com/entry/testimonium-flavianum-josephus) with [Tacitus, Annals 15.44](https://www.posenlibrary.com/entry/roman-execution-jesus). The date AD 93–94 marks the completion of Josephus’s history. [T. C. Schmidt’s 2025 study](https://academic.oup.com/book/60034/chapter/513639218?login=false) examines which words may come from Josephus. Search **Josephus** to see this passage alongside the separate reference to James in book 20.
 
 ## How to read the dates
 

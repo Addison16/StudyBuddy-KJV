@@ -1,7 +1,7 @@
 import { Link, useSearchParams } from 'react-router';
 import { ArrowUpRight, BookOpen, Landmark } from 'lucide-react';
 import { isaiah, jehu, papyrus, pilate, quran, scrolls, sinai, tacitus } from '../lib/history';
-import { josephus, megiddo, paul, pliny, receivedHistory, resurrection } from '../lib/witnesses';
+import { josephus, megiddo, paul, pliny, receivedHistory, resurrection, schmidt, testimonium } from '../lib/witnesses';
 import { metObject } from './chronology';
 import { PassageLink, Source } from './Links';
 
@@ -15,10 +15,11 @@ export const questions = [
     term: 'Isaiah',
   }, {
     question: 'Did the Romans execute Jesus?', title: 'The trial and crucifixion',
-    refs: ['John 19:16-18', '1 Corinthians 15:3-4'],
-    reading: 'John describes a crucifixion. A common reading of Qur’an 4:157 denies that Jesus was crucified. What earlier testimony can we compare?',
-    witnesses: [['Tacitus · Annals 15.44', tacitus], ['Qur’an 4:157 · translation', quran], ['John fragment · P90', papyrus(90)], ['Pilate inscription', pilate]],
-    result: 'Tacitus, a later Roman writer, reports an execution under Pilate. That report and early Christian accounts weigh against a denial of the execution. The inscription independently attests Pilate. P90 preserves part of the trial, stopping before the crucifixion scene. None of these objects is an eyewitness record of the resurrection.',
+    refs: ['John 19:13-18', 'Mark 15:15', '1 Corinthians 15:3-4'],
+    reading: 'John and Mark describe Pilate handing Jesus over for crucifixion. A common reading of Qur’an 4:157 denies that Jesus was crucified. What do the earlier accounts tell us about the sentence and the execution?',
+    witnesses: [['Josephus · Antiquities 18.63–64', testimonium], ['T. C. Schmidt · Oxford, 2025', schmidt],
+      ['Tacitus · Annals 15.44', tacitus], ['Pilate inscription', pilate], ['John fragment · P90', papyrus(90)], ['Qur’an 4:157 · translation', quran]],
+    result: 'The surviving text of Josephus says Pilate condemned Jesus to the cross. Scholars debate the original wording. Tacitus also reports an execution under Pilate. These later histories support the Gospel accounts. Neither is a Roman court record. The Caesarea inscription names Pilate but says nothing about Jesus. P90 preserves part of the trial and ends before the crucifixion.',
     term: 'Pilate',
   }, {
     question: 'Was Jesus called the Son before Islam?', title: 'A title in dispute',
@@ -67,8 +68,9 @@ export const questions = [
     question: 'Which records name Jesus outside the Bible?', title: 'Names and titles', shelf: 'jesus',
     refs: ['Galatians 1:19', 'John 20:28', 'Philippians 2:9-11'],
     reading: 'Look for the personal name Jesus and the title Christ. Which writers describe an execution, which identify a relative and which describe worship?',
-    witnesses: [['Josephus · Antiquities 20.200', josephus], ['Tacitus · Annals 15.44', tacitus], ['Pliny · letter 10.96', pliny], ['Megiddo · Greek dedication', megiddo]],
-    result: 'Josephus identifies James through Jesus called Christ. Tacitus reports the execution of Christus under Pilate. Pliny describes hymns to Christ. The mosaic dedication calls Jesus Christ God. These sources corroborate different details about Jesus and early worship. None describes seeing him after his death.',
+    witnesses: [['Josephus · Antiquities 18.63–64', testimonium], ['Josephus · Antiquities 20.200', josephus],
+      ['Tacitus · Annals 15.44', tacitus], ['Pliny · letter 10.96', pliny], ['Megiddo · Greek dedication', megiddo]],
+    result: 'Book 18 of Josephus describes Jesus’ sentence under Pilate in a passage whose wording is disputed. In book 20 Josephus identifies James as the brother of Jesus called Christ. Tacitus reports the execution of Christus under Pilate. Pliny describes hymns to Christ. The mosaic dedication calls Jesus Christ God. None of these authors claims to have seen the risen Jesus.',
     term: 'Megiddo',
   }, {
     question: 'Which Greek text stands behind the KJV?', title: 'Textus Receptus', shelf: 'received',

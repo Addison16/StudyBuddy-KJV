@@ -4,6 +4,12 @@ Every release of Study Buddy KJV, newest first. The Docker image for each one is
 
 To update a running server: make a backup (Admin, Storage and backups), then run `docker compose pull && docker compose up -d`. The database upgrades itself when the new version starts.
 
+## 0.5.5
+
+- Find [Josephus on Pontius Pilate](docs/history.md) in **Documents → Jesus Christ**. Compare the passage about the crucifixion with the separate reference to James in book 20.
+- Read John 19:13–18 and Mark 15:15 alongside the ancient sources in **Did the Romans execute Jesus?** The study links to the surviving text and T. C. Schmidt’s 2025 research, and explains why scholars debate the wording.
+- Search for either `Pilate` or `Pilot` and use a hyphen or an en dash in passage ranges.
+
 ## 0.5.4
 
 - Manage personal AI connections from **Your account** or **Ask**. The [setup guide](docs/chatgpt.md) covers phone approval, self-hosted ChatGPT setup and direct HTTPS return for approved clients.

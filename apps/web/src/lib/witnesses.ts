@@ -3,7 +3,7 @@ import type { HistoryItem } from './history';
 export const shelves = [
   { id: 'scrolls', title: 'Dead Sea Scrolls', hint: 'Qumran and the Judean Desert', intro: 'The dates refer to individual copies. The first cave discovery came much later, in 1947. Compare Isaiah 53 and the Jewish hope of resurrection in 4Q521 with the New Testament.' },
   { id: 'received', title: 'Textus Receptus', hint: 'The Greek text and the KJV', intro: 'Follow the family of printed Greek New Testaments from Erasmus to Scrivener. The King James translators used earlier editions. The familiar name came from a preface printed in 1633.' },
-  { id: 'jesus', title: 'Jesus Christ', hint: 'Names, titles and inscriptions', intro: 'Josephus names Jesus called Christ. Tacitus uses the title Christus. The Greek inscription at Megiddo joins the name and title. Each record answers a different historical question.' },
+  { id: 'jesus', title: 'Jesus Christ', hint: 'Names, titles and inscriptions', intro: 'Compare two passages in Josephus. Book 18 describes the sentence under Pilate. Book 20 identifies James through his brother Jesus, called Christ. Tacitus uses the title Christus. The Greek inscription at Megiddo joins the name and title.' },
   { id: 'risen', title: 'The resurrection', hint: 'Testimony and surviving copies', intro: 'Start with Paul’s testimony in 1 Corinthians 15, then trace the words through surviving manuscripts. A later copy preserves the testimony of its writer. It does not add a new eyewitness.' },
   { id: 'english', title: 'English Bibles', hint: 'From Wycliffe to the KJV', intro: 'Trace the English translations and printings. The Greek editions behind the New Testament have their own Textus Receptus collection.' },
 ] as const;
@@ -17,12 +17,12 @@ const aliases: Record<Shelf, RegExp> = {
   english: /^(?:english bibles?|kjv|king james(?: bible| version)?)$/,
 };
 export function matchesRecord(entry: HistoryItem, query: string) {
-  const normalize = (v: string) => v.toLowerCase().replace(/['’]/g, '').replace(/\s+/g, ' ').trim();
+  const normalize = (v: string) => v.toLowerCase().replace(/['’]/g, '').replace(/–/g, '-').replace(/\s+/g, ' ').trim();
   const input = normalize(query);
   if (!input) return true;
   const match = shelves.find(s => aliases[s.id].test(input));
   if (match) return !!entry.shelves?.includes(match.id);
-  const words = input.replace(/dead see\b/, 'dead sea').replace(/\bdss\b/, 'dead sea scrolls')
+  const words = input.replace(/dead see\b/, 'dead sea').replace(/\bdss\b/, 'dead sea scrolls').replace(/\bpilot\b/g, 'pilate')
     .replace(/\b(?:tr|received text|textua recepticous)\b/, 'textus receptus').replace(/\b(?:papyrus|p)\s*(\d+)\b/, 'p$1');
   const fields = normalize([entry.title, entry.ref, entry.date, entry.detail, entry.kind, entry.topic,
     entry.method, entry.source, entry.alternate?.label, entry.shelves?.map(id => shelves.find(s => s.id === id)?.title).join(' ')].join(' '));
@@ -104,6 +104,8 @@ const printed: HistoryItem[] = [
 export const paul = 'https://byustudies.byu.edu/online-book/pauls-first-epistle-to-the-corinthians/introduction-107';
 export const resurrection = 'https://www.cambridge.org/core/books/abs/cambridge-companion-to-jesus/resurrection/E61713771E1098825FA969DC87B4E11D';
 export const megiddo = 'https://hadashot.iaa.org.il/report_detail_eng.aspx?id=363';
+export const testimonium = 'https://www.posenlibrary.com/entry/testimonium-flavianum-josephus';
+export const schmidt = 'https://academic.oup.com/book/60034/chapter/513639218?login=false';
 export const josephus = 'https://www.avande1.sites.luc.edu/jerusalem/sources/antiquities20.htm';
 export const pliny = 'https://sourcebooks.web.fordham.edu/source/pliny1.asp';
 const early = 'https://www.earlychristianwritings.com/';
@@ -131,6 +133,9 @@ const christ: HistoryItem[] = [
   written(80, 'AD 80–110', '1 Peter · A living hope', '1 Peter 1:3', 'The opening blessing grounds the Christian hope in the resurrection of Jesus Christ from the dead. A surviving papyrus of this letter is cataloged as P72.', '1peter'),
   written(80, 'AD 80–140', 'First Clement · Letter to Corinth', '1 Corinthians 15:20', 'Chapter 24 describes Jesus Christ as the firstfruits of the resurrection. This Christian letter from Rome shows how Paul’s teaching was received outside the New Testament.', '1clement', '1clement-roberts'),
   written(90, 'AD 90–120', 'John · Thomas sees the risen Lord', 'John 20:24-29', 'John describes Thomas’s doubts, Jesus inviting him to examine the wounds and Thomas’s confession. Read verses 30–31 for the author’s stated purpose.', 'john'),
+  { year: 93, date: 'AD 93–94', title: 'Josephus · Jesus crucified under Pontius Pilate', kind: 'Composition', method: 'Estimated', topic: 'Ancient records', shelves: ['jesus'],
+    ref: 'John 19:13-18', detail: 'The surviving text of Jewish Antiquities 18.63–64 (the Testimonium Flavianum) says Pilate condemned Jesus to the cross. Josephus finished his history decades after the crucifixion. Scholars debate which words he wrote and what later copyists may have added.',
+    source: 'Posen Library · text and debate', href: testimonium, alternate: { label: 'T. C. Schmidt · Oxford, 2025', href: schmidt } },
   { year: 93, date: 'AD 93–94', title: 'Josephus · Jesus called Christ', kind: 'Composition', method: 'Estimated', topic: 'Ancient records', shelves: ['jesus'],
     ref: 'Galatians 1:19', detail: 'In Jewish Antiquities 20.200, the Jewish historian identifies James by his brother Jesus, called Christ. This passage about James is distinct from the disputed text about Jesus in book 18. It makes no resurrection claim.',
     source: 'Loyola University Chicago · Antiquities 20', href: josephus, alternate: { label: 'Oxford · discussion', href: 'https://academic.oup.com/book/60034/chapter/513641505' } },
