@@ -7,8 +7,8 @@ import {
   pointsFor, stageOf, weekOf, type GameContent, type LogRecord,
 } from './game';
 
-// The built-in content as the app ships it: 15 studies (177 sessions), the five memory sets, 20 answers and 427 words.
-const STUDY_SIZES: [number, number][] = [[1, 21], [1, 7], [1, 8], [1, 8], [1, 6], [2, 16], [2, 12], [2, 10], [2, 14], [2, 8], [3, 13], [3, 12], [3, 10], [4, 12], [4, 20]];
+// The built-in content as the app ships it: 16 studies (183 sessions), the five memory sets, 20 answers and 427 words.
+const STUDY_SIZES: [number, number][] = [[1, 21], [1, 7], [1, 8], [1, 8], [1, 6], [2, 16], [2, 12], [2, 10], [2, 14], [2, 8], [3, 13], [3, 12], [3, 10], [4, 12], [4, 20], [3, 6]];
 const CONTENT: GameContent = {
   studies: BUILTIN_STUDIES.map(([id], i) => ({ id, depth: STUDY_SIZES[i][0], sessions: STUDY_SIZES[i][1] })),
   memorySets: MEMORY_SET_SEALS.map(([id], i) => ({ id, refs: Array.from({ length: [5, 5, 6, 6, 10][i] }, (_, k) => `Set${i} ${k + 1}:1`) })),
@@ -34,11 +34,11 @@ const ORDER: [string, number][] = [];
 }
 
 describe('the seal catalog', () => {
-  it('has 200 seals in twelve families, each id once', () => {
-    expect(SEALS.length).toBe(200);
+  it('has 201 seals in twelve families, each id once', () => {
+    expect(SEALS.length).toBe(201);
     for (const f of FAMILIES) expect(SEALS.filter((z) => z.fam === f.id).length, f.name).toBe(f.count);
-    expect(new Set(SEALS.map((z) => z.id)).size).toBe(200);
-    expect(SEALS.filter((z) => z.fam !== 'practice' && z.fam !== 'together').length).toBe(196);
+    expect(new Set(SEALS.map((z) => z.id)).size).toBe(201);
+    expect(SEALS.filter((z) => z.fam !== 'practice' && z.fam !== 'together').length).toBe(197);
     expect(SEALS.filter((z) => z.fam === 'landmarks' && z.hidden).length).toBe(30);
   });
 });
@@ -212,7 +212,7 @@ describe('floors and limits', () => {
     CONTENT.studies.forEach((st) => {
       for (let n = 0; n < st.sessions; n++) log.push(rec(activityId.session(st.id, n), { study: st.id, n, of: st.sessions, depth: st.depth, at: noon(SUNDAY), bf: 1 }));
     });
-    expect(fold(log, { today: SUNDAY, content: CONTENT }).points).toBe(10075);
+    expect(fold(log, { today: SUNDAY, content: CONTENT }).points).toBe(10525);
     const words = CONTENT.words.map((w) => rec(activityId.word(w), { word: w, at: noon(SUNDAY) }));
     expect(fold(words, { today: SUNDAY, content: CONTENT }).points).toBe(854);
     const answers = CONTENT.answers.map((a) => rec(activityId.answer(a), { answer: a, at: noon(SUNDAY) }));

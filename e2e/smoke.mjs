@@ -693,6 +693,10 @@ try {
     await page.getByRole('link', { name: 'Compare', exact: true }).click();
     await page.getByRole('link', { name: 'Did the Romans execute Jesus?' }).click();
     await page.waitForSelector('.evidence article a[href*="an-nisa/157"]');
+    await page.waitForSelector('.evidence article a[href*="testimonium-flavianum-josephus"]');
+    await page.getByRole('link', { name: /Find related records/ }).click();
+    await page.locator('.tl-event').filter({ hasText: 'Testimonium Flavianum' }).getByRole('link', { name: 'John 19:13-18' }).click();
+    await page.waitForURL('**/read/john/19/13?end=18');
   });
 
   await step('import a private commentary and read its range after a reload', async () => {

@@ -39,6 +39,7 @@ let strongs: Record<string, StrongsEntry> | null = null;
 let related: Record<string, number[][]> | null = null;
 let usage: Map<string, number[]> | null = null;
 let content: Content;
+const handouts = new Map<string, string>();
 let manifest: { packs: PackInfo[] };
 let notesSources: NotesSource[] = [];
 
@@ -62,6 +63,17 @@ export function loadLibrary() {
   notesSources = existsSync(notesFile) ? JSON.parse(readFileSync(notesFile, 'utf8')).sources : [];
   const contentFile = readFileSync(join(config.libraryDir, 'content.json'));
   content = JSON.parse(contentFile.toString('utf8'));
+  // Only PDFs declared in the compiled library are addressable. User drafts and
+  // imports can reference these IDs but never supply a path on the server.
+  handouts.clear();
+  for (const study of content.studies) for (const session of study.sessions) for (const block of session.blocks) {
+    if (block.type !== 'teach') continue;
+    for (const m of block.media ?? []) {
+      if (m.kind === 'pdf' && /^builtin-[a-z0-9-]{1,32}$/.test(m.fileId)) {
+        handouts.set(m.fileId, join(config.libraryDir, 'handouts', `${m.fileId}.pdf`));
+      }
+    }
+  }
   const contentBytes = contentFile.length;
   manifest.packs = manifest.packs.filter((p) => p.id !== 'content');
   manifest.packs.push({
@@ -100,6 +112,7 @@ export const library = {
   },
   packFile: (id: string) => (id === 'content' ? join(config.libraryDir, 'content.json') : join(config.libraryDir, `${id}.json.gz`)),
   content: () => content,
+  studyHandout: (id: string) => handouts.get(id),
   verse: (id: number) => plain.get(id),
   passage(p: Passage, limit = 400): { id: number; ref: string; text: string }[] {
     const out: { id: number; ref: string; text: string }[] = [];

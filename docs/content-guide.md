@@ -88,6 +88,7 @@ Each `# Heading` starts a session. Inside it, each line starting with a block ke
 |---|---|
 | `read:` | The passage in full. Add `focus: Romans 8:1-4` on the next line to point at part of it. |
 | `teach:` | Teaching. Each following line is a new paragraph. |
+| `handout:` | After a teaching block, attach a PDF with `handout: jehovah-1 \| Lesson 1 and source links`. The file is `content/handouts/jehovah-1.pdf`. Use lowercase letters, digits and hyphens in a stable file name of up to 32 characters before the extension. |
 | `check:` | A multiple-choice question. Options are `- ` lines; end the right one with ` *`. Add `explain:` after the options. |
 | `reflect:` | A question with a private answer box. |
 | `memorize:` | A verse with an "Add to my memory verses" button. |

@@ -8,7 +8,7 @@ import { requireAdmin, requireUser, type SessionUser } from '../auth';
 import { all, one, run, tx } from '../db';
 import { library } from '../library';
 import { HttpError, audit, bad, forbidden, getSettings, notFound, now, parse, saveSettings, type ServerSettings } from '../util';
-import { storeFileFromBuffer } from './uploads';
+import { storeFileFromBuffer, studyFile } from './uploads';
 
 // Limits for unpacking an imported study file.
 const IMPORT_MAX_ENTRIES = 500;
@@ -344,7 +344,7 @@ export async function studyRoutes(app: FastifyInstance) {
       for (const b of sess.blocks) {
         if (b.type !== 'teach' || !b.media) continue;
         for (const m of b.media) {
-          const f = one<{ path: string; mime: string; owner_id: string; visibility: string }>('SELECT path, mime, owner_id, visibility FROM files WHERE id = ?', m.fileId);
+          const f = studyFile(m.fileId);
           // The same rule as downloading the file: someone else's private file never goes into an export.
           if (!f || (f.visibility === 'owner' && f.owner_id !== u.id)) continue;
           const ext = m.kind === 'pdf' ? 'pdf' : f.mime.split('/')[1] ?? 'bin';

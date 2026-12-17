@@ -1,4 +1,4 @@
-// The words of the game: stage names and verses, the 200 seals, and the point values.
+// The words of the game: stage names and verses, the 201 seals, and the point values.
 // Everything a reader sees is here, so any name can change without touching the rules in game.ts.
 // The content build checks every quotation in this file against the KJV text, as it does for studies.
 import { BOOKS } from './books';
@@ -59,7 +59,7 @@ export const FAMILIES: { id: FamilyId; name: string; count: number }[] = [
   { id: 'books', name: 'Books', count: 76 },
   { id: 'chapters', name: 'Chapters read', count: 6 },
   { id: 'landmarks', name: 'Landmarks', count: 31 },
-  { id: 'study', name: 'Study', count: 28 },
+  { id: 'study', name: 'Study', count: 29 },
   { id: 'memory', name: 'Memory', count: 11 },
   { id: 'words', name: 'Words', count: 5 },
   { id: 'answers', name: 'Answers', count: 3 },
@@ -175,7 +175,7 @@ for (const lm of LANDMARKS) seal('landmarks', lm.id, lm.name, lm.mark, `Read ${l
 seal('landmarks', 'hid-treasures', 'Hid treasures', '30', 'Find all thirty landmarks. The name is from Proverbs 2:4.');
 
 tiers('study', 'sessions-', [10, 25, 50, 100, 250], 'Sessions', (n) => `${n} sessions`, (n) => `Finish ${n} study sessions.`);
-/** The 15 built-in studies: [study id, title, mark]. */
+/** The built-in studies: [study id, title, mark]. */
 export const BUILTIN_STUDIES: [string, string, string][] = [
   ['meet-jesus', 'Meet Jesus', 'Jesus'],
   ['sure-of-salvation', 'Sure of Your Salvation', 'Sure'],
@@ -192,6 +192,7 @@ export const BUILTIN_STUDIES: [string, string, string][] = [
   ['covenants', 'The Covenants', 'Cov'],
   ['knowing-god', 'Knowing God', 'God'],
   ['daniel-revelation', 'Daniel and Revelation', 'Dan'],
+  ['jehovah-and-yhwh', 'Jehovah and the desert-god claim', 'YHWH'],
 ];
 for (const [id, title, mark] of BUILTIN_STUDIES) seal('study', `study-${id}`, title, mark, `Finish every session of ${title}.`, { group: 'Studies' });
 /** Shelves: [shelf id as in SHELVES, name, mark]. */

@@ -27,7 +27,7 @@ describe('the history chart', () => {
   });
 
   it('has individual museum links and keeps assigned dates distinct from inscribed or printed ones', () => {
-    expect(documents).toHaveLength(86);
+    expect(documents).toHaveLength(87);
     expect(collection).toHaveLength(433);
     expect(new Set(collection.map(e => e.href)).size).toBe(collection.length);
     for (const e of collection) {
@@ -70,7 +70,7 @@ describe('the history chart', () => {
       if (d.ref) expect(parseRef(d.ref), d.title + ' · ' + d.ref).not.toBeNull();
       if (d.method === 'Printed date') expect(d.date).toContain('AD ' + d.year);
     }
-    expect(shelves.map(s => documents.filter(d => d.shelves?.includes(s.id)).length)).toEqual([18,17,25,21,9]);
+    expect(shelves.map(s => documents.filter(d => d.shelves?.includes(s.id)).length)).toEqual([18,17,26,21,9]);
   });
   it('can find scrolls, Greek editions, names and resurrection testimony independent of case or spelling', () => {
     const find = (q: string) => documents.filter(e => matchesRecord(e, q));
@@ -82,6 +82,24 @@ describe('the history chart', () => {
     expect(find('risen').some(d => d.ref === '1 Corinthians 15:3-8' && d.kind === 'Composition' && d.year === 55)).toBe(true);
     expect(find('Jesus Christ').some(d => d.title.includes('Megiddo'))).toBe(true);
     expect(find('resurrection').some(d => /Tacitus|Josephus|Megiddo|4Q521/.test(d.title))).toBe(false);
+  });
+  it('connects the disputed Pilate passage to both studies and keeps it separate from James', () => {
+    const find = (q: string) => documents.filter(d => matchesRecord(d, q));
+    const [passage] = find('Testimonium Flavianum');
+    expect(passage).toMatchObject({
+      date: 'AD 93–94', kind: 'Composition', shelves: ['jesus'], ref: 'John 19:13-18',
+      href: 'https://www.posenlibrary.com/entry/testimonium-flavianum-josephus',
+    });
+    expect(passage.detail).toMatch(/debate/i);
+    for (const q of ['Josephus 18.63-64', 'Antiquities 18.63–64', 'Jesus crucified under Pilot', 'Pontius Pilate']) {
+      expect(find(q), q).toContain(passage);
+    }
+    const [james] = find('Josephus 20.200');
+    expect(james.ref).toBe('Galatians 1:19');
+    expect(james.href).not.toBe(passage.href);
+    const links = (term: string) => questions.find(q => q.term === term)?.witnesses.map(([, url]) => url);
+    expect(links('Pilate')).toEqual(expect.arrayContaining([passage.href, passage.alternate?.href]));
+    expect(links('Megiddo')).toEqual(expect.arrayContaining([passage.href, james.href]));
   });
   it('can find related sources for every study question', () => {
     for (const q of questions) {

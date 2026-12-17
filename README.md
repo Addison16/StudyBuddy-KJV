@@ -37,7 +37,8 @@ Read the KJV, mark it up, keep notes, work through guided studies, write your ow
 
 ### Study
 - [**Apocrypha & other writings**](docs/releases/v0.5.3.md) in Studies and Group. Read all 14 parts of the 1611 KJB Apocrypha, with a separate shelf for 1 Enoch, Jubilees and Jasher. Compare passages against the KJV and practice answering 17 questions. The Bible picker and reading goals stay at 66 books. [Phone preview](docs/screenshots/phone-apocrypha.jpg) · [Group study preview](docs/screenshots/desktop-apocrypha.jpg).
-- **15 guided studies, 177 sessions**, on three shelves: First Steps, Growing and Deep Waters. Each study shows its depth, from *Ankle deep* to *Waters to swim in*, so people can pick one that fits.
+- **16 guided studies, 183 sessions** across First Steps, Growing and Deep Waters. Each study shows its depth, from *Ankle deep* to *Waters to swim in*, so people can pick one that fits.
+- **[Jehovah and the desert-god claim](docs/studies/Jehovah-KJV-Study.pdf)** on the Deep Waters shelf. Compare the KJV, the Hebrew name YHWH and the Moabite Stone in six sessions with linked sources and a group discussion guide.
 - Each session mixes reading, teaching, questions with explained answers, memory verses, prayer and a step to take.
 - **"Where Christians differ"** sections where Bible-believing churches disagree, such as baptism, spiritual gifts and the millennium.
 - **6 reading plans**, **5 memory verse sets** with spaced review, and **follow-up reminders** for questions you park while reading.
@@ -46,13 +47,13 @@ Read the KJV, mark it up, keep notes, work through guided studies, write your ow
 - **Verse pictures**: tap a verse, then Picture, to make an image of it to save or send, in six quiet backgrounds, three shapes and the reader's own fonts. It is drawn on the device, so it works offline.
 - [**Bible timeline**](docs/history.md) from Creation to today. Drag the chart, zoom in or choose a milestone. Follow Scripture alongside 27 periods of world history. Compare the 58 Ussher entries with a separate 501-event chronology.
 - **Bible families** with 3,066 searchable people, a chart comparing 23 lifetimes from Adam to Joseph, and verse links for both Gospel genealogies.
-- [**Documents timeline**](docs/history.md) with 86 highlights and 433 additional museum records. Explore the Dead Sea Scrolls, Textus Receptus, Jesus Christ, the resurrection and English Bibles. Compare ten questions against KJV passages and historical sources.
+- [**Documents timeline**](docs/history.md) with 87 highlights and 433 additional museum records. Explore the Dead Sea Scrolls, Textus Receptus, Jesus Christ, the resurrection and English Bibles. Compare ten questions against KJV passages and historical sources.
 - [Private commentary imports](docs/private-commentary.md) with a file preview, verse ranges, downloadable examples and a CSV template. Each reader imports their own material on each device.
 - A **map of Bible places**: the study panel's Places tab maps every place named in the chapter, and the Bible places page finds any of 1,189 places by name with every KJV verse that names it. It is drawn from a bundled outline, so it works offline, and marks places whose location scholars still dispute. Data from OpenBible.info (CC BY 4.0) and Natural Earth.
 - A **prayer list** in My Study: add a prayer (or tap Pray on a verse), mark the days you prayed, and mark it answered with how God answered. Share one with the group page if you like, and others who joined can tell you they prayed.
 
 ### Grow as you read
-- **Levels and achievements.** Every verse read or heard earns a point, and studies, memory verses and practice add more. Levels grow a **tree** on your Home page, and there are **200 seals** to earn, from your first chapter to every book of the Bible.
+- **Levels and achievements.** Every verse read or heard earns a point, and studies, memory verses and practice add more. Levels grow a **tree** on your Home page, and there are **201 seals** to earn, from your first chapter to every book of the Bible.
 - **Practice rounds**: Word match, Books in order, Finish the verse and Where is it found. Every question is built from the KJV text, never written by AI.
 - No streak that resets, no leaderboard, nothing taken away. Each person can turn it to Quiet or Off.
 - An optional **group page** with one shared goal in chapters, such as the Gospels by Easter, for people who choose to join. Sorted by name, never ranked.

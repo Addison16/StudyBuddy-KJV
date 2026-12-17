@@ -1,7 +1,7 @@
 // Compiles the built-in writing in /content into apps/server/library/content.json.
 // Writers give Bible references; the build checks every one against the KJV, and checks that every quotation
 // followed by a reference in brackets matches the KJV text. Any failure stops the build.
-import { readdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
@@ -67,6 +67,7 @@ function frontMatter(src: string, file: string): { meta: Record<string, string |
 // ---------------------------------------------------------------- sessions
 
 const BLOCK_KEYS = ['read', 'teach', 'reflect', 'check', 'memorize', 'pray', 'act', 'followup'];
+const handouts = new Map<string, Buffer>();
 
 function parseSessions(body: string, where: string): Session[] {
   const sessions: Session[] = [];
@@ -88,6 +89,23 @@ function parseSessions(body: string, where: string): Session[] {
     }
     if (!s) continue;
     const kv = line.match(/^(\w+):\s*(.*)$/);
+    if (kv?.[1] === 'handout') {
+      const match = kv[2].match(/^([a-z0-9-]{1,32})\s*\|\s*(.+)$/);
+      if (last?.type !== 'teach' || !match || !match[2].trim() || match[2].length > 200 || (last.media?.length ?? 0) >= 12) {
+        problems.push(`${where}: expected handout: file-name | Label after teaching`);
+        continue;
+      }
+      const fileId = `builtin-${match[1]}`;
+      const path = join(contentDir, 'handouts', `${match[1]}.pdf`);
+      const pdf = existsSync(path) && readFileSync(path);
+      if (!pdf || pdf.toString('ascii', 0, 5) !== '%PDF-') {
+        problems.push(`${where}: missing or invalid handout ${match[1]}.pdf`);
+        continue;
+      }
+      handouts.set(fileId, pdf);
+      (last.media ??= []).push({ fileId, name: match[2].trim(), kind: 'pdf' });
+      continue;
+    }
     if (kv && (BLOCK_KEYS.includes(kv[1]) || ['focus', 'explain', 'minutes'].includes(kv[1]))) {
       const [, key, val] = kv;
       lastKey = key;
@@ -390,6 +408,9 @@ if (problems.length) {
 }
 
 const content = { generated: new Date().toISOString(), studies, answers, templates, glossary, intros, plans, memorySets, verseOfDay, practice };
+const handoutDir = join(dirname(out), 'handouts');
+mkdirSync(handoutDir, { recursive: true });
+for (const [id, pdf] of handouts) writeFileSync(join(handoutDir, `${id}.pdf`), pdf);
 writeFileSync(out, JSON.stringify(content));
 const sessions = studies.reduce((a, s) => a + s.sessions.length, 0);
 console.log(`Content ok: ${studies.length} studies (${sessions} sessions), ${templates.length} templates, ${answers.length} answers, ${glossary.length} word helper entries, ${Object.keys(intros).length} book introductions, ${plans.length} reading plans, ${memorySets.length} memory sets, ${practice.length} practice passages.`);

@@ -26,7 +26,8 @@ Yes. Nearly all historians, Christian or not, agree that Jesus of Nazareth lived
 ## The evidence
 - Established | Virtually all scholars of antiquity, whatever their beliefs, agree that Jesus existed. Bart Ehrman, an agnostic New Testament scholar, wrote a whole book defending this against the idea that he was invented. | Bart D. Ehrman, Did Jesus Exist? The Historical Argument for Jesus of Nazareth (HarperOne, 2012)
 - Established | The Roman historian Tacitus, writing around AD 116, says the Christians took their name from "Christus", who was executed by the procurator Pontius Pilate during the reign of Tiberius. | Tacitus, Annals, book 15, chapter 44
-- Majority view | The Jewish historian Josephus, writing around AD 93, mentions "James, the brother of Jesus who was called Christ". Most scholars accept this passage as genuine. A longer passage about Jesus is also widely thought to have a genuine core, with some Christian additions. | Josephus, Jewish Antiquities 20.200 and 18.63-64; John P. Meier, A Marginal Jew, volume 1 (Doubleday, 1991)
+- Majority view | The Jewish historian Josephus, writing around AD 93–94, identifies James as the brother of Jesus called Christ. Most scholars accept this passage as genuine. | Josephus, Jewish Antiquities 20.200
+- Debated | A separate passage known as the Testimonium Flavianum says Pilate condemned Jesus to the cross. Many scholars think Josephus wrote an account that later copyists changed. They disagree on how much of the surviving wording is his. | Josephus, Jewish Antiquities 18.63–64 (text and scholarly views) | https://www.posenlibrary.com/entry/testimonium-flavianum-josephus
 - Established | Pliny the Younger, a Roman governor, wrote to the emperor Trajan around AD 112 that Christians met before dawn to "sing a hymn to Christ as to a god". | Pliny the Younger, Letters, book 10, letter 96
 
 ## Common pushbacks
@@ -43,6 +44,8 @@ Scholars of ancient religion have found that the supposed parallels are mostly w
 Even historians who aren't Christians agree Jesus existed. Roman writers like Tacitus mention his execution under Pontius Pilate. The real question isn't whether he lived, it's who he was. Have you ever read one of the Gospels for yourself?
 
 ## Go deeper
-read: Luke 1:1-4; Luke 3:1-2; Galatians 1:18-19; 1 Corinthians 15:3-8
+read: Luke 1:1-4; Luke 3:1-2; John 19:13-18; Galatians 1:18-19; 1 Corinthians 15:3-8
+- T. C. Schmidt, Josephus and Jesus: New Evidence for the One Called Christ (Oxford University Press, 2025)
+- John P. Meier, A Marginal Jew, volume 1 (Doubleday, 1991)
 - F. F. Bruce, Jesus and Christian Origins Outside the New Testament (Eerdmans, 1974)
 - Richard Bauckham, Jesus and the Eyewitnesses, 2nd ed. (Eerdmans, 2017)
