@@ -9,11 +9,23 @@ import { newId } from '@sb/shared';
 import { requireUser } from '../auth';
 import { paths } from '../config';
 import { all, one, run } from '../db';
+import { library } from '../library';
 import { HttpError, forbidden, getSettings, notFound, now } from '../util';
 
 const TUS = { 'Tus-Resumable': '1.0.0' };
 const PURPOSES = ['note', 'study', 'avatar', 'import'] as const;
 type Purpose = (typeof PURPOSES)[number];
+
+// Built-in handouts live in the image and never enter a user's upload quota.
+// The same lookup is used for downloads and study exports, including copies.
+export function studyFile(id: string) {
+  const path = library.studyHandout(id);
+  if (path) {
+    if (!existsSync(path)) return undefined;
+    return { path, name: id.slice('builtin-'.length), size: statSync(path).size, mime: 'application/pdf', visibility: 'builtin', owner_id: null };
+  }
+  return one<{ owner_id: string; mime: string; path: string; name: string; visibility: string; size: number }>('SELECT * FROM files WHERE id = ?', id);
+}
 
 function sniff(buf: Buffer): 'jpeg' | 'png' | 'webp' | 'pdf' | 'zip' | null {
   if (buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'jpeg';
@@ -190,7 +202,7 @@ export async function uploadRoutes(app: FastifyInstance) {
   app.get('/api/v1/files/:id', async (req, reply) => {
     const u = requireUser(req);
     const { id } = req.params as { id: string };
-    const f = one<{ owner_id: string; mime: string; path: string; name: string; visibility: string; size: number }>('SELECT * FROM files WHERE id = ?', id);
+    const f = studyFile(id);
     if (!f || !existsSync(f.path)) throw notFound('That file');
     if (f.visibility === 'owner' && f.owner_id !== u.id) throw forbidden();
     const safeName = (f.name || 'file').replace(/[^\w. -]+/g, '_');
@@ -198,7 +210,7 @@ export async function uploadRoutes(app: FastifyInstance) {
       'content-type': f.mime,
       'content-length': String(f.size),
       'x-content-type-options': 'nosniff',
-      'cache-control': 'private, max-age=31536000, immutable',
+      'cache-control': f.visibility === 'builtin' ? 'private, no-cache' : 'private, max-age=31536000, immutable',
       'content-disposition': f.mime === 'application/pdf' ? `attachment; filename="${safeName.replace(/\.\w+$/, '')}.pdf"` : 'inline',
       'content-security-policy': "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox",
     });

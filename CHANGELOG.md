@@ -6,6 +6,8 @@ To update a running server: make a backup (Admin, Storage and backups), then run
 
 ## 0.5.5
 
+- Open **Studies → Deep Waters** for [Jehovah and the desert-god claim](docs/studies/Jehovah-KJV-Study.pdf). The six KJV lessons include a printable guide, questions, source links and timestamps for Dr. Gene Kim’s video.
+- Keep all seven handouts when exporting the built-in study or adapting it for a group.
 - Find [Josephus on Pontius Pilate](docs/history.md) in **Documents → Jesus Christ**. Compare the passage about the crucifixion with the separate reference to James in book 20.
 - Read John 19:13–18 and Mark 15:15 alongside the ancient sources in **Did the Romans execute Jesus?** The study links to the surviving text and T. C. Schmidt’s 2025 research, and explains why scholars debate the wording.
 - Search for either `Pilate` or `Pilot` and use a hyphen or an en dash in passage ranges.
