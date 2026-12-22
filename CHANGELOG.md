@@ -4,6 +4,13 @@ Every release of Study Buddy KJV, newest first. The Docker image for each one is
 
 To update a running server: make a backup (Admin, Storage and backups), then run `docker compose pull && docker compose up -d`. The database upgrades itself when the new version starts.
 
+## 0.5.6
+
+- Open **Ask → KJV · Standard** to choose Standard, Deep Study or Research with a connected model. Research adds a second review on the same service and may cost more.
+- Check the passages behind a reply. Study Buddy inserts requested quotations from the KJV and flags wording it cannot verify against nearby references.
+- Compare commentaries, import books or KJV Workshop examples on your device, and choose which excerpts or corrections to share. [Study controls and privacy](docs/ai-study.md)
+- Explore population growth after the Flood in the Genesis study or **Timeline → Families → Population**. Compare different starting assumptions with historical estimates, even offline.
+
 ## 0.5.5
 
 - Open **Studies → Deep Waters** for [Jehovah and the desert-god claim](docs/studies/Jehovah-KJV-Study.pdf). The six KJV lessons include a printable guide, questions, source links and timestamps for Dr. Gene Kim’s video.
