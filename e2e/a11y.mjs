@@ -36,6 +36,8 @@ const PAGES = [
   { name: 'documents', path: '/timeline?view=documents', wait: '.tl-event' },
   { name: 'families', path: '/timeline?view=family&person=682', wait: '.kin-root' },
   { name: 'population', path: '/timeline?view=family&line=population', wait: '.pop-graph' },
+  { name: 'world-growth', path: '/timeline?view=family&line=population', wait: '.pop-graph',
+    open: async (p) => { await p.getByLabel('Compare with').selectOption('records'); await p.waitForSelector('.pop-records'); } },
   { name: 'lifespans', path: '/timeline?view=family&line=life&with=Noah', wait: '.life-row.active' },
   { name: 'ancestry', path: '/timeline?view=family&line=luke', wait: '.lineage' },
   { name: 'catalog', path: '/timeline?view=documents&catalog=1', wait: '.tl-event' },

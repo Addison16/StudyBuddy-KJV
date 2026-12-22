@@ -6,6 +6,11 @@ Commercial use requires a separate license from the copyright holder.
 
 Third-party material that is not covered by the license above:
 
+- World population data in apps/web/src/atlas/worldPopulation.ts come from United Nations,
+  Department of Economic and Social Affairs, Population Division (2024), World Population
+  Prospects 2024, Online Edition (https://population.un.org/wpp/), CC BY 3.0 IGO
+  (https://creativecommons.org/licenses/by/3.0/igo/). Study Buddy converts July estimates
+  from thousands to people and calculates annual changes and a compound average.
 - Dr. Gene Kim's verse-by-verse commentary (packages/bible-data/snapshots/genekim-commentary.json.gz,
   and the notes built from it under notes/genekim) is from Real Bible Believers (realbiblebelievers.com),
   whose copyright statement places its articles and videos under the Creative Commons

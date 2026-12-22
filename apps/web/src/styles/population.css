@@ -32,6 +32,10 @@
 .pop-key::before { content: ''; display: inline-block; border-top: 3px solid var(--accent); width: 18px; margin: 0 6px 3px 0; }
 .pop-key.alt::before { border-top: 3px dashed var(--ok); }
 .pop-graph p { margin-bottom: 0; }
+.pop-records { margin-top: 16px; }
+.pop-records .pop-graph svg { height: 184px; }
+.pop-records figcaption div { justify-content: space-between; }
+.pop-records p:last-child { margin-bottom: 0; }
 .pop-equation { font-weight: 600; }
 .pop-study table { border-collapse: collapse; width: 100%; margin-bottom: 14px; text-align: right; }
 .pop-study th:first-child { text-align: left; }

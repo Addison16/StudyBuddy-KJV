@@ -1,4 +1,5 @@
 import { axis, civil } from './chronology';
+import { recordRate } from './worldPopulation';
 
 // UN DESA World Population Prospects 2024. World, both sexes, medium projection,
 // July 1. Keep the reference totals fixed when the reader's local date changes.
@@ -14,7 +15,7 @@ export const departure = -2348; // Genesis 8:18 in the app's Ussher timeline.
 // Low and high published estimates, in millions, from the U.S. Census Bureau's
 // Historical Estimates of World Population. Midpoints are for illustration only.
 const ranges: [number, number, number][] = [[1, 170, 400], [1000, 254, 345], [1800, 813, 1125], [1950, 2400, 2558]];
-export type Comparison = 'recent' | 'history' | 'custom';
+export type Comparison = 'recent' | 'records' | 'history' | 'custom';
 
 export function population(start: 6 | 8, years: number, end: number, mode: Comparison, custom: number) {
   if (!Number.isInteger(years) || years < minYears || years > maxYears) throw new RangeError('Invalid duration');
@@ -36,7 +37,7 @@ export function population(start: 6 | 8, years: number, end: number, mode: Compa
     from = { elapsed, value: p.value };
     return part;
   });
-  const rate = mode === 'custom' ? custom : recentRate;
+  const rate = mode === 'custom' ? custom : mode === 'records' ? recordRate : recentRate;
   const reach = mode === 'history' ? years : rate === 0 ? Infinity : change / Math.log1p(rate);
   function compare(t: number) {
     if (mode !== 'history') return t >= reach ? target : start * Math.exp(t * Math.log1p(rate));
