@@ -43,6 +43,7 @@ it.skipIf(!existsSync(content))('ships six Jehovah sessions and keeps all handou
     expect((await app.inject({ url: '/api/v1/files/' + media[0].fileId })).statusCode).toBe(401);
   } finally {
     await app.close();
+    (await import('../src/db')).closeDb();
     rmSync(dir, { recursive: true, force: true });
   }
 });

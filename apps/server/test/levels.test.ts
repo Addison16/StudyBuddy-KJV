@@ -61,6 +61,7 @@ describe.skipIf(!existsSync(library))('levels and the group page', () => {
   });
   afterAll(async () => {
     await app?.close();
+    (await import('../src/db')).closeDb();
     rmSync(dataDir, { recursive: true, force: true });
   });
 
