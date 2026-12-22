@@ -22,7 +22,7 @@ minutes: 10
 teach: What would settle it for you?
 A friend says, “If I told you I was God, you wouldn’t believe me. Why believe Jesus?” That is a fair question. Ask your friend what would count as evidence for a claim like that. Write down your own answer before you read.
 Keep the guide below for all seven sessions. Page one has questions for a group. Page two links to the video and the documents you can check for yourself.
-handout: is-jesus-god | How do we know Jesus is God? • Discussion and sources
+handout: is-jesus-god | Discussion and sources
 read: John 1:1-14
 focus: John 1:1-3
 teach: Who was already there?
