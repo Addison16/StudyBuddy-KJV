@@ -76,6 +76,34 @@ async function commentary(id: keyof typeof COMMENTARIES, verse: number) {
   };
 }
 
+// Keep “John 3:16, 18-19 and 4:1” together without taking the 1 in
+// “and 1 John 4:8” as another verse.
+function requestedRanges(question: string, warnings: string[]) {
+  const refs = findRefs(question);
+  const ranges: Passage[] = [];
+  for (const [i, ref] of refs.entries()) {
+    if (!ref.passage) {
+      warnings.push(`${ref.text} is not a valid KJV reference.`);
+      continue;
+    }
+    const end = ref.index + ref.length;
+    const next = refs[i + 1]?.index ?? question.length;
+    const tail = question.slice(end, Math.min(end + 160, next));
+    const more = /^(?:\s*(?:,|;|\band\b)\s*\d{1,3}(?::\d{1,3})?(?:\s*[-–]\s*\d{1,3})?(?![\w:]))+/i.exec(tail);
+    if (!more) ranges.push(ref.passage);
+    else {
+      const list = ref.text + more[0].replace(/–/g, '-');
+      const parsed = parseRefList(list);
+      if (parsed.length) ranges.push(...parsed);
+      else {
+        ranges.push(ref.passage);
+        warnings.push(`Check the extra references in ${list}.`);
+      }
+    }
+  }
+  return ranges;
+}
+
 export async function retrieve(question: string, focus: Focus, settings: StudySettings, ctx: ToolCtx,
   attachments: StudyExcerpt[] = [], followUp = '') {
   const deep = settings.depth !== 'standard';
@@ -84,11 +112,9 @@ export async function retrieve(question: string, focus: Focus, settings: StudySe
   const sourcesRead: string[] = [], warnings: string[] = [];
   const auxiliary: unknown[] = [];
   const terms = keywords(question);
-  const refs = findRefs(question);
-  const ranges = refs.flatMap(r => r.passage ? [r.passage] : []);
-  for (const r of refs) if (!r.passage) warnings.push(`${r.text} is not a valid KJV reference.`);
+  const ranges = requestedRanges(question, warnings);
   if (focus.ref) ranges.push(...parseRefList(focus.ref));
-  if (!ranges.length && !refs.length) {
+  if (!ranges.length && !warnings.length) {
     if (terms.length && terms.length <= 3 && !/["“]/.test(question)) {
       const topical = library.topic(terms.join(' '));
       if (topical.length) {
@@ -98,7 +124,7 @@ export async function retrieve(question: string, focus: Focus, settings: StudySe
     }
     const hits = rankVerses(question, deep ? 6 : 3);
     if (!hits.length && followUp && !terms.length) {
-      ranges.push(...findRefs(followUp).flatMap(r => r.passage ? [r.passage] : []).slice(0, 2));
+      ranges.push(...requestedRanges(followUp, []).slice(0, 2));
     }
     for (const id of hits) ranges.push({ start: id, end: id });
   }
@@ -116,6 +142,7 @@ export async function retrieve(question: string, focus: Focus, settings: StudySe
 
   // Reserve space for every explicit reference before expanding chapter context.
   const anchors = [...new Set(ranges.map(p => p.start))].slice(0, 10);
+  if (ranges.length > 10) warnings.push('Only the first ten passage selections are included.');
   const max = research ? 86 : deep ? 62 : 40;
   const add = (p: Passage, count: number) => {
     for (const v of library.passage(p, count)) if (passages.size < max) passages.add(v.id);

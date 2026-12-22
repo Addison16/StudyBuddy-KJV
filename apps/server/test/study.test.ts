@@ -47,6 +47,13 @@ it('bounds passages, shows gaps, and never substitutes a topical guess for a non
   expect((await retrieve('What about that?', {}, defaultStudy, ctx, [], 'John 3:16')).report.passages).toContain(43003016);
 });
 
+it('expands abbreviated references in questions without stealing a numbered book prefix', async () => {
+  const selection = await retrieve('Compare John 3:16, 18-19 and 4:1 with 1 John 4:8.', {}, defaultStudy, ctx);
+  expect(selection.report.passages.sort((a, b) => a - b)).toEqual([43003016, 43003018, 43003019, 43004001, 62004008]);
+  const numbered = await retrieve('Compare John 3:16 and 1 John 4:8.', {}, defaultStudy, ctx);
+  expect(numbered.report.passages).toEqual([43003016, 62004008]);
+});
+
 it('inserts exact text, refuses invalid or oversized requests, and limits expansion', () => {
   expect(render('[[KJV:John 11:35]]')).toMatchObject({ text: '“Jesus wept.” (John 11:35)', inserted: 1 });
   expect(render('[[KJV:John 11:34-35]]').text).toContain('Jesus wept.');
