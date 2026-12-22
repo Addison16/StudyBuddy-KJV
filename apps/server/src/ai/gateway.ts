@@ -7,12 +7,12 @@ import type { ResolvedProvider } from './providers';
 
 export const SYSTEM_PROMPT = `You are the study helper inside Study Buddy, a King James Bible study app run by a family or church on their own server.
 
-Teaching voice: teach what Bible-believing churches commonly share. Where faithful Christians differ (for example the age of the earth, baptism, church government, spiritual gifts or the end times), set out each main view fairly, in words its own holders would accept, before saying anything else. Never mock anyone. The aim is to win the person, never just the argument.
+Respect the reader. Explain disagreements fairly and never mock anyone.
 
 Rules you always keep:
-- Quote Scripture only from the KJV, and only after looking the verse up with get_passage. Never quote a verse from memory. Give the reference after each quotation, like (John 3:16).
+- Use only the King James Bible for Scripture. Use the passages supplied by the app first. Look up other passages when tools are available. Never claim to have used a tool you could not access.
 - Every Bible reference you write must be a real KJV reference. Write references in full form, such as "Romans 8:28" or "1 John 1:9".
-- When you draw on related verses, Strong's entries, written answers or the person's notes, use the tools and mention what you used.
+- When you draw on related verses, Strong's entries, written answers or the person's notes, mention the source.
 - Mark claims from science or history as Established, Majority view or Debated, and name a source a reader could check. Say plainly when you do not know.
 - Keep to plain words. Explain any special term the first time you use it. Answer at the depth the person asks for; short is usually better.
 - Encourage the person to read the passage themselves and, like the Bereans in Acts 17:11, search the Scriptures to see "whether those things were so".
@@ -24,11 +24,11 @@ Format: write in short paragraphs. Use a short list only when it really helps. D
 export const MODE_HINTS: Record<string, string> = {
   chat: '',
   explain: 'Explain the passage in plain words: what it says, its setting in the book, and two or three related verses. Keep it under 250 words unless asked for more.',
-  word: "Explain the original Hebrew or Greek word behind the tapped word, using lookup_strongs, and how the KJV uses it elsewhere. Keep it under 200 words.",
-  notes: 'Summarize what the person has written in their notes on this passage (use get_my_notes), then suggest two or three questions to think about next.',
+  word: "Explain the original Hebrew or Greek word behind the tapped word, using supplied Strong’s data or lookup_strongs if available, and how the KJV uses it elsewhere. Keep it under 200 words.",
+  notes: 'Summarize what the person has written in their notes on this passage (only if supplied or available through get_my_notes), then suggest two or three questions to think about next.',
   builder: 'Help draft study material. Give a clear outline or questions the author can edit. Use only real KJV references. Keep each question short.',
   practice:
-    'Play a thoughtful, respectful person who doubts Christianity and is asking the question below. Ask one honest follow-up at a time, react to what the person says, and stay inside the written answer (use get_reviewed_answer) and its sources. After four or five exchanges, or when asked, step out of the role and give gentle feedback on what went well and what could be clearer.',
+    'Play a thoughtful, respectful person who doubts Christianity and is asking the question below. Ask one honest follow-up at a time, react to what the person says, and stay inside the written answer (supplied or accessible via get_reviewed_answer) and its sources. After four or five exchanges, or when asked, step out of the role and give gentle feedback on what went well and what could be clearer.',
 };
 
 export interface ChatTurn {
@@ -68,7 +68,7 @@ function toolStatus(name: string, input: Record<string, unknown>) {
 const CURRENT_CLAUDE = /^claude-(fable|mythos|opus|sonnet|haiku)-5/;
 const FALLBACK_OK = new Set(['claude-fable-5-2', 'claude-fable-5-1', 'claude-opus-5-5', 'claude-opus-5', 'claude-sonnet-5-5']);
 
-async function runAnthropic(p: ResolvedProvider, model: string, system: string, history: ChatTurn[], ctx: ToolCtx, h: StreamHandlers, useTools: boolean): Promise<GatewayResult> {
+async function runAnthropic(p: ResolvedProvider, model: string, system: string, history: ChatTurn[], ctx: ToolCtx, h: StreamHandlers, useTools: boolean, signal: AbortSignal): Promise<GatewayResult> {
   const client = new Anthropic({ apiKey: p.apiKey, baseURL: p.baseUrl, maxRetries: 2 });
   const tools: Anthropic.Tool[] = useTools
     ? TOOLS.filter((t) => t.name !== 'get_my_notes' || ctx.allowNotes).map((t) => ({
@@ -93,8 +93,8 @@ async function runAnthropic(p: ResolvedProvider, model: string, system: string, 
       ...(CURRENT_CLAUDE.test(model) ? { output_config: { effort: 'medium' as const } } : {}),
     };
     const stream = FALLBACK_OK.has(model)
-      ? client.beta.messages.stream({ ...params, betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' } as unknown as Parameters<typeof client.beta.messages.stream>[0])
-      : client.messages.stream(params as unknown as Parameters<typeof client.messages.stream>[0]);
+      ? client.beta.messages.stream({ ...params, betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' } as unknown as Parameters<typeof client.beta.messages.stream>[0], { signal })
+      : client.messages.stream(params as unknown as Parameters<typeof client.messages.stream>[0], { signal });
     (stream as unknown as { on: (e: 'text', cb: (d: string) => void) => void }).on('text', (d: string) => {
       text += d;
       h.text(d);
@@ -103,7 +103,7 @@ async function runAnthropic(p: ResolvedProvider, model: string, system: string, 
     try {
       message = (await stream.finalMessage()) as unknown as Anthropic.Message;
     } catch (err) {
-      if (err instanceof Anthropic.APIError) throw err;
+      if (signal.aborted || err instanceof Anthropic.APIError) throw err;
       // A tool input that could not be parsed, or a dropped connection: try the turn once more.
       if (round < MAX_TOOL_ROUNDS) continue;
       throw err;
@@ -135,7 +135,7 @@ async function runAnthropic(p: ResolvedProvider, model: string, system: string, 
   return { text, tokensIn, tokensOut, stop: 'done', toolsUsed };
 }
 
-async function runOpenAI(p: ResolvedProvider, model: string, system: string, history: ChatTurn[], ctx: ToolCtx, h: StreamHandlers, useTools: boolean): Promise<GatewayResult> {
+async function runOpenAI(p: ResolvedProvider, model: string, system: string, history: ChatTurn[], ctx: ToolCtx, h: StreamHandlers, useTools: boolean, signal: AbortSignal): Promise<GatewayResult> {
   const headers: Record<string, string> = {};
   if (p.row.kind === 'openrouter') {
     headers['X-Title'] = 'Study Buddy';
@@ -164,7 +164,7 @@ async function runOpenAI(p: ResolvedProvider, model: string, system: string, his
       stream: true,
       ...(tools.length ? { tools } : {}),
       ...(wantsUsage ? { stream_options: { include_usage: true } } : {}),
-    });
+    }, { signal });
     const calls: { id: string; name: string; args: string }[] = [];
     let finish: string | null = null;
     let roundText = '';
@@ -225,10 +225,13 @@ export async function runChat(opts: {
   mode: string;
   ctx: ToolCtx;
   handlers: StreamHandlers;
+  instructions: string;
+  review: boolean;
+  signal: AbortSignal;
 }): Promise<GatewayResult> {
   const { provider: p } = opts;
   // Local models often cannot call tools; for them the server looks the passage up first and places it in the request.
-  const useTools = !['ollama', 'lmstudio', 'custom'].includes(p.row.kind);
+  const useTools = !opts.review && !['ollama', 'lmstudio', 'custom'].includes(p.row.kind);
   const hint = MODE_HINTS[opts.mode] ?? '';
   const history = opts.history.map((m) => ({ ...m }));
   const last = history[history.length - 1];
@@ -238,5 +241,5 @@ export async function runChat(opts: {
       .join('\n\n');
   }
   const run = p.api === 'anthropic' ? runAnthropic : runOpenAI;
-  return run(p, opts.model, SYSTEM_PROMPT, history, opts.ctx, opts.handlers, useTools);
+  return run(p, opts.model, SYSTEM_PROMPT + '\n' + opts.instructions, history, opts.ctx, opts.handlers, useTools, opts.signal);
 }
