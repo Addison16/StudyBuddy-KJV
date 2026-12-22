@@ -30,10 +30,35 @@ function postings() {
   return index;
 }
 
-export function rankVerses(question: string, limit = 4) {
+// A close spelling can suggest a passage for comparison. This search-only
+// fallback never participates in quotation verification or changes the text.
+function oneLetterApart(a: string, b: string) {
+  if (a.length < 4 || b.length < 4 || Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i++;
+  if (a.length === b.length) return a.slice(i + 1) === b.slice(i + 1);
+  return a.length > b.length ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1);
+}
+
+function nearPhrase(line: string[], phrase: string[]) {
+  if (phrase.length < 5 || phrase.length > 32) return false;
+  for (let i = 0; i <= line.length - phrase.length; i++) {
+    let changed = false;
+    if (phrase.every((word, j) => {
+      if (line[i + j] === word) return true;
+      if (changed || !oneLetterApart(line[i + j], word)) return false;
+      changed = true;
+      return true;
+    }) && changed) return true;
+  }
+  return false;
+}
+
+function rankVerses(question: string, limit: number, warnings: string[]) {
   const phrase = /["“]([^"”]+)["”]/.exec(question)?.[1];
   const plain = question.replace(/^(?:please\s+)?(?:where (?:does (?:the )?(?:kjv|bible|scripture) say|did [a-z]+ say|is|can i find)|what verse says|find|quote)\s+/i, '');
-  const target = tokens(phrase ?? plain).slice(0, 32).join(' ');
+  const wanted = tokens(phrase ?? plain);
+  const target = wanted.join(' ');
   const definition = /\b(?:what is|define|meaning of) (?:the )?([a-z]+)\b/i.exec(question)?.[1].toLowerCase();
   const keys = keywords(phrase ?? question);
   if (!keys.length && phrase) keys.push(...new Set(tokens(phrase).slice(0, 8)));
@@ -48,14 +73,23 @@ export function rankVerses(question: string, limit = 4) {
   }
   const best = Math.max(0, ...scores.values());
   const ranked: { id: number; score: number }[] = [];
+  const alternatives: number[] = [];
   for (const [id, base] of scores) {
-    if (base < best * 0.55) continue;
-    const line = ' ' + tokens(library.verse(id)!).join(' ') + ' ';
+    if (!phrase && base < best * 0.55) continue;
+    const verse = tokens(library.verse(id)!);
+    const line = ' ' + verse.join(' ') + ' ';
     const exact = line.includes(' ' + target + ' ');
-    if (phrase && !exact) continue;
+    if (phrase && !exact) {
+      if (!ranked.length && alternatives.length < limit && nearPhrase(verse, wanted)) alternatives.push(id);
+      continue;
+    }
     const defines = definition && line.includes(' ' + definition + ' is ');
     const adjacent = keys.length > 1 && line.includes(' ' + keys.join(' ') + ' ');
     ranked.push({ id, score: base + (exact ? 1000 : 0) + (defines ? 20 : 0) + (adjacent ? 8 : 0) });
+  }
+  if (!ranked.length && alternatives.length) {
+    warnings.push('The quoted phrase differs by one letter from the KJV. Compare the suggested passage before citing it.');
+    return alternatives;
   }
   return ranked.sort((a, b) => b.score - a.score || a.id - b.id).slice(0, limit).map(v => v.id);
 }
@@ -122,7 +156,7 @@ export async function retrieve(question: string, focus: Focus, settings: StudySe
         sourcesRead.push("Torrey’s New Topical Textbook · " + terms.join(' '));
       }
     }
-    const hits = rankVerses(question, deep ? 6 : 3);
+    const hits = rankVerses(question, deep ? 6 : 3, warnings);
     if (!hits.length && followUp && !terms.length) {
       ranges.push(...requestedRanges(followUp, []).slice(0, 2));
     }

@@ -14,6 +14,7 @@ Choose **Scripture first**, **Dispensational** or **Compare views**. These chang
 
 ## What the checks mean
 
+- For a phrase of 5 to 32 words, search may offer a passage with a single letter difference if there is no exact hit. It flags the difference. Quotation checks still require the actual KJV words.
 - A **matched phrase** has the same contiguous words and capitalization as the adjacent passage. Punctuation and spacing may differ. For a mismatch, the app withholds the quoted words and shows a warning. Unmarked paraphrases, unusual quote formats and quotations without a nearby reference may escape this check. Always check the surrounding verses.
 - A real reference or matching excerpt can still support a mistaken conclusion. For example, compare Job 4:7 with Job 42:7 and identify the speaker. A second pass uses the same model and can repeat the same error.
 - Research can use built-in study aids, including labeled drafts and their historical sources. It does not search the live web. Check primary records independently.

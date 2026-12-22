@@ -100,3 +100,14 @@ it('never retries a refusal and rejects unapproved sources or excessive private 
   expect(studySchema.safeParse({ sources: ['../file'] }).success).toBe(false);
   expect(studySchema.safeParse({ attachments: [{ title: 'n', location: '', text: 'x'.repeat(1601) }] }).success).toBe(false);
 });
+
+it('suggests a one-letter spelling difference without treating it as an exact quotation', async () => {
+  const near = await retrieve('Where is “For God so lovved the world”?', {}, defaultStudy, ctx);
+  expect(near.report.passages).toEqual([43003016]);
+  expect(near.report.warnings.join()).toContain('differs by one letter');
+  expect(render('“For God so lovved the world” (John 3:16)').text).toContain('withheld');
+  const changed = await retrieve('Where is “For God so hated the world”?', {}, defaultStudy, ctx);
+  expect(changed.report.passages).toEqual([]);
+  const exact = await retrieve('Where is “For God so loved the world”?', {}, defaultStudy, ctx);
+  expect(exact.report.warnings).toEqual([]);
+});
