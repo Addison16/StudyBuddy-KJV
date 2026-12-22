@@ -3,7 +3,7 @@ id: resurrection
 number: 15
 group: Jesus
 question: Did Jesus really rise from the dead?
-study: sharing-your-faith
+study: is-jesus-god
 ---
 
 ## In a sentence
@@ -39,7 +39,7 @@ Hallucinations are private experiences, like dreams. They do not happen to group
 Then they were lying, and they knew it. Yet they endured beatings, prison and, for several, death, without anyone recanting. People die for things they believe are true. They do not willingly die for what they know is a lie.
 
 ### The story grew into a legend over time.
-Legends usually take generations to grow. The creed in 1 Corinthians 15 goes back to the first few years, when eyewitnesses, friendly and hostile, were still alive. Paul even invites readers to check with the witnesses.
+How late could the central claim be? Paul had already preached what he himself received (1 Corinthians 15:1-8). He says most of the five hundred were still living when he wrote. He also spent fifteen days with Peter and met James (Galatians 1:18-19).
 
 ### Dead people don't rise.
 That is exactly right, naturally speaking. The disciples knew it too. The claim is not that Jesus came back to life by some natural process, but that God raised him. If God exists, this is not impossible. The question is what the evidence shows.

@@ -183,6 +183,11 @@ function TimelineView() {
             })}
           </div>
           {shelf && <p className="small">{shelf.intro}</p>}
+          {(shelf?.id === 'jesus' || shelf?.id === 'risen') && (
+            <Link className="history-family-link" to="/studies/is-jesus-god">
+              Study · How do we know Jesus is God? <ChevronRight size={16} aria-hidden />
+            </Link>
+          )}
           {(!catalogOpen || shelf) && <Link className="history-family-link" to={'/timeline?view=documents&case=' + (shelf && shelf.study >= 0 ? shelf.study : 0)}>
             {shelf && shelf.study >= 0 ? questions[shelf.study].question : 'Compare the evidence · Isaiah, Jesus and Islam'} <ChevronRight size={16} aria-hidden /></Link>}
         </>}

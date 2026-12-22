@@ -3,7 +3,7 @@ id: jesus-claimed-god
 number: 14
 group: Jesus
 question: Did Jesus really claim to be God?
-study: meet-jesus
+study: is-jesus-god
 ---
 
 ## In a sentence
@@ -18,7 +18,7 @@ Yes. Jesus used God's own name, forgave sins, accepted worship and claimed to sh
 - Matthew 28:18-19 | Jesus claimed "All power is given unto me in heaven and in earth" (Matthew 28:18) and put his own name beside the Father's and the Spirit's.
 
 ## Thinking it through
-- Jesus seldom said the exact words "I am God", partly because that would have been heard as claiming to be the Father. Instead he made the claim in ways a first-century Jew would understand.
+- Read what Jesus asks of his hearers in John 5:21-23. He says that the Son gives life and that all men should honour him just as they honour the Father.
 - He did things only God can do: forgiving sins against God, judging the world, giving eternal life, controlling nature.
 - He accepted worship (Matthew 14:33, John 9:38), though angels and apostles refused it (Acts 10:25-26, Revelation 22:8-9).
 - He used titles and images the Old Testament used for God: the shepherd, the bridegroom, the light, the Lord of the Sabbath, the Son of man coming on the clouds.
