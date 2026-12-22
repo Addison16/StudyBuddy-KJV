@@ -73,6 +73,37 @@ try {
     if (!(await page.evaluate(() => window.isSecureContext))) throw new Error('The page is not a secure context');
   });
 
+  await step('phone setup shares only the settings link and prefers an approved HTTPS return', async () => {
+    const tab = await ctx.newPage();
+    try {
+      await tab.addInitScript(() => {
+        Object.defineProperty(navigator, 'userAgent', { value: 'iPhone' });
+        Object.defineProperty(navigator, 'share', { value: async ({ url }) => { window.sharedSetup = url; } });
+      });
+      await tab.route('**/api/v1/auth/me', async route => {
+        const response = await route.fetch();
+        const data = await response.json();
+        await route.fulfill({ response, json: { ...data, ai: { ...data.ai, mode: 'byok', enabled: true } } });
+      });
+      let webOrigin;
+      await tab.route('**/api/v1/ai/chatgpt', route => route.fulfill({ json: { accounts: [], webOrigin } }));
+      const settings = ORIGIN + '/settings?tab=ai';
+      await tab.goto(settings + '&extra=omit');
+      await tab.getByText('Connect on a computer', { exact: true }).click();
+      await tab.getByRole('button', { name: 'Share setup link' }).click();
+      if (await tab.evaluate(() => window.sharedSetup) !== settings) throw new Error('Unexpected setup link');
+      if (await tab.locator('.plan-steps').isVisible()) throw new Error('Computer commands shown on phone');
+      await tab.getByText('How to enable direct sign-in on this site').click();
+      await tab.getByText(ORIGIN + '/api/v1/ai/chatgpt/callback', { exact: true }).waitFor();
+      webOrigin = ORIGIN;
+      await tab.reload();
+      await tab.getByRole('button', { name: 'Continue with ChatGPT' }).waitFor();
+      if (await tab.locator('.plan-setup').count()) throw new Error('Helper appeared on a configured site');
+    } finally {
+      await tab.close();
+    }
+  });
+
   await step('the service worker takes over and the Bible is kept on the device', async () => {
     await page.evaluate(() => navigator.serviceWorker.ready);
     // The first visit is not controlled by the worker yet; a reload is, as on a phone.
