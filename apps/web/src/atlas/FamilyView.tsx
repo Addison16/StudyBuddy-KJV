@@ -5,9 +5,10 @@ import { formatVerse } from '@sb/shared';
 import { byName, personById, peopleNamed, lives, flood, lifeEnd, overlap, matthew, luke } from './family';
 import { PassageLink, Source } from './Links';
 import { bySa, theo } from './chronology';
+import FloodStudy from './FloodStudy';
 
 const family = '/timeline?view=family';
-const tabs = [['tree', 'Find family'], ['life', 'Lifespans'], ['luke', 'Luke 3'], ['matthew', 'Matthew 1']] as const;
+const tabs = [['tree', 'Find family'], ['life', 'Lifespans'], ['population', 'Population'], ['luke', 'Luke 3'], ['matthew', 'Matthew 1']] as const;
 const toPerson = (id: number) => family + '&person=' + id;
 
 function Tree() {
@@ -122,6 +123,6 @@ export default function Family() {
   return <section className="family-space">
     <nav className="history-tabs" aria-label="Family views">{tabs.map(([key, name]) => <Link to={family + '&line=' + key}
       key={key} aria-current={tab === key ? 'page' : undefined}>{name}</Link>)}</nav>
-    {tab === 'tree' ? <Tree /> : tab === 'life' ? <Lifetimes /> : <Line isLuke={tab === 'luke'} />}
+    {tab === 'tree' ? <Tree /> : tab === 'life' ? <Lifetimes /> : tab === 'population' ? <FloodStudy /> : <Line isLuke={tab === 'luke'} />}
   </section>;
 }
