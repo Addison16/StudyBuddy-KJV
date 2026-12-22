@@ -21,7 +21,7 @@ it.skipIf(!existsSync(content))('keeps the guided studies and their handouts on 
     const get = (url: string) => app.inject({ method: 'GET', url, headers });
     for (const { id, sessions, blockCount, handouts } of [
       { id: 'jehovah-and-yhwh', sessions: 6, blockCount: 80, handouts: 7 },
-      { id: 'is-jesus-god', sessions: 7, blockCount: 80, handouts: 1 },
+      { id: 'is-jesus-god', sessions: 7, blockCount: 108, handouts: 1 },
     ]) {
       const base = '/api/v1/studies/' + id;
       const study: StudyDoc = studySchema.parse((await get(base)).json().study);

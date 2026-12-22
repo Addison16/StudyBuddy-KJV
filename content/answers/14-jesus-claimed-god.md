@@ -26,6 +26,12 @@ Yes. Jesus used God's own name, forgave sins, accepted worship and claimed to sh
 - This leaves us with a choice that C. S. Lewis famously framed: a man who said what Jesus said was either deceiving people, deluded, or telling the truth. "Just a good teacher" is not one of the options he left open.
 
 ## The evidence
+- Established | Bart Ehrman, an agnostic atheist, reads John 1:1 and John 20:28 as identifying Jesus as God. His conclusion concerns what John teaches. | Bart Ehrman, Did Jesus Call Himself God? | https://ehrmanblog.org/did-jesus-call-himself-god/
+- Majority view | Christian scholar Larry Hurtado traces devotion to Jesus to the earliest surviving evidence of Christian worship. He connects it with belief in the resurrection. | Larry Hurtado, Resurrection-Faith and the ‘Historical’ Jesus, pp. 35–36 | https://larryhurtado.wordpress.com/wp-content/uploads/2010/07/jshj_011_01_03_hurtado.pdf
+- Debated | Ehrman reads Philippians 2 as placing Christ’s divine existence before his birth and his equality with God at his exaltation. Compare the order of verses 6–9 in the KJV. | Bart Ehrman, Paul’s Incredibly High Christology | https://ehrmanblog.org/pauls-incredibly-high-christology/
+- Established | In a discussion of Christ’s birth, the early Christian writer Ignatius calls Jesus Christ our God. | Ignatius of Antioch, Letter to the Ephesians, chapter 18 | https://www.newadvent.org/fathers/0104.htm
+- Established | People questioned by a Roman governor described singing a hymn to Christ as to a god. Pliny reports their worship and asks Trajan what to do with Christians. | Pliny the Younger, Letters 10.96–97 | https://faculty.georgetown.edu/jod/texts/pliny.html
+- Established | A Greek mosaic inscription near Megiddo dedicates a table to Jesus Christ as God. The excavation report dates the prayer hall to the third century. | Israel Antiquities Authority, Legio, Kefar Otnay, report 118 (2006) | https://hadashot.iaa.org.il/report_detail_eng.aspx?id=363
 - Majority view | Within about twenty years of the crucifixion, Jewish Christians were already worshipping Jesus alongside God the Father, as hymns and creeds in Paul's letters show (Philippians 2:6-11, 1 Corinthians 8:6). | Larry W. Hurtado, Lord Jesus Christ: Devotion to Jesus in Earliest Christianity (Eerdmans, 2003); Richard Bauckham, Jesus and the God of Israel (Eerdmans, 2008)
 - Debated | Scholars differ on whether the historical Jesus himself made the claims to divinity recorded in the Gospels, especially in John, or whether the early church developed them. | Bart D. Ehrman, How Jesus Became God (HarperOne, 2014); Michael F. Bird and others, How God Became Jesus (Zondervan, 2014)
 
@@ -43,6 +49,6 @@ As a man who had taken a servant's role, Jesus submitted to the Father. Christia
 He did, though often in ways that fit his culture. He forgave sins, which only God can do, and he took God's name, "I am", for himself. His enemies understood: they tried to stone him for "making himself God". So I don't think we can say he was just a good teacher. He was either who he said, or something far less.
 
 ## Go deeper
-read: John 1:1-18; John 5:16-27; John 8:48-59; Philippians 2:5-11; Colossians 1:15-20
+read: John 1:1-18; John 5:16-27; John 8:48-59; Psalms 102:24-27; Hebrews 1:8-12; Isaiah 45:21-23; Philippians 2:5-11; Colossians 1:15-20; Colossians 2:8-10
 - Henry M. Morris, Many Infallible Proofs (Creation-Life Publishers, 1974)
 - Robert M. Bowman Jr. and J. Ed Komoszewski, Putting Jesus in His Place (Kregel, 2007)
