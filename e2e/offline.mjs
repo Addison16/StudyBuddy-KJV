@@ -117,6 +117,13 @@ try {
     await page.waitForSelector('.pop-totals:has-text("0.469%")');
     await page.getByLabel('Starting group').selectOption('8');
     await page.waitForSelector('.pop-totals:has-text("0.462%")');
+    await page.getByLabel('Compare with').selectOption('records');
+    await page.waitForSelector('.pop-totals:has-text("1.626%")');
+    await page.waitForSelector('.pop-records:has-text("1.758%")');
+    await page.getByLabel('Inspect annual world growth').press('End');
+    await page.waitForSelector('.pop-records:has-text("0.877%")');
+    await page.getByLabel('Compare with').selectOption('recent');
+    await page.waitForSelector('.pop-totals:has-text("0.839%")');
     await go('/timeline?view=documents&q=Nebuchadnezzar');
     await page.waitForSelector('a[href*="/art/collection/search/321524"]');
   });

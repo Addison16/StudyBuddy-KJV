@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { fmtYear } from '@sb/shared';
 import { axis } from './chronology';
 import { PassageLink, Source } from './Links';
+import { annualGrowth, recordRate, recordsSource, recordSpan } from './worldPopulation';
 import { censusSource, departure, maxYears, minYears, population, recentRate, target, ticks, world2025, worldSource, type Comparison, type Growth } from './population';
 import '../styles/population.css';
 
@@ -30,9 +31,71 @@ function useToday() {
   return today;
 }
 
+const left = 52, margin = 31;
+
+function usePlot() {
+  const ref = useRef<SVGSVGElement>(null);
+  const [width, setWidth] = useState(680);
+  useEffect(() => {
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry.contentRect.width > 0) setWidth(entry.contentRect.width);
+    });
+    observer.observe(ref.current!);
+    return () => observer.disconnect();
+  }, []);
+  function fractionAt(clientX: number) {
+    const offset = clientX - ref.current!.getBoundingClientRect().left;
+    return Math.max(0, Math.min(1, (offset - left) / (width - margin - left)));
+  }
+  return { ref, width, fractionAt };
+}
+
+function WorldGrowth() {
+  const { ref, width, fractionAt } = usePlot();
+  const last = annualGrowth.length - 1;
+  const [index, setIndex] = useState(0);
+  const { year, people, previous, rate } = annualGrowth[index];
+  const right = width - margin;
+  const x = (i: number) => left + (right - left) * i / last;
+  const y = (r: number) => 154 - 140 * r / .025;
+  const inspect = (clientX: number) => setIndex(Math.round(fractionAt(clientX) * last));
+  return <section className="pop-panel pop-records">
+    <div className="pop-title"><h3>World growth · {recordSpan}</h3></div>
+    <p className="small">The UN estimates world population from censuses, birth and death records, and surveys. This series starts in 1950. Projections begin in 2024 and are excluded.</p>
+    <figure className="pop-graph">
+      <svg ref={ref} viewBox={`0 0 ${width} 184`} role="img" aria-label="World population growth from one July to the next. Slide to inspect each year."
+        onPointerDown={e => inspect(e.clientX)} onPointerMove={e => inspect(e.clientX)}>
+        {[0, .005, .01, .015, .02, .025].map(r => <g key={r}>
+          <line x1={left} x2={right} y1={y(r)} y2={y(r)} stroke="var(--line)" />
+          <text x={left - 8} y={y(r) + 4} textAnchor="end">{r * 100}%</text>
+        </g>)}
+        {annualGrowth.map((p, i) => (i === 0 || i === last ||
+          p.year % (width < 460 ? 20 : 10) === 0 && Math.min(x(i) - left, right - x(i)) >= 43) &&
+          <text key={p.year} textAnchor="middle" x={x(i)} y={175}>{p.year}</text>)}
+        <line x1={left} x2={right} y1={y(recordRate)} y2={y(recordRate)} stroke="var(--ok)" strokeDasharray="6 5" strokeWidth="2" />
+        <polyline points={annualGrowth.map((p, i) => x(i) + ',' + y(p.rate)).join(' ')} stroke="var(--accent)" />
+        <line x1={x(index)} x2={x(index)} y1={14} y2={154} stroke="var(--quiet)" />
+        <circle cx={x(index)} cy={y(rate)} r="5" fill="var(--accent)" />
+      </svg>
+      <div className="pop-scrub">
+        <input type="range" min={0} max={last} value={index} aria-label="Inspect annual world growth"
+          aria-valuetext={`July ${year - 1} to July ${year}, ${number(previous)} to ${number(people)} people, ${percent(rate)} growth`}
+          onChange={e => setIndex(+e.target.value)} />
+      </div>
+      <figcaption>
+        <div><strong>{year - 1} → {year}</strong><span>{count(previous)} → {count(people)}</span></div>
+        <div><span className="pop-key">July to July</span><strong>{percent(rate)}</strong></div>
+        <div><span className="pop-key alt">Compound average</span><strong>{percent(recordRate)}</strong></div>
+      </figcaption>
+    </figure>
+    <Source href={recordsSource}>UN World Population Prospects 2024</Source>
+    <p className="small">The Flood comparison below asks what would happen if the {recordSpan} average held every year.</p>
+  </section>;
+}
+
 function curves(model: Growth, width: number, log: boolean) {
   const { start, years, steady, compare, reach, mode, intervals } = model;
-  const left = 52, right = width - 31, top = 28, bottom = 223;
+  const right = width - margin, top = 28, bottom = 223;
   const x = (elapsed: number) => left + (right - left) * elapsed / years;
   const y = (value: number) => bottom - (bottom - top) *
     (log ? Math.log(value / start) / Math.log(target / start) : value / target);
@@ -45,32 +108,21 @@ function curves(model: Growth, width: number, log: boolean) {
   const levels: [number, string][] = log
     ? [[start, String(start)], [1000, '1K'], [1e5, '100K'], [1e7, '10M'], [1e9, '1B'], [target, '8.30B']]
     : [[0, '0'], [2e9, '2B'], [4e9, '4B'], [6e9, '6B'], [target, '8.30B']];
-  return { x, y, left, right, top, bottom, levels, dates: ticks(model, right - left),
+  return { x, y, right, top, bottom, levels, dates: ticks(model, right - left),
     solid: path(steady, years), dashed: path(compare, otherEnd, mode === 'history' ? intervals.map(p => p.elapsed) : []) };
 }
 
 function Graph({ model, date, log }: { model: Growth; date: string; log: boolean }) {
-  const ref = useRef<SVGSVGElement>(null);
-  const [width, setWidth] = useState(680);
+  const { ref, width, fractionAt } = usePlot();
   const [fraction, setFraction] = useState(.5);
-  useEffect(() => {
-    const observer = new ResizeObserver(([entry]) => {
-      if (entry.contentRect.width > 0) setWidth(entry.contentRect.width);
-    });
-    observer.observe(ref.current!);
-    return () => observer.disconnect();
-  }, []);
   const { yearAt, years, steady, compare, mode, reach, intervals } = model;
-  const { x, y, left, right, top, bottom, levels, dates, solid, dashed } = useMemo(() => curves(model, width, log), [model, width, log]);
+  const { x, y, right, top, bottom, levels, dates, solid, dashed } = useMemo(() => curves(model, width, log), [model, width, log]);
   const pos = Math.round(fraction * years);
   const when = pos === years ? date : fmtYear(yearAt(pos));
   const elapsed = pos === 0 ? 'Start' : number(pos) + (pos === 1 ? ' year elapsed' : ' years elapsed');
-  const label = mode === 'history' ? 'By era' : mode === 'custom' ? 'Your rate' : '2025–26 pace';
+  const label = { history: 'By era', custom: 'Your rate', recent: '2025–26 pace', records: recordSpan + ' avg.' }[mode];
   const other = pos > reach ? 'Target reached' : count(compare(pos));
-  function inspect(clientX: number) {
-    const offset = clientX - ref.current!.getBoundingClientRect().left;
-    setFraction(Math.max(0, Math.min(1, (offset - left) / (right - left))));
-  }
+  const inspect = (clientX: number) => setFraction(fractionAt(clientX));
   return <figure className="pop-graph">
     <svg ref={ref} viewBox={`0 0 ${width} 255`} role="img" aria-label={`Population from ${fmtYear(yearAt(0))} to ${date}. Use the slider below to compare both paths.`}
       onPointerDown={e => inspect(e.clientX)} onPointerMove={e => inspect(e.clientX)}>
@@ -117,7 +169,8 @@ export default function FloodStudy() {
   const years = duration === 'ussher' ? axis(end) - axis(departure) : duration;
   const model = useMemo(() => population(start, years, end, mode, bps / 10000), [start, years, end, mode, bps]);
   const { required, reach, yearAt, rate, doubling } = model;
-  const comparison = required < recentRate ? 'below' : required > recentRate ? 'above' : 'equal to';
+  const reference = mode === 'records' ? recordRate : recentRate;
+  const comparison = required < reference ? 'below' : required > reference ? 'above' : 'equal to';
 
   return <article className="pop-study">
     <h2>Three families after the Flood</h2>
@@ -132,6 +185,7 @@ export default function FloodStudy() {
       <label>Compare with
         <select className="select" value={mode} onChange={e => setMode(e.target.value as Comparison)}>
           <option value="recent">UN growth, 2025–26</option>
+          <option value="records">UN annual data, {recordSpan}</option>
           <option value="history">Historical estimates</option>
           <option value="custom">Choose a growth rate</option>
         </select>
@@ -140,6 +194,7 @@ export default function FloodStudy() {
         <input type="range" min="0" max="150" value={bps} aria-valuetext={percent(rate)} onChange={e => setBps(+e.target.value)} />
       </label>}
     </div>
+    {mode === 'records' && <WorldGrowth />}
     <div className="pop-years">
       <label htmlFor="pop-span">{number(years)} years</label>
       <button className="btn small" aria-pressed={duration === 4500} onClick={() => setDuration(4500)}>4,500 years</button>
@@ -157,12 +212,12 @@ export default function FloodStudy() {
       </div>
       <div className="pop-totals">
         <div>Required per year<strong>{percent(required)}</strong></div>
-        <div>UN 2025–26<strong>{percent(recentRate)}</strong></div>
+        <div>UN {mode === 'records' ? recordSpan : '2025–26'}<strong>{percent(reference)}</strong></div>
         <div>Doubling time<strong>{doubling.toFixed(1)} years</strong></div>
       </div>
       <Graph model={model} date={date} log={log} />
     </div>
-    <p role="status">Starting with {start} people, the required average is <strong>{comparison} the UN’s 2025–26 rate</strong>.{' '}
+    <p role="status">Starting with {start} people, the required average is <strong>{comparison} the UN {mode === 'records' ? recordSpan + ' average' : '2025–26 rate'}</strong>.{' '}
       {mode === 'history' ? 'The dashed path changes pace at each historical estimate.' :
         rate === 0 ? 'With no net growth the population stays at ' + start + '.' :
         <>At {percent(rate)} each year the same target would take about {number(reach)} years{reach <= years && <> (around {fmtYear(yearAt(reach))})</>}.</>}
@@ -180,7 +235,8 @@ export default function FloodStudy() {
       <p>Divide the target by the starting count. Raise that ratio to the power of 1 divided by {number(years)}. Subtract one and multiply by 100 for a percentage.</p>
       <p className="pop-equation">[({number(target)} ÷ {start})<sup>1/{number(years)}</sup> − 1] × 100 ≈ {percent(required)}</p>
       <p>Net growth counts births after subtracting deaths. With steady growth, every 30 years the population would multiply by {Math.exp(30 * Math.log1p(required)).toFixed(3)}. A constant average leaves out differences in age, fertility, disease and survival across generations.</p>
-      <p>The target is the UN’s projection for July 1, 2026. The annual comparison divides {number(target)} by the July 1, 2025 projection of {number(world2025)} and subtracts one. Today’s date follows your device. Both reference totals stay fixed.</p>
+      <p>The target is the UN’s projection for July 1, 2026. The 2025–26 comparison divides {number(target)} by the July 1, 2025 projection of {number(world2025)} and subtracts one. Today’s date follows your device. Both reference totals stay fixed.</p>
+      {mode === 'records' && <p>For {recordSpan}, the same compound formula uses {number(annualGrowth[0].previous)} people in July 1950 and {number(annualGrowth.at(-1)!.people)} in July 2023, across {annualGrowth.length} years. Each point on the world growth chart shows the change from the previous July divided by that July’s population.</p>}
       <p><Source href={worldSource}>UN World Population Prospects 2024</Source></p>
     </details>
     <details className="history-details" open={mode === 'history' || undefined}>
