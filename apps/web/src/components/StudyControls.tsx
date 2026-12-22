@@ -185,8 +185,11 @@ export function Evidence({ report, read }: { report?: StudyReport; read: (id: nu
   return <div className="study-report tiny">
     {report.warnings.map((w,i) => <p role="note" key={i}>{w}</p>)}
     <details>
-      <summary><BookOpenCheck aria-hidden size={15} /> {STUDY_DEPTHS[report.depth]} · {report.passages.length} verses supplied{report.reviewed && ' · Second pass'}</summary>
-      <p>{LENSES[report.lens]} · {report.inserted} quotations inserted from the KJV · {report.matched} quoted phrases matched.</p>
+      <summary><BookOpenCheck aria-hidden size={15} /> {STUDY_DEPTHS[report.depth]} · {report.passages.length} {report.passages.length === 1 ? 'verse' : 'verses'} supplied{report.reviewed && ' · Second pass'}</summary>
+      <p>{LENSES[report.lens]}
+        {!!report.inserted && <> · {report.inserted} {report.inserted === 1 ? 'quotation' : 'quotations'} inserted from the KJV</>}
+        {!!report.matched && <> · {report.matched} quoted {report.matched === 1 ? 'phrase' : 'phrases'} matched</>}
+      </p>
       <p>Wording checks cover quotations beside references. Read the passages to check the interpretation.</p>
       {!!report.sourcesRead.length && <p>Study aids · {report.sourcesRead.join(' · ')}</p>}
       <div className="chips">{report.passages.map(id => <button className="chip" key={id} onClick={() => read(id)}>{formatVerse(id)}</button>)}</div>

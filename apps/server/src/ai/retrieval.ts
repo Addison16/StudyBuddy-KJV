@@ -200,7 +200,7 @@ export async function retrieve(question: string, focus: Focus, settings: StudySe
     }
   }
   auxiliary.push(...attachments);
-  if (attachments.length) sourcesRead.push(`${attachments.length} approved personal excerpt(s)`);
+  if (attachments.length) sourcesRead.push(`${attachments.length} approved personal excerpt${attachments.length === 1 ? '' : 's'}`);
   if (!passages.size) warnings.push('No KJV passage found automatically. Try a reference or a shorter phrase.');
   const report: StudyReport = {
     ...settings, passages: [...passages], sourcesRead, warnings: [...new Set(warnings)].slice(0, 8),

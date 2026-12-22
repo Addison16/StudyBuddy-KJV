@@ -68,6 +68,10 @@ it('checks adjacent quotations in both orders with exact words, including curly 
   expect(render("John 11:35 says 'Jesus wept.'").matched).toBe(1);
   expect(render('“Money is the root of all evil” (1 Timothy 6:10)').text).not.toContain('Money is');
   expect(render('John 11:35\n> He cried').text).toContain('withheld');
+  expect(render('> He cried. (John 11:35)').text).toContain('withheld] (John 11:35)');
+  expect(render('> Jesus wept. — John 11:35').matched).toBe(1);
+  expect(render('> John 11:35 — Jesus wept.').matched).toBe(1);
+  expect(render('> [[KJV:John 11:35]]').inserted).toBe(1);
   expect(render('“A long quotation without a citation”').warnings).toHaveLength(1);
   expect(matchesKjv('he', 'the')).toBe(false);
   expect(matchesKjv('Jesus … wept', 'Jesus wept.')).toBe(false);

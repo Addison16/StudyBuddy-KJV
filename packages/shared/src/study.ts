@@ -60,9 +60,22 @@ export function auditQuotes(text: string, read: ReadVerse) {
     const end = start + q[0].length;
     while (cursor < refs.length && refs[cursor].index < start) cursor++;
     const before = refs[cursor - 1], after = refs[cursor];
-    const adjacent = after && after.index >= end && after.index - end < 36 && gap.test(text.slice(end, after.index))
-      ? after : before && start - before.index - before.length < 36 && gap.test(text.slice(before.index + before.length, start)) ? before : undefined;
-    const quote = q[1] ?? q[2] ?? q[3];
+    // A Markdown blockquote often includes the citation on its own line
+    // after the words. Keep the citation available when withholding the text.
+    const inside = q[3] && after && after.index < end && !q[3].includes('[[KJV:') ? after : undefined;
+    const adjacent = inside ?? (after && after.index >= end && after.index - end < 36 && gap.test(text.slice(end, after.index))
+      ? after : before && start - before.index - before.length < 36 && gap.test(text.slice(before.index + before.length, start)) ? before : undefined);
+    let quote = q[1] ?? q[2] ?? q[3];
+    if (inside) {
+      const prefix = text.slice(start, inside.index).replace(/^\s*>\s*/, '');
+      const suffix = text.slice(inside.index + inside.length, end);
+      if (gap.test(suffix)) quote = prefix;
+      else if (gap.test(prefix)) quote = suffix;
+      else {
+        issues.add('Check this block quotation and its reference in the reader.');
+        continue;
+      }
+    }
     if (!adjacent) {
       if (quote.trim().split(/\s+/).length >= 4) issues.add('Quotation without an adjacent reference. Check its source.');
       continue;
@@ -71,7 +84,7 @@ export function auditQuotes(text: string, read: ReadVerse) {
     if (passage && matchesKjv(quote, passage)) matched++;
     else {
       issues.add(`Could not verify the wording at ${adjacent.text}. Check the passage in the reader.`);
-      edits.push({ start, end, replacement: (q[3] ? '\n' : '') + '[unverified quotation withheld]' });
+      edits.push({ start, end, replacement: (q[3] ? '\n' : '') + '[unverified quotation withheld]' + (inside ? ' (' + inside.text + ')' : '') });
     }
   }
   for (const ref of refs) if (!ref.passage) issues.add(`${ref.text} was not found in the KJV.`);

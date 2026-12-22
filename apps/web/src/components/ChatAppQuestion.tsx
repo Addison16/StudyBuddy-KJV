@@ -60,7 +60,7 @@ export function ChatAppQuestion({ app, question, change, passage, read }: {
         </label>
         <p className="tiny quiet mt">This check runs on your device. Open each reference to compare the wording yourself.</p>
         {audit && <div role="status" className="small">
-          <p>{audit.matched} quoted phrases match adjacent KJV references. Check the interpretation yourself.</p>
+          <p>{audit.matched} {audit.matched === 1 ? 'quoted phrase matches' : 'quoted phrases match'} adjacent KJV references. Check the interpretation yourself.</p>
           {audit.warnings.map(w => <p key={w}>{w}</p>)}
         </div>}
         {reply.trim() && !refs.length && <p className="small">No references found. Look for a reference such as John 3:16.</p>}
