@@ -1,1 +1,5 @@
 *.pdf binary
+# Front matter and lesson blocks use LF delimiters.
+content/**/*.md text eol=lf
+# The local seminar index is verified byte for byte on every platform.
+packages/bible-data/hovind-seminars.json text eol=lf
