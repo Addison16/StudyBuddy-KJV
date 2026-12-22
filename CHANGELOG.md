@@ -4,6 +4,12 @@ Every release of Study Buddy KJV, newest first. The Docker image for each one is
 
 To update a running server: make a backup (Admin, Storage and backups), then run `docker compose pull && docker compose up -d`. The database upgrades itself when the new version starts.
 
+## 0.5.7
+
+- Explore 73 years of world population growth offline in **Bible families → Population → Compare with → UN annual data, 1950–2023**. Compare individual years and the 1.626% compound average with your Flood study. [Data and method](docs/history.md#population-after-the-flood)
+- Share the setup link from a phone and finish ChatGPT approval on a computer. Docker installations include an unsigned Windows x64 helper that opens the browser and handles the return. The Node.js option remains available.
+- Find the exact HTTPS return address in admin setup for sites with an approved OpenAI plan client. [Sign-in guide](docs/chatgpt.md)
+
 ## 0.5.6
 
 - Open **Ask → KJV · Standard** to choose Standard, Deep Study or Research with a connected model. Research adds a second review on the same service and may cost more.
