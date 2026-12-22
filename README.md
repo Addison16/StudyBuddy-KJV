@@ -171,6 +171,8 @@ All data lives in one Docker volume mounted at `/data`: the database, uploads, b
 
 ## AI help (optional)
 
+In **Ask** or a connected ChatGPT conversation, tap **KJV · Standard** to choose Standard, Deep Study or Research. Pick a perspective and compare commentaries, inspect the KJV verses behind an answer, or attach an excerpt from a book or a saved correction. Research adds a second call to the same model and can cost more. [How to use and test KJV study](docs/ai-study.md).
+
 AI help is **off by default**. An admin picks one of three modes under **Admin, AI**:
 
 | Mode | What happens |
@@ -194,7 +196,7 @@ Open **Your account → AI connections** to [connect your own eligible ChatGPT p
 
 ### Open a separate chat
 
-With AI help enabled, select a passage and tap **Ask**, or go to **Settings → AI help**. Choose **ChatGPT**, **Claude** or **Grok**. Preview the KJV question, tap **Copy prompt** and open the chat. Paste and send the question in your own account. You can bring the reply back to **Check a reply against the KJV**. It finds references locally so you can check the wording in the reader. It cannot verify a claim or quotation for you.
+With AI help enabled, select a passage and tap **Ask**, or go to **Settings → AI help**. Choose **ChatGPT**, **Claude** or **Grok**. Preview the KJV question, tap **Copy prompt** and open the chat. Paste and send the question in your own account. You can bring the reply back to **Check a reply against the KJV**. It checks recognizable quotations beside references on the device. Open the passage to check the interpretation.
 
 The chat opens separately. The link contains no question or notes. Only paste text you want the provider to see. To get answers inside the reader, choose a connected service in **Ask**. Hosted APIs and OpenRouter can charge separately. A local Ollama or LM Studio server reachable from the Study Buddy container can also answer directly. Never paste account passwords, session cookies or browser tokens.
 

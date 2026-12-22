@@ -2,7 +2,8 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { LoaderCircle, Send, Sparkles } from 'lucide-react';
-import { readerPath } from '@sb/shared';
+import { Evidence, StudyControls, useStudyOptions } from '../components/StudyControls';
+import { readerPath, type StudyReport } from '@sb/shared';
 import { chatApps, type ChatApp } from '../lib/chat-apps';
 import { ChatAppQuestion } from '../components/ChatAppQuestion';
 import { streamPost } from '../lib/api';
@@ -28,7 +29,7 @@ export function useAsk() {
     close: () => set({ open: false }) };
 }
 
-interface Msg { role: 'user' | 'assistant'; text: string; refs?: { text: string; ref: string | null; start?: number; valid: boolean; verse?: string }[]; status?: string; error?: string; busy?: boolean }
+interface Msg { report?: StudyReport; role: 'user' | 'assistant'; text: string; refs?: { text: string; ref: string | null; start?: number; valid: boolean; verse?: string }[]; status?: string; error?: string; busy?: boolean }
 
 export function AskPanel() {
   const ask = useAsk();
@@ -48,6 +49,7 @@ export function AskPanel() {
     : ask.ctx.mode === 'explain' && ask.ctx.ref ? `Help me understand ${ask.ctx.ref}.` : ''));
   const [chatId, setChatId] = useState<string>();
   const plan = usePlan();
+  const study = useStudyOptions();
   const provider = ai?.providers.find((p) => `provider-${p.id}` === target);
   const external = chatApps.find((c) => c.id === target);
   const pending = msgs.some((m) => m.busy);
@@ -64,6 +66,7 @@ export function AskPanel() {
     const text = input.trim();
     if (!text || !provider || pending) return;
     setInput('');
+    study.sent();
     abort.current?.abort();
     const ctl = new AbortController();
     abort.current = ctl;
@@ -72,11 +75,12 @@ export function AskPanel() {
     try {
       await streamPost(
         '/ai/chat',
-        { chatId, providerId: provider.id, message: text, mode: ask.ctx.mode ?? (ask.ctx.word ? 'word' : 'chat'), context: { ref: ask.ctx.ref, word: ask.ctx.word, answerId: ask.ctx.answerId } },
+        { chatId, study: study.payload, providerId: provider.id, message: text, mode: ask.ctx.mode ?? (ask.ctx.word ? 'word' : 'chat'), context: { ref: ask.ctx.ref, word: ask.ctx.word, answerId: ask.ctx.answerId } },
         (event, data) => {
           if (event === 'start') setChatId(data.chatId);
           else if (event === 'text') update((m) => ({ ...m, text: m.text + data.d, status: undefined }));
           else if (event === 'status') update((m) => ({ ...m, status: data.message }));
+          else if (event === 'study') update((m) => ({ ...m, report: data.report }));
           else if (event === 'refs') update((m) => ({ ...m, refs: data.refs }));
           else if (event === 'error') update((m) => ({ ...m, error: data.message, busy: false }));
           else if (event === 'done') update((m) => ({ ...m, busy: false, status: undefined }));
@@ -101,6 +105,7 @@ export function AskPanel() {
           <span>Where do you want the reply?</span>
           <select className="select" value={target} disabled={pending} onChange={(e) => {
             if (e.target.value === 'plan') return ask.open({ ...ask.ctx, prompt: input, app: 'plan' });
+            study.clear();
             setTarget(e.target.value);
             // Never send one service the previous service's chat history.
             setChatId(undefined);
@@ -120,6 +125,7 @@ export function AskPanel() {
           read={(verse) => { ask.close(); navigate(readerPath(verse)); }} />}
         {provider && (
         <>
+          <StudyControls key={target} options={study} busy={pending} passage={ask.ctx.ref} provider={provider.label} question={input} />
           {ask.ctx.ref && <p className="tiny quiet">Reading {ask.ctx.ref}. The passage goes with your question.</p>}
           <div className="chat" aria-live="polite">
             {msgs.length === 0 && (
@@ -139,6 +145,7 @@ export function AskPanel() {
                     </div>
                   )}
                   {m.error && <div className="error-box">{m.error}</div>}
+                  <Evidence report={m.report} read={id => { ask.close(); navigate(readerPath(id)); }} />
                   {!!m.refs?.length && (
                     <div className="chips" aria-label="Verses in this reply">
                       {m.refs.map((r) =>
@@ -160,7 +167,7 @@ export function AskPanel() {
             <div ref={endRef} />
           </div>
           <form
-            className="row mt"
+            className="row mt ask-composer"
             style={{ position: 'sticky', bottom: 0, background: 'var(--raised)', paddingTop: 8 }}
             onSubmit={(e) => {
               e.preventDefault();

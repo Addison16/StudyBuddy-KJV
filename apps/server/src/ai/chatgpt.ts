@@ -29,7 +29,7 @@ export async function planModels(access: string) {
   return { models };
 }
 
-const instructions = [
+const planRules = [
   'You are the study helper inside Study Buddy KJV. Answer in clear, concise language.',
   'For Scripture use the King James Bible. Quote only text supplied with the question. Otherwise cite references in full, such as John 3:16, and label paraphrases.',
   'Distinguish the passage from interpretation and historical claims. Explain differing views fairly when relevant.',
@@ -37,23 +37,25 @@ const instructions = [
 ].join(' ');
 
 export async function planChat(access: string, model: string, history: ChatTurn[], context: string,
-  handlers: StreamHandlers, signal: AbortSignal): Promise<GatewayResult> {
+  handlers: StreamHandlers, signal: AbortSignal, study: string): Promise<GatewayResult> {
   // No inherited API key, project or proxy base URL. Never retry as a billed API request.
   const client = new OpenAI({ apiKey: access, baseURL: resource, organization: null, project: null,
     maxRetries: 0, timeout: 120_000, fetch: (url, options) => fetch(url, { ...options, redirect: 'error' }) });
   let text = '';
+  let refused = false;
   try {
     const input = history.map(({ role, content }, i) => ({
       role, content: i === history.length - 1 && context ? context + '\n\n' + content : content,
     }));
-    const stream = await client.responses.create({ model, instructions, input, store: false, stream: true }, { signal });
+    const stream = await client.responses.create({ model, instructions: planRules + "\n" + study, input, store: false, stream: true }, { signal });
     for await (const event of stream) {
       if (event.type === 'response.output_text.delta' || event.type === 'response.refusal.delta') {
+        if (event.type === 'response.refusal.delta') refused = true;
         text += event.delta;
         handlers.text(event.delta);
       } else if (event.type === 'response.completed') {
         const usage = event.response.usage;
-        return { text, stop: text ? 'done' : 'refused', tokensIn: usage?.input_tokens ?? 0,
+        return { text, stop: text && !refused ? 'done' : 'refused', tokensIn: usage?.input_tokens ?? 0,
           tokensOut: usage?.output_tokens ?? 0, toolsUsed: [] };
       } else if (event.type === 'response.failed' || event.type === 'response.incomplete') {
         throw planError(undefined, event.response.error?.code);

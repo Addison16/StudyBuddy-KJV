@@ -308,3 +308,51 @@ it('honors admin policy, HTTPS and the local callback boundary', async () => {
   expect((await request('/chatgpt')).statusCode).toBe(403);
   expect(upstream).not.toHaveBeenCalled();
 });
+
+it('runs a second pass on the selected plan, reports it in history and keeps the raw attachment out of storage', async () => {
+  const account = await connect();
+  const attachment = { title: 'Local book', location: 'page 3', text: random() };
+  const result = await request('/chat', {
+    chatgptAccount: account, model: 'test', message: 'What is faith?',
+    study: { depth: 'research', lens: 'dispensational', attachments: [attachment] },
+  });
+  expect(result.body).toContain('event: study');
+  expect(result.body).toContain('"reviewed":true');
+  expect(result.body.match(/Read John 3:16/g)).toHaveLength(1);
+  expect(inputs).toHaveLength(2);
+  expect(inputs[0].instructions).toContain('dispensational');
+  expect(inputs[1].instructions).toContain('Independently check');
+  expect(JSON.stringify(inputs[0].input)).toContain('Hebrews 11:1');
+  expect(JSON.stringify(inputs[1].input)).toContain(attachment.text);
+  const [chat] = (await request('/chats?account=' + account)).json().chats;
+  const history = await request('/chats/' + chat.id);
+  expect(history.body).not.toContain(attachment.text);
+  expect(history.json().messages[1].meta.report.reviewed).toBe(true);
+  await request('/chat', { chatgptAccount: account, chatId: chat.id, model: 'test', message: 'What is sin?' });
+  expect(inputs).toHaveLength(3);
+  expect(JSON.stringify(inputs[2])).not.toContain(attachment.text);
+});
+
+it('preloads local Ollama without tool calls and never streams or saves an unchecked draft', async () => {
+  const { createProvider } = await import('../src/ai/providers');
+  const row = await createProvider({ scope:'user', userId:'reader', model:'local', kind:'ollama', test:false });
+  const replies = ['Draft only. Read John 3:16.', '[[KJV:John 11:35]] “Wrong wording” (John 3:16)'];
+  for (const text of replies) upstream.mockImplementationOnce(async (_, init) => {
+    inputs.push(JSON.parse(String(init?.body)));
+    const chunk = { choices: [{ index: 0, delta: { content: text }, finish_reason: 'stop' }] };
+    return new Response('data: ' + JSON.stringify(chunk) + '\n\ndata: [DONE]\n\n', { headers: {'content-type':'text/event-stream'} });
+  });
+  const res = await request('/chat', { providerId: row.id, message: 'What is faith?', study: { depth: 'research' } });
+  expect(inputs).toHaveLength(2);
+  expect(inputs[0].tools).toBeUndefined();
+  expect(JSON.stringify(inputs[0].messages)).toContain('Now faith is the substance');
+  expect(JSON.stringify(inputs[1].messages)).toContain('For God so loved');
+  expect(res.body).toContain('Jesus wept.');
+  expect(res.body).toContain('withheld');
+  expect(res.body).not.toContain('Wrong wording');
+  expect(res.body).not.toContain('Draft only');
+  const [chat] = (await request('/chats')).json().chats;
+  const history = await request('/chats/' + chat.id);
+  expect(history.body).not.toContain('Wrong wording');
+  expect(history.body).not.toContain('Draft only');
+});

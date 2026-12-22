@@ -15,3 +15,4 @@ export * from './places';
 export * from './picture';
 export * from './export';
 export * from './timeline';
+export * from './study';

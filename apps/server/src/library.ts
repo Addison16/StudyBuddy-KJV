@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import {
   BOOKS, bookByNumber, formatPassage, parseRef, vBook, vChapter, vid, vVerse, verseText,
-  type AnswerDoc, type BiblePack, type NotesSource, type Passage, type StrongsEntry, type StudyDoc, type TemplateDoc,
+  type AnswerDoc, type BiblePack, type DictBook, type NotesSource, type Passage, type StrongsEntry, type StudyDoc, type TemplateDoc,
 } from '@sb/shared';
 import { config } from './config';
 
@@ -37,6 +37,7 @@ let pack: BiblePack;
 let plain: Map<number, string>;
 let strongs: Record<string, StrongsEntry> | null = null;
 let related: Record<string, number[][]> | null = null;
+let topics: Map<string, Passage[]> | undefined;
 let usage: Map<string, number[]> | null = null;
 let content: Content;
 const handouts = new Map<string, string>();
@@ -114,6 +115,32 @@ export const library = {
   content: () => content,
   studyHandout: (id: string) => handouts.get(id),
   verse: (id: number) => plain.get(id),
+  verses: () => plain.entries(),
+  topic(key: string) {
+    if (!topics) {
+      topics = new Map();
+      const file = 'dict/torrey.json.gz';
+      if (existsSync(join(config.libraryDir, file))) {
+        const dict: DictBook = readGz(file);
+        for (const article of dict.articles) {
+          const refs = new Map<number, Passage>();
+          for (const line of article.b) for (const run of line) {
+            if (typeof run !== 'string' && run[0] === 3 && refs.size < 4) {
+              refs.set(run[2], { start: run[2], end: run[3] });
+            }
+          }
+          topics.set(article.h.toLowerCase(), [...refs.values()]);
+        }
+      }
+    }
+    return topics.get(key) ?? [];
+  },
+  wordNumber(id: number, word: string) {
+    const verse = pack.text[bookByNumber(vBook(id))!.id][vChapter(id) - 1].v[vVerse(id) - 1];
+    for (const token of verse.t) {
+      if (typeof token !== 'string' && token[1] && token[0].trim().toLowerCase() === word.trim().toLowerCase()) return token[1];
+    }
+  },
   passage(p: Passage, limit = 400): { id: number; ref: string; text: string }[] {
     const out: { id: number; ref: string; text: string }[] = [];
     for (let b = vBook(p.start); b <= vBook(p.end); b++) {

@@ -62,7 +62,7 @@ The following conversation features are for ChatGPT.
 
 ## Privacy and server setup
 
-OpenAI receives the question, recent turns of the selected conversation, study instructions and any attached passage, word or practice question. The plan path excludes personal notes and imported commentary. Check anything you type or paste. Study Buddy stores new conversations in its database. Signing in does not import your existing ChatGPT chats, memories or files.
+OpenAI receives the question, recent turns of the selected conversation, study instructions and relevant KJV passages, selected study resources, words or practice questions. Personal notebook entries and private Reference imports stay excluded. You can explicitly attach an excerpt or correction from the separate [study controls](ai-study.md). Research makes a second request to the same model with the draft and evidence. Check anything you type or paste. Study Buddy stores new conversations in its database. Signing in does not import your existing ChatGPT chats, memories or files.
 
 Use a persistent data volume. Keep your server secrets and backups private. Configure `PUBLIC_URL` to match the HTTPS origin you use if a reverse proxy terminates TLS. Allow outbound HTTPS to `auth.openai.com` and `api.openai.com`, and allow the proxy to stream responses without buffering. The client sends no password, access token or refresh token to the helper. Each account’s encrypted credentials and registration remain on the Study Buddy server.
 

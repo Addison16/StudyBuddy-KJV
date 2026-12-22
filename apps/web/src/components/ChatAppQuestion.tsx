@@ -1,7 +1,8 @@
 import { useMemo, useRef, useState } from 'react';
 import { Check, Copy, ExternalLink } from 'lucide-react';
 import { type ChatApp, replyRefs, studyPrompt } from '../lib/chat-apps';
-import { bibleNow, passageVerses } from '../lib/library';
+import { auditQuotes } from '@sb/shared';
+import { bibleNow, passageVerses, verseTextOf } from '../lib/library';
 
 export function ChatAppQuestion({ app, question, change, passage, read }: {
   app: ChatApp; question: string; change: (v: string) => void; passage?: string; read: (verse: number) => void;
@@ -13,6 +14,7 @@ export function ChatAppQuestion({ app, question, change, passage, read }: {
   const bible = bibleNow();
   const prompt = useMemo(() => studyPrompt(question, passage,
     bible ? (range, max) => passageVerses(bible, range, max) : undefined), [question, passage, bible]);
+  const audit = useMemo(() => bible && reply.trim() ? auditQuotes(reply, id => verseTextOf(bible, id)) : null, [bible, reply]);
   const refs = useMemo(() => replyRefs(reply), [reply]);
 
   async function copy() {
@@ -57,6 +59,10 @@ export function ChatAppQuestion({ app, question, change, passage, read }: {
           <textarea className="textarea" rows={4} maxLength={30000} value={reply} onChange={(e) => setReply(e.target.value)} />
         </label>
         <p className="tiny quiet mt">This check runs on your device. Open each reference to compare the wording yourself.</p>
+        {audit && <div role="status" className="small">
+          <p>{audit.matched} {audit.matched === 1 ? 'quoted phrase matches' : 'quoted phrases match'} adjacent KJV references. Check the interpretation yourself.</p>
+          {audit.warnings.map(w => <p key={w}>{w}</p>)}
+        </div>}
         {reply.trim() && !refs.length && <p className="small">No references found. Look for a reference such as John 3:16.</p>}
         <div className="chips mt" aria-label="References to review">
           {refs.map(({ text, passage: p }) => p

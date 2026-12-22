@@ -3,11 +3,12 @@ import { planChat, planError, planModels } from '../ai/chatgpt';
 import { openRouterRoutes } from '../ai/openrouter';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { formatPassage, newId, parseRef } from '@sb/shared';
+import { newId } from '@sb/shared';
 import { requireAdmin, requireUser } from '../auth';
 import { all, one, run } from '../db';
-import { library } from '../library';
-import { runChat } from '../ai/gateway';
+import { retrieve } from '../ai/retrieval';
+import { answerStudy, studySchema } from '../ai/study';
+import { MODE_HINTS, runChat } from '../ai/gateway';
 import { checkReferences } from '../ai/tools';
 import {
   aiStatusFor, createProvider, listModels, pickProvider, publicProvider, recordUsage, resolve, usageToday, type ProviderRow,
@@ -131,6 +132,7 @@ export async function aiRoutes(app: FastifyInstance) {
     const body = parse(
       z.object({
         chatId: z.string().optional(),
+        study: studySchema.optional(),
         providerId: z.string().optional(),
         chatgptAccount: z.string().trim().min(1).max(80).optional(),
         model: z.string().max(200).optional(),
@@ -160,21 +162,10 @@ export async function aiRoutes(app: FastifyInstance) {
     const model = body.model || (provider ? provider.row.default_model || s.defaultModel : undefined);
     if (!model) throw new HttpError(400, 'no_model', 'Choose a model for this AI connection in Settings.');
 
-    // Context: the passage on screen, the tapped word, or the answer being practised.
-    const ctxLines: string[] = [];
-    if (body.context.ref) {
-      const p = parseRef(body.context.ref);
-      if (p) {
-        const pt = library.passageText(formatPassage(p), 40);
-        if (pt) ctxLines.push(`The person is reading ${pt.ref}:\n${pt.text}`);
-      }
-    }
-    if (body.context.word) ctxLines.push(`They tapped the word "${body.context.word.text}"${body.context.word.strongs ? ` (Strong's ${body.context.word.strongs})` : ''}.`);
-    if (body.context.answerId) {
-      const a = library.content().answers.find((x) => x.id === body.context.answerId);
-      if (a) ctxLines.push(`The question being practised: "${a.question}" (answer id ${a.id}).`);
-    }
-
+    const { attachments, ...settings } = body.study ?? studySchema.parse({});
+    const ctx = { userId: u.id, allowNotes: !!body.context.includeNotes || body.mode === 'notes' };
+    // Only the user's explicit selections reach the prompt. Never persist the
+    // uploaded excerpt, a local correction or a hidden review draft as context.
     // Conversation history
     let chatId = body.chatId;
     if (chatId && !one('SELECT 1 FROM ai_chats WHERE id=? AND user_id=? AND chatgpt_id IS ?', chatId, u.id, account ?? null)) {
@@ -197,33 +188,35 @@ export async function aiRoutes(app: FastifyInstance) {
     });
     const send = (event: string, data: unknown) => res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
     const cancel = new AbortController();
-    if (account) res.on('close', () => cancel.abort());
+    res.on('close', () => cancel.abort());
     send('start', { chatId, model, provider: provider?.row.label ?? 'ChatGPT' });
     try {
       const history = [...prior, { role: 'user' as const, content: body.message }];
-      const context = ctxLines.join('\n\n');
-      const handlers = { text: (d: string) => send('text', { d }), status: (message: string) => send('status', { message }) };
-      const result = access ? await planChat(access, model, history, context, handlers, cancel.signal) : await runChat({
-        provider: provider!,
-        model, history, context,
-        mode: body.mode,
-        ctx: { userId: u.id, allowNotes: !!body.context.includeNotes || body.mode === 'notes' },
-        handlers,
-      });
-      let text = result.text.trim();
-      if (result.stop === 'refused' && !text) {
-        text = 'The AI service declined to answer this one. Try asking in a different way, or look the passage up in the reader and its study panel.';
-        send('text', { d: text });
-      }
-      if (result.stop === 'cut_off') send('status', { message: 'The reply was cut short because it reached its length limit.' });
+      const status = (message: string) => send('status', { message });
+      const handlers = { text: () => {}, status };
+      const lastQuestion = prior.findLast(m => m.role === 'user')?.content;
+      const { context, report } = await retrieve(body.message, body.context, settings, ctx, attachments, lastQuestion);
+      cancel.signal.throwIfAborted();
+      const result = await answerStudy(context, report, (instructions, evidence, review) =>
+        access ? planChat(access, model, history, evidence + '\n\nQuestion:', handlers, cancel.signal,
+          instructions + '\n' + (MODE_HINTS[body.mode] ?? '')) :
+          runChat({ provider: provider!, model, history, context: evidence, mode: body.mode,
+            ctx, handlers, instructions, review, signal: cancel.signal }),
+        status, cancel.signal);
+      const text = result.text || (result.stop === 'refused'
+        ? 'The AI service declined to answer this one. Try asking in a different way, or look the passage up in the reader and its study panel.'
+        : 'The AI service did not return an answer. Try a shorter question.');
+      send('text', { d: text });
+      send('study', { report });
       const refs = checkReferences(text);
       send('refs', { refs });
       const messageId = newId();
-      run('INSERT INTO ai_messages(id, chat_id, role, content, meta, created_at) VALUES(?, ?, ?, ?, ?, ?)', messageId, chatId, 'assistant', text, JSON.stringify({ refs, model, stop: result.stop, tools: result.toolsUsed }), now());
+      run('INSERT INTO ai_messages(id, chat_id, role, content, meta, created_at) VALUES(?, ?, ?, ?, ?, ?)', messageId, chatId, 'assistant', text, JSON.stringify({ refs, report, model, stop: result.stop, tools: result.toolsUsed }), now());
       run('UPDATE ai_chats SET updated_at = ? WHERE id = ?', now(), chatId);
       if (provider) recordUsage(u.id, provider.shared, result.tokensIn, result.tokensOut);
       send('done', { chatId, messageId, stop: result.stop });
     } catch (e) {
+      if (cancel.signal.aborted) return;
       if (account) {
         const error = e instanceof HttpError ? e : planError();
         if (access && error.code === 'chatgpt_reconnect') rejectPlanAccess(u.id, account, access);
