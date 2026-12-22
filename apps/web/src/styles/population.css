@@ -36,6 +36,9 @@
 .pop-study table { border-collapse: collapse; width: 100%; margin-bottom: 14px; text-align: right; }
 .pop-study th:first-child { text-align: left; }
 .pop-study th, .pop-study td { padding: 8px 4px; border-bottom: 1px solid var(--line); }
+@media (max-width: 380px) {
+  .pop-years label { flex-basis: 100%; }
+}
 @media (max-width: 560px) {
   .pop-panel { padding: 12px 9px; }
   .pop-title select { min-height: 40px; padding: 6px; }
@@ -45,6 +48,7 @@
   .pop-graph figcaption div:first-child { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; gap: 6px; align-items: baseline; }
   .pop-graph figcaption strong { font-size: 14px; }
   .pop-study table { font-size: 12px; }
+  .pop-study tbody th, .pop-study td:last-child { white-space: nowrap; }
   .pop-study th, .pop-study td { padding-inline: 2px; }
   .pop-study .btn.small { font-size: 13px; padding-inline: 8px; }
 }

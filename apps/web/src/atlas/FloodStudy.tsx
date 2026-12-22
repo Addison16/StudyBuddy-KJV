@@ -121,12 +121,12 @@ export default function FloodStudy() {
 
   return <article className="pop-study">
     <h2>Three families after the Flood</h2>
-    <p>Genesis traces the nations to Shem, Ham and Japheth. How fast would their families have to grow to reach {count(target)} people?</p>
+    <p>Genesis traces the nations to Shem, Ham and Japheth. How fast would their families have to grow to reach the UN’s July 2026 projection of {count(target)} people?</p>
     <div className="pop-controls">
       <label>Starting group
         <select className="select" value={start} onChange={e => setStart(e.target.value === '6' ? 6 : 8)}>
           <option value="6">6 · Three couples</option>
-          <option value="8">8 · Everyone on the ark</option>
+          <option value="8">8 · Include Noah and his wife</option>
         </select>
       </label>
       <label>Compare with
@@ -179,7 +179,7 @@ export default function FloodStudy() {
       <summary>Work out the annual rate</summary>
       <p>Divide the target by the starting count. Raise that ratio to the power of 1 divided by {number(years)}. Subtract one and multiply by 100 for a percentage.</p>
       <p className="pop-equation">[({number(target)} ÷ {start})<sup>1/{number(years)}</sup> − 1] × 100 ≈ {percent(required)}</p>
-      <p>Net growth counts births after subtracting deaths. At this rate each 30 years would multiply the population by {Math.exp(30 * Math.log1p(required)).toFixed(3)}. A constant average leaves out differences in age, fertility, disease and survival across generations.</p>
+      <p>Net growth counts births after subtracting deaths. With steady growth, every 30 years the population would multiply by {Math.exp(30 * Math.log1p(required)).toFixed(3)}. A constant average leaves out differences in age, fertility, disease and survival across generations.</p>
       <p>The target is the UN’s projection for July 1, 2026. The annual comparison divides {number(target)} by the July 1, 2025 projection of {number(world2025)} and subtracts one. Today’s date follows your device. Both reference totals stay fixed.</p>
       <p><Source href={worldSource}>UN World Population Prospects 2024</Source></p>
     </details>

@@ -87,7 +87,12 @@ try {
       // Choose the theme in Settings, as a reader would. That saves it to the account, so the app keeps it
       // on every page below; a theme written only to localStorage is replaced by the account's saved one.
       await page.goto(BASE + '/settings');
+      // The palette changes before IndexedDB finishes writing. A navigation at
+      // that instant can abort the write and restore the old theme on reload.
+      const saved = page.waitForResponse(res => res.url().endsWith('/sync/push') && res.ok() &&
+        res.request().postDataJSON().changes.some(c => c.collection === 'prefs' && c.data?.theme === theme));
       await page.click(`[aria-label="Theme"] button:has-text("${theme[0].toUpperCase() + theme.slice(1)}")`);
+      await saved;
       await page.waitForFunction((t) => document.documentElement.dataset.theme === t, theme);
       for (const pg of PAGES) {
         await page.evaluate(() => {
