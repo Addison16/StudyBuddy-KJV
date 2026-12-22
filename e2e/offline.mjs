@@ -113,6 +113,10 @@ try {
   await step('family and document indexes open offline on first use', async () => {
     await go('/timeline?view=family&person=682');
     await page.waitForSelector('.kin-root:has-text("Jacob")');
+    await go('/timeline?view=family&line=population');
+    await page.waitForSelector('.pop-totals:has-text("0.469%")');
+    await page.getByLabel('Starting group').selectOption('8');
+    await page.waitForSelector('.pop-totals:has-text("0.462%")');
     await go('/timeline?view=documents&q=Nebuchadnezzar');
     await page.waitForSelector('a[href*="/art/collection/search/321524"]');
   });

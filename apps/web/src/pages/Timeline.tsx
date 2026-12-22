@@ -15,7 +15,7 @@ import Chart from '../atlas/Chart';
 import Panorama from '../atlas/Panorama';
 import '../styles/history.css';
 
-const Family = lazy(() => import('../atlas/Family'));
+const Family = lazy(() => import('../atlas/FamilyView'));
 const eras: [number, string][] = [
   [-4004, 'Creation and the early world'], [-2348, 'After the Flood'], [-1921, 'Patriarchs and Egypt'],
   [-1491, 'Exodus and the judges'], [-1095, 'Kings and kingdoms'], [-700, 'Exile and return'],
@@ -155,6 +155,7 @@ function TimelineView() {
         <p className="atlas-hint">Slide through history or choose a milestone. Tap a band to explore a life or kingdom. Bible dates follow Ussher.</p>
         <Chart events={timeline.events} today={today} focus={focus} />
         <Link className="history-family-link" to="/timeline?view=family&line=life">Who lived at the same time? · Adam to Joseph <ChevronRight size={16} aria-hidden /></Link>
+        <Link className="history-family-link" to="/timeline?view=family&line=population">Three families after the Flood · Explore population growth <ChevronRight size={16} aria-hidden /></Link>
       </> : null}
       {view === 'bible' && <>
         <nav className="history-tabs" aria-label="Bible chronology">

@@ -336,6 +336,7 @@ export function StudyPage() {
         </div>
       )}
       {study.summary && <div className="mt"><Prose text={study.summary} /></div>}
+      {id === 'genesis' && <Link className="btn mt" to="/timeline?view=family&line=population">Explore population after the Flood <ArrowRight aria-hidden /></Link>}
       <section className="section">
         <h2>Sessions</h2>
         {study.sessions.length === 0 && <Empty title="No sessions yet" />}

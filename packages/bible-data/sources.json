@@ -221,7 +221,7 @@
       "id": "timeline-ussher",
       "file": "ussher-annals.txt",
       "url": "https://archive.org/download/AnnalsOfTheWorld/Annals_djvu.txt",
-      "sha256": "00689484feb007117bd45137d70d1eae16080bb3bf61b789e9c24ae5af01c07f",
+      "sha256": "6def1aa32497891283f9e38afdab5d67da376f68d5c40707b5797eabe155e11d",
       "license": "Public domain (James Ussher died 1656; the file is marked 'This work is in the Public Domain. Copy Freely'). Only the dates are used; none of its wording is shipped.",
       "credit": "James Ussher, The Annals of the World (London: E. Tyler, 1658), the English edition of Annales Veteris Testamenti (1650). Text from archive.org (AnnalsOfTheWorld)."
     },
@@ -413,8 +413,8 @@
       "id": "tr-web",
       "file": "engwebp_usfm.zip",
       "url": "https://ebible.org/Scriptures/engwebp_usfm.zip",
-      "sha256": "97241a139e4ef0f0e8e544b28eb56e2cf2f3ccfdb7f40856851eb333e5065c1a",
-      "contentSha256": "8a0fac36d23fb699126b0a0feaebf78892ba2bbf9c5f26a17149274c3ea192b7",
+      "sha256": "806602a6d4946fadfe2977e29a2c39d1e89dedfbdd259a61c99cfe245540da45",
+      "contentSha256": "428d02d6b7767c72dda01393881ce7075eaff46d616f99759bb01400fbe1d101",
       "contentMatch": "\\.usfm$",
       "license": "Public domain",
       "credit": "World English Bible (WEB), the edition without the Apocrypha. Edited by Michael Paul Johnson and volunteers; eBible.org (engwebp). “World English Bible” is a trademark of eBible.org; the text is not changed here."

@@ -13,6 +13,12 @@ Open **Home → Bible timeline**. Start with **Jesus** to see the world of the G
 - **Families** follows people through their parents, spouses and children. Search by name or alias. When names repeat, use the verse beside each match to tell people apart. Choose a relative and use Back to retrace a branch.
 - **Documents** opens 87 highlights. Choose **All 520** to include 433 more museum objects. Tap a collection to see only those records, then search or narrow the dates within it. **Clear filters** resets the selection. **Compare** opens ten studies pairing KJV passages with historical sources.
 
+## Population after the Flood
+
+Open **Timeline → Families → Population** or follow the link in the Genesis study. Read Genesis 7:13, 9:18–19 and 10:32 alongside 1 Peter 3:20. Start with the three sons and their wives or include Noah and his wife. The 4,500-year example counts back from your local date. Choose **Ussher** to start in 2348 BC, the year his chronology assigns to leaving the ark. The calendar goes straight from 1 BC to AD 1.
+
+Slide across the chart to compare years. The solid line grows steadily to the [UN’s July 2026 world projection](https://population.un.org/dataportal/data/indicators/49/locations/900/start/2025/end/2026/table/pivotbyvariant?df=40580d19-85eb-4c39-ba86-2ca37b89d818). The target stays fixed as the date changes. Compare the 2025–26 rate, choose a rate, or trace the midpoints of [historical ranges compiled by the U.S. Census Bureau](https://www.census.gov/data/tables/time-series/demo/international-programs/historical-est-worldpop.html). Where does the steady line fall in AD 1? Different paths can reach the same total, so the calculation alone cannot date the Flood or verify a historical population. The graph, references and figures work offline. Opening the external sources needs a connection.
+
 ## Explore a collection
 
 <img src="screenshots/phone-documents.jpg" width="300" alt="The Documents timeline with five collections and date filters">

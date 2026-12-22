@@ -1,0 +1,54 @@
+.family-space .history-tabs { flex-wrap: wrap; }
+.family-space .history-tabs a { flex-basis: 78px; }
+
+.pop-study { font-variant-numeric: tabular-nums; }
+.pop-controls, .pop-years, .pop-title { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.pop-controls label, .pop-years label { font-size: 14px; font-weight: 600; flex: 1 1 200px; }
+.pop-controls .pop-wide { flex-basis: 100%; }
+.pop-controls select { display: block; margin-top: 5px; }
+.pop-years { gap: 6px; margin-top: 15px; }
+.pop-years label { flex-basis: 98px; }
+.pop-years button[aria-pressed="true"] { background: var(--tint); color: var(--accent); border-color: var(--accent); }
+.pop-study input[type="range"] { display: block; width: 100%; margin: 0; height: 36px; accent-color: var(--accent); cursor: pointer; }
+.pop-panel { background: var(--raised); border: 1px solid var(--line); border-radius: 16px; padding: 14px 18px; margin: 6px 0 16px; }
+.pop-title { justify-content: space-between; }
+.pop-title h3 { font: 600 clamp(18px, 3vw, 23px) var(--serif); margin: 0; }
+.pop-title select { width: auto; }
+.pop-totals, .pop-graph figcaption { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+.pop-totals { margin: 14px 0 6px; padding: 12px; background: var(--tint); border-radius: 10px; }
+.pop-totals div, .pop-graph figcaption div { display: flex; flex-direction: column; gap: 3px; font-size: 13px; }
+.pop-totals strong { font-size: clamp(16px, 3vw, 22px); line-height: 1.25; }
+.pop-totals div:first-child strong { color: var(--accent); }
+.pop-graph { margin: 0; }
+.pop-graph svg { display: block; width: 100%; height: 255px; touch-action: pan-y; color: var(--quiet); cursor: crosshair; }
+.pop-graph text { font-size: 11px; fill: currentColor; }
+.pop-graph polyline { fill: none; stroke-width: 3; stroke-linecap: round; }
+.pop-graph circle { stroke: var(--raised); stroke-width: 1.4; }
+.pop-graph .pop-a { color: var(--accent); }
+.pop-graph .pop-b { fill: var(--ok); color: var(--ok); }
+.pop-scrub { margin-inline: 45px 24px; }
+.pop-graph figcaption { margin: 5px 0 10px; }
+.pop-graph figcaption strong { font-size: 16px; }
+.pop-key::before { content: ''; display: inline-block; border-top: 3px solid var(--accent); width: 18px; margin: 0 6px 3px 0; }
+.pop-key.alt::before { border-top: 3px dashed var(--ok); }
+.pop-graph p { margin-bottom: 0; }
+.pop-equation { font-weight: 600; }
+.pop-study table { border-collapse: collapse; width: 100%; margin-bottom: 14px; text-align: right; }
+.pop-study th:first-child { text-align: left; }
+.pop-study th, .pop-study td { padding: 8px 4px; border-bottom: 1px solid var(--line); }
+@media (max-width: 380px) {
+  .pop-years label { flex-basis: 100%; }
+}
+@media (max-width: 560px) {
+  .pop-panel { padding: 12px 9px; }
+  .pop-title select { min-height: 40px; padding: 6px; }
+  .pop-totals { padding: 9px 6px; }
+  .pop-totals div { justify-content: space-between; font-size: 12px; }
+  .pop-graph figcaption { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pop-graph figcaption div:first-child { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; gap: 6px; align-items: baseline; }
+  .pop-graph figcaption strong { font-size: 14px; }
+  .pop-study table { font-size: 12px; }
+  .pop-study tbody th, .pop-study td:last-child { white-space: nowrap; }
+  .pop-study th, .pop-study td { padding-inline: 2px; }
+  .pop-study .btn.small { font-size: 13px; padding-inline: 8px; }
+}

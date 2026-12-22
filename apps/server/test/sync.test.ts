@@ -41,6 +41,7 @@ describe.skipIf(!existsSync(library))('sync', () => {
 
   afterAll(async () => {
     await app?.close();
+    (await import('../src/db')).closeDb();
     rmSync(dataDir, { recursive: true, force: true });
   });
 

@@ -45,6 +45,7 @@ describe.skipIf(!existsSync(library))('optional email', () => {
   });
   afterAll(async () => {
     await app?.close();
+    (await import('../src/db')).closeDb();
     rmSync(dataDir, { recursive: true, force: true });
   });
 
