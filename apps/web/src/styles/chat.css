@@ -37,11 +37,12 @@
 .chat-preferences .switch { margin-left:auto; }
 .plan-settings .plan-login { width:100%; padding:10px; }
 .plan-settings p,.ai-connect p,.ai-chats p { margin-block:0; }
-.plan-settings details > .plan-login + p { margin-top:12px; }
 .plan-settings .plan-login::-webkit-details-marker { display:none; }
 .plan-settings details[open] > summary svg { transform:rotate(90deg); }
 .plan-settings .plan-steps .btn { display:flex; }
 .plan-settings .plan-steps code { margin-block:6px; }
+.plan-setup { overflow-wrap:anywhere; }
+.plan-setup > details { border-top:1px solid var(--line); }
 .plan-login { background:#161616; color:white; border:1px solid #888; }
 .plan-login:hover { background:#303030; color:white; }
 .plan-steps { padding-left:22px; }

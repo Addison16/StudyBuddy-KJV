@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { ChevronRight, Copy, Laptop, MessageCircle, RotateCcw } from 'lucide-react';
 import { post } from '../lib/api';
+import { useSession } from '../lib/session';
 import { manage, usePlan, usageUrl, type Account } from '../lib/plan';
 import { useAsk } from '../pages/Ask';
 import { toast } from './ui';
@@ -34,8 +35,12 @@ export function ChatPreferences() {
 
 function ComputerSetup() {
   const { reload, pending, active } = usePlan();
+  const { me } = useSession();
   const [waiting, setWaiting] = useState(false);
   const [copy, setCopy] = useState('');
+  const phone = /Android|iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+  const windows = !phone && import.meta.env.VITE_WINDOWS_HELPER === 'true' && /Windows/.test(navigator.userAgent);
   useEffect(() => {
     if (!waiting || active) return;
     const timer = window.setInterval(() => { if (!document.hidden) reload(); }, 5000);
@@ -43,30 +48,64 @@ function ComputerSetup() {
     return () => { window.clearInterval(timer); window.clearTimeout(stop); };
   }, [waiting, active, reload]);
   const link = location.origin + manage;
+  const callback = location.origin + '/api/v1/ai/chatgpt/callback';
   // Only include ordinary HTTPS hostnames in copyable shell commands.
   const command = 'node study-buddy-connect.mjs' + (/^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(location.origin) ? ' ' + location.origin : '');
-  async function copyText(value: string) {
-    try { await navigator.clipboard.writeText(value); toast(value === link ? 'Setup link copied.' : 'Command copied.'); }
+  async function copyText(value: string, label: string) {
+    try { await navigator.clipboard.writeText(value); setCopy(''); toast(label + ' copied.'); }
     catch { setCopy(value); }
   }
+  function copyButton(value: string, label: string) {
+    return <>
+      <button className="btn small" onClick={() => void copyText(value, label)}><Copy aria-hidden />Copy {label.toLowerCase()}</button>
+      {copy === value && <input className="input" aria-label={label} value={value} readOnly onFocus={e => e.target.select()} />}
+    </>;
+  }
+  async function share() {
+    try { await navigator.share({ title: 'Study Buddy · Connect ChatGPT', url: link }); }
+    catch (error) { if ((error as Error).name !== 'AbortError') setCopy(link); }
+  }
+  const manual = <ol className="plan-steps small">
+    <li><a href="/study-buddy-connect.mjs" download="study-buddy-connect.mjs">Download the Node.js helper</a>. With <a href="https://nodejs.org/en/download" target="_blank" rel="noreferrer">Node.js 22+</a>, run this in Downloads
+      <code>{command}</code>
+      {copyButton(command, 'Command')}
+    </li>
+    <li>Open the link it prints for <strong>{location.hostname}</strong>. Choose <strong>Continue with ChatGPT</strong> and approve plan access. Keep the helper open until you return.</li>
+  </ol>;
   return <details onToggle={e => setWaiting(e.currentTarget.open)}>
-    <summary className="btn plan-login">Set up ChatGPT <ChevronRight aria-hidden /></summary>
-    <p className="small mt">On this server, OpenAI needs a one-time return to the computer running the browser. After approval, chat here on any device with the same Study Buddy login.</p>
-    <ol className="plan-steps small">
-      <li>Open this page on that computer.
-        <button className="btn small mt" onClick={() => void copyText(link)}><Copy aria-hidden />Copy setup link</button>
-        {copy === link && <input className="input" aria-label="Setup link" value={link} readOnly onFocus={e => e.target.select()} />}
-      </li>
-      <li><a href="/study-buddy-connect.mjs" download="study-buddy-connect.mjs">Download the helper</a>. With <a href="https://nodejs.org/en/download" target="_blank" rel="noreferrer">Node.js 22+</a>, run this in Downloads
-        <code>{command}</code>
-        <button className="btn small" onClick={() => void copyText(command)}><Copy aria-hidden />Copy command</button>
-        {copy === command && <input className="input" aria-label="Setup command" value={command} readOnly onFocus={e => e.target.select()} />}
-      </li>
-      <li>Open the link it prints for <strong>{location.hostname}</strong>. Choose <strong>Continue with ChatGPT</strong> and approve plan access. Keep the helper open until you return.</li>
-    </ol>
-    <div className="row wrap">
-      <button className="btn small" onClick={reload} disabled={pending}>Check connection</button>
-      {waiting && !active && <span className="tiny quiet" role="status">Waiting for approval…</span>}
+    <summary className="btn plan-login">{phone ? 'Connect on a computer' : 'Set up ChatGPT'} <ChevronRight aria-hidden /></summary>
+    <div className="stack mt plan-setup">
+      {phone && <>
+        <p className="small">Open this link on your computer and sign in to the same Study Buddy account. Once you approve with OpenAI, your chat will be ready here.</p>
+        <div className="row wrap">
+          {typeof navigator.share === 'function' && <button className="btn primary small" onClick={() => void share()}>Share setup link</button>}
+          {copyButton(link, 'Setup link')}
+        </div>
+      </>}
+      {windows && <>
+        <p className="small">Open the Windows helper, paste your server address and press Enter. Your browser will open automatically.</p>
+        <div className="row wrap">
+          <a className="btn primary small" href="/study-buddy-connect.exe" download="study-buddy-connect.exe">Download for Windows</a>
+          {copyButton(location.origin, 'Server address')}
+        </div>
+        <p className="small">Check that the browser opens <strong>{location.hostname}</strong>. Choose <strong>Continue with ChatGPT</strong> and approve. The helper closes automatically.</p>
+        <p className="tiny quiet">This helper is unsigned. If Windows blocks it, use the Node.js option below.</p>
+      </>}
+      {phone || windows ? <details><summary className="small">Use Node.js on a computer</summary>{manual}</details> : manual}
+      <div className="row wrap">
+        <button className="btn small" onClick={reload} disabled={pending}>Check connection</button>
+        {waiting && !active && <span className="tiny quiet" role="status">Waiting for approval…</span>}
+      </div>
+      {me?.user.role === 'admin' && <details>
+        <summary className="small">How to enable direct sign-in on this site</summary>
+        <div className="stack tight small">
+          <p>OpenAI requires a public client approved for ChatGPT plan use with this HTTPS return address.</p>
+          <code>{callback}</code>
+          {copyButton(callback, 'Return address')}
+          <p>Set <code>PUBLIC_URL</code> to <strong>{location.origin}</strong> and <code>CHATGPT_PLAN_CLIENT_ID</code> to the approved public ID, then restart Study Buddy.</p>
+          <a href="https://developers.openai.com/siwc/request-client-id" target="_blank" rel="noreferrer">Check OpenAI registration requirements</a>
+        </div>
+      </details>}
     </div>
   </details>;
 }
@@ -131,6 +170,7 @@ export function PlanSettings() {
         <div className="stack">
           <p className="small quiet">Approve plan usage with OpenAI. Your Study Buddy server saves chats and encrypts your sign-in. Only connect to a server you trust.</p>
           {web || listener ? <button className="btn plan-login" disabled={locked} onClick={() => void authorize()}>Continue with ChatGPT</button>
+            : plan.webOrigin?.startsWith('https://') ? <a className="btn plan-login" href={plan.webOrigin + manage} rel="noreferrer">Open {new URL(plan.webOrigin).host} to connect</a>
             : location.protocol === 'https:' ? <ComputerSetup />
             : <p className="small"><Laptop size={16} aria-hidden /> Open Study Buddy over HTTPS or on the same computer at <code>http://127.0.0.1:{location.port || '8080'}</code>.</p>}
         </div>
