@@ -65,6 +65,9 @@ export function useConversation(user: string, service: ChatService, onError?: (c
   const open = useCallback(async (id: string) => {
     const at = ++turn.current;
     clearTimeout(timer.current);
+    // Leave the reply of the chat before this one to the server, which saves it.
+    stream.current?.abort();
+    stream.current = null;
     setLoading(true);
     setError('');
     try {
@@ -151,6 +154,8 @@ export function useConversation(user: string, service: ChatService, onError?: (c
     setError('');
     // Asking again after a failure replaces the unanswered question instead of repeating it.
     setMessages((m) => [...(m.at(-1)?.role === 'user' && m.at(-1)!.content === text ? m.slice(0, -1) : m), { role: 'user', content: text }]);
+    // Until the server names the new chat, reopening looks for the newest one, so closing right now still finds it.
+    if (!current.current) localStorage.removeItem(key);
     let started = false, ended = false;
     const patch = (f: (last: ChatMessage) => ChatMessage) => setMessages((m) =>
       m.at(-1)?.role === 'assistant' ? [...m.slice(0, -1), f(m.at(-1)!)] : [...m, f({ role: 'assistant', content: '' })]);

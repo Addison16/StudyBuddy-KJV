@@ -52,6 +52,10 @@ export function AskPanel() {
     ? `What does "${ask.ctx.word.text}" mean here?`
     : ask.ctx.mode === 'explain' && ask.ctx.ref ? `Help me understand ${ask.ctx.ref}.` : ''));
   const [pending, setPending] = useState(false);
+  // The passage, word or answer this chat was opened on. "New chat" and reopening another one leave it behind.
+  const [about, setAbout] = useState<About>({ ref: ask.ctx.ref, word: ask.ctx.word, answerId: ask.ctx.answerId, mode: ask.ctx.mode });
+  // Connections that have started their chat on it. The sheet drops its contents when it closes, so this lives here.
+  const begun = useRef(new Set<string>());
   const plan = usePlan();
   const provider = ai?.providers.find((p) => `provider-${p.id}` === target);
   const external = chatApps.find((c) => c.id === target);
@@ -83,30 +87,33 @@ export function AskPanel() {
         {external && <ChatAppQuestion key={ask.key} app={external} question={input} change={setInput} passage={ask.ctx.ref}
           read={(verse) => { ask.close(); navigate(readerPath(verse)); }} />}
         {/* Each connection keeps its own chats, so one service never gets another's history. */}
-        {provider && ask.ctx.app !== 'plan' && <ProviderChat key={provider.id} provider={provider} input={input} setInput={setInput} setPending={setPending} />}
+        {provider && ask.ctx.app !== 'plan' && <ProviderChat key={provider.id} provider={provider} input={input} setInput={setInput} setPending={setPending}
+          about={about} setAbout={setAbout} begun={begun.current} />}
         {provider?.shared && <p className="tiny quiet">Shared key · {ai.usedToday} of {ai.dailyLimit} questions used today.</p>}
       </>}
     </Sheet>
   );
 }
 
-function ProviderChat({ provider, input, setInput, setPending }: {
+type About = Pick<AskContext, 'ref' | 'word' | 'answerId' | 'mode'>;
+
+function ProviderChat({ provider, input, setInput, setPending, about, setAbout, begun }: {
   provider: AiProvider; input: string; setInput: (v: string) => void; setPending: (v: boolean) => void;
+  about: About; setAbout: (v: About) => void; begun: Set<string>;
 }) {
   const ask = useAsk();
   const { me } = useSession();
   const study = useStudyOptions();
   const sight = useChatSight();
   const chat = useConversation(me!.user.id, { provider: provider.id });
-  // The passage, word or answer this chat was opened on. "New chat" and reopening another one leave it behind.
-  const [about, setAbout] = useState({ ref: ask.ctx.ref, word: ask.ctx.word, answerId: ask.ctx.answerId, mode: ask.ctx.mode });
   const end = useRef<HTMLDivElement>(null);
   const { resume, fresh } = chat;
 
   useEffect(() => {
-    // Asking about a verse, word or answer starts its own chat. Anything else goes on with the last one.
-    if (ask.ctx.ref || ask.ctx.word || ask.ctx.answerId) fresh();
+    // Asking about a verse, word or answer starts its own chat, once. Anything else goes on with the last one.
+    if (!begun.has(provider.id) && (about.ref || about.word || about.answerId)) fresh();
     else void resume();
+    begun.add(provider.id);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     setPending(chat.busy);
@@ -126,7 +133,7 @@ function ProviderChat({ provider, input, setInput, setPending }: {
     });
     study.sent();
   }
-  const leave = () => { study.clear(); setAbout({ ref: undefined, word: undefined, answerId: undefined, mode: undefined }); };
+  const leave = (ref?: string) => { study.clear(); setAbout({ ref }); };
 
   return <div className="ask-chat">
     <div className="row between">
@@ -138,8 +145,7 @@ function ProviderChat({ provider, input, setInput, setPending }: {
     </div>
     {chat.error && <div role="alert" className="error-box small">{chat.error}</div>}
     {chat.list ? <ChatHistory chat={chat} list={chat.list} open={item => {
-      leave();
-      setAbout(a => ({ ...a, ref: JSON.parse(item.context || '{}').ref }));
+      leave(JSON.parse(item.context || '{}').ref);
       void chat.open(item.id);
     }} /> : <>
       <StudyControls options={study} busy={chat.busy} passage={about.ref} provider={provider.label} question={input} />
@@ -153,7 +159,7 @@ function ProviderChat({ provider, input, setInput, setPending }: {
       <form className="ask-composer stack" style={{ position: 'sticky', bottom: 0, background: 'var(--raised)', paddingTop: 8 }}
         onSubmit={(e) => { e.preventDefault(); send(input); }}>
         <div className="row wrap">
-          {about.ref && <button className="chip" type="button" disabled={chat.busy} aria-label={`Remove ${about.ref}`} onClick={leave}>{about.ref} <X size={14} aria-hidden /></button>}
+          {about.ref && <button className="chip" type="button" disabled={chat.busy} aria-label={`Remove ${about.ref}`} onClick={() => leave()}>{about.ref} <X size={14} aria-hidden /></button>}
           <ChatSight service={provider.label} busy={chat.busy} />
         </div>
         <div className="row">

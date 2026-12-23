@@ -591,6 +591,44 @@ try {
       await tab.locator('.msg.ai:has-text("Personal reply")').waitFor();
       if (recipient !== personal.id) throw new Error('Personal question routed to the wrong connection');
       await tab.keyboard.press('Escape');
+      // A chat started from an answer survives closing the panel, and so does one switched away from mid-reply.
+      const saved = (id, running, reply) => tab.route('**/api/v1/ai/chats/' + id, route => route.fulfill({ json: {
+        chat: { id }, running, messages: [{ role: 'user', content: 'About ' + id }, ...(reply ? [{ role: 'assistant', content: reply }] : [])] } }));
+      await tab.unroute('**/api/v1/ai/chat');
+      await tab.route('**/api/v1/ai/chat', route => route.fulfill({ contentType: 'text/event-stream',
+        body: 'event: start\ndata: {"chatId":"first"}\n\nevent: text\ndata: {"d":"Read John 3:16."}\n\nevent: done\ndata: {}\n\n' }));
+      await saved('first', false, 'Read John 3:16.');
+      await saved('second', false, 'Read Romans 8:28.');
+      await tab.route('**/api/v1/ai/chats?*', route => route.fulfill({ json: { chats: [
+        { id: 'second', title: 'Second chat', context: '{}', provider: 'mine', updatedAt: Date.now() }] } }));
+      providers.reverse();
+      await tab.goto(BASE + '/answers');
+      await tab.locator('main a[href^="/answers/"]').first().click();
+      await tab.locator('main').getByRole('button', { name: 'Ask', exact: true }).click();
+      await question.fill('About first');
+      await question.press('Enter');
+      await tab.locator('.msg.ai a:text-is("John 3:16")').click();
+      await tab.waitForURL('**/read/john/3/16');
+      await tab.getByRole('button', { name: 'Back to chat' }).click();
+      await tab.locator('.msg.ai:has-text("John 3:16")').waitFor();
+      let posts = 0;
+      await tab.unroute('**/api/v1/ai/chat');
+      await tab.route('**/api/v1/ai/chat', async route => {
+        if (++posts === 1) return; // still answering
+        return route.fulfill({ contentType: 'text/event-stream', body: 'event: text\ndata: {"d":"Third reply"}\n\nevent: done\ndata: {}\n\n' });
+      });
+      await question.fill('Take your time');
+      await question.press('Enter');
+      await tab.getByRole('button', { name: 'Stop reply' }).waitFor();
+      await tab.getByRole('button', { name: 'Chat history' }).click();
+      await tab.getByRole('button', { name: /^Second chat/ }).click();
+      await tab.locator('.msg.ai:has-text("Romans 8:28")').waitFor();
+      await question.fill('And now?');
+      await question.press('Enter');
+      await tab.locator('.msg.ai:has-text("Third reply")').waitFor();
+      providers.reverse();
+      await tab.keyboard.press('Escape');
+      await tab.goto(settings);
       await tab.reload();
       await dot.waitFor();
       if (await tab.getByLabel('One-time code', { exact: true }).count()) throw new Error('Redeemed challenge returned');
