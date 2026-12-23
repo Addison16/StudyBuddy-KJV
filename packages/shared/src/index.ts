@@ -18,3 +18,4 @@ export * from './timeline';
 export * from './study';
 export * from './day';
 export * from './topics';
+export * from './chat-text';

@@ -173,7 +173,6 @@ it('serializes renewal, filters the model list, revokes the latest token and sto
 it('streams with the selected KJV passage, keeps history separate and never falls back to a paid key', async () => {
   const id = await connect();
   const body = { chatgptAccount:id, model:'test', message:'Explain', context:{ref:'John 3:16'} };
-  expect((await request('/chat',{...body,context:{includeNotes:true}})).statusCode).toBe(400);
   expect((await request('/chat',{...body,providerId:'other'})).statusCode).toBe(400);
   const res = await request('/chat',body);
   expect(res.body).toContain('event: done');
@@ -361,4 +360,137 @@ it('preloads local Ollama without tool calls and never streams or saves an unche
   const history = await request('/chats/' + chat.id);
   expect(history.body).not.toContain('Wrong wording');
   expect(history.body).not.toContain('Draft only');
+});
+
+it('finishes and saves a reply after the reader leaves, shows it as running, and stops only when asked', async () => {
+  const account = await connect();
+  const body = { chatgptAccount: account, model: 'test', message: 'What is faith?' };
+  const address = await app.listen({ port: 0, host: '127.0.0.1' });
+  const real = (path: string, init: RequestInit = {}) => new Promise<{ first: string; leave: () => void }>((resolve, reject) => {
+    void import('node:http').then(({ request: call }) => {
+      const req = call(address + '/api/v1/ai' + path, { method: 'POST', headers: { cookie: 'sb_session=' + session, 'content-type': 'application/json', 'x-sb': '1', host: 'study.example.org' } },
+        res => res.once('data', d => resolve({ first: String(d), leave: () => req.destroy() })));
+      req.on('error', reject);
+      req.end(init.body as string);
+    });
+  });
+  let release = () => {};
+  const hold = (signal?: AbortSignal | null) => new Promise<void>((resolve, reject) => {
+    release = resolve;
+    signal?.addEventListener('abort', () => reject(new DOMException('stopped', 'AbortError')));
+  });
+  const reply = () => new Response([{ type: 'response.output_text.delta', delta: 'Read Hebrews 11:1.' }, { type: 'response.completed', response: {} }]
+    .map(e => 'data: ' + JSON.stringify(e) + '\n\n').join(''), { headers: { 'content-type': 'text/event-stream' } });
+  upstream.mockImplementationOnce(async (_, init) => { await hold(init?.signal); return reply(); });
+
+  const { first, leave } = await real('/chat', { body: JSON.stringify(body) });
+  const id = JSON.parse(/data: (.*)/.exec(first)![1]).chatId as string;
+  await vi.waitFor(() => expect(upstream.mock.calls.some(([u]) => String(u).endsWith('/responses'))).toBe(true));
+  leave();
+  await new Promise(r => setTimeout(r, 30));
+  expect((await request('/chats/' + id)).json()).toMatchObject({ running: true, messages: [{ role: 'user' }] });
+  expect((await request('/chat', { ...body, chatId: id })).statusCode).toBe(409);
+  release();
+  await vi.waitFor(async () => expect((await request('/chats/' + id)).json().running).toBe(false));
+  expect((await request('/chats/' + id)).json().messages[1].content).toContain('Hebrews 11:1');
+
+  upstream.mockImplementationOnce(async (_, init) => { await hold(init?.signal); return reply(); });
+  const waiting = request('/chat', { ...body, chatId: id, message: 'And hope?' });
+  await vi.waitFor(async () => expect((await request('/chats/' + id)).json().running).toBe(true));
+  expect((await request(`/chats/${id}/stop`, {}, other)).statusCode).toBe(404);
+  await new Promise(r => setTimeout(r, 30));
+  await request(`/chats/${id}/stop`, {});
+  expect((await waiting).body).toContain('ai_stopped');
+  expect((await request('/chats/' + id)).json().messages.at(-1)).toMatchObject({ role: 'user', meta: { error: expect.any(String) } });
+  // Asking the same thing again replaces the unanswered question.
+  await request('/chat', { ...body, chatId: id, message: 'And hope?' });
+  expect((await request('/chats/' + id)).json().messages.map((m: { role: string }) => m.role)).toEqual(['user', 'assistant', 'user', 'assistant']);
+});
+
+it('shares the open page always, own notes only when allowed, and never prayers or another person’s notes', async () => {
+  const account = await connect();
+  const { run } = await db();
+  const put = (user: string, collection: string, id: string, data: object) =>
+    run('INSERT OR REPLACE INTO records(user_id,collection,id,data,version,updated_at,seq) VALUES (?,?,?,?,1,?,1)', user, collection, id, JSON.stringify(data), Date.now());
+  put('reader', 'notes', 'n1', { v: 43003005, text: 'MY-OWN-NOTE on water' });
+  put('reader', 'highlights', '43003008', { v: 43003008, color: 'sun' });
+  put('reader', 'prayers', 'p1', { text: 'PRIVATE-PRAYER water', v: 43003005 });
+  put('other', 'notes', 'n2', { v: 43003005, text: 'SOMEONE-ELSE water' });
+  const ask = async (context: object, message = 'What does verse 5 mean?') => {
+    inputs = [];
+    await request('/chat', { chatgptAccount: account, model: 'test', message, context: { page: '/read/john/3', ...context } });
+    return JSON.stringify(inputs[0]);
+  };
+  const without = await ask({});
+  expect(without).toContain('Except a man be born of water');
+  expect(without).toContain('openOnScreen');
+  expect(without).not.toContain('MY-OWN-NOTE');
+  const allowed = await ask({ includeNotes: true });
+  expect(allowed).toContain('MY-OWN-NOTE');
+  expect(allowed).toContain('Highlight (sun)');
+  expect(allowed + without).not.toMatch(/PRIVATE-PRAYER|SOMEONE-ELSE/);
+  expect(await ask({ includeNotes: true, page: '/' }, 'What did I write in my notes lately?')).toContain('MY-OWN-NOTE');
+  expect(await ask({ page: '/answers/nope' }, 'Hello')).not.toContain('"openOnScreen"');
+});
+
+it('includes the open study session at Standard and Deep depth and avoids repeating a selected answer', async () => {
+  const { defaultStudy } = await import('@sb/shared');
+  const { retrieve } = await import('../src/ai/retrieval');
+  const { library } = await import('../src/library');
+  const user = { id: 'reader', role: 'member' } as NonNullable<Parameters<typeof retrieve>[3]['user']>;
+  const ctx = { user, userId: user.id, allowNotes: false };
+  const page = '/studies/' + library.content().studies[0].id + '/session/1';
+  for (const depth of ['standard', 'deep'] as const) {
+    const result = await retrieve('Explain this session', { page }, { ...defaultStudy, depth }, ctx);
+    expect(result.context).toContain('Session 1:');
+    expect(result.context).toContain('Open on their screen');
+  }
+  const answerId = library.content().answers[0].id;
+  const answer = await retrieve('Explain', { page: '/answers/' + answerId, answerId }, defaultStudy, ctx);
+  expect(answer.context).not.toContain('Open on their screen');
+});
+
+it('keeps the latest explicit chat focus without persisting page or notes sharing', async () => {
+  const account = await connect();
+  const body = { chatgptAccount: account, model: 'test', message: 'Explain this passage' };
+  await request('/chat', { ...body, context: { ref: 'John 3:16' } });
+  const [chat] = (await request('/chats?account=' + account)).json().chats;
+  for (const focus of [{ ref: 'Romans 8:28' }, {}]) {
+    const res = await request('/chat', { ...body, chatId: chat.id, context: { ...focus, page: '/read/john/3', includeNotes: true } });
+    expect(res.statusCode).toBe(200);
+    expect(JSON.parse((await request('/chats/' + chat.id)).json().chat.context)).toEqual(focus);
+  }
+});
+
+it('links studies and answers it was given, and drops invented ones', async () => {
+  const { library } = await import('../src/library');
+  const { findInApp, renderAppLinks } = await import('../src/ai/library-aids');
+  const user = { id: 'reader', role: 'member' } as Parameters<typeof renderAppLinks>[1];
+  const study = library.content().studies[0], answer = library.content().answers[0];
+  const text = renderAppLinks(`See [[study:${study.id}]] and [[answer:${answer.id}]]. [[study:made-up]]`, user);
+  expect(text).toContain(`](/studies/${study.id})`);
+  expect(text).toContain(`](/answers/${answer.id})`);
+  expect(text).not.toContain('made-up');
+  expect(findInApp(user, ['resurrection'])[0].link).toMatch(/^\[\[(study|answer):/);
+  (await db()).run("INSERT INTO studies(id,owner_id,title,depth,draft,created_at,updated_at) VALUES ('secret','other','Hidden',1,?,1,1)", JSON.stringify({ title: 'Hidden', promise: '', depth: 1, sessions: [] }));
+  expect(renderAppLinks('[[study:secret]]', user)).toBe('');
+});
+
+it('keeps each connection’s chats apart and lets chats of a removed one be continued', async () => {
+  const { createProvider } = await import('../src/ai/providers');
+  const make = () => createProvider({ scope: 'user', userId: 'reader', model: 'local', kind: 'ollama', test: false });
+  const [a, b] = [await make(), await make()];
+  const { run } = await db();
+  run("DELETE FROM ai_chats");
+  const answer = () => upstream.mockImplementationOnce(async () => new Response('data: ' + JSON.stringify({ choices: [{ index: 0, delta: { content: 'Read John 3:16.' }, finish_reason: 'stop' }] }) + '\n\ndata: [DONE]\n\n', { headers: { 'content-type': 'text/event-stream' } }));
+  answer();
+  await request('/chat', { providerId: a.id, message: 'What is faith?' });
+  const [chat] = (await request('/chats?provider=' + a.id)).json().chats;
+  expect(chat.provider).toBe(a.id);
+  expect((await request('/chats?provider=' + b.id)).json().chats).toEqual([]);
+  expect((await request('/chat', { providerId: b.id, chatId: chat.id, message: 'More' })).statusCode).toBe(404);
+  run('DELETE FROM ai_providers WHERE id = ?', a.id);
+  expect((await request('/chats?provider=' + b.id)).json().chats).toHaveLength(1);
+  answer();
+  expect((await request('/chat', { providerId: b.id, chatId: chat.id, message: 'More' })).statusCode).toBe(200);
 });

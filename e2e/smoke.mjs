@@ -648,6 +648,54 @@ try {
       await tab.locator('.msg.ai:has-text("Personal reply")').waitFor();
       if (recipient !== personal.id) throw new Error('Personal question routed to the wrong connection');
       await tab.keyboard.press('Escape');
+      // A chat started from an answer survives closing the panel, and so does one switched away from mid-reply.
+      const saved = (id, running, reply, ref) => tab.route('**/api/v1/ai/chats/' + id, route => route.fulfill({ json: {
+        chat: { id, context: JSON.stringify({ ref }) }, running, messages: [{ role: 'user', content: 'About ' + id }, ...(reply ? [{ role: 'assistant', content: reply }] : [])] } }));
+      await tab.unroute('**/api/v1/ai/chat');
+      await tab.route('**/api/v1/ai/chat', route => route.fulfill({ contentType: 'text/event-stream',
+        body: 'event: start\ndata: {"chatId":"first"}\n\nevent: text\ndata: {"d":"Read John 3:16."}\n\nevent: done\ndata: {}\n\n' }));
+      await saved('first', false, 'Read John 3:16.', 'John 3:16');
+      await saved('second', false, 'Read Romans 8:28.', 'Romans 8:28');
+      await tab.route('**/api/v1/ai/chats?*', route => route.fulfill({ json: { chats: [
+        { id: 'second', title: 'Second chat', context: '{}', provider: 'mine', updatedAt: Date.now() }] } }));
+      providers.reverse();
+      await tab.goto(BASE + '/answers');
+      await tab.locator('main a[href^="/answers/"]').first().click();
+      await tab.locator('main').getByRole('button', { name: 'Ask', exact: true }).click();
+      await question.fill('About first');
+      await question.press('Enter');
+      await tab.locator('.msg.ai a:text-is("John 3:16")').click();
+      await tab.waitForURL('**/read/john/3/16');
+      // Wait for the exit animation to unmount the original conversation. A quick return can
+      // reuse the live panel and never make the saved-chat request we want to test.
+      await tab.locator('.sheet[aria-label="Ask"]').waitFor({ state: 'detached' });
+      const restored = tab.waitForResponse(r => r.url().endsWith('/api/v1/ai/chats/first'));
+      await tab.getByRole('button', { name: 'Back to chat' }).click();
+      await restored;
+      await tab.locator('.msg.ai:has-text("John 3:16")').waitFor();
+      await tab.getByRole('button', { name: 'Remove John 3:16', exact: true }).waitFor();
+      let posts = 0, lastRef;
+      await tab.unroute('**/api/v1/ai/chat');
+      await tab.route('**/api/v1/ai/chat', async route => {
+        lastRef = route.request().postDataJSON().context.ref;
+        if (++posts === 1) return; // still answering
+        return route.fulfill({ contentType: 'text/event-stream', body: 'event: text\ndata: {"d":"Third reply"}\n\nevent: done\ndata: {}\n\n' });
+      });
+      const firstFollowUp = tab.waitForRequest(r => r.url().endsWith('/api/v1/ai/chat') && r.method() === 'POST');
+      await question.fill('Take your time');
+      await question.press('Enter');
+      if ((await firstFollowUp).postDataJSON().context.ref !== 'John 3:16') throw new Error('Resumed chat lost its verse');
+      await tab.getByRole('button', { name: 'Stop reply' }).waitFor();
+      await tab.getByRole('button', { name: 'Chat history' }).click();
+      await tab.getByRole('button', { name: /^Second chat/ }).click();
+      await tab.locator('.msg.ai:has-text("Romans 8:28")').waitFor();
+      await question.fill('And now?');
+      await question.press('Enter');
+      await tab.locator('.msg.ai:has-text("Third reply")').waitFor();
+      if (lastRef !== 'Romans 8:28') throw new Error('History retained the previous chat’s verse');
+      providers.reverse();
+      await tab.keyboard.press('Escape');
+      await tab.goto(settings);
       await tab.reload();
       await dot.waitFor();
       if (await tab.getByLabel('One-time code', { exact: true }).count()) throw new Error('Redeemed challenge returned');
@@ -709,6 +757,20 @@ try {
       await tab.waitForSelector('.msg.ai:has-text("Read John")');
       if (sent.chatgptAccount !== id || sent.context.ref !== 'John 3:16' || sent.context.includeNotes || sent.providerId)
         throw new Error('Chat account or selected passage changed');
+      // Closing the whole app must not lose the chat, and its verses open with a way back.
+      await tab.route('**/api/v1/ai/chats/demo', route => route.fulfill({ json: { chat: { id: 'demo', account: id, context: JSON.stringify({ ref: 'John 3:16' }) }, running: false, messages: [
+        { role: 'user', content: 'Explain this verse' }, { role: 'assistant', content: 'Read **John 3:16**, then verse 17.' },
+      ] } }));
+      await tab.goto('about:blank');
+      await tab.goto(`${BASE}/answers`);
+      await dot.click();
+      await tab.getByRole('button', { name: 'Remove John 3:16', exact: true }).waitFor();
+      await tab.locator('.msg.ai a:text-is("verse 17")').click();
+      await tab.waitForURL('**/read/john/3/17');
+      await tab.getByRole('button', { name: 'Back to chat' }).click();
+      await tab.locator('.msg.me:has-text("Explain this verse")').waitFor();
+      await tab.getByRole('button', { name: 'New chat' }).click();
+      await tab.locator('.msg').first().waitFor({ state: 'detached' });
     } finally {
       await tab.close();
     }

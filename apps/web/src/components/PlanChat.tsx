@@ -1,19 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router';
-import { BookOpen, Check, History, LoaderCircle, MessageCircle, Plus, Send, Square, Trash2, X } from 'lucide-react';
-import { Evidence, StudyControls, useStudyOptions } from './StudyControls';
-import { readerPath, type StudyReport } from '@sb/shared';
+import { Link } from 'react-router';
+import { BookOpen, Check, History, MessageCircle, Plus, Send, Square, X } from 'lucide-react';
+import { StudyControls, useStudyOptions } from './StudyControls';
+import { ChatHistory, ChatMessages, ChatSight, useChatSight } from './ChatView';
+import { useConversation, type ChatSummary } from '../lib/conversation';
 import { useAsk } from '../pages/Ask';
 import { manage, usageUrl, usePlan, type Account } from '../lib/plan';
 import { useMe } from '../lib/session';
-import { ApiError, del, get, streamPost } from '../lib/api';
+import { ApiError, get } from '../lib/api';
 import { ChatDot } from './ChatDot';
-import { Prose, Sheet } from './ui';
+import { Sheet } from './ui';
 import '../styles/chat.css';
 
 type Model = { id: string; name: string };
-type Conversation = { id: string; title: string; context: string };
-type Message = { meta?: { report?: StudyReport }; role: 'user' | 'assistant'; content: string };
 const title = <span className="row"><MessageCircle size={20} aria-hidden />ChatGPT</span>;
 const usage = <a href={usageUrl} target="_blank" rel="noreferrer">Manage usage</a>;
 
@@ -46,40 +45,39 @@ export function PlanChat() {
 function ConversationPanel({ account, open, waiting }: { account: Account; open: boolean; waiting: (v: boolean) => void }) {
   const ask = useAsk();
   const { passage, reload } = usePlan();
-  const navigate = useNavigate();
+  const me = useMe();
   const study = useStudyOptions();
-  const [status, setStatus] = useState('');
+  const sight = useChatSight();
+  const [ref, setRef] = useState<string>();
+  const extra = useRef<{ word?: typeof ask.ctx.word; answerId?: string }>({});
+  const chat = useConversation(me.user.id, { account: account.id }, ({ ref, word, answerId }) => {
+    setRef(ref);
+    extra.current = { word, answerId };
+  }, code => { if (code === 'chatgpt_reconnect') reload(); });
+  const { messages, busy, loading, list, resume, fresh } = chat;
   const [models, setModels] = useState<Model[]>([]);
   const [model, setModel] = useState('');
   const [retry, setRetry] = useState(0);
   const [draft, setDraft] = useState('');
-  const [ref, setRef] = useState<string>();
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [chatId, setChatId] = useState<string>();
-  const [list, setList] = useState<Conversation[]>();
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const controller = useRef<AbortController | null>(null);
+  const [modelError, setModelError] = useState('');
+  const error = modelError || chat.error;
   const panel = useRef<HTMLDivElement>(null);
   const log = useRef<HTMLDivElement>(null);
   const tail = useRef(true);
   const handled = useRef(-1);
-  const extra = useRef<{ word?: typeof ask.ctx.word; answerId?: string }>({});
   const endpoint = encodeURIComponent(account.id);
-  const read = (verse: number) => { ask.close(); navigate(readerPath(verse)); };
 
   useEffect(() => {
     if (!open || models.length) return;
     const abort = new AbortController();
-    setError('');
+    setModelError('');
     get<{ models: Model[] }>('/ai/chatgpt/models?account=' + endpoint, abort.signal).then(r => {
       if (abort.signal.aborted) return;
       setModels(r.models);
       setModel(r.models[0]?.id ?? '');
     }, e => {
       if (abort.signal.aborted) return;
-      setError(e.message);
+      setModelError(e.message);
       if (e instanceof ApiError && e.code === 'chatgpt_reconnect') reload();
     });
     return () => abort.abort();
@@ -87,9 +85,15 @@ function ConversationPanel({ account, open, waiting }: { account: Account; open:
 
   useEffect(() => {
     if (!open || handled.current === ask.key) return;
+    const first = handled.current === -1;
     handled.current = ask.key;
-    setList(undefined);
+    if (list) void chat.history();
     const ctx = ask.ctx;
+    // Asking about a verse, word or answer after a restart begins a chat. Opening the chat itself brings back the last one.
+    if (first) {
+      if (ctx.ref || ctx.word || ctx.answerId) fresh();
+      else void resume();
+    }
     study.clear();
     if (ctx.ref || ctx.prompt || ctx.word || ctx.answerId) {
       if (!busy) {
@@ -99,8 +103,11 @@ function ConversationPanel({ account, open, waiting }: { account: Account; open:
       }
     }
     tail.current = true;
-  }, [open, ask.key, ask.ctx, busy]);
-  useEffect(() => () => { controller.current?.abort(); waiting(false); }, [waiting]);
+  }, [open, ask.key, ask.ctx, busy]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    waiting(busy);
+    return () => waiting(false);
+  }, [busy, waiting]);
   useEffect(() => {
     if (open && tail.current && log.current) log.current.scrollTop = log.current.scrollHeight;
   }, [messages, open, list]);
@@ -130,88 +137,28 @@ function ConversationPanel({ account, open, waiting }: { account: Account; open:
     };
   }, [open]);
 
-  function clear() {
+  function leave(next?: string) {
     study.clear();
-    setList(undefined);
-    setMessages([]);
-    setChatId(undefined);
-    setRef(undefined);
+    setRef(next);
     extra.current = {};
-    setDraft('');
-    setError('');
-  }
-  async function history(item?: Conversation) {
-    if (busy || loading) return;
-    setLoading(true);
-    setError('');
-    try {
-      if (!item) {
-        setList((await get<{chats: Conversation[]}>('/ai/chats?account=' + endpoint)).chats);
-        return;
-      }
-      const r = await get<{ chat: { account: string }; messages: Message[] }>('/ai/chats/' + encodeURIComponent(item.id));
-      if (r.chat.account !== account.id) throw new Error('This chat belongs to a different account.');
-      const ctx = JSON.parse(item.context || '{}');
-      clear();
-      setChatId(item.id);
-      setMessages(r.messages);
-      setRef(ctx.ref);
-      tail.current = true;
-    } catch (e) { setError((e as Error).message); }
-    finally { setLoading(false); }
-  }
-
-  async function send() {
-    const text = draft.trim();
-    if (!text || busy || loading || !model || controller.current) return;
-    const ctl = new AbortController();
-    controller.current = ctl;
-    setBusy(true);
-    study.sent();
-    setStatus('');
-    waiting(true);
-    setError('');
-    setDraft('');
     tail.current = true;
-    let complete = false;
-    let answer = '';
-    setMessages(m => [...m, { role: 'user', content: text }, { role: 'assistant', content: '' }]);
-    try {
-      await streamPost('/ai/chat', { chatId, study: study.payload, mode: extra.current.word ? 'word' : extra.current.answerId ? 'practice' : 'chat', chatgptAccount: account.id, model, message: text, context: { ref, ...extra.current } },
-        (event, data) => {
-          if (ctl.signal.aborted) return;
-          if (event === 'start') setChatId(data.chatId);
-          if (event === 'status') setStatus(data.message);
-          if (event === 'study') setMessages(m => [...m.slice(0, -1), { ...m[m.length - 1], meta: { report: data.report } }]);
-          if (event === 'text') {
-            answer += data.d;
-            const content = answer;
-            setMessages(m => [...m.slice(0, -1), { role: 'assistant', content }]);
-          }
-          if (event === 'error') {
-            setError(data.message);
-            if (data.code === 'chatgpt_reconnect') reload();
-            complete = true;
-            if (!answer) {
-              setDraft(text);
-              setMessages(m => m.slice(0, -1));
-            }
-          }
-          if (event === 'done') complete = true;
-        }, ctl.signal);
-      if (!complete && !ctl.signal.aborted) setError('The reply stopped early. Check your connection and try again.');
-    } catch (e) {
-      if (!ctl.signal.aborted) {
-        if (e instanceof ApiError && e.code === 'chatgpt_reconnect') reload();
-        setError(e instanceof ApiError ? e.message : 'Check your internet connection and try again.');
-        if (!answer) { setDraft(text); setMessages(m => m.slice(0, -2)); }
-      }
-    } finally {
-      if (ctl.signal.aborted) setError('Reply stopped.');
-      controller.current = null;
-      setBusy(false);
-      waiting(false);
-    }
+  }
+  function openSaved(item: ChatSummary) {
+    study.clear();
+    tail.current = true;
+    setDraft('');
+    void chat.open(item.id);
+  }
+  function send(question: string) {
+    const text = question.trim();
+    if (!text || busy || loading || !model) return;
+    tail.current = true;
+    if (text === draft.trim()) setDraft('');
+    void chat.send(text, {
+      study: study.payload, mode: extra.current.word ? 'word' : extra.current.answerId ? 'practice' : 'chat',
+      chatgptAccount: account.id, model, context: { ref, ...extra.current, ...sight.context },
+    });
+    study.sent();
   }
 
   return <Sheet open={open} label="ChatGPT" title={title} onClose={ask.close}>
@@ -222,9 +169,9 @@ function ConversationPanel({ account, open, waiting }: { account: Account; open:
           {!models.length && <option value="">{error ? 'Models unavailable' : 'Loading models…'}</option>}
           {models.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
         </select>
-        <button className="icon-btn" disabled={busy || loading} aria-label="Chat history" aria-pressed={!!list}
-          onClick={() => list ? setList(undefined) : void history()}><History /></button>
-        <button className="icon-btn" disabled={busy || loading} aria-label="New chat" onClick={clear}><Plus /></button>
+        <button className="icon-btn" disabled={loading} aria-label="Chat history" aria-pressed={!!list}
+          onClick={() => void chat.history()}><History /></button>
+        <button className="icon-btn" disabled={busy || loading} aria-label="New chat" onClick={() => { fresh(); leave(); setDraft(''); }}><Plus /></button>
       </div>
       <div className="plan-meta"><span>Using ChatGPT plan</span>{usage}</div>
       {!list && <StudyControls options={study} busy={busy || loading} question={draft} passage={ref} provider="ChatGPT" />}
@@ -232,49 +179,35 @@ function ConversationPanel({ account, open, waiting }: { account: Account; open:
         const el = e.currentTarget;
         tail.current = el.scrollHeight - el.scrollTop - el.clientHeight < 70;
       }}>
-        {list ? <>
-          <h3>Study Buddy chats</h3>
-          {!list.length && <p className="quiet small">You have no saved chats here yet.</p>}
-          {list.map(item => <div className="row plan-summary" key={item.id}>
-            <button className="btn ghost grow" disabled={loading} onClick={() => void history(item)}>{item.title}</button>
-            <button className="icon-btn" disabled={loading} aria-label={'Delete ' + item.title} onClick={async () => {
-              if (!confirm('Delete this Study Buddy conversation?')) return;
-              try {
-                await del('/ai/chats/' + encodeURIComponent(item.id));
-                if (chatId === item.id) clear();
-                setList(list.filter(c => c.id !== item.id));
-              } catch (e) { setError((e as Error).message); }
-            }}><Trash2 size={16} /></button>
-          </div>)}
-        </> : <div className="chat">
-          {!messages.length && <div className="plan-intro">
+        {list ? <ChatHistory chat={chat} list={list} open={openSaved} /> : <div className="chat">
+          {!messages.length && loading && <p className="quiet small" role="status">Opening your last chat…</p>}
+          {!messages.length && !loading && !busy && <div className="plan-intro">
             <span className="plan-icon"><BookOpen aria-hidden /></span>
             <h3>What are you studying?</h3>
             <p className="small quiet">Questions and attached passages go to OpenAI. Study Buddy saves the conversation for you.</p>
             {!draft && <button className="btn small" onClick={() => setDraft(ref ? 'What does this passage mean in context?' : 'What does the KJV say about faith?')}>{ref ? 'Explain this passage' : 'Start with faith'}</button>}
           </div>}
-          {messages.map((m, i) => m.role === 'user' ? <div key={i} className="msg me">{m.content}</div> :
-            <div key={i} className="msg ai">{m.content && <Prose text={m.content} onRef={p => read(p.start)} />}<Evidence report={m.meta?.report} read={read} /></div>)}
-          {busy && <span role="status" className="row tiny quiet"><LoaderCircle className="ring-spin" size={15} aria-hidden /> {status || 'Answering…'}</span>}
+          <ChatMessages chat={chat} about={ref} retry={send} />
         </div>}
       </div>
       {error && <div role="alert" className="error-box small">{error}
         {!model && <button className="btn small" onClick={() => setRetry(n => n + 1)}>Try again</button>}
         <Link to={manage} onClick={ask.close}>AI help</Link></div>}
       {!list && <>
-        {(ref || passage) && <div className="row wrap">
+        <div className="row wrap">
+          <ChatSight service="ChatGPT" busy={busy} />
           {ref && <button className="chip" aria-label={'Remove ' + ref} disabled={busy} onClick={() => { setRef(undefined); extra.current = {}; }}>
             <Check size={14} aria-hidden /> {ref} <X size={14} aria-hidden /></button>}
           {passage && ref !== passage && <button className="chip" disabled={busy} onClick={() => { setRef(passage); extra.current = {}; }}>+ Add {passage}</button>}
-        </div>}
-        <form className="plan-composer" onSubmit={e => { e.preventDefault(); void send(); }}>
+        </div>
+        <form className="plan-composer" onSubmit={e => { e.preventDefault(); send(draft); }}>
           <textarea className="textarea grow" rows={2} value={draft} maxLength={8000} aria-label="Message ChatGPT" placeholder="Ask ChatGPT…"
             onChange={e => setDraft(e.target.value)} onKeyDown={e => {
               if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && matchMedia('(pointer: fine)').matches) {
-                e.preventDefault(); void send();
+                e.preventDefault(); send(draft);
               }
             }} />
-          {busy ? <button className="btn" aria-label="Stop reply" type="button" onClick={() => controller.current?.abort()}><Square size={16}/></button> :
+          {busy ? <button className="btn" aria-label="Stop reply" type="button" onClick={chat.stop}><Square size={16}/></button> :
             <button className="btn primary" aria-label="Send to ChatGPT" disabled={!draft.trim() || !model || loading}><Send size={18}/></button>}
         </form>
       </>}

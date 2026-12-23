@@ -60,6 +60,10 @@ function toolStatus(name: string, input: Record<string, unknown>) {
     lookup_strongs: 'Looking up',
     get_reviewed_answer: 'Reading the written answer on',
     get_my_notes: 'Reading your notes on',
+    search_my_study: 'Looking through your notes for',
+    find_in_app: 'Finding studies and answers on',
+    read_study: 'Reading a study',
+    get_commentary: 'Reading the reference notes on',
   };
   return `${verb[name] ?? 'Looking up'} ${ref}`.trim();
 }
@@ -71,7 +75,7 @@ const FALLBACK_OK = new Set(['claude-fable-5-2', 'claude-fable-5-1', 'claude-opu
 async function runAnthropic(p: ResolvedProvider, model: string, system: string, history: ChatTurn[], ctx: ToolCtx, h: StreamHandlers, useTools: boolean, signal: AbortSignal): Promise<GatewayResult> {
   const client = new Anthropic({ apiKey: p.apiKey, baseURL: p.baseUrl, maxRetries: 2 });
   const tools: Anthropic.Tool[] = useTools
-    ? TOOLS.filter((t) => t.name !== 'get_my_notes' || ctx.allowNotes).map((t) => ({
+    ? TOOLS.filter((t) => !t.personal || ctx.allowNotes).map((t) => ({
         name: t.name,
         description: t.description,
         input_schema: t.json as Anthropic.Tool.InputSchema,
@@ -143,7 +147,7 @@ async function runOpenAI(p: ResolvedProvider, model: string, system: string, his
   }
   const client = new OpenAI({ apiKey: p.apiKey || 'not-needed', baseURL: p.baseUrl, defaultHeaders: headers, maxRetries: 2 });
   const tools: OpenAI.Chat.Completions.ChatCompletionTool[] = useTools
-    ? TOOLS.filter((t) => t.name !== 'get_my_notes' || ctx.allowNotes).map((t) => ({
+    ? TOOLS.filter((t) => !t.personal || ctx.allowNotes).map((t) => ({
         type: 'function' as const,
         function: { name: t.name, description: t.description, parameters: t.json },
       }))

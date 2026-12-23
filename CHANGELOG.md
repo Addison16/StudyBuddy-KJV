@@ -14,6 +14,9 @@ To update a running server: make a backup (Admin, Storage and backups), then run
 - The Bible timeline shows 30 events at a time, and Egypt's Old Kingdom is listed once.
 - Labels on **Admin → People** no longer break in the middle of a word on phones.
 - Building from source uses checked copies of the Bible texts kept with the code, so a correction on another website can't stop it. The Douay-Rheims now has eBible's correction in Luke 16:34 ("left").
+- AI chats are kept. Close the chat, the app or your phone, even in the middle of a reply, and it opens where you left it. Every connection in **Ask** now has a history, including chats from before this update.
+- Every verse in a reply is a link, including short forms such as “verse 17”. Replies can also link to studies and answers. **Back to chat** returns you to the reply.
+- The chat knows which chapter, study or answer is open. Choose **Use my notes** to let it use your own notes, highlights and study answers. Prayers are never sent. [Details](docs/chatgpt.md)
 
 ## 0.5.7
 
