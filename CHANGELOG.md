@@ -4,19 +4,16 @@ Every release of Study Buddy KJV, newest first. The Docker image for each one is
 
 To update a running server: make a backup (Admin, Storage and backups), then run `docker compose pull && docker compose up -d`. The database upgrades itself when the new version starts.
 
-## Unreleased
+## 0.5.8
 
-- Connect ChatGPT from a phone or computer without a helper program: tap **Continue with ChatGPT**, approve, and paste the address of the last page. This also works at a home-network address such as `http://tower:8080`. [Sign-in guide](docs/chatgpt.md)
-- Search suggests a spelling or reference when nothing matches, and leads from modern words such as *anxiety* to KJV verses, studies and answers.
-- The verse for today changes at 4:30 AM Central, all year.
-- The first visit downloads far less: the app's main file is about a quarter of its former size on the way to your device.
-- A damaged offline download is fetched again without help.
-- The Bible timeline shows 30 events at a time, and Egypt's Old Kingdom is listed once.
-- Labels on **Admin → People** no longer break in the middle of a word on phones.
-- Building from source uses checked copies of the Bible texts kept with the code, so a correction on another website can't stop it. The Douay-Rheims now has eBible's correction in Luke 16:34 ("left").
-- AI chats are kept. Close the chat, the app or your phone, even in the middle of a reply, and it opens where you left it. Every connection in **Ask** now has a history, including chats from before this update.
-- Every verse in a reply is a link, including short forms such as “verse 17”. Replies can also link to studies and answers. **Back to chat** returns you to the reply.
-- The chat knows which chapter, study or answer is open. Choose **Use my notes** to let it use your own notes, highlights and study answers. Prayers are never sent. [Details](docs/chatgpt.md)
+- Find 188 original Study Buddy notes and questions beside 816 KJV verses. **Reference → Notes from → Dr. Peter S. Ruckman** links to 54 *Bible Believers’ Bulletin* articles and 84 video timestamps. [Reader guide](docs/kjv-accuracy.md#peter-s-ruckman-study-notes)
+- Open **How do we know Jesus is God?** in Deep Waters. Seven sessions include 39 KJV readings and a five-page discussion guide.
+- Resume saved conversations under **Ask → History**. Follow verse and study links, then use **Back to chat**. Startup adds the connection ID to chat storage.
+- Turn off sharing the open page with the chat indicator. Personal notes and highlights require an explicit opt-in. [Chat controls](docs/ai-study.md)
+- Connect ChatGPT from a phone or computer with **Continue with ChatGPT**. Supported home-network addresses now allow plain HTTP. Prefer HTTPS on shared networks. [Sign-in guide](docs/chatgpt.md)
+- Search suggests references and spelling corrections. The daily verse changes at 4:30 a.m. Central.
+- The timeline shows 30 events at a time and lists Egypt’s Old Kingdom once. Admin labels fit on phones.
+- The app sends compressed files and retries damaged offline downloads. Source builds use verified snapshots of nine Bible texts and Ussher’s *Annals*.
 
 ## 0.5.7
 

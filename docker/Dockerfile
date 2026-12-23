@@ -35,7 +35,7 @@ RUN if [ ! -f apps/server/library/kjv.json.gz ]; then pnpm data:fetch && pnpm da
 
 # ---------------------------------------------------------------- run
 FROM ${NODE_IMAGE}
-ARG APP_VERSION=0.5.7
+ARG APP_VERSION=0.5.8
 ENV NODE_ENV=production \
     DATA_DIR=/data \
     PORT=8080 \
