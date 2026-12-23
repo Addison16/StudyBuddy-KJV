@@ -8,6 +8,7 @@
 //   Treasury of David -> no second copy (converted letter for letter, split on Spurgeon's own headings)
 //   Gene Kim  -> the KJV itself (every verse he quotes) and each post's own video title (YouTube)
 //   Hovind    -> Blue Letter Bible's seminar page (with --online)
+//   Ruckman   -> the local editorial guide, its passage ranges and source locations
 // Writes docs/reports/notes-check.md.   pnpm data:fetch --verify && pnpm data:notes && pnpm data:verify
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -19,6 +20,8 @@ import { BOOKS } from '../shared/src/books';
 import type { BiblePack, NoteEntry, NotesBook } from '../shared/src/types';
 import { NoteBuilder, bodyText, parseOsisRef, stripTags, treasuryList, validVerse } from './notes-lib';
 import { myswordEntries } from './build-notes';
+import type { RuckmanData } from './ruckman';
+import { parseRef } from '../shared/src/refs';
 import { KIM_CHANNELS, readSnapshot, titlePassage } from './genekim';
 import { isQuotation, sermonUrl, textMatches, type SpurgeonSnapshot } from './snapshot-spurgeon';
 import { readSwordZip } from './sword';
@@ -482,6 +485,30 @@ L();
     L(`- ${ok} of ${sample.length} sampled sermon links open the right sermon on CCEL.`);
     if (ok < sample.length) problems.push(`spurgeon: ${sample.length - ok} of ${sample.length} sampled links do not open their sermon`);
   } else L('- Run with --online to open a sample of the sermon links.');
+}
+L();
+
+// ---------------------------------------------------------------- Peter S. Ruckman
+
+L('## Dr. Peter S. Ruckman (Study Buddy guides)');
+L();
+{
+  const data: RuckmanData = JSON.parse(readFileSync(join(here, 'ruckman.json'), 'utf8'));
+  const listed = new Set(all.ruckman.map(n => JSON.stringify([n.s, n.e, n.a?.u, n.b[0]?.[0]])));
+  function check(refs: string[], url: string, note: string) {
+    for (const ref of refs) {
+      const p = parseRef(ref);
+      if (!p || !verseText(p.start) || !verseText(p.end) || !listed.delete(JSON.stringify([p.start, p.end, url, note])))
+        problems.push(`ruckman: missing or misplaced guide for ${ref} at ${url}`);
+    }
+  }
+  for (const a of data.articles) for (const r of a.readings) check(r.refs, a.url + '#page=' + r.page, r.note);
+  for (const v of data.videos) {
+    const seconds = v.time.split(':').reduce((sum, part) => 60 * sum + Number(part), 0);
+    check(v.refs, `https://www.youtube.com/watch?v=${v.video}&t=${seconds}s`, v.note);
+  }
+  if (listed.size) problems.push(`ruckman: ${listed.size} unexpected listings`);
+  L(`- ${all.ruckman.length} passage listings for ${data.articles.length} Bulletin articles and ${data.videos.length} videos. Checked the note text, KJV ranges, PDF pages and timestamps against the guide. Source availability and interpretations need human review.`);
 }
 L();
 

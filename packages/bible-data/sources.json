@@ -1,5 +1,5 @@
 {
-  "note": "Every source is public domain or openly licensed. Files are downloaded by script and never edited by hand. A checksum mismatch stops the fetch: a changed download must be reviewed (pnpm data:verify) before its new checksum is written here. Sources in 'verify' are only used to check the text and notes; they are not shipped.",
+  "note": "Check each source for its terms. Local guides may point to copyrighted material hosted elsewhere. A checksum mismatch stops the fetch. Review any changed file before pinning a replacement. Sources in 'verify' are used only for checks.",
   "files": [
     {
       "id": "kjv",
@@ -186,6 +186,18 @@
       "credit": "Dr. Gene Kim's verse-by-verse commentary, written up from his sermons by Real Bible Believers (Bible Baptist Church, San Jose). Snapshot taken 2026-12-04 by packages/bible-data/snapshot-genekim.ts and kept with the code.",
       "originName": "Real Bible Believers (realbiblebelievers.com)",
       "originUrl": "https://realbiblebelievers.com/"
+    },
+    {
+      "id": "notes-ruckman",
+      "file": "ruckman.json",
+      "local": "ruckman.json",
+      "url": "https://kjv1611.org/pages/monthly-bulletin",
+      "sha256": "3a18a4f08791de9db67f4f1d367b5f0b6d312dca67ec6df52ad9734e74e88225",
+      "license": "Articles and recordings remain with their rights holders. The printed Reference Bible, articles, recordings and transcripts are not included.",
+      "licenseUrl": "https://kjv1611.org/pages/an-unhappy-notice-1",
+      "credit": "Study Buddy wrote the notes, questions and video topic headings. Some comparisons were added for study. Video times are approximate and automatic captions can mishear words. Check the recording and the KJV.",
+      "originName": "Bible Baptist Bookstore’s free Bulletin archive",
+      "originUrl": "https://kjv1611.org/pages/monthly-bulletin"
     },
     {
       "id": "notes-hovind",

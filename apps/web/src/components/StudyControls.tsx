@@ -7,6 +7,7 @@ import {
 } from '@sb/shared';
 import { userDb } from '../lib/db';
 import { usePrefs } from '../lib/prefs';
+import { NOTES_GUIDANCE } from '../lib/notes';
 import { bookAccept, matches, readBook } from '../lib/studyBooks';
 import '../styles/study-controls.css';
 
@@ -57,6 +58,7 @@ export function StudyControls(props: Props) {
         'Adds a second review by the same model. This takes longer and may cost more. No live web search.'}</p>
       {settings.depth !== 'standard' && <>
         <strong>Compare commentaries</strong>
+        <span className="tiny quiet">{NOTES_GUIDANCE}</span>
         <div className="study-choices">
           {(Object.keys(COMMENTARIES) as StudySettings['sources']).filter(visible).map(id =>
             <label key={id} className="row"><input type="checkbox" checked={settings.sources.includes(id)}

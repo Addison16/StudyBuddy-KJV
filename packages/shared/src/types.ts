@@ -80,6 +80,8 @@ export interface NoteOrigin {
   w?: string;
   /** The passage the original covers, as the original names it ("Revelation 12:7-10"). */
   p?: string;
+  /** A Study Buddy guide to a source, with its page or playback time. The body is editorial. */
+  guide?: { kind: 'article' | 'video'; at: string };
 }
 /** One book of one notes source, as downloaded. */
 export interface NotesBook {
@@ -118,6 +120,8 @@ export interface NotesSource {
   linksOnly?: boolean;
   /** What the link under a links-only note says before the site's name ("Watch on" when not given). */
   linkLabel?: string;
+  /** Browse a small, selective source without opening all 66 book downloads. */
+  readingIndex?: { title: string; kind: 'article' | 'video'; ranges: [number, number][] }[];
   /** Whole documents shipped with the source, unedited (Dr. Hovind's seminar notebook), at /api/v1/notes/:source/files/:name. */
   documents?: NotesDocument[];
   /** Book id -> size of that book's download. */

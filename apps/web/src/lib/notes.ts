@@ -13,6 +13,8 @@ import { usePackState } from './library';
 /** The 1611 translators' margin notes are always available: they are part of the Bible download. */
 export const MARGIN_SOURCE = { id: 'kjv1611', name: "Translators' margin notes (1611)", short: '1611 margin', author: 'The King James translators', work: 'margin notes of the 1611 edition', description: 'The notes the King James translators printed in the margin: other possible renderings, and the literal Hebrew or Greek.' };
 
+export const NOTES_GUIDANCE = 'Like-minded believers who study the Bible deeply can still disagree or be mistaken. These notes are study helps. Check every teaching against the KJV, our final authority (Acts 17:11).';
+
 /** The groups of the notes picker, in the order they are shown. */
 export const NOTE_KINDS: { kind: NotesSource['kind']; label: string }[] = [
   { kind: 'commentary', label: 'Classic commentaries' },

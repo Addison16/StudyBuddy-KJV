@@ -179,6 +179,34 @@ try {
     await page.waitForSelector('#v16');
   });
 
+  await step('Ruckman guides link to the page and video, and the index opens the requested verse', async () => {
+    await page.click('#v16');
+    await page.locator('.tools [aria-label^="Reference for"]').click();
+    const sheet = page.locator('.sheet');
+    const picker = sheet.locator('select[aria-describedby="notes-source-about"]');
+    await picker.selectOption('ruckman');
+    await sheet.getByText(/Check every teaching against the KJV/).waitFor();
+    await sheet.locator('a[href*="07-July-2022.pdf"][href$="#page=2"]').waitFor();
+    await sheet.locator('a[href*="VlP5Edvxv74&t=1003s"]').waitFor();
+    if (await sheet.locator('.ref-note blockquote').count()) throw new Error('Editorial guides look like quotations');
+    await sheet.getByText(/^Browse .* articles and .* videos$/).click();
+    const search = sheet.getByRole('searchbox');
+    await search.fill('John 3:16');
+    await sheet.locator('details a[href="/read/john/3/16"]').first().waitFor();
+    await search.fill('Ahaziah');
+    await sheet.getByRole('link', { name: '2 Kings 8:26', exact: true }).click();
+    await sheet.getByRole('heading', { name: '2 Kings 8:26', exact: true }).waitFor();
+    await sheet.locator('a[href*="fmaUs_wCXMY&t=316s"]').waitFor();
+    await sheet.locator('.ref-note .reflink', { hasText: '2 Chronicles 22:1-2' }).click();
+    await sheet.getByRole('heading', { name: '2 Chronicles 22:1', exact: true }).waitFor();
+    await sheet.getByText(/Neither states a twenty-year interval/).waitFor();
+    await picker.selectOption('kjv1611');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('[role=dialog]', { state: 'detached' });
+    await page.goto(`${BASE}/read/john/3`);
+    await page.waitForSelector('#v16');
+  });
+
   await step('copy only the selected verses and leave the text uncovered', async () => {
     await page.context().grantPermissions(['clipboard-write', 'clipboard-read']);
     await page.click('#v16');

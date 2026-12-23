@@ -173,8 +173,11 @@ function BibleReader() {
   useEffect(() => {
     if (returning) history.replaceState({ ...history.state, studyReturn: undefined }, '');
     setSelection({ picked: [], target: returning ? vVerse(returning.verse) : focusVerse });
-    setPanelAt(returning ?? null);
-    setPanel(!!returning && !sideOk);
+    // An index lookup should land on the chosen note even in the phone's study sheet.
+    const requested = location.state?.openReference && base
+      ? { tab: 'reference' as const, verse: base + (focusVerse || 1) } : null;
+    setPanelAt(returning ?? requested);
+    setPanel(returning ? !sideOk : !!requested && !(sideOk && prefs.panel));
     setWord(null);
     setTools(false);
     setNotePop(null);
