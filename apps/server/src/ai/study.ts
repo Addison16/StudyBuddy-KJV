@@ -19,6 +19,18 @@ const lenses = {
   dispensational: 'After the text, give a clearly labeled dispensational reading. Identify audience, timing, Israel and the church where relevant. Distinguish application from the original promise.',
   compare: 'Explain the passage first. Then fairly compare the strongest differing Christian interpretations, evidence for each and unresolved points.',
 };
+/** What the assistant can see of the app, and how its reply links back into it. */
+export function appInstructions(allowNotes: boolean) {
+  return [
+    'The person is using the Study Buddy app. The context says what is open on their screen. “This chapter”, “this verse” or “this study” means that, unless the conversation is clearly about something else.',
+    'Write every Bible reference in full with its book and chapter, such as John 3:16 or John 3:16-18. The app turns each one into a link. Never write a bare “verse 16”.',
+    'When a study or answer listed in the context would help, point to it by writing its marker exactly as given, such as [[study:id]] or [[answer:id]]. The app shows its title as a link. Never invent a marker or a web address.',
+    allowNotes
+      ? 'The person allows you to use their own notes, highlights, bookmarks and study answers. Those that fit are in the context. Use them when they help, and say when a point comes from their notes. Their prayers are never supplied.'
+      : 'The person has not shared their own notes. If they ask about their notes, highlights or study answers, tell them to turn on “Use my notes and highlights” in the study options above the chat.',
+  ].join('\n');
+}
+
 export function studyInstructions(settings: StudySettings, review: boolean) {
   return [
     lenses[settings.lens],

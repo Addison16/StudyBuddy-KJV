@@ -65,17 +65,20 @@ The dot appears when you’re online with an active ChatGPT plan or a personal c
 
 The **Floating chat dot** switch in **Your account → AI connections** belongs to this reader on this device. Turning it off keeps the account connected. Reconnecting and resetting the position preserve your choice. Use **Ask** or **Open chat** while it is hidden.
 
-The following conversation features are for ChatGPT.
+These features work with ChatGPT. Chats with your other connections in **Ask** are saved, linked and stopped the same way, and each connection keeps its own list.
 
 - **Move it** by dragging with a finger or mouse. With keyboard focus on the button, use the arrow keys or Home and End. **Settings → AI help** lets you reset its position or hide it on this device.
 - **Add a passage** with the reference chip in chat, or select the verse in the reader and choose **Ask**. Review the reference before sending. Tap the chip to remove it. Open the verse links in the reply to check each claim.
-- **Close** to keep your draft and allow a reply to finish. **Stop** cancels the current reply. **+** starts a new conversation. **History** reopens your saved Study Buddy conversations for the selected account and lets you delete them.
+- **Close** the chat, the app or the phone at any time. The server finishes the reply and saves it, and the chat opens where you left it. **Stop** cancels the current reply. **+** starts a new conversation. **History** reopens your saved Study Buddy conversations for the selected account and lets you delete them.
+- **Follow a link** in a reply. References such as John 3:16, 18 and a later “verse 17” open in the reader, and studies and answers open on their own pages. **Back to chat** returns you to the reply.
+- **Sees John 3** shows that the chat knows which chapter, study or answer is open. Tap it to stop sharing the page.
+- **Use my notes** lets the chat use the notes, highlights, bookmarks, follow-ups, memory verses and study answers that fit a question. It asks once. Change it under **KJV · Standard**. Prayers are never sent.
 - **Manage usage** opens [ChatGPT settings](https://chatgpt.com/settings/usage). If your plan reaches a limit, Study Buddy displays the error. Switching to a separately billed provider takes an explicit choice.
 - **Disconnect** ends the renewable session and clears the local connection credentials. If remote revocation fails, check ChatGPT settings. The local conversation history remains until you delete it. Delete unwanted conversations from History before disconnecting.
 
 ## Privacy and server setup
 
-OpenAI receives the question, recent turns of the selected conversation, study instructions and relevant KJV passages, selected study resources, words or practice questions. Personal notebook entries and private Reference imports stay excluded. You can explicitly attach an excerpt or correction from the separate [study controls](ai-study.md). Research makes a second request to the same model with the draft and evidence. Check anything you type or paste. Study Buddy stores new conversations in its database. Signing in does not import your existing ChatGPT chats, memories or files.
+OpenAI receives the question, recent turns of the selected conversation, study instructions and relevant KJV passages, selected study resources, words or practice questions. It also receives the page you have open, unless you turn that off. Your notes, highlights and study answers are included only after you choose **Use my notes**, and only the parts that fit the question. Prayers, other people’s private notes and private Reference imports stay excluded. You can explicitly attach an excerpt or correction from the separate [study controls](ai-study.md). Research makes a second request to the same model with the draft and evidence. Check anything you type or paste. Study Buddy stores new conversations in its database. Signing in does not import your existing ChatGPT chats, memories or files.
 
 Use a persistent data volume. Keep your server secrets and backups private. Configure `PUBLIC_URL` to match the HTTPS origin you use if a reverse proxy terminates TLS. Allow outbound HTTPS to `auth.openai.com` and `api.openai.com`, and allow the proxy to stream responses without buffering. The client sends no password, access token or refresh token to the helper. Each account’s encrypted credentials and registration remain on the Study Buddy server.
 

@@ -7,13 +7,19 @@ import { newId } from '@sb/shared';
 import { requireAdmin, requireUser } from '../auth';
 import { all, one, run } from '../db';
 import { retrieve } from '../ai/retrieval';
-import { answerStudy, studySchema } from '../ai/study';
+import { appInstructions, answerStudy, studySchema } from '../ai/study';
+import { renderAppLinks } from '../ai/library-aids';
 import { MODE_HINTS, runChat } from '../ai/gateway';
 import { checkReferences } from '../ai/tools';
 import {
   aiStatusFor, createProvider, listModels, pickProvider, publicProvider, recordUsage, resolve, usageToday, type ProviderRow,
 } from '../ai/providers';
 import { HttpError, audit, forbidden, getSettings, notFound, now, parse, saveSettings } from '../util';
+
+// Replies being written now. Closing the chat, the app or the phone does not stop one: it is finished and
+// saved, and the chat shows it when it is opened again. Only Stop ends a reply early.
+const running = new Map<string, AbortController>();
+const REPLY_LIMIT = 10 * 60_000;
 
 export async function aiRoutes(app: FastifyInstance) {
   app.get('/api/v1/ai/status', async (req) => aiStatusFor(requireUser(req)));
@@ -108,22 +114,37 @@ export async function aiRoutes(app: FastifyInstance) {
 
   app.get('/api/v1/ai/chats', async (req) => {
     const u = requireUser(req);
-    const { account } = parse(z.object({ account: z.string().min(1).max(80).optional() }), req.query);
-    return { chats: all('SELECT id, title, context, created_at AS createdAt, updated_at AS updatedAt FROM ai_chats WHERE user_id = ? AND chatgpt_id IS ? ORDER BY updated_at DESC LIMIT 100', u.id, account ?? null) };
+    const { account, provider } = parse(z.object({
+      account: z.string().min(1).max(80).optional(), provider: z.string().min(1).max(80).optional(),
+    }), req.query);
+    // With a provider: its own chats, and older ones whose connection is unknown or was removed.
+    return { chats: all(
+      `SELECT id, title, context, provider_id AS provider, created_at AS createdAt, updated_at AS updatedAt FROM ai_chats
+       WHERE user_id = ? AND chatgpt_id IS ? AND (? IS NULL OR provider_id = ? OR provider_id IS NULL OR provider_id NOT IN (SELECT id FROM ai_providers))
+       ORDER BY updated_at DESC LIMIT 100`, u.id, account ?? null, provider ?? null, provider ?? null) };
   });
 
   app.get('/api/v1/ai/chats/:id', async (req) => {
     const u = requireUser(req);
     const { id } = req.params as { id: string };
-    const chat = one('SELECT id, title, context, chatgpt_id AS account FROM ai_chats WHERE id = ? AND user_id = ?', id, u.id);
+    const chat = one('SELECT id, title, context, chatgpt_id AS account, provider_id AS provider FROM ai_chats WHERE id = ? AND user_id = ?', id, u.id);
     if (!chat) throw notFound('That conversation');
     const messages = all<{ id: string; role: string; content: string; meta: string | null }>('SELECT id, role, content, meta FROM ai_messages WHERE chat_id = ? ORDER BY created_at, rowid', id);
-    return { chat, messages: messages.map((m) => ({ ...m, meta: m.meta ? JSON.parse(m.meta) : null })) };
+    return { chat, running: running.has(id), messages: messages.map((m) => ({ ...m, meta: m.meta ? JSON.parse(m.meta) : null })) };
   });
 
   app.delete('/api/v1/ai/chats/:id', async (req) => {
     const u = requireUser(req);
-    run('DELETE FROM ai_chats WHERE id = ? AND user_id = ?', (req.params as { id: string }).id, u.id);
+    const { id } = req.params as { id: string };
+    if (run('DELETE FROM ai_chats WHERE id = ? AND user_id = ?', id, u.id).changes) running.get(id)?.abort();
+    return { ok: true };
+  });
+
+  app.post('/api/v1/ai/chats/:id/stop', async (req) => {
+    const u = requireUser(req);
+    const { id } = req.params as { id: string };
+    if (!one('SELECT 1 FROM ai_chats WHERE id = ? AND user_id = ?', id, u.id)) throw notFound('That conversation');
+    running.get(id)?.abort();
     return { ok: true };
   });
 
@@ -144,14 +165,15 @@ export async function aiRoutes(app: FastifyInstance) {
             word: z.object({ text: z.string().max(80), strongs: z.string().max(10).optional() }).optional(),
             answerId: z.string().max(80).optional(),
             includeNotes: z.boolean().optional(),
+            page: z.string().max(300).optional(),
           })
           .default({}),
       }),
       req.body,
     );
     const account = body.chatgptAccount;
-    if (account && (body.providerId || body.context.includeNotes || body.mode === 'notes')) {
-      throw new HttpError(400, 'chatgpt_input', 'Use one personal connection without private notes.');
+    if (account && body.providerId) {
+      throw new HttpError(400, 'chatgpt_input', 'Use one connection for each question.');
     }
     const provider = account ? null : pickProvider(u, body.providerId);
     const access = account ? await planAccess(planUser(req).id, account) : null;
@@ -163,20 +185,36 @@ export async function aiRoutes(app: FastifyInstance) {
     if (!model) throw new HttpError(400, 'no_model', 'Choose a model for this AI connection in Settings.');
 
     const { attachments, ...settings } = body.study ?? studySchema.parse({});
-    const ctx = { userId: u.id, allowNotes: !!body.context.includeNotes || body.mode === 'notes' };
+    const ctx = { userId: u.id, allowNotes: !!body.context.includeNotes || body.mode === 'notes', user: u };
     // Only the user's explicit selections reach the prompt. Never persist the
     // uploaded excerpt, a local correction or a hidden review draft as context.
     // Conversation history
     let chatId = body.chatId;
-    if (chatId && !one('SELECT 1 FROM ai_chats WHERE id=? AND user_id=? AND chatgpt_id IS ?', chatId, u.id, account ?? null)) {
-      throw notFound('That conversation');
-    }
-    if (!chatId) {
+    if (chatId) {
+      const chat = one<{ provider_id: string | null }>('SELECT provider_id FROM ai_chats WHERE id = ? AND user_id = ? AND chatgpt_id IS ?', chatId, u.id, account ?? null);
+      if (!chat) throw notFound('That conversation');
+      if (running.has(chatId)) throw new HttpError(409, 'ai_busy', 'The last reply in this chat is still being written.');
+      if (provider && chat.provider_id !== provider.row.id) {
+        // One service never receives the chat held with another that is still connected.
+        if (chat.provider_id && one('SELECT 1 FROM ai_providers WHERE id = ?', chat.provider_id)) throw notFound('That conversation');
+        run('UPDATE ai_chats SET provider_id = ? WHERE id = ?', provider.row.id, chatId);
+      }
+      // Asking again after a failed or stopped reply replaces the unanswered question.
+      const last = one<{ id: string; role: string; content: string }>('SELECT id, role, content FROM ai_messages WHERE chat_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 1', chatId);
+      if (last?.role === 'user' && last.content === body.message) run('DELETE FROM ai_messages WHERE id = ?', last.id);
+    } else {
       chatId = newId();
-      run('INSERT INTO ai_chats(id, user_id, title, context, created_at, updated_at, chatgpt_id) VALUES(?, ?, ?, ?, ?, ?, ?)', chatId, u.id, body.message.slice(0, 80), JSON.stringify(body.context), now(), now(), account ?? null);
+      const { ref, word, answerId } = body.context;
+      run('INSERT INTO ai_chats(id, user_id, title, context, created_at, updated_at, chatgpt_id, provider_id) VALUES(?, ?, ?, ?, ?, ?, ?, ?)',
+        chatId, u.id, body.message.slice(0, 80), JSON.stringify({ ref, word, answerId }), now(), now(), account ?? null, provider?.row.id ?? null);
     }
     const prior = all<{ role: 'user' | 'assistant'; content: string }>('SELECT role, content FROM ai_messages WHERE chat_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 20', chatId).reverse();
-    run('INSERT INTO ai_messages(id, chat_id, role, content, created_at) VALUES(?, ?, ?, ?, ?)', newId(), chatId, 'user', body.message, now());
+    const questionId = newId();
+    run('INSERT INTO ai_messages(id, chat_id, role, content, created_at) VALUES(?, ?, ?, ?, ?)', questionId, chatId, 'user', body.message, now());
+    run('UPDATE ai_chats SET updated_at = ? WHERE id = ?', now(), chatId);
+    const cancel = new AbortController();
+    running.set(chatId, cancel);
+    const limit = setTimeout(() => cancel.abort(), REPLY_LIMIT);
 
     reply.hijack();
     const res = reply.raw;
@@ -186,9 +224,15 @@ export async function aiRoutes(app: FastifyInstance) {
       connection: 'keep-alive',
       'x-accel-buffering': 'no',
     });
-    const send = (event: string, data: unknown) => res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
-    const cancel = new AbortController();
-    res.on('close', () => cancel.abort());
+    res.on('error', () => undefined);
+    const send = (event: string, data: unknown) => {
+      if (!res.destroyed && !res.writableEnded) res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+    };
+    // Kept with the question, so a reader who left still learns why there is no reply.
+    const fail = (message: string, code?: string) => {
+      run('UPDATE ai_messages SET meta = ? WHERE id = ?', JSON.stringify({ error: message }), questionId);
+      send('error', { code, message });
+    };
     send('start', { chatId, model, provider: provider?.row.label ?? 'ChatGPT' });
     try {
       const history = [...prior, { role: 'user' as const, content: body.message }];
@@ -197,13 +241,14 @@ export async function aiRoutes(app: FastifyInstance) {
       const lastQuestion = prior.findLast(m => m.role === 'user')?.content;
       const { context, report } = await retrieve(body.message, body.context, settings, ctx, attachments, lastQuestion);
       cancel.signal.throwIfAborted();
+      const guide = appInstructions(ctx.allowNotes);
       const result = await answerStudy(context, report, (instructions, evidence, review) =>
         access ? planChat(access, model, history, evidence + '\n\nQuestion:', handlers, cancel.signal,
-          instructions + '\n' + (MODE_HINTS[body.mode] ?? '')) :
+          [instructions, guide, MODE_HINTS[body.mode]].filter(Boolean).join('\n')) :
           runChat({ provider: provider!, model, history, context: evidence, mode: body.mode,
-            ctx, handlers, instructions, review, signal: cancel.signal }),
+            ctx, handlers, instructions: instructions + '\n' + guide, review, signal: cancel.signal }),
         status, cancel.signal);
-      const text = result.text || (result.stop === 'refused'
+      const text = renderAppLinks(result.text, u).trim() || (result.stop === 'refused'
         ? 'The AI service declined to answer this one. Try asking in a different way, or look the passage up in the reader and its study panel.'
         : 'The AI service did not return an answer. Try a shorter question.');
       send('text', { d: text });
@@ -216,12 +261,11 @@ export async function aiRoutes(app: FastifyInstance) {
       if (provider) recordUsage(u.id, provider.shared, result.tokensIn, result.tokensOut);
       send('done', { chatId, messageId, stop: result.stop });
     } catch (e) {
-      if (cancel.signal.aborted) return;
+      if (cancel.signal.aborted) return fail('This reply was stopped.', 'ai_stopped');
       if (account) {
         const error = e instanceof HttpError ? e : planError();
         if (access && error.code === 'chatgpt_reconnect') rejectPlanAccess(u.id, account, access);
-        if (!cancel.signal.aborted) send('error', { code: error.code, message: error.message });
-        return;
+        return fail(error.message, error.code);
       }
       const err = e as { status?: number; message?: string };
       req.log.warn({ err: err.message }, 'ai request failed');
@@ -230,8 +274,10 @@ export async function aiRoutes(app: FastifyInstance) {
         : err.status === 429 ? 'The AI service is busy or the account is out of credit. Try again in a minute.'
         : err.status === 404 ? `The model "${model}" was not found. Choose another in Settings.`
         : `The AI service did not answer (${err.message ?? 'unknown error'}).`;
-      send('error', { message: msg });
+      fail(msg);
     } finally {
+      clearTimeout(limit);
+      running.delete(chatId);
       res.end();
     }
   });

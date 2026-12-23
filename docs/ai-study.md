@@ -4,7 +4,7 @@ Select a passage and tap **Ask**, or open the chat dot. Choose a connected provi
 
 | Study depth | What happens before the answer appears |
 | --- | --- |
-| Standard | The server finds references, phrases or topics in its KJV library. It inserts requested verses and checks quoted words against adjacent references. |
+| Standard | The server finds references, phrases or topics in its KJV library, along with the page you have open and any studies or answers that fit. It inserts requested verses and checks quoted words against adjacent references. |
 | Deep Study | Adds surrounding verses, a book introduction, related passages, Strong’s data when available and selected commentary on the first passage. |
 | Research | Adds a separate review request to the same account and model. It supplies passages cited in the draft and asks the model to challenge its conclusions, identify missing evidence and correct the answer. |
 
@@ -27,7 +27,7 @@ Choose **Scripture first**, **Dispensational** or **Compare views**. These chang
 2. For your own material, open **Books and Workshop imports**. Import only material you may use and share with your chosen provider. Unlocked text PDFs, EPUB, DOCX, plain text, Markdown, verse-indexed CSV, TSV and JSON, and KJV Workshop JSONL exports are supported. Choose the reviewed JSONL export from Workshop. It preserves question, answer and source details and discards system messages. A scan needs OCR. Files are limited to 16 MB and 20,000 excerpts. Keep a separate original.
 3. Select a book and search for a verse or phrase. Read the excerpt and choose **Attach once**. For a correction, open **Saved corrections**, save a topic and observation, then attach it on questions where it applies. To reuse a correction on every turn, check **Include in each question** on the attached correction. This resets when you close the chat or change connections. Review the attachment count before sending. You can remove an attachment or delete a saved source.
 4. This library belongs to the signed-in reader in this browser. Clearing site data can erase it. Each question accepts up to three explicitly selected excerpts. The server sends those excerpts to the chosen provider, including during review. An answer may repeat them and be saved or included in later conversation history. Removing a local item does not remove existing replies. Start a fresh conversation when changing topics.
-5. Existing private Reference imports remain isolated. To study permitted notes from a purchased work such as a Ruckman reference Bible, use a permitted export here separately. The ChatGPT plan cannot retrieve personal notebook entries.
+5. Existing private Reference imports remain isolated. To study permitted notes from a purchased work such as a Ruckman reference Bible, use a permitted export here separately. Your notes in Study Buddy are used only after you turn on **Use my notes and highlights**.
 
 ## Reproduce the benchmark
 

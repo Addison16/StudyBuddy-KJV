@@ -1,22 +1,32 @@
 // The library tools the assistant may call. The server answers every one from the app's own KJV and data,
 // so a quoted verse always comes from the real text.
 import { z } from 'zod';
-import { noteOverlaps, noteReference, type NoteRange, formatPassage, formatVerse, parseRef, findRefs, vVerse } from '@sb/shared';
-import { all } from '../db';
+import { noteReference, formatPassage, formatVerse, parseRef, findRefs, vVerse } from '@sb/shared';
+import type { SessionUser } from '../auth';
 import { library } from '../library';
+import { visibleAnswers } from '../routes/answers';
+import { loadStudy } from '../routes/studies';
+import { commentaryAt } from './commentary';
+import { answerText, findInApp, notesOn, ownStudy, studyText } from './library-aids';
 
 export interface ToolDef {
   name: string;
   description: string;
   schema: z.ZodTypeAny;
   json: Record<string, unknown>;
+  /** Reads the person's own study, so it is offered only when they allow it. */
+  personal?: true;
   run: (input: never, ctx: ToolCtx) => string;
 }
 
 export interface ToolCtx {
   userId: string;
   allowNotes: boolean;
+  /** Decides which shared and private studies and answers can be found. */
+  user?: SessionUser;
 }
+
+const searchTerms = (text: string) => text.toLowerCase().match(/[a-z]{3,}/g) ?? [];
 
 const ref = { type: 'string', description: 'A Bible reference such as "John 3:16" or "Romans 8:28-39"' };
 
@@ -90,9 +100,9 @@ export const TOOLS: ToolDef[] = [
     description: "Get one of this app's written answers to a hard question (for example 'evil and suffering' or 'resurrection').",
     schema: z.object({ topic: z.string().min(2).max(100) }),
     json: { type: 'object', properties: { topic: { type: 'string' } }, required: ['topic'], additionalProperties: false },
-    run: (input: { topic: string }) => {
+    run: (input: { topic: string }, ctx: ToolCtx) => {
       const words = input.topic.toLowerCase().split(/\W+/).filter((w) => w.length > 3);
-      const answers = library.content().answers;
+      const answers = ctx.user ? visibleAnswers(ctx.user) : library.content().answers;
       let best = answers.find((a) => a.id === input.topic);
       if (!best) {
         let score = 0;
@@ -103,33 +113,69 @@ export const TOOLS: ToolDef[] = [
         }
       }
       if (!best) return 'No written answer matches that topic.';
-      return [
-        `Question: ${best.question} (status: ${best.status})`,
-        `In a sentence: ${best.sentence}`,
-        `What the Bible says: ${best.bible.map((b) => `${b.ref} - ${b.note}`).join('; ')}`,
-        `Thinking it through: ${best.thinking.join(' ')}`,
-        `Evidence: ${best.evidence.map((e) => `[${e.label}] ${e.claim} (${e.source})`).join(' ')}`,
-        `Pushbacks: ${best.pushbacks.map((p) => `"${p.objection}" - ${p.reply}`).join(' ')}`,
-        best.differ ? `Where Christians differ: ${best.differ}` : '',
-      ].filter(Boolean).join('\n');
+      return answerText(best);
     },
   },
   {
     name: 'get_my_notes',
-    description: "Get the person's own notes on a passage. Only available when they asked about their notes.",
+    description: "Get the person's own notes on a passage. Only available when they allow it.",
+    personal: true,
     schema: z.object({ reference: z.string().min(2).max(80) }),
     json: { type: 'object', properties: { reference: ref }, required: ['reference'], additionalProperties: false },
     run: (input: { reference: string }, ctx: ToolCtx) => {
       if (!ctx.allowNotes) return 'The person has not shared their notes for this question.';
       const p = parseRef(input.reference);
       if (!p) return `No such reference: ${input.reference}`;
-      const rows = all<{ data: string }>("SELECT data FROM records WHERE user_id = ? AND collection = 'notes' AND deleted = 0", ctx.userId);
-      const notes = rows
-        .map((r) => JSON.parse(r.data) as NoteRange & { text?: string })
-        .filter((n) => n.v && noteOverlaps(n, p.start, p.end))
-        .slice(0, 20);
+      const notes = notesOn(ctx.userId, p);
       if (!notes.length) return 'No notes on that passage.';
       return notes.map((n) => `${noteReference(n)}: ${(n.text ?? '').slice(0, 1500)}`).join('\n\n');
+    },
+  },
+  {
+    name: 'search_my_study',
+    description: "Search everything the person has saved: notes, highlights, bookmarks, follow-ups, memory verses, study answers and study progress. Use a few topic words, or 'my recent notes' for the newest.",
+    personal: true,
+    schema: z.object({ query: z.string().min(2).max(100) }),
+    json: { type: 'object', properties: { query: { type: 'string' } }, required: ['query'], additionalProperties: false },
+    run: (input: { query: string }, ctx: ToolCtx) => {
+      if (!ctx.allowNotes || !ctx.user) return 'The person has not shared their notes for this question.';
+      const p = findRefs(input.query).flatMap((r) => r.passage ?? []);
+      return ownStudy(ctx.user, input.query, searchTerms(input.query), p).text;
+    },
+  },
+  {
+    name: 'find_in_app',
+    description: 'Find studies and written answers in this app on a topic. Each result has a link marker you can write in the reply.',
+    schema: z.object({ topic: z.string().min(2).max(100) }),
+    json: { type: 'object', properties: { topic: { type: 'string' } }, required: ['topic'], additionalProperties: false },
+    run: (input: { topic: string }, ctx: ToolCtx) => {
+      const found = ctx.user ? findInApp(ctx.user, searchTerms(input.topic), 5) : [];
+      return found.length ? found.map((f) => `${f.link} ${f.title}: ${f.about}`).join('\n') : 'Nothing in the app matches that topic.';
+    },
+  },
+  {
+    name: 'read_study',
+    description: 'Read a study found with find_in_app: its outline, and one session in full when a session number is given.',
+    schema: z.object({ id: z.string().min(1).max(80), session: z.number().int().min(1).max(200).optional() }),
+    json: { type: 'object', properties: { id: { type: 'string' }, session: { type: 'integer' } }, required: ['id'], additionalProperties: false },
+    run: (input: { id: string; session?: number }, ctx: ToolCtx) => {
+      if (!ctx.user) return 'That study is not available.';
+      return studyText(loadStudy(ctx.user, input.id).doc, input.session && input.session - 1, 8000);
+    },
+  },
+  {
+    name: 'get_commentary',
+    description: 'Read the reference notes in this app (such as Matthew Henry, John Gill or Dr. Gene Kim) on one verse. Name an author to read only that one.',
+    schema: z.object({ reference: z.string().min(2).max(80), author: z.string().max(60).optional() }),
+    json: { type: 'object', properties: { reference: ref, author: { type: 'string' } }, required: ['reference'], additionalProperties: false },
+    run: (input: { reference: string; author?: string }) => {
+      const p = parseRef(input.reference);
+      if (!p) return `No such reference: ${input.reference}`;
+      const wanted = input.author?.toLowerCase();
+      const found = library.notesSources()
+        .filter((s) => !s.optIn && !s.linksOnly && (!wanted || `${s.name} ${s.author}`.toLowerCase().includes(wanted)))
+        .flatMap((s) => commentaryAt(s.id, p.start) ?? []).slice(0, 4);
+      return found.length ? found.map((n) => `${n.title} on ${n.location}: ${n.text}`).join('\n\n') : 'No reference notes on that verse.';
     },
   },
 ];

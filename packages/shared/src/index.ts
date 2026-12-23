@@ -16,3 +16,4 @@ export * from './picture';
 export * from './export';
 export * from './timeline';
 export * from './study';
+export * from './chat-text';

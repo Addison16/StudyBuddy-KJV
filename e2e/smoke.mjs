@@ -652,6 +652,19 @@ try {
       await tab.waitForSelector('.msg.ai:has-text("Read John")');
       if (sent.chatgptAccount !== id || sent.context.ref !== 'John 3:16' || sent.context.includeNotes || sent.providerId)
         throw new Error('Chat account or selected passage changed');
+      // Closing the whole app must not lose the chat, and its verses open with a way back.
+      await tab.route('**/api/v1/ai/chats/demo', route => route.fulfill({ json: { chat: { id: 'demo', account: id }, running: false, messages: [
+        { role: 'user', content: 'Explain this verse' }, { role: 'assistant', content: 'Read **John 3:16**, then verse 17.' },
+      ] } }));
+      await tab.goto('about:blank');
+      await tab.goto(`${BASE}/answers`);
+      await dot.click();
+      await tab.locator('.msg.ai a:text-is("verse 17")').click();
+      await tab.waitForURL('**/read/john/3/17');
+      await tab.getByRole('button', { name: 'Back to chat' }).click();
+      await tab.locator('.msg.me:has-text("Explain this verse")').waitFor();
+      await tab.getByRole('button', { name: 'New chat' }).click();
+      await tab.locator('.msg').first().waitFor({ state: 'detached' });
     } finally {
       await tab.close();
     }

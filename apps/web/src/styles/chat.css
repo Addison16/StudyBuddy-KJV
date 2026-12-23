@@ -85,3 +85,15 @@
 .chat-compact .plan-intro { padding:4px; gap:5px; }
 .chat-compact .plan-intro .plan-icon { display:none; }
 .chat-compact .sheet-head { padding-block:0; }
+
+.msg-pair { display:flex; flex-direction:column; align-items:flex-end; gap:8px; }
+.msg-pair .error-box { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.msg.me { white-space:pre-wrap; overflow-wrap:anywhere; }
+.chat-text p { white-space:pre-line; }
+.chat-text .reflink { white-space:normal; }
+.chat-history h3 { margin:4px 0 8px; }
+.plan-summary .btn[aria-current] { background:var(--tint); }
+.chat-consent { padding:12px; }
+.chat-consent p { margin:0 0 10px; }
+.ask-chat { display:flex; flex-direction:column; gap:8px; }
+.chat-compact .chat-consent { display:none; }

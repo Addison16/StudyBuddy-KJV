@@ -28,6 +28,10 @@ export interface Prefs {
   speechRate: number;
   /** The reader's tools stay at the top of the text: 'auto' tucks them away while you read, 'pinned' keeps them showing. */
   readerBar: 'auto' | 'pinned';
+  /** Whether the AI chat may use this person's notes, highlights and study answers. null until they choose. */
+  aiNotes: boolean | null;
+  /** Whether the AI chat is told which chapter, study or answer is open. */
+  aiPage: boolean;
 }
 
 const DEFAULTS: Prefs = {
@@ -48,6 +52,8 @@ const DEFAULTS: Prefs = {
   voice: 'human',
   speechRate: 0.95,
   readerBar: 'auto',
+  aiNotes: null,
+  aiPage: true,
 };
 
 let owner = '';

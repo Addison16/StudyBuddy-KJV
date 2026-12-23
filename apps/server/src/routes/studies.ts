@@ -202,20 +202,25 @@ function ownRow(u: SessionUser, id: string) {
   return r;
 }
 
+/** Every study this person can open: built-in, their own, and those shared on this server. */
+export function visibleStudies(u: SessionUser): StudySummary[] {
+  const rows = all<StudyRow>(
+    `SELECT s.*, u.display_name AS owner_name FROM studies s LEFT JOIN users u ON u.id = s.owner_id
+     WHERE s.owner_id = ? OR (s.visibility = 'public' AND s.status = 'published')
+     ORDER BY s.updated_at DESC`,
+    u.id,
+  );
+  const user = rows.map((r) => {
+    const doc = (r.owner_id === u.id ? JSON.parse(r.draft) : publishedDoc(r) ?? JSON.parse(r.draft)) as StudyDoc;
+    return rowSummary(r, doc, u);
+  });
+  return [...builtinSummaries(), ...user];
+}
+
 export async function studyRoutes(app: FastifyInstance) {
   app.get('/api/v1/studies', async (req) => {
     const u = requireUser(req);
-    const rows = all<StudyRow>(
-      `SELECT s.*, u.display_name AS owner_name FROM studies s LEFT JOIN users u ON u.id = s.owner_id
-       WHERE s.owner_id = ? OR (s.visibility = 'public' AND s.status = 'published')
-       ORDER BY s.updated_at DESC`,
-      u.id,
-    );
-    const user = rows.map((r) => {
-      const doc = (r.owner_id === u.id ? JSON.parse(r.draft) : publishedDoc(r) ?? JSON.parse(r.draft)) as StudyDoc;
-      return rowSummary(r, doc, u);
-    });
-    return { studies: [...builtinSummaries(), ...user] };
+    return { studies: visibleStudies(u) };
   });
 
   app.get('/api/v1/studies/:id', async (req) => {

@@ -6,7 +6,7 @@ import {
   type StudyExcerpt, type StudyReport, type StudySettings,
 } from '@sb/shared';
 import { userDb } from '../lib/db';
-import { usePrefs } from '../lib/prefs';
+import { setPrefs, usePrefs } from '../lib/prefs';
 import { bookAccept, matches, readBook } from '../lib/studyBooks';
 import '../styles/study-controls.css';
 
@@ -31,6 +31,7 @@ type Props = { options: Options; busy: boolean; question: string; passage?: stri
 
 export function StudyControls(props: Props) {
   const { settings, set, selected, visible } = props.options;
+  const { aiNotes } = usePrefs();
   const [open, expand] = useState(false);
   useEffect(() => { if (props.busy) expand(false); }, [props.busy]);
   return <div className="study-controls small">
@@ -65,6 +66,9 @@ export function StudyControls(props: Props) {
         </div>
         {!visible('scofield') && <span className="tiny quiet">To include Scofield, first enable his notes in Settings.</span>}
       </>}
+      <label className="row"><input type="checkbox" checked={aiNotes === true} onChange={e => setPrefs({ aiNotes: e.target.checked })} />
+        Use my notes and highlights</label>
+      <p className="tiny quiet">Sends {props.provider} the notes, highlights, bookmarks and study answers that fit your question. Prayers are never sent.</p>
       <PersonalStudy {...props} />
       <button className="btn small" type="button" onClick={() => expand(false)}>Done</button>
     </fieldset>}

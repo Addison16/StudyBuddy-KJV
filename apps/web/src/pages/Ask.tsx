@@ -1,15 +1,16 @@
 // Ask: optional AI help. It answers from the KJV, shows its verses, and every reply can be checked in the reader.
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { LoaderCircle, Send, Sparkles } from 'lucide-react';
-import { Evidence, StudyControls, useStudyOptions } from '../components/StudyControls';
-import { readerPath, type StudyReport } from '@sb/shared';
+import { History, Plus, Send, Sparkles, Square, X } from 'lucide-react';
+import { StudyControls, useStudyOptions } from '../components/StudyControls';
+import { ChatHistory, ChatMessages, ChatSight, useChatSight } from '../components/ChatView';
+import { readerPath } from '@sb/shared';
 import { chatApps, type ChatApp } from '../lib/chat-apps';
 import { ChatAppQuestion } from '../components/ChatAppQuestion';
-import { streamPost } from '../lib/api';
+import { useConversation } from '../lib/conversation';
 import { manage, usePlan } from '../lib/plan';
-import { useSession } from '../lib/session';
-import { Prose, Sheet } from '../components/ui';
+import { useSession, type AiProvider } from '../lib/session';
+import { Sheet } from '../components/ui';
 
 type AskContext = { providerId?: string; app?: ChatApp['id'] | 'plan' | 'other'; ref?: string; word?: { text: string; strongs?: string }; answerId?: string; mode?: 'chat' | 'explain' | 'word' | 'notes' | 'builder' | 'practice'; prompt?: string };
 let state: { open: boolean; ctx: AskContext; key: number } = { open: false, ctx: {}, key: 0 };
@@ -22,14 +23,18 @@ export function useAsk() {
   const plan = usePlan();
   const s = useSyncExternalStore((f) => (subs.add(f), () => subs.delete(f)), () => state);
   return { isOpen: s.open, ctx: s.ctx, key: s.key,
-    openChat: () => set({ open: true, key: state.key + 1,
-      ctx: plan.active ? { app: 'plan' } : { app: 'other', providerId: plan.personal?.id } }),
+    openChat: () => {
+      const ctx: AskContext = plan.active ? { app: 'plan' } : { app: 'other', providerId: plan.personal?.id };
+      // The same panel, still holding its chat and draft, just comes back.
+      if (state.key && ctx.app === state.ctx.app && ctx.providerId === state.ctx.providerId) set({ open: true });
+      else set({ open: true, key: state.key + 1, ctx });
+    },
+    /** Back to the panel exactly as it was left. */
+    reopen: () => set({ open: true }),
     open: (ctx: AskContext) => set({ open: true,
       ctx: !ctx.app && plan?.active && ctx.mode !== 'notes' ? { ...ctx, app: 'plan' } : ctx, key: state.key + 1 }),
     close: () => set({ open: false }) };
 }
-
-interface Msg { report?: StudyReport; role: 'user' | 'assistant'; text: string; refs?: { text: string; ref: string | null; start?: number; valid: boolean; verse?: string }[]; status?: string; error?: string; busy?: boolean }
 
 export function AskPanel() {
   const ask = useAsk();
@@ -43,55 +48,13 @@ export function AskPanel() {
     const id = ask.ctx.providerId ?? ai?.providers[0]?.id;
     return id ? `provider-${id}` : chatApps[0].id;
   });
-  const [msgs, setMsgs] = useState<Msg[]>([]);
   const [input, setInput] = useState(() => ask.ctx.prompt ?? (ask.ctx.word
     ? `What does "${ask.ctx.word.text}" mean here?`
     : ask.ctx.mode === 'explain' && ask.ctx.ref ? `Help me understand ${ask.ctx.ref}.` : ''));
-  const [chatId, setChatId] = useState<string>();
+  const [pending, setPending] = useState(false);
   const plan = usePlan();
-  const study = useStudyOptions();
   const provider = ai?.providers.find((p) => `provider-${p.id}` === target);
   const external = chatApps.find((c) => c.id === target);
-  const pending = msgs.some((m) => m.busy);
-  const abort = useRef<AbortController | null>(null);
-  const endRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => () => abort.current?.abort(), [ask.isOpen]);
-
-  useEffect(() => {
-    endRef.current?.scrollIntoView({ block: 'end', behavior: 'smooth' });
-  }, [msgs]);
-
-  async function send() {
-    const text = input.trim();
-    if (!text || !provider || pending) return;
-    setInput('');
-    study.sent();
-    abort.current?.abort();
-    const ctl = new AbortController();
-    abort.current = ctl;
-    setMsgs((m) => [...m, { role: 'user', text }, { role: 'assistant', text: '', busy: true }]);
-    const update = (f: (m: Msg) => Msg) => setMsgs((list) => list.map((m, i) => (i === list.length - 1 ? f(m) : m)));
-    try {
-      await streamPost(
-        '/ai/chat',
-        { chatId, study: study.payload, providerId: provider.id, message: text, mode: ask.ctx.mode ?? (ask.ctx.word ? 'word' : 'chat'), context: { ref: ask.ctx.ref, word: ask.ctx.word, answerId: ask.ctx.answerId } },
-        (event, data) => {
-          if (event === 'start') setChatId(data.chatId);
-          else if (event === 'text') update((m) => ({ ...m, text: m.text + data.d, status: undefined }));
-          else if (event === 'status') update((m) => ({ ...m, status: data.message }));
-          else if (event === 'study') update((m) => ({ ...m, report: data.report }));
-          else if (event === 'refs') update((m) => ({ ...m, refs: data.refs }));
-          else if (event === 'error') update((m) => ({ ...m, error: data.message, busy: false }));
-          else if (event === 'done') update((m) => ({ ...m, busy: false, status: undefined }));
-        },
-        ctl.signal,
-      );
-      update((m) => ({ ...m, busy: false }));
-    } catch (e) {
-      if ((e as Error).name !== 'AbortError') update((m) => ({ ...m, busy: false, error: (e as Error).message }));
-    }
-  }
 
   return (
     <Sheet open={ask.isOpen && ask.ctx.app !== 'plan'} onClose={ask.close} title={<span className="row"><Sparkles size={18} aria-hidden /> Ask</span>} label="Ask" wide>
@@ -105,11 +68,7 @@ export function AskPanel() {
           <span>Where do you want the reply?</span>
           <select className="select" value={target} disabled={pending} onChange={(e) => {
             if (e.target.value === 'plan') return ask.open({ ...ask.ctx, prompt: input, app: 'plan' });
-            study.clear();
             setTarget(e.target.value);
-            // Never send one service the previous service's chat history.
-            setChatId(undefined);
-            setMsgs([]);
           }}>
             {!provider && !external && target !== 'plan' && <option value={target} disabled>Connection removed. Choose another.</option>}
             <option value="plan">ChatGPT · {plan.active ? "My plan" : "Connect my plan"}</option>
@@ -123,73 +82,93 @@ export function AskPanel() {
         </label>
         {external && <ChatAppQuestion key={ask.key} app={external} question={input} change={setInput} passage={ask.ctx.ref}
           read={(verse) => { ask.close(); navigate(readerPath(verse)); }} />}
-        {provider && (
-        <>
-          <StudyControls key={target} options={study} busy={pending} passage={ask.ctx.ref} provider={provider.label} question={input} />
-          {ask.ctx.ref && <p className="tiny quiet">Reading {ask.ctx.ref}. The passage goes with your question.</p>}
-          <div className="chat" aria-live="polite">
-            {msgs.length === 0 && (
-              <p className="quiet small">
-                Ask about the passage, a word, or a question of faith. Answers quote the KJV and show their verses so you can check them, as the Bereans did in Acts 17:11.
-              </p>
-            )}
-            {msgs.map((m, i) =>
-              m.role === 'user' ? (
-                <div key={i} className="msg me">{m.text}</div>
-              ) : (
-                <div key={i} className="msg ai">
-                  {m.text && <Prose text={m.text} onRef={(p) => { ask.close(); navigate(readerPath(p.start)); }} />}
-                  {m.busy && (
-                    <div className="status">
-                      <LoaderCircle size={14} className="ring-spin" aria-hidden /> {m.status ?? 'Thinking'}
-                    </div>
-                  )}
-                  {m.error && <div className="error-box">{m.error}</div>}
-                  <Evidence report={m.report} read={id => { ask.close(); navigate(readerPath(id)); }} />
-                  {!!m.refs?.length && (
-                    <div className="chips" aria-label="Verses in this reply">
-                      {m.refs.map((r) =>
-                        r.valid && r.start ? (
-                          <button key={r.text} className="chip" onClick={() => { ask.close(); navigate(readerPath(r.start!)); }} title={r.verse}>
-                            {r.ref}
-                          </button>
-                        ) : (
-                          <span key={r.text} className="chip" title="This reference is not in the KJV. Check it before relying on it.">
-                            {r.text} (not found)
-                          </span>
-                        ),
-                      )}
-                    </div>
-                  )}
-                </div>
-              ),
-            )}
-            <div ref={endRef} />
-          </div>
-          <form
-            className="row mt ask-composer"
-            style={{ position: 'sticky', bottom: 0, background: 'var(--raised)', paddingTop: 8 }}
-            onSubmit={(e) => {
-              e.preventDefault();
-              void send();
-            }}
-          >
-            <textarea className="textarea grow" style={{ minHeight: 48 }} rows={2} value={input} onChange={(e) => setInput(e.target.value)} placeholder="Ask a question" aria-label="Your question"
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.shiftKey) {
-                  e.preventDefault();
-                  void send();
-                }
-              }}
-            />
-            <button className="btn primary" type="submit" aria-label="Send" disabled={!input.trim() || pending}>
-              <Send />
-            </button>
-          </form>
-          {provider.shared && <p className="tiny quiet">Shared key · {ai.usedToday} of {ai.dailyLimit} questions used today.</p>}
-        </>
-        )}
+        {/* Each connection keeps its own chats, so one service never gets another's history. */}
+        {provider && ask.ctx.app !== 'plan' && <ProviderChat key={provider.id} provider={provider} input={input} setInput={setInput} setPending={setPending} />}
+        {provider?.shared && <p className="tiny quiet">Shared key · {ai.usedToday} of {ai.dailyLimit} questions used today.</p>}
       </>}
     </Sheet>
   );
+}
+
+function ProviderChat({ provider, input, setInput, setPending }: {
+  provider: AiProvider; input: string; setInput: (v: string) => void; setPending: (v: boolean) => void;
+}) {
+  const ask = useAsk();
+  const { me } = useSession();
+  const study = useStudyOptions();
+  const sight = useChatSight();
+  const chat = useConversation(me!.user.id, { provider: provider.id });
+  // The passage, word or answer this chat was opened on. "New chat" and reopening another one leave it behind.
+  const [about, setAbout] = useState({ ref: ask.ctx.ref, word: ask.ctx.word, answerId: ask.ctx.answerId, mode: ask.ctx.mode });
+  const end = useRef<HTMLDivElement>(null);
+  const { resume, fresh } = chat;
+
+  useEffect(() => {
+    // Asking about a verse, word or answer starts its own chat. Anything else goes on with the last one.
+    if (ask.ctx.ref || ask.ctx.word || ask.ctx.answerId) fresh();
+    else void resume();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    setPending(chat.busy);
+    return () => setPending(false);
+  }, [chat.busy, setPending]);
+  useEffect(() => {
+    if (chat.messages.length) end.current?.scrollIntoView({ block: 'end', behavior: 'smooth' });
+  }, [chat.messages, chat.busy, ask.isOpen]);
+
+  function send(question: string) {
+    const text = question.trim();
+    if (!text || chat.busy || chat.loading) return;
+    if (text === input.trim()) setInput('');
+    const { mode, ...context } = about;
+    void chat.send(text, {
+      study: study.payload, providerId: provider.id, mode: mode ?? (about.word ? 'word' : 'chat'), context: { ...context, ...sight.context },
+    });
+    study.sent();
+  }
+  const leave = () => { study.clear(); setAbout({ ref: undefined, word: undefined, answerId: undefined, mode: undefined }); };
+
+  return <div className="ask-chat">
+    <div className="row between">
+      <strong className="small">{provider.label}</strong>
+      <span className="row">
+        <button className="icon-btn" type="button" disabled={chat.loading} aria-label="Chat history" aria-pressed={!!chat.list} onClick={() => void chat.history()}><History /></button>
+        <button className="icon-btn" type="button" disabled={chat.busy || chat.loading} aria-label="New chat" onClick={() => { chat.fresh(); leave(); }}><Plus /></button>
+      </span>
+    </div>
+    {chat.error && <div role="alert" className="error-box small">{chat.error}</div>}
+    {chat.list ? <ChatHistory chat={chat} list={chat.list} open={item => {
+      leave();
+      setAbout(a => ({ ...a, ref: JSON.parse(item.context || '{}').ref }));
+      void chat.open(item.id);
+    }} /> : <>
+      <StudyControls options={study} busy={chat.busy} passage={about.ref} provider={provider.label} question={input} />
+      <div className="chat" aria-live="polite">
+        {!chat.messages.length && !chat.busy && <p className="quiet small">
+          {chat.loading ? 'Opening your last chat…' : 'Ask about the passage, a word, or a question of faith. Answers link to their verses so you can check them, as the Bereans did in Acts 17:11. Every chat is saved here.'}
+        </p>}
+        <ChatMessages chat={chat} about={about.ref} retry={send} />
+        <div ref={end} />
+      </div>
+      <form className="ask-composer stack" style={{ position: 'sticky', bottom: 0, background: 'var(--raised)', paddingTop: 8 }}
+        onSubmit={(e) => { e.preventDefault(); send(input); }}>
+        <div className="row wrap">
+          {about.ref && <button className="chip" type="button" disabled={chat.busy} aria-label={`Remove ${about.ref}`} onClick={leave}>{about.ref} <X size={14} aria-hidden /></button>}
+          <ChatSight service={provider.label} busy={chat.busy} />
+        </div>
+        <div className="row">
+          <textarea className="textarea grow" style={{ minHeight: 48 }} rows={2} maxLength={8000} value={input} onChange={(e) => setInput(e.target.value)} placeholder="Ask a question" aria-label="Your question"
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                e.preventDefault();
+                send(input);
+              }
+            }} />
+          {chat.busy
+            ? <button className="btn" type="button" aria-label="Stop reply" onClick={chat.stop}><Square size={16} /></button>
+            : <button className="btn primary" type="submit" aria-label="Send" disabled={!input.trim() || chat.loading}><Send /></button>}
+        </div>
+      </form>
+    </>}
+  </div>;
 }

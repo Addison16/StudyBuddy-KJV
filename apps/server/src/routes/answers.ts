@@ -52,16 +52,18 @@ function custom(viewer: SessionUser): AnswerDoc[] {
     });
 }
 
+/** Every answer this person can open. */
+export const visibleAnswers = (viewer: SessionUser) => [...builtins(), ...custom(viewer)] as AnswerDoc[];
+
 export async function answerRoutes(app: FastifyInstance) {
   app.get('/api/v1/answers', async (req) => {
-    requireUser(req);
-    return { answers: [...builtins(), ...custom(requireUser(req))] };
+    return { answers: visibleAnswers(requireUser(req)) };
   });
 
   app.get('/api/v1/answers/:id', async (req) => {
     const u = requireUser(req);
     const { id } = req.params as { id: string };
-    const a = [...builtins(), ...custom(u)].find((x) => x.id === id);
+    const a = visibleAnswers(u).find((x) => x.id === id);
     if (!a) throw notFound('That answer');
     return { answer: a };
   });

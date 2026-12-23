@@ -4,6 +4,12 @@ Every release of Study Buddy KJV, newest first. The Docker image for each one is
 
 To update a running server: make a backup (Admin, Storage and backups), then run `docker compose pull && docker compose up -d`. The database upgrades itself when the new version starts.
 
+## Unreleased
+
+- AI chats are kept. Close the chat, the app or your phone, even in the middle of a reply, and it opens where you left it. Every connection in **Ask** now has a history, including chats from before this update.
+- Every verse in a reply is a link, including short forms such as “verse 17”. Replies can also link to studies and answers. **Back to chat** returns you to the reply.
+- The chat knows which chapter, study or answer is open. Choose **Use my notes** to let it use your own notes, highlights and study answers. Prayers are never sent. [Details](docs/chatgpt.md)
+
 ## 0.5.7
 
 - Explore 73 years of world population growth offline in **Bible families → Population → Compare with → UN annual data, 1950–2023**. Compare individual years and the 1.626% compound average with your Flood study. [Data and method](docs/history.md#population-after-the-flood)

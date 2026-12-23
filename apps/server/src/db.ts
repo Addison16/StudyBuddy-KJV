@@ -274,6 +274,9 @@ export const MIGRATIONS: string[] = [
   ALTER TABLE ai_chats ADD COLUMN chatgpt_id TEXT REFERENCES chatgpt_accounts(id) ON DELETE CASCADE;
   CREATE INDEX chatgpt_history ON ai_chats(user_id,chatgpt_id,updated_at DESC);
   `,
+  // Which connection a chat belongs to, so reopening it never sends it to a different service unasked.
+  // Chats from before this stay empty and take the connection they are next continued with.
+  `ALTER TABLE ai_chats ADD COLUMN provider_id TEXT;`,
 ];
 
 export function openDb(file = paths.db): DatabaseSync {
