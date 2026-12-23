@@ -3,7 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { gunzipSync, strFromU8 } from 'fflate';
 import {
-  BOOKS, BOOK_BY_ID, bookByNumber, formatPassage, formatVerse, rawText, vBook, vChapter, vVerse, verseText,
+  BOOKS, BOOK_BY_ID, bookByNumber, formatPassage, formatVerse, rawText, TOPICS, vBook, vChapter, vVerse, verseText,
   type AnswerDoc, type BiblePack, type Edition, type PoolPassage, type Chapter, type StrongsEntry, type StudyDoc, type TemplateDoc,
 } from '@sb/shared';
 import { api, get } from './api';
@@ -54,7 +54,8 @@ async function download(info: PackInfo): Promise<Blob> {
   emit();
   const res = await fetch(`/api/v1/packs/${info.id}`, { headers: { 'x-sb': '1' }, credentials: 'same-origin' });
   if (!res.ok || !res.body) throw new Error(`Download failed (${res.status})`);
-  const total = Number(res.headers.get('content-length')) || info.bytes;
+  // When the server compresses the transfer, content-length counts the compressed bytes and the reader counts the unpacked ones.
+  const total = (!res.headers.get('content-encoding') && Number(res.headers.get('content-length'))) || info.bytes;
   const gzip = res.headers.get('x-pack-gzip') !== '0';
   const reader = res.body.getReader();
   const parts: Uint8Array[] = [];
@@ -99,6 +100,16 @@ async function unpack(row: Pick<PackRow, 'blob' | 'gzip'>): Promise<any> {
   return JSON.parse(strFromU8(gunzipSync(buf)));
 }
 
+const DAMAGED = 'The copy saved on this device is damaged. Connect to the internet once to download it again.';
+
+/** A download problem in words a reader can act on, in place of the browser's own. */
+export function plainError(e: unknown): string {
+  if (e instanceof TypeError) return 'Study Buddy could not reach the server. Check your connection and try again.';
+  if (e instanceof SyntaxError) return 'The download did not arrive whole. Please try again.';
+  if ((e as Error)?.name === 'QuotaExceededError') return 'This device is out of storage space. Free some space and try again.';
+  return (e as Error)?.message || 'Something went wrong. Please try again.';
+}
+
 const loaded = new Map<string, Promise<any>>();
 
 /** Loads a pack from the device, downloading it first if needed. A newer version on the server replaces it. */
@@ -110,24 +121,36 @@ export function loadPack<T>(id: string): Promise<T> {
       const list = await getManifest().catch(() => [] as PackInfo[]);
       const info = list.find((x) => x.id === id);
       if (row) {
-        packState[id] = { status: 'ready', stale: !!(info && info.sha256 && info.sha256 !== row.sha256) || !!(info && !info.sha256 && info.bytes !== row.bytes) };
-        emit();
-        if (packState[id].stale && navigator.onLine) {
-          // Refresh quietly; this session keeps using the copy it has.
-          void download(info!).catch((e) => {
-            packState[id] = { status: 'ready', stale: true, error: (e as Error).message };
+        try {
+          const pack = await unpack(row);
+          packState[id] = { status: 'ready', stale: !!(info && info.sha256 && info.sha256 !== row.sha256) || !!(info && !info.sha256 && info.bytes !== row.bytes) };
+          emit();
+          if (packState[id].stale && navigator.onLine) {
+            // Refresh quietly; this session keeps using the copy it has.
+            void download(info!).catch((e) => {
+              packState[id] = { status: 'ready', stale: true, error: plainError(e) };
+              emit();
+            });
+          }
+          return pack;
+        } catch (e) {
+          // The copy on this device is damaged. Fetch a good one instead of failing on every visit.
+          console.warn(`The saved copy of ${id} cannot be read. Downloading it again.`, e);
+          if (!info) {
+            packState[id] = { status: 'error', error: DAMAGED };
             emit();
-          });
+            throw new Error(DAMAGED);
+          }
         }
-        return unpack(row);
       }
       if (!info) throw new Error('The study library is not on this device yet. Connect to the internet once to download it.');
       try {
-        return unpack({ blob: await download(info), gzip: id !== 'content' });
+        return await unpack({ blob: await download(info), gzip: id !== 'content' });
       } catch (e) {
-        packState[id] = { status: 'error', error: (e as Error).message };
+        const error = plainError(e);
+        packState[id] = { status: 'error', error };
         emit();
-        throw e;
+        throw new Error(error);
       }
     })();
     p.catch(() => loaded.delete(id));
@@ -155,7 +178,7 @@ export async function downloadPack(id: string) {
     await download(info);
     await navigator.storage?.persist?.().catch(() => false);
   } catch (e) {
-    packState[id] = { status: 'error', error: (e as Error).message };
+    packState[id] = { status: 'error', error: plainError(e) };
     emit();
   }
 }
@@ -224,6 +247,17 @@ export function passageVerses(b: BiblePack, p: { start: number; end: number }, m
     }
   }
   return out;
+}
+
+let vocabulary: Map<string, number> | null = null;
+/** Every word of the KJV and how often it is used, with the everyday words topics answer to, for spelling suggestions. */
+export function kjvWords(b: BiblePack): Map<string, number> {
+  if (vocabulary) return vocabulary;
+  vocabulary = new Map();
+  for (const t of TOPICS) for (const w of t.words) if (/^[a-z]+$/.test(w)) vocabulary.set(w, 20);
+  for (const chapters of Object.values(b.text)) for (const c of chapters) for (const v of c.v)
+    for (const w of verseText(v).toLowerCase().match(/[a-z]+/g) ?? []) vocabulary.set(w, (vocabulary.get(w) ?? 0) + 1);
+  return vocabulary;
 }
 
 /** Search the whole Bible on the device. All words must appear; "quoted words" must appear together. */

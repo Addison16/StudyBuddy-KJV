@@ -6,6 +6,14 @@ To update a running server: make a backup (Admin, Storage and backups), then run
 
 ## Unreleased
 
+- Connect ChatGPT from a phone or computer without a helper program: tap **Continue with ChatGPT**, approve, and paste the address of the last page. This also works at a home-network address such as `http://tower:8080`. [Sign-in guide](docs/chatgpt.md)
+- Search suggests a spelling or reference when nothing matches, and leads from modern words such as *anxiety* to KJV verses, studies and answers.
+- The verse for today changes at 4:30 AM Central, all year.
+- The first visit downloads far less: the app's main file is about a quarter of its former size on the way to your device.
+- A damaged offline download is fetched again without help.
+- The Bible timeline shows 30 events at a time, and Egypt's Old Kingdom is listed once.
+- Labels on **Admin → People** no longer break in the middle of a word on phones.
+- Building from source uses checked copies of the Bible texts kept with the code, so a correction on another website can't stop it. The Douay-Rheims now has eBible's correction in Luke 16:34 ("left").
 - AI chats are kept. Close the chat, the app or your phone, even in the middle of a reply, and it opens where you left it. Every connection in **Ask** now has a history, including chats from before this update.
 - Every verse in a reply is a link, including short forms such as “verse 17”. Replies can also link to studies and answers. **Back to chat** returns you to the reply.
 - The chat knows which chapter, study or answer is open. Choose **Use my notes** to let it use your own notes, highlights and study answers. Prayers are never sent. [Details](docs/chatgpt.md)

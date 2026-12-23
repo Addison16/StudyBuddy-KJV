@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { ChevronRight, CalendarCheck, HandHeart, Sprout, NotebookPen, Highlighter, Brain, Bookmark, Check, Flag, RotateCcw, Trash2 } from 'lucide-react';
-import { HIGHLIGHT_COLORS, activityId, placePart, noteReference, noteOverlaps, formatVerse, parseRef, parseRefList, readerPath } from '@sb/shared';
+import { HIGHLIGHT_COLORS, activityId, localDate, placePart, noteReference, noteOverlaps, formatVerse, parseRef, parseRefList, readerPath } from '@sb/shared';
 import { logActs, logFirst, planTicked, stamp } from '../lib/game';
 import { passageVerses, useBible, useContent, verseRawOf, verseTextOf } from '../lib/library';
 import { deleteRecord, patchRecord, putRecord, useCollection } from '../lib/sync';
@@ -236,7 +236,7 @@ function Plans() {
               ) : (
                 <button className="btn small primary" onClick={async () => {
                   try {
-                    await putRecord('plans', plan.id, { start: new Date().toISOString().slice(0, 10), done: [], day: 0, part: 0 });
+                    await putRecord('plans', plan.id, { start: localDate(), done: [], day: 0, part: 0 });
                     void logFirst('plan');
                     navigate(readingLink(plan.id, 0, 0, plan.days[0][0]));
                   } catch { toast('Could not start this plan. Try again.'); }

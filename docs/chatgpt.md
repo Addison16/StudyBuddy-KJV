@@ -21,7 +21,7 @@ Choose **Continue with ChatGPT**. Finish in the browser where you started. If a 
 
 **Server owners** can enable this route only with a [registered public client](https://developers.openai.com/siwc/request-client-id) specifically approved by OpenAI for [plan usage](https://developers.openai.com/siwc/quickstart) with an HTTPS redirect and the direct Responses scopes. A regular identity-only registration or API key cannot authorize plan use. Leave `CHATGPT_PLAN_CLIENT_ID` unset on standard self-hosted installations.
 
-- Under **Connect on a computer** or **Set up ChatGPT**, admins can expand **How to enable direct sign-in on this site** and copy the exact return address. Public DNS and TLS make the site reachable. OpenAI also needs to accept the client and its return address.
+- Under **Other ways to connect**, admins can expand **How to enable direct sign-in on this site** and copy the exact return address. Public DNS and TLS make the site reachable. OpenAI also needs to accept the client and its return address.
 - Set `PUBLIC_URL` to the exact HTTPS origin readers use, for example `https://study.example.org`. Use no path, query, fragment or credentials.
 - Register that origin followed by `/api/v1/ai/chatgpt/callback` with OpenAI. Configure `CHATGPT_PLAN_CLIENT_ID` with the approved **public** client ID and restart the server. This path uses PKCE without a client secret. Keep OAuth query strings out of reverse proxy logs.
 - Sign in from that address. The callback checks the original session, single-use state, registration, PKCE, identity and plan grants. The browser returns to settings with a result. Existing accounts retain their original sign-in method.
@@ -32,13 +32,25 @@ Open `http://127.0.0.1:8080` using your published port, sign in there and select
 
 ### The app runs on Unraid, a NAS or another computer
 
-OpenAI returns the browser to an address on the computer where you sign in. Study Buddy provides a small one-time helper for that step. It runs on your computer and listens only on `127.0.0.1`. Your NAS needs no extra inbound port.
+This works on a phone or a computer. There is nothing to install.
 
-**On your phone**, choose **Connect on a computer**. Use **Share setup link** or **Copy setup link** to open the same settings page on your computer. The link contains only the site address and settings path. Sign in to the same Study Buddy account on both devices.
+1. Choose **Continue with ChatGPT**. OpenAI's page opens in a new tab. Approve plan usage there.
+2. The last page says it can't be reached. That is expected: OpenAI only returns to `127.0.0.1`, which is your own device, and Study Buddy runs on another one. Copy that page's whole address. It starts with `127.0.0.1:1455/auth/callback`.
+3. Go back to Study Buddy and paste it. The connection finishes by itself.
+
+Paste within ten minutes, in the same Study Buddy sign-in where you started. The address holds a single-use code that only works together with a secret your server keeps, so it can't connect anyone else's account. Still, paste it only into your own Study Buddy.
+
+On a home network, a plain `http://` address such as `http://tower:8080` or `http://192.168.1.20:8080` works. From outside your home, use HTTPS or a private VPN such as Tailscale. Plain HTTP is not encrypted, so other people on the same network could read what you send, including your Study Buddy password.
+
+#### Without copying an address
+
+A small one-time helper can catch the return for you. It runs on your computer, listens only on `127.0.0.1`, and needs an HTTPS Study Buddy address. Find it under **Other ways to connect**.
+
+**On your phone**, choose **Other ways to connect**. Use **Share setup link** or **Copy setup link** to open the same settings page on your computer. The link contains only the site address and settings path. Sign in to the same Study Buddy account on both devices.
 
 #### Windows with the Docker version
 
-1. On your PC, open **AI connections → Set up ChatGPT**. Choose **Download for Windows** and **Copy server address**.
+1. On your PC, open **AI connections → Other ways to connect**. Choose **Download for Windows** and **Copy server address**.
 2. Open `study-buddy-connect.exe`, paste your own HTTPS server address and press Enter. Keep the helper open. It starts your default browser and shows a link in case the browser does not open.
 3. Check the site address. Choose **Continue with ChatGPT** and approve plan access with OpenAI. The browser returns to Study Buddy automatically. Go back to your phone to start chatting.
 
@@ -46,12 +58,12 @@ The [Windows helper](../tools/connect) is built from source when Docker builds t
 
 #### Node.js on a computer
 
-1. On a computer with [Node.js 22 or later](https://nodejs.org/en/download), open the **HTTPS** address of your own Study Buddy server. In **Your account → AI connections → Set up ChatGPT**, download the [sign-in helper](../apps/web/public/study-buddy-connect.mjs).
+1. On a computer with [Node.js 22 or later](https://nodejs.org/en/download), open the **HTTPS** address of your own Study Buddy server. In **Your account → AI connections → Other ways to connect**, download the [sign-in helper](../apps/web/public/study-buddy-connect.mjs).
 2. Choose **Copy command** in the setup steps. Check that it names your server and run it in a terminal in the download folder. Alternatively, run `node study-buddy-connect.mjs` and enter the HTTPS address when prompted.
 3. Open the link it prints in the browser profile where you signed in to Study Buddy. Keep the terminal open.
 4. In Study Buddy, select **Continue with ChatGPT** or **Reconnect** beside your saved account. After approval, the helper redirects the browser back to your server and exits. The server verifies the single-use code and the original Study Buddy session. If the helper expires after ten minutes, run it again and use the new link.
 
-While **Connect on a computer** is open, your phone checks for approval for ten minutes. You can also tap **Check connection**. After that, everyday use on your phone needs no helper while the connection remains valid. [OpenAI’s self-hosting guide](https://developers.openai.com/siwc/token-sharing-open-source/self-hosted-vms) explains why an ordinary remote installation needs the local browser callback.
+While **Other ways to connect** is open, your phone checks for approval for ten minutes. You can also tap **Check connection**. After that, everyday use on your phone needs no helper while the connection remains valid. [OpenAI’s self-hosting guide](https://developers.openai.com/siwc/token-sharing-open-source/self-hosted-vms) explains why an ordinary remote installation needs the local browser callback.
 
 ## Other AI connections
 

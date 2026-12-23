@@ -74,6 +74,13 @@
 .search-page .tabs { mask-image: none; flex-wrap: wrap; }
 .search-page .tabs button { padding-inline: 8px; font-size: 14px; }
 .search-page .select { max-width: 100%; }
+.did-you-mean { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 16px 0 0; }
+.did-you-mean .chip { min-height: 44px; font-weight: 600; color: var(--accent); }
+.topic-card h2 { margin: 0 0 12px; }
+.topic-card .item { padding: 12px 0; border-top: 1px solid var(--line); }
+.topic-card .item:last-child { padding-bottom: 0; }
+.topic-card .ref { font-weight: 600; }
+.topic-care { padding: 12px; border-radius: 10px; background: var(--tint); font-weight: 600; }
 
 /* Keep the tray independent of the entrance animation. The reader measures its actual clearance. */
 .reader-dock { mask-image: none; gap: 4px; justify-content: space-between; }

@@ -10,6 +10,7 @@ import { get as httpGet } from 'node:http';
 import { get as httpsGet } from 'node:https';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { gunzipSync } from 'node:zlib';
 import { contentSha256 } from './content-sha';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -89,7 +90,9 @@ const bad: string[] = [];
 for (const s of list) {
   const target = join(cache, s.file);
   if (s.local) {
-    const bytes = readFileSync(join(here, s.local));
+    const kept = readFileSync(join(here, s.local));
+    // A plain text file may be kept gzipped; the checksum is of the text itself.
+    const bytes = s.local.endsWith('.gz') && !s.file.endsWith('.gz') ? gunzipSync(kept) : kept;
     if (sha(bytes) !== s.sha256) bad.push(`${s.local}: checksum ${sha(bytes)} differs from the pinned ${s.sha256}. It is kept with the code, so it was changed here: check it, then update its sha256.`);
     else {
       writeFileSync(target, bytes);

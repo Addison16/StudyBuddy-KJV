@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useSession, type AiProvider } from './session';
 import { get, post } from './api';
+import type { ChatgptReturn } from './chatgptReturn';
 import { Sheet, toast } from '../components/ui';
 
 export type Account = { web?: boolean; saved?: boolean; id: string; label: string; active: boolean; connected: boolean; enabled: boolean; welcome: boolean };
@@ -14,7 +15,7 @@ export const manage = '/settings?tab=ai';
 type Plan = {
   webOrigin?: string; personal?: AiProvider; online: boolean;
   passage?: string; setPassage: (v?: string) => void; active?: Account; accounts: Account[]; pending: boolean; error?: string; visible: boolean; reset: number;
-  update: (id: string, action: AccountAction) => Promise<void>; toggle: () => void; reposition: () => void; reload: () => void;
+  update: (id: string, action: AccountAction) => Promise<void>; finish: (result: ChatgptReturn) => Promise<void>; toggle: () => void; reposition: () => void; reload: () => void;
 };
 const Context = createContext<Plan | null>(null);
 export const usePlan = () => useContext(Context)!;
@@ -67,6 +68,11 @@ export function PlanProvider({ children }: { children: ReactNode }) {
     }
   }, [id]);
 
+  // A cancelled or expired sign-in must still show the reader's previous accounts.
+  const finish = useCallback((result: ChatgptReturn) => apply(post<Status>(path + '/finish', result).catch(async error => {
+    const previous = await get<Status>(path);
+    return { ...previous, warning: error.message };
+  })), [apply]);
   const reload = useCallback(() => {
     if (enabled && !writing.current) void apply(get<Status>(path), true);
   }, [enabled, apply]);
@@ -82,13 +88,9 @@ export function PlanProvider({ children }: { children: ReactNode }) {
       return;
     }
     if (location.pathname === '/settings' && location.hash.startsWith('#chatgpt=')) {
-      const result = Object.fromEntries(new URLSearchParams(location.hash.slice(9)));
+      const result = Object.fromEntries(new URLSearchParams(location.hash.slice(9))) as ChatgptReturn;
       history.replaceState(history.state, '', manage);
-      // A cancelled sign-in must still show the reader's previous accounts.
-      void apply(post<Status>(path + '/finish', result).catch(async error => {
-        const previous = await get<Status>(path);
-        return { ...previous, warning: error.message };
-      }));
+      void finish(result);
     } else reload();
     const offline = () => setOnline(false);
     const resume = () => {
@@ -110,7 +112,7 @@ export function PlanProvider({ children }: { children: ReactNode }) {
       window.removeEventListener('online', resume);
       document.removeEventListener('visibilitychange', resume);
     };
-  }, [apply, reload, enabled, refresh, hideKey]);
+  }, [finish, reload, enabled, refresh, hideKey]);
 
   const toggle = () => {
     if (visible) localStorage.setItem(hideKey, '1');
@@ -126,7 +128,7 @@ export function PlanProvider({ children }: { children: ReactNode }) {
     setAccounts(accounts.map(a => a.id === active.id ? { ...a, welcome: false } : a));
     void update(active.id, 'welcome');
   };
-  return <Context.Provider value={{ webOrigin, personal, online, passage, setPassage, active, accounts, pending, error, visible, reset, update, toggle, reposition, reload }}>
+  return <Context.Provider value={{ webOrigin, personal, online, passage, setPassage, active, accounts, pending, error, visible, reset, update, finish, toggle, reposition, reload }}>
     {children}
     <Sheet open={!!active?.welcome} center title="You’re using your ChatGPT plan" onClose={dismiss}>
       <p>Questions you send with ChatGPT use your plan allowance or authorized credits. Each conversation stays in Study Buddy. Review limits in <a href={usageUrl} target="_blank" rel="noreferrer">ChatGPT settings</a>.</p>

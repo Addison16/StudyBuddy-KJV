@@ -89,8 +89,10 @@ export async function buildApp(opts: { logger?: boolean } = {}) {
       root: config.webDir,
       prefix: '/',
       wildcard: true,
+      // The web build leaves a .br and .gz beside each script and style (apps/web/precompress.mjs).
+      preCompressed: true,
       setHeaders(res, path) {
-        if (/\/assets\//.test(path) || /\.(woff2?|png|svg|ico)$/.test(path)) res.header('cache-control', 'public, max-age=31536000, immutable');
+        if (/\/assets\//.test(path) || /\.(woff2?|png|svg|ico)(\.br|\.gz)?$/.test(path)) res.header('cache-control', 'public, max-age=31536000, immutable');
         else res.header('cache-control', 'no-cache');
       },
     });

@@ -179,6 +179,37 @@ try {
     await page.waitForSelector('#v16');
   });
 
+  await step('Ruckman guides link to the page and video, and the index opens the requested verse', async () => {
+    await page.click('#v16');
+    await page.locator('.tools [aria-label^="Reference for"]').click();
+    const sheet = page.locator('.sheet');
+    const picker = sheet.locator('select[aria-describedby="notes-source-about"]');
+    await picker.selectOption('ruckman');
+    await sheet.getByText(/like-minded believers.*Check every teaching against the KJV/).waitFor();
+    await sheet.locator('.ref-source').getByText(/Study Buddy wrote the notes/).waitFor();
+    if ((await sheet.locator('.ref-source').innerText()).includes('links by Dr. Peter'))
+      throw new Error('Study Buddy notes are attributed to the teacher');
+    await sheet.locator('a[href*="07-July-2022.pdf"][href$="#page=2"]').waitFor();
+    await sheet.locator('a[href*="VlP5Edvxv74&t=1003s"]').waitFor();
+    if (await sheet.locator('.ref-note blockquote').count()) throw new Error('Editorial guides look like quotations');
+    await sheet.getByText(/^Browse .* articles and .* videos$/).click();
+    const search = sheet.getByRole('searchbox');
+    await search.fill('John 3:16');
+    await sheet.locator('details a[href="/read/john/3/16"]').first().waitFor();
+    await search.fill('Ahaziah');
+    await sheet.getByRole('link', { name: '2 Kings 8:26', exact: true }).click();
+    await sheet.getByRole('heading', { name: '2 Kings 8:26', exact: true }).waitFor();
+    await sheet.locator('a[href*="fmaUs_wCXMY&t=316s"]').waitFor();
+    await sheet.locator('.ref-note .reflink', { hasText: '2 Chronicles 22:1-2' }).click();
+    await sheet.getByRole('heading', { name: '2 Chronicles 22:1', exact: true }).waitFor();
+    await sheet.getByText(/Neither states a twenty-year interval/).waitFor();
+    await picker.selectOption('kjv1611');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('[role=dialog]', { state: 'detached' });
+    await page.goto(`${BASE}/read/john/3`);
+    await page.waitForSelector('#v16');
+  });
+
   await step('copy only the selected verses and leave the text uncovered', async () => {
     await page.context().grantPermissions(['clipboard-write', 'clipboard-read']);
     await page.click('#v16');
@@ -469,6 +500,32 @@ try {
     await page.waitForSelector('#plan-guide [aria-current=step]:has-text("Genesis 2")');
     await page.getByRole('link', { name: 'Home', exact: true }).last().click();
     await page.waitForSelector('a[href*="plan=bible-year&day=0&part=1"]');
+  });
+
+  await step('search helps with modern words, misspellings and mistyped references', async () => {
+    await page.goto(`${BASE}/search?q=anxiety`);
+    await page.waitForSelector('.topic-card >> text=Casting all your care upon him');
+    await page.goto(`${BASE}/search?q=forgivness`);
+    await page.click('.did-you-mean >> text=forgiveness');
+    await page.waitForSelector('.verse-list >> text=Psalms 130:4');
+    await page.goto(`${BASE}/search?q=Jhon%203:16`);
+    await page.click('.did-you-mean >> text=John 3:16');
+    await page.waitForSelector('.passage-preview >> text=For God so loved the world');
+  });
+
+  await step('a damaged download is fetched again without help', async () => {
+    await page.evaluate(() => new Promise((done, fail) => {
+      const open = indexedDB.open('sb-shared');
+      open.onerror = () => fail(open.error);
+      open.onsuccess = () => {
+        const store = open.result.transaction('packs', 'readwrite').objectStore('packs');
+        const got = store.get('content');
+        got.onsuccess = () => { store.put({ ...got.result, blob: new Blob([]) }).onsuccess = () => { open.result.close(); done(); }; };
+      };
+    }));
+    await page.goto(`${BASE}/answers`);
+    await page.waitForSelector('text=Does God exist?');
+    if (await page.$('main > .error-box')) throw new Error('The damaged download still shows an error');
   });
 
   await step('the timeline opens at a chapter\'s event', async () => {

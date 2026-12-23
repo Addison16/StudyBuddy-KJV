@@ -37,7 +37,7 @@ Seven stages name the tree: Seed, Sprout, Sapling, Young tree, Rooted tree, Frui
 
 ## Seals
 
-There are 201 seals in 12 families: first steps, books, chapters, landmarks, studies, memory, words, answers, days, plans, practice and together. A seal once earned is never taken away.
+There are 202 seals in 12 families: first steps, books, chapters, landmarks, studies, memory, words, answers, days, plans, practice and together. A seal once earned is never taken away.
 
 ## How it is counted
 

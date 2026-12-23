@@ -336,6 +336,12 @@ export function StudyPage() {
         </div>
       )}
       {study.summary && <div className="mt"><Prose text={study.summary} /></div>}
+      {id === 'is-jesus-god' && (
+        <div className="row wrap mt">
+          <Link className="btn small" to="/timeline?view=documents&shelf=jesus">Records about Jesus <ArrowRight aria-hidden /></Link>
+          <Link className="btn small" to="/timeline?view=documents&shelf=risen">Resurrection accounts <ArrowRight aria-hidden /></Link>
+        </div>
+      )}
       {id === 'genesis' && <Link className="btn mt" to="/timeline?view=family&line=population">Explore population after the Flood <ArrowRight aria-hidden /></Link>}
       <section className="section">
         <h2>Sessions</h2>

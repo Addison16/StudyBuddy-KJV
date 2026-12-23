@@ -6,6 +6,7 @@
 //     John Wesley and C. H. Spurgeon's Treasury of David;
 //   openly licensed: Dr. Gene Kim's verse-by-verse commentary (Real Bible Believers, CC BY-SA), from a
 //     snapshot kept with the code;
+//   original reading guides with links to Peter Ruckman's Bulletin articles and public video recordings;
 //   links only: Dr. Kent Hovind's creation seminars, listed on the verses they cover, with none of his words;
 //     beside them his 2003 seminar notebook, whole and unedited, under its own free-distribution permission.
 // Every source says who wrote it, which work, and where the copy came from (NotesSource.author, work and
@@ -23,6 +24,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { BOOKS } from '../shared/src/books';
 import type { BiblePack, NoteBody, NoteEntry, NoteOrigin, NotesBook, NotesDocument, NotesSource } from '../shared/src/types';
 import { readSwordZip } from './sword';
+import { compileRuckman } from './ruckman';
 import { NoteBuilder, bodyText, parseMySwordHref, parseOsisRef, stripTags, tokens, treasuryList, validVerse, vid, type Tag } from './notes-lib';
 import { KIM_CHANNELS, categoryPlace, fromPostHtml, origin, readSnapshot, textWithRefs, titlePassage } from './genekim';
 import { isQuotation, sermonUrl, textMatches, type SpurgeonSnapshot } from './snapshot-spurgeon';
@@ -460,7 +462,7 @@ interface SourceDef {
   verseCautions?: { s: number; e: number; text: string }[];
   /** sources.json ids of whole documents shipped beside the notes, copied byte for byte. */
   documents?: string[];
-  entries: () => Raw[];
+  entries: () => Raw[] | { entries: Raw[]; readingIndex: NotesSource['readingIndex'] };
 }
 // Study Buddy's own warnings. The app follows the King James Bible and six-day creation; these sets are kept for
 // their verse-by-verse help, but say where they part from either. The notes' own words are never changed.
@@ -514,11 +516,13 @@ export const SOURCES: SourceDef[] = [
   { id: 'larkin', name: "Clarence Larkin's Books and Charts", short: 'Larkin', description: 'His books with the famous dispensational charts: scans of the printed books (PDF) to read beside the Bible.', author: 'Clarence Larkin', work: 'Dispensational Truth (1920), The Book of Revelation (1919) and The Book of Daniel (1929)', kind: 'books', documents: ['doc-larkin-dt', 'doc-larkin-rev', 'doc-larkin-dan'], entries: () => [] },
   { id: 'bullinger', name: "E. W. Bullinger's Companion Bible Appendixes", short: 'Bullinger', description: 'The 198 appendixes of The Companion Bible, with their charts and tables: a scan of the printed pages (PDF).', author: 'E. W. Bullinger', work: 'The Companion Bible, Appendixes 1-198, 1909-1922', kind: 'books', documents: ['doc-bullinger-appendixes'], entries: () => [] },
   { id: 'hovind', name: "Dr. Kent Hovind's Creation Seminars (links)", short: 'Hovind', description: 'Where to watch the creation seminar that covers a passage, and his seminar notebook (PDF) to read. The videos are not in the app.', author: 'Dr. Kent Hovind', work: 'Creation Seminar Series, 2003', kind: 'links', coverage: '15 passages from his seven creation seminars', linksOnly: true, documents: ['doc-hovind-notebook'], entries: hovindEntries },
+  { id: 'ruckman', name: 'Dr. Peter S. Ruckman · Study Buddy notes and links', short: 'Ruckman', description: 'Original notes with links to the page or video moment. Only the notes and index work offline.', author: 'Dr. Peter S. Ruckman', work: 'Bible Believers’ Bulletin and recorded teaching', kind: 'links', linksOnly: true, coverage: 'selected KJV passages',
+    entries: () => compileRuckman(JSON.parse(readFileSync(join(cache, src('notes-ruckman').file), 'utf8'))) },
 ];
 
 export function convert(r: Raw): Converted {
   const b = Math.floor(r.s / 1_000_000), c = Math.floor(r.s / 1000) % 1000;
-  if (r.kind === 'made') return { body: r.made!, linked: 0, unresolved: [] };
+  if (r.kind === 'made') return { body: r.made!, linked: r.made!.flat().filter(run => Array.isArray(run) && run[0] === 3).length, unresolved: [] };
   if (r.kind === 'post') return fromPostHtml(r.raw);
   if (r.kind === 'text') return fromPlain(r.raw);
   return r.kind === 'osis' ? fromOsis(r.raw) : r.kind === 'thml' ? fromThml(r.raw, b, c) : fromHtml(r.raw);
@@ -531,7 +535,8 @@ if (isMain) {
   for (const def of SOURCES) {
     // A source made only of whole books has no file of its own: its credit and licence are its books'.
     const s = sources.find((x) => x.id === `notes-${def.id}`) ?? { id: def.id, file: '', url: '', credit: (def.documents ?? []).map((d) => src(d).credit.split('. A scan')[0] + '.').join(' '), license: [...new Set((def.documents ?? []).map((d) => src(d).license))].join(' '), originName: src(def.documents![0]).originName, originUrl: 'https://archive.org' };
-    const raws = def.entries();
+    const result = def.entries();
+    const { entries: raws, readingIndex } = Array.isArray(result) ? { entries: result, readingIndex: undefined } : result;
     const byBook = new Map<string, NoteEntry[]>();
     let linked = 0, garbled = 0;
     const unresolved: string[] = [];
@@ -591,6 +596,7 @@ if (isMain) {
     manifest.push({
       id: def.id, name: def.name, short: def.short, description: def.description, credit: s.credit, license: s.license,
       author: def.author, work: def.work, kind: def.kind, origin: from,
+      ...(readingIndex ? { readingIndex } : {}),
       ...(CAUTIONS[def.id] ? { caution: CAUTIONS[def.id].caution, ...(CAUTIONS[def.id].optIn ? { optIn: true } : {}), ...(CAUTIONS[def.id].verseCautions.length ? { verseCautions: CAUTIONS[def.id].verseCautions } : {}) } : {}),
       ...(s.licenseUrl ? { licenseUrl: s.licenseUrl } : {}), ...(def.coverage ? { coverage: def.coverage } : {}), ...(def.linksOnly ? { linksOnly: true } : {}), ...(def.linkLabel ? { linkLabel: def.linkLabel } : {}), ...(documents.length ? { documents } : {}),
       books, bytes: total,

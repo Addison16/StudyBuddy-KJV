@@ -1,10 +1,11 @@
 import { useMemo } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { BOOKS, noteReference, noteOverlaps, formatPassage, formatVerse, parseRef, readerPath, vVerse, vBook, vChapter, verseCount, type Passage } from '@sb/shared';
+import { BOOKS, noteReference, noteOverlaps, suggestRefs, suggestWords, topicFor, formatPassage, formatVerse, parseRef, readerPath, vVerse, vBook, vChapter, verseCount, type Passage } from '@sb/shared';
 import { BookOpen, ArrowRight, History } from 'lucide-react';
 import { useListReturn } from '../lib/listReturn';
 import { useMe } from '../lib/session';
-import { passageVerses, searchBible, useBible, useContent } from '../lib/library';
+import { kjvWords, passageVerses, searchBible, useBible, useContent } from '../lib/library';
+import { findContent } from '../lib/findContent';
 import { useCollection } from '../lib/sync';
 import { Lines, Tabs, useDebounced, useTitle } from '../components/ui';
 import type { Note } from './ReaderTools';
@@ -62,10 +63,32 @@ export function Search() {
   };
   const studyRes = (content?.studies ?? []).filter((s) => asRef
     ? s.sessions.some(session => session.blocks.some(b => (b.type === 'read' || b.type === 'memorize') && overlaps(b.ref)))
-    : dq.trim().length > 1 && `${s.title} ${s.promise} ${(s.tags ?? []).join(' ')}`.toLowerCase().includes(dq.toLowerCase()));
+    : false);
   const answerRes = (content?.answers ?? []).filter((a) => asRef
     ? a.bible.some(b => overlaps(b.ref))
-    : dq.trim().length > 1 && `${a.question} ${a.sentence}`.toLowerCase().includes(dq.toLowerCase()));
+    : false);
+  const found = useMemo(() => (content && textQuery.trim().length > 1 ? findContent(content, textQuery) : []), [content, textQuery]);
+  const related = asRef
+    ? [...studyRes.map((s) => ({ id: s.id, to: `/studies/${s.id}`, title: s.title, line: s.promise })), ...answerRes.map((a) => ({ id: a.id, to: `/answers/${a.id}`, title: a.question, line: a.sentence }))]
+    : found;
+  const topic = topicFor(textQuery);
+  // Only when the Bible has no match: the reference or the words that were probably meant.
+  const meant = useMemo(() => {
+    if (!bible || !bibleRes || bibleRes.total || topic) return [];
+    const refs = suggestRefs(textQuery);
+    if (refs.length) return refs;
+    const vocabulary = kjvWords(bible);
+    const words = textQuery.toLowerCase().match(/[a-z']+/g) ?? [];
+    const known = (w: string) => vocabulary.has(w) || searchBible(bible, w, {}, 1).total > 0;
+    const unknown = words.filter((w) => w.length > 3 && !known(w));
+    if (!unknown.length) return [];
+    const best = new Map(unknown.map((w) => [w, suggestWords(w, vocabulary)]));
+    if ([...best.values()].some((x) => !x.length)) return [];
+    const queries = unknown.length === 1
+      ? best.get(unknown[0])!.map((r) => words.map((w) => (w === unknown[0] ? r : w)).join(' '))
+      : [words.map((w) => best.get(w)?.[0] ?? w).join(' ')];
+    return queries.filter((x) => topicFor(x) || searchBible(bible, x, {}, 1).total > 0);
+  }, [bible, bibleRes, textQuery, topic]);
 
   return (
     <div className="page search-page" onClickCapture={remember}>
@@ -93,16 +116,33 @@ export function Search() {
           </Link>
         </section>
       )}
+      {meant.length > 0 && <p className="did-you-mean" role="status">Did you mean{' '}
+        {meant.map((m) => <button key={m} className="chip" onClick={() => update({ q: m })}>{m}</button>)}
+      </p>}
+      {topic && (
+        <section className="card mt topic-card" aria-label={`KJV verses on ${topic.title}`}>
+          <p className="eyebrow">What the Bible says</p>
+          <h2>{topic.title}</h2>
+          {topic.care && <p className="topic-care">{topic.care}</p>}
+          {bible && topic.refs.map((ref) => {
+            const p = parseRef(ref)!;
+            return <div key={ref} className="item">
+              <Link className="ref" state={{ lookup: true }} onClick={() => rememberRef(ref)} to={passageLink(p)}>{ref}</Link>
+              <div className="text">{passageVerses(bible, p).map((v) => v.text).join(' ')}</div>
+            </div>;
+          })}
+        </section>
+      )}
       {!asRef && <div className="mt">
         <Tabs label="Search in" value={tab} onChange={v => update({ in: v })} items={[
           { id: 'bible', label: `Bible${bibleRes ? ` (${bibleRes.total})` : ''}` },
           { id: 'notes', label: `My notes (${noteRes.length})` },
-          { id: 'studies', label: `Studies and answers (${studyRes.length + answerRes.length})` },
+          { id: 'studies', label: `Studies and answers (${related.length})` },
         ]} />
       </div>}
       {asRef && <div className="destination-list mt">
         <button onClick={() => update({ in: tab === 'notes' ? '' : 'notes' })} aria-expanded={tab === 'notes'}>My notes ({noteRes.length})</button>
-        <button onClick={() => update({ in: tab === 'studies' ? '' : 'studies' })} aria-expanded={tab === 'studies'}>Studies and answers ({studyRes.length + answerRes.length})</button>
+        <button onClick={() => update({ in: tab === 'studies' ? '' : 'studies' })} aria-expanded={tab === 'studies'}>Studies and answers ({related.length})</button>
       </div>}
       {!asRef && <Link className="btn small mb" to={`/dictionary${q.trim() ? `?q=${encodeURIComponent(q.trim())}` : ''}`}>
         <BookOpen aria-hidden /> Bible dictionaries <ArrowRight aria-hidden />
@@ -122,7 +162,7 @@ export function Search() {
           </div>
           {!bible && <Lines />}
           {dq.trim().length < 2 && <p className="quiet small">Every word you type must appear in the verse. Put words in "quotes" to find them together.</p>}
-          {bibleRes && bibleRes.total === 0 && <p className="quiet">{/[a-z0-9]/i.test(dq) ? 'No verses contain all of those words.' : 'Enter a word or a Bible reference.'}</p>}
+          {bibleRes && bibleRes.total === 0 && <p className="quiet">{/[a-z0-9]/i.test(dq) ? (topic ? `The KJV has no verse with ${dq.trim().includes(' ') ? 'all of those words' : 'that word'}. The verses above speak to it.` : 'No verses contain all of those words.') : 'Enter a word or a Bible reference.'}</p>}
           <div className="verse-list" aria-live="polite">
             {bibleRes?.results.map((r) => (
               <div key={r.id} className="item">
@@ -153,13 +193,10 @@ export function Search() {
       )}
       {tab === 'studies' && (
         <ul className="list">
-          {studyRes.map((s) => (
-            <li key={s.id}><Link className="list-item" to={`/studies/${s.id}`}><span className="grow"><strong>{s.title}</strong><br /><span className="small quiet">{s.promise}</span></span></Link></li>
+          {related.map((r) => (
+            <li key={r.to}><Link className="list-item" to={r.to}><span className="grow"><strong>{r.title}</strong><br /><span className="small quiet">{r.line}</span></span></Link></li>
           ))}
-          {answerRes.map((a) => (
-            <li key={a.id}><Link className="list-item" to={`/answers/${a.id}`}><span className="grow"><strong>{a.question}</strong><br /><span className="small quiet">{a.sentence}</span></span></Link></li>
-          ))}
-          {!!q && studyRes.length + answerRes.length === 0 && <li className="quiet">No matching studies or answers.</li>}
+          {!!q && !related.length && <li className="quiet">No matching studies or answers.</li>}
         </ul>
       )}
       {!!recent.length && <div className="row wrap mt small"><History aria-hidden size={16} />Recent

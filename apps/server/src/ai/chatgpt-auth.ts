@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { newId } from '@sb/shared';
 import { requireUser } from '../auth';
 import { all, one, run, tx } from '../db';
+import { homeAddress } from '../home';
 import { decrypt, encrypt, getSettings, HttpError, now, parse, publicOrigin, sha256, token } from '../util';
 
 const issuer = 'https://auth.openai.com';
@@ -51,8 +52,8 @@ export function planUser(req: FastifyRequest) {
   const u = requireUser(req);
   if (getSettings().ai.mode === 'off') throw new HttpError(403, 'ai_off', 'AI help is switched off.');
   const origin = URL.parse(publicOrigin(req));
-  if (!origin || !(origin.protocol === 'https:' || (origin.protocol === 'http:' && ['localhost','127.0.0.1','[::1]'].includes(origin.hostname)))) {
-    throw new HttpError(400, 'chatgpt_https', 'Use your secure HTTPS Study Buddy address or open Study Buddy locally on 127.0.0.1.');
+  if (!origin || !(origin.protocol === 'https:' || (origin.protocol === 'http:' && homeAddress(origin.hostname)))) {
+    throw new HttpError(400, 'chatgpt_https', 'ChatGPT sign-in needs a secure HTTPS address when Study Buddy is opened from outside your home network.');
   }
   return u;
 }
