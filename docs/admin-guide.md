@@ -93,7 +93,7 @@ An invite link always works, whichever you choose, and you can add a person your
 
 ### Levels and achievements
 
-Reading earns points: one for each verse of a chapter read or heard in the app, plus points for study sessions, memory verses and practice rounds. Points make levels, a tree on each person's Home page grows with them, and there are 201 seals to earn. Each person chooses **On**, **Quiet** or **Off** for themselves under Settings, Levels, and can clear their own reading history there. Everything is worked out on each person's device from their own synced reading log; no one else sees it unless they join the group page.
+Reading earns points: one for each verse of a chapter read or heard in the app, plus points for study sessions, memory verses and practice rounds. Points make levels, a tree on each person's Home page grows with them, and there are 202 seals to earn. Each person chooses **On**, **Quiet** or **Off** for themselves under Settings, Levels, and can clear their own reading history there. Everything is worked out on each person's device from their own synced reading log; no one else sees it unless they join the group page.
 
 Turning **Levels and achievements** off under Server hides it for everyone and closes the group page. Reading still marks chapters read and ticks reading plan days. Turning it back on brings everything up to date. See [decision 0004](decisions/0004-levels.md) for how points are counted.
 
