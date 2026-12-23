@@ -433,6 +433,35 @@ it('shares the open page always, own notes only when allowed, and never prayers 
   expect(await ask({ page: '/answers/nope' }, 'Hello')).not.toContain('"openOnScreen"');
 });
 
+it('includes the open study session at Standard and Deep depth and avoids repeating a selected answer', async () => {
+  const { defaultStudy } = await import('@sb/shared');
+  const { retrieve } = await import('../src/ai/retrieval');
+  const { library } = await import('../src/library');
+  const user = { id: 'reader', role: 'member' } as NonNullable<Parameters<typeof retrieve>[3]['user']>;
+  const ctx = { user, userId: user.id, allowNotes: false };
+  const page = '/studies/' + library.content().studies[0].id + '/session/1';
+  for (const depth of ['standard', 'deep'] as const) {
+    const result = await retrieve('Explain this session', { page }, { ...defaultStudy, depth }, ctx);
+    expect(result.context).toContain('Session 1:');
+    expect(result.context).toContain('Open on their screen');
+  }
+  const answerId = library.content().answers[0].id;
+  const answer = await retrieve('Explain', { page: '/answers/' + answerId, answerId }, defaultStudy, ctx);
+  expect(answer.context).not.toContain('Open on their screen');
+});
+
+it('keeps the latest explicit chat focus without persisting page or notes sharing', async () => {
+  const account = await connect();
+  const body = { chatgptAccount: account, model: 'test', message: 'Explain this passage' };
+  await request('/chat', { ...body, context: { ref: 'John 3:16' } });
+  const [chat] = (await request('/chats?account=' + account)).json().chats;
+  for (const focus of [{ ref: 'Romans 8:28' }, {}]) {
+    const res = await request('/chat', { ...body, chatId: chat.id, context: { ...focus, page: '/read/john/3', includeNotes: true } });
+    expect(res.statusCode).toBe(200);
+    expect(JSON.parse((await request('/chats/' + chat.id)).json().chat.context)).toEqual(focus);
+  }
+});
+
 it('links studies and answers it was given, and drops invented ones', async () => {
   const { library } = await import('../src/library');
   const { findInApp, renderAppLinks } = await import('../src/ai/library-aids');

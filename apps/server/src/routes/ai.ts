@@ -189,6 +189,8 @@ export async function aiRoutes(app: FastifyInstance) {
     // Only the user's explicit selections reach the prompt. Never persist the
     // uploaded excerpt, a local correction or a hidden review draft as context.
     // Conversation history
+    const { ref, word, answerId } = body.context;
+    const savedFocus = JSON.stringify({ ref, word, answerId });
     let chatId = body.chatId;
     if (chatId) {
       const chat = one<{ provider_id: string | null }>('SELECT provider_id FROM ai_chats WHERE id = ? AND user_id = ? AND chatgpt_id IS ?', chatId, u.id, account ?? null);
@@ -204,14 +206,14 @@ export async function aiRoutes(app: FastifyInstance) {
       if (last?.role === 'user' && last.content === body.message) run('DELETE FROM ai_messages WHERE id = ?', last.id);
     } else {
       chatId = newId();
-      const { ref, word, answerId } = body.context;
       run('INSERT INTO ai_chats(id, user_id, title, context, created_at, updated_at, chatgpt_id, provider_id) VALUES(?, ?, ?, ?, ?, ?, ?, ?)',
-        chatId, u.id, body.message.slice(0, 80), JSON.stringify({ ref, word, answerId }), now(), now(), account ?? null, provider?.row.id ?? null);
+        chatId, u.id, body.message.slice(0, 80), savedFocus, now(), now(), account ?? null, provider?.row.id ?? null);
     }
     const prior = all<{ role: 'user' | 'assistant'; content: string }>('SELECT role, content FROM ai_messages WHERE chat_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 20', chatId).reverse();
     const questionId = newId();
     run('INSERT INTO ai_messages(id, chat_id, role, content, created_at) VALUES(?, ?, ?, ?, ?)', questionId, chatId, 'user', body.message, now());
-    run('UPDATE ai_chats SET updated_at = ? WHERE id = ?', now(), chatId);
+    // A later turn may change or remove a passage. Never save page paths or sharing preferences here.
+    run('UPDATE ai_chats SET updated_at = ?, context = ? WHERE id = ?', now(), savedFocus, chatId);
     const cancel = new AbortController();
     running.set(chatId, cancel);
     const limit = setTimeout(() => cancel.abort(), REPLY_LIMIT);

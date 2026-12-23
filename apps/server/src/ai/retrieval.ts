@@ -247,7 +247,7 @@ export async function retrieve(question: string, focus: Focus, settings: StudySe
       }
     }
     for (const p of page.refs ?? []) add(p, 12);
-    if (page.text && page.answerId !== answer?.id) auxiliary.push({ title: 'Open on their screen', text: page.text });
+    if (page.text && (!answer || page.answerId !== answer.id)) auxiliary.push({ title: 'Open on their screen', text: page.text });
     sourcesRead.push('Open on your screen: ' + page.label);
   }
   if (ctx.user) {
