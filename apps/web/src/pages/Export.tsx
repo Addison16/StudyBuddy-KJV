@@ -3,7 +3,7 @@
 // it works offline.
 import { Fragment, useMemo, useState } from 'react';
 import { Download, Printer } from 'lucide-react';
-import { buildExport, exportMarkdown, parseRef, type ExportSection } from '@sb/shared';
+import { buildExport, exportMarkdown, localDate, parseRef, type ExportSection } from '@sb/shared';
 import { BackLink, Lines, toast, useTitle } from '../components/ui';
 import { passageVerses, useBible, verseRawOf } from '../lib/library';
 import { useCollection } from '../lib/sync';
@@ -60,7 +60,7 @@ export function ExportPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `bible-study-${new Date().toISOString().slice(0, 10)}.md`;
+    a.download = `bible-study-${localDate()}.md`;
     document.body.append(a);
     a.click();
     a.remove();

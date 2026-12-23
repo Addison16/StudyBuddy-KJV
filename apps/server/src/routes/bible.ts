@@ -1,13 +1,11 @@
-import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
-import { gzipSync } from 'node:zlib';
+import { createReadStream, existsSync, statSync } from 'node:fs';
 import type { FastifyInstance } from 'fastify';
 import { formatPassage, formatVerse, parseRef } from '@sb/shared';
 import { requireUser } from '../auth';
+import { sendCompressed } from '../compressed';
 import { dict } from '../dict';
 import { library } from '../library';
 import { bad, notFound } from '../util';
-
-let placesGz: Buffer | undefined;
 
 export async function bibleRoutes(app: FastifyInstance) {
   app.get('/api/v1/bible/passage', async (req) => {
@@ -115,7 +113,7 @@ export async function bibleRoutes(app: FastifyInstance) {
     if (!file) throw notFound('The recordings list');
     reply.header('content-type', 'application/json; charset=utf-8');
     reply.header('cache-control', 'private, max-age=0, must-revalidate');
-    return reply.send(createReadStream(file));
+    return sendCompressed(req, reply, file);
   });
 
   /** The Bible timeline, dated by Archbishop Ussher's Annals of the World. */
@@ -125,7 +123,7 @@ export async function bibleRoutes(app: FastifyInstance) {
     if (!file) throw notFound('The timeline');
     reply.header('content-type', 'application/json; charset=utf-8');
     reply.header('cache-control', 'private, max-age=0, must-revalidate');
-    return reply.send(createReadStream(file));
+    return sendCompressed(req, reply, file);
   });
 
   /** Places the KJV names, where they were, and the outline of the Bible lands, for the offline map. */
@@ -133,13 +131,9 @@ export async function bibleRoutes(app: FastifyInstance) {
     requireUser(req);
     const file = library.placesFile();
     if (!file) throw notFound('The places map');
-    placesGz ??= gzipSync(readFileSync(file));
     reply.header('content-type', 'application/json; charset=utf-8');
     reply.header('cache-control', 'private, max-age=0, must-revalidate');
-    reply.header('vary', 'accept-encoding');
-    if (!/\bgzip\b/.test(String(req.headers['accept-encoding'] ?? ''))) return reply.send(createReadStream(file));
-    reply.header('content-encoding', 'gzip');
-    return reply.send(placesGz);
+    return sendCompressed(req, reply, file);
   });
 
   app.get('/api/v1/packs', async (req) => {
@@ -153,12 +147,12 @@ export async function bibleRoutes(app: FastifyInstance) {
     const pack = library.packs().find((p) => p.id === id);
     if (!pack) throw notFound('That download');
     const file = library.packFile(id);
-    const size = statSync(file).size;
-    // Sent as raw bytes (not transfer-compressed) so the app can show true download progress and unzip it itself.
     reply.header('content-type', 'application/octet-stream');
-    reply.header('content-length', String(size));
     reply.header('cache-control', 'private, max-age=0, must-revalidate');
     reply.header('x-pack-gzip', id === 'content' ? '0' : '1');
+    if (id === 'content') return sendCompressed(req, reply, file);
+    // Already gzipped, and sent as raw bytes so the app can show true download progress and unzip it itself.
+    reply.header('content-length', String(statSync(file).size));
     return reply.send(createReadStream(file));
   });
 }

@@ -301,8 +301,14 @@ it('honors admin policy, HTTPS and the local callback boundary', async () => {
   const local = await app.inject({url:callback,headers:{host:'127.0.0.1:8080'}});
   expect(local.headers.location).toMatch(/^\/settings\?tab=ai#chatgpt=/);
   expect(local.headers['cache-control']).toBe('no-store');
-  vi.stubEnv('PUBLIC_URL','http://192.168.1.2');
-  expect((await request('/chatgpt/start',{port:1455})).statusCode).toBe(400);
+  for (const open of ['http://study.example.org', 'http://8.8.8.8', 'http://172.32.0.1', 'http://192.168.1.2.example.org', 'http://[2001:db8::1]']) {
+    vi.stubEnv('PUBLIC_URL', open);
+    expect((await request('/chatgpt/start',{port:1455})).statusCode, open).toBe(400);
+  }
+  for (const home of ['http://192.168.1.2:8080', 'http://10.0.0.5', 'http://100.101.1.1', 'http://tower:8080', 'http://tower.local', 'http://[fd00::1]']) {
+    vi.stubEnv('PUBLIC_URL', home);
+    expect((await request('/chatgpt')).statusCode, home).toBe(200);
+  }
   const { saveSettings, getSettings } = await import('../src/util');
   saveSettings({ai:{...getSettings().ai,mode:'off'}});
   expect((await request('/chatgpt')).statusCode).toBe(403);

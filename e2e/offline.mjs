@@ -89,7 +89,7 @@ try {
       await tab.route('**/api/v1/ai/chatgpt', route => route.fulfill({ json: { accounts: [], webOrigin } }));
       const settings = ORIGIN + '/settings?tab=ai';
       await tab.goto(settings + '&extra=omit');
-      await tab.getByText('Connect on a computer', { exact: true }).click();
+      await tab.getByText('Other ways to connect', { exact: true }).click();
       await tab.getByRole('button', { name: 'Share setup link' }).click();
       if (await tab.evaluate(() => window.sharedSetup) !== settings) throw new Error('Unexpected setup link');
       if (await tab.locator('.plan-steps').isVisible()) throw new Error('Computer commands shown on phone');
@@ -101,6 +101,44 @@ try {
       if (await tab.locator('.plan-setup').count()) throw new Error('Helper appeared on a configured site');
     } finally {
       await tab.close();
+    }
+  });
+
+  await step('ChatGPT connects by pasting the return address, even after a reload', async () => {
+    const tab = await ctx.newPage();
+    try {
+      // OpenAI's page and the token exchange are stand-ins; server tests cover the exchange.
+      await ctx.route('https://auth.openai.com/**', route => route.fulfill({ contentType: 'text/html', body: 'Approve' }));
+      await tab.route('**/api/v1/auth/me', async route => {
+        const response = await route.fetch();
+        const data = await response.json();
+        await route.fulfill({ response, json: { ...data, ai: { ...data.ai, mode: 'byok', enabled: true } } });
+      });
+      const connected = { id: 'one', label: 'Reader', active: true, connected: true, enabled: true, welcome: false };
+      let accounts = [], sent;
+      await tab.route('**/api/v1/ai/chatgpt', route => route.fulfill({ json: { accounts } }));
+      await tab.route('**/api/v1/ai/chatgpt/start', route => route.fulfill({ json: { url: 'https://auth.openai.com/api/accounts/authorize?state=abc' } }));
+      await tab.route('**/api/v1/ai/chatgpt/finish', route => {
+        sent = route.request().postDataJSON();
+        accounts = [connected];
+        return route.fulfill({ json: { accounts, enabled: true } });
+      });
+      await tab.goto(ORIGIN + '/settings?tab=ai');
+      const [approval] = await Promise.all([ctx.waitForEvent('page'), tab.getByRole('button', { name: 'Continue with ChatGPT' }).click()]);
+      await approval.waitForURL('https://auth.openai.com/**');
+      await approval.close();
+      await tab.reload();
+      const box = tab.getByLabel('Address of the last page');
+      await box.fill('https://chatgpt.com/');
+      await tab.getByText('That is not the return address').waitFor();
+      if (sent) throw new Error('A wrong address was sent to the server');
+      await box.fill('http://127.0.0.1:1455/auth/callback?code=one&state=abc&client_id=oaiapp_test');
+      await tab.getByText('Active on your devices').waitFor();
+      if (sent?.state !== 'abc' || sent.code !== 'one' || sent.client_id !== 'oaiapp_test') throw new Error('The return address was not passed on');
+      if (await box.count()) throw new Error('The paste box stayed open');
+    } finally {
+      await tab.close();
+      await ctx.unroute('https://auth.openai.com/**');
     }
   });
 

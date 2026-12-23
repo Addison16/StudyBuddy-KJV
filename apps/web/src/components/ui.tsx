@@ -313,6 +313,21 @@ export function useDebounced<T>(value: T, ms = 300) {
   return v;
 }
 
+/** The time, kept current while the page stays open and when someone comes back to it. */
+export function useMinute() {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const tick = () => { if (!document.hidden) setNow(Date.now()); };
+    const timer = setInterval(tick, 60_000);
+    document.addEventListener('visibilitychange', tick);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', tick);
+    };
+  }, []);
+  return now;
+}
+
 export function useTitle(title: string) {
   useEffect(() => {
     document.title = title ? `${title} · Study Buddy` : 'Study Buddy';

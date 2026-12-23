@@ -678,7 +678,7 @@ details.push > div { padding: 0 0 14px 22px; }
   .table.phone-cards tr { padding: 12px 0; border-bottom: 1px solid var(--line); }
   .table.phone-cards td { padding: 4px 0; border-bottom: 0; }
   .table.phone-cards td[data-label] { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-  .table.phone-cards td[data-label]::before { content: attr(data-label); font: 600 12px/1.2 var(--sans); letter-spacing: 0.06em; text-transform: uppercase; color: var(--quiet); }
+  .table.phone-cards td[data-label]::before { flex: none; content: attr(data-label); font: 600 12px/1.2 var(--sans); letter-spacing: 0.06em; text-transform: uppercase; color: var(--quiet); }
   .table.phone-cards td .row.wrap { justify-content: flex-start !important; }
 }
 

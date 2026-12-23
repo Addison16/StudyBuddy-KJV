@@ -44,6 +44,8 @@ const PAGES = [
   { name: 'evidence', path: '/timeline?view=documents&case=1', wait: '.evidence article' },
   { name: 'extended', path: '/timeline?view=bible&series=extended', wait: '.tl-event' },
   { name: 'map', path: '/map?b=GEN&c=12&p=a64f355', wait: '.place-map svg' },
+  { name: 'search-topic', path: '/search?q=anxiety', wait: '.topic-card .item' },
+  { name: 'search-spelling', path: '/search?q=forgivness', wait: '.did-you-mean' },
   { name: 'search', path: '/search?q=living%20water', wait: 'text=John 4:10' },
   { name: 'studies', path: '/studies' },
   { name: 'writings', path: '/studies/apocrypha', wait: '.wr-entry' },
