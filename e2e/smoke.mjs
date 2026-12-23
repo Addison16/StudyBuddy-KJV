@@ -185,7 +185,10 @@ try {
     const sheet = page.locator('.sheet');
     const picker = sheet.locator('select[aria-describedby="notes-source-about"]');
     await picker.selectOption('ruckman');
-    await sheet.getByText(/Check every teaching against the KJV/).waitFor();
+    await sheet.getByText(/like-minded believers.*Check every teaching against the KJV/).waitFor();
+    await sheet.locator('.ref-source').getByText(/Study Buddy wrote the notes/).waitFor();
+    if ((await sheet.locator('.ref-source').innerText()).includes('links by Dr. Peter'))
+      throw new Error('Study Buddy notes are attributed to the teacher');
     await sheet.locator('a[href*="07-July-2022.pdf"][href$="#page=2"]').waitFor();
     await sheet.locator('a[href*="VlP5Edvxv74&t=1003s"]').waitFor();
     if (await sheet.locator('.ref-note blockquote').count()) throw new Error('Editorial guides look like quotations');

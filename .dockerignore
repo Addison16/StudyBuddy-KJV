@@ -2,7 +2,7 @@
 **/dist
 .git
 data
-# Only the public reference PDFs can enter the build from the source cache.
+# Allow only these public sources into the build from the source cache.
 # data:fetch checks each against its pinned SHA-256 before the library build.
 packages/bible-data/.cache/*
 !packages/bible-data/.cache/larkin-dispensational-truth-1920.pdf
@@ -10,6 +10,8 @@ packages/bible-data/.cache/*
 !packages/bible-data/.cache/larkin-book-of-daniel-1929.pdf
 !packages/bible-data/.cache/hovind-creation-seminar-notebook-2003.pdf
 !packages/bible-data/.cache/bullinger-companion-bible-appendixes.pdf
+# Keep the verified Douay-Rheims archive when the upstream copy changes.
+!packages/bible-data/.cache/engDRA_usfm.zip
 coverage
 test-results
 playwright-report

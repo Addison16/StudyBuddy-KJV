@@ -172,11 +172,11 @@ export function SourceCredit({ source }: { source: NotesSource }) {
   return (
     <div className="ref-source tiny quiet">
       <p>
-        <strong>{source.name}</strong> by {source.author}. {source.credit}
+        <strong>{source.name}</strong>{!source.readingIndex && <> by {source.author}</>}. {source.credit}
       </p>
       <p>
         {source.linksOnly ? 'Source' : 'Copy from'} <OutLink href={source.origin.url}>{source.origin.name}</OutLink>. {source.license}
-        {source.licenseUrl && <> <OutLink href={source.licenseUrl}>Read the licence</OutLink></>}
+        {source.licenseUrl && <> <OutLink href={source.licenseUrl}>{source.readingIndex ? 'Publisher’s notice' : 'Read the licence'}</OutLink></>}
       </p>
     </div>
   );
