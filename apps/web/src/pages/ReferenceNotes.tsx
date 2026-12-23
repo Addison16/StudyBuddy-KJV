@@ -7,17 +7,17 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { BookOpen, ExternalLink, FileText, PlayCircle, TriangleAlert } from 'lucide-react';
-import { formatPassage, readerPath, vVerse, type Book, type NoteBody, type NoteEntry, type NotesSource } from '@sb/shared';
+import { formatPassage, parseRef, readerPath, vVerse, type Book, type NoteBody, type NoteEntry, type NotesSource } from '@sb/shared';
 import { fmtBytes } from '../lib/api';
 import { bibleNow } from '../lib/library';
-import { MARGIN_SOURCE, NOTE_KINDS, notesFor, pickable, useNotesBook, useNotesSources } from '../lib/notes';
+import { MARGIN_SOURCE, NOTES_GUIDANCE, NOTE_KINDS, notesFor, pickable, useNotesBook, useNotesSources } from '../lib/notes';
 import { PrivateNotes } from '../components/PrivateNotes';
 import { selectSource, useLocalEntries, useLocalSources } from '../lib/privateNotes';
 import { usePrefs } from '../lib/prefs';
 import { Lines } from '../components/ui';
 
 /** A note's paragraphs. Notes are data (plain, italic, bold and Bible-reference runs), never HTML. */
-export function NoteBodyView({ body }: { body: NoteBody }) {
+export function NoteBodyView({ body, openReference = false }: { body: NoteBody; openReference?: boolean }) {
   return (
     <>
       {body.map((p, i) => (
@@ -26,7 +26,7 @@ export function NoteBodyView({ body }: { body: NoteBody }) {
             if (typeof r === 'string') return r;
             if (r[0] === 1) return <em key={j}>{r[1]}</em>;
             if (r[0] === 2) return <strong key={j}>{r[1]}</strong>;
-            return <Link key={j} className="reflink" state={{ lookup: true, fromStudy: true }} to={readerPath(r[2])} title={formatPassage({ start: r[2], end: r[3] })}>{r[1]}</Link>;
+            return <Link key={j} className="reflink" state={{ lookup: true, fromStudy: true, openReference }} to={readerPath(r[2])} title={formatPassage({ start: r[2], end: r[3] })}>{r[1]}</Link>;
           })}
         </p>
       ))}
@@ -46,6 +46,19 @@ export function OutLink({ href, children, className }: { href: string; children:
 /** Who said it: "— John Gill, Exposition of the Entire Bible, 1746-1766", or the sermon a note comes from. */
 export function NoteCitation({ source, e }: { source: NotesSource; e?: NoteEntry }) {
   const a = e?.a;
+  if (a?.guide) {
+    const video = a.guide.kind === 'video';
+    const Icon = video ? PlayCircle : FileText;
+    return (
+      <footer className="ref-cite">
+        <strong>{video ? 'Teaching by' : 'Article by'} {source.author}</strong>
+        <div>{a.guide.at}</div>
+        <span className="cite-links">
+          <OutLink href={a.u}><Icon aria-hidden className="cite-icon" /> {video ? 'Watch on YouTube' : 'Open article (PDF)'}</OutLink>
+        </span>
+      </footer>
+    );
+  }
   if (source.linksOnly && a) {
     const label = source.linkLabel ?? 'Watch on';
     const Icon = /^watch/i.test(label) ? PlayCircle : BookOpen;
@@ -95,6 +108,19 @@ export function SourceCaution({ text, compact }: { text: string; compact?: boole
 
 function Entry({ e, label, source }: { e: NoteEntry; label?: string; source: NotesSource }) {
   const [all, setAll] = useState(false);
+  if (e.a?.guide) return (
+    <article className="ref-note">
+      <h4 className="ref-note-label">
+        <span className="ref-note-title">{e.a.t}</span>
+        <span className="ref-note-range">{e.a.p}</span>
+      </h4>
+      <div className="ref-quote links-only">
+        <strong className="small">Study Buddy note</strong>
+        <div className="prose small-prose"><NoteBodyView body={e.b} openReference /></div>
+      </div>
+      <NoteCitation source={source} e={e} />
+    </article>
+  );
   const chars = e.b.reduce((n, p) => n + p.reduce((m, r) => m + (typeof r === 'string' ? r.length : r[1].length), 0), 0);
   let body = e.b;
   if (!all && chars > LONG) {
@@ -146,13 +172,51 @@ export function SourceCredit({ source }: { source: NotesSource }) {
   return (
     <div className="ref-source tiny quiet">
       <p>
-        <strong>{source.name}</strong> by {source.author}. {source.credit}
+        <strong>{source.name}</strong>{!source.readingIndex && <> by {source.author}</>}. {source.credit}
       </p>
       <p>
-        Copy from <OutLink href={source.origin.url}>{source.origin.name}</OutLink>. {source.license}
-        {source.licenseUrl && <> <OutLink href={source.licenseUrl}>Read the licence</OutLink></>}
+        {source.linksOnly ? 'Source' : 'Copy from'} <OutLink href={source.origin.url}>{source.origin.name}</OutLink>. {source.license}
+        {source.licenseUrl && <> <OutLink href={source.licenseUrl}>{source.readingIndex ? 'Publisher’s notice' : 'Read the licence'}</OutLink></>}
       </p>
     </div>
+  );
+}
+
+/** A reader can start at any verse, including one with no matching sources. */
+function ReadingIndex({ items }: { items: NonNullable<NotesSource['readingIndex']> }) {
+  const [search, setSearch] = useState('');
+  const [limit, setLimit] = useState(8);
+  const q = search.trim().toLowerCase();
+  const passage = q && parseRef(q);
+  const articles = items.filter(item => item.kind === 'article').length;
+  const results = items.filter(item => !q || item.title.toLowerCase().includes(q) ||
+    item.ranges.some(([start, end]) => passage ? start <= passage.end && end >= passage.start
+      : formatPassage({ start, end }).toLowerCase().includes(q)));
+  return (
+    <details className="ref-intro">
+      <summary>Browse {articles} articles and {items.length - articles} videos</summary>
+      <div className="stack tight">
+        <label className="field">
+          <span>Find a title or KJV passage</span>
+          <input type="search" className="input" placeholder="Ahaziah or John 3:16" value={search}
+            onChange={e => { setSearch(e.target.value); setLimit(8); }} />
+        </label>
+        <p className="tiny quiet" role="status">{results.length ? 'Choose a passage to open its note and source.' : 'No matches. Try a book name or a shorter title.'}</p>
+        {results.slice(0, limit).map(item => (
+          <div className="note-box small stack tight" key={item.title}>
+            <span><strong>{item.title}</strong> · {item.kind === 'video' ? 'YouTube' : 'Bulletin'}</span>
+            <div className="row wrap">
+              {item.ranges.map(([start, end]) => {
+                const target = passage && passage.start >= start && passage.start <= end ? passage.start : start;
+                return <Link key={start} className="btn small" to={readerPath(target)}
+                  state={{ lookup: true, fromStudy: true, openReference: true }}>{formatPassage({ start, end })}</Link>;
+              })}
+            </div>
+          </div>
+        ))}
+        {results.length > limit && <button type="button" className="btn small" onClick={() => setLimit(limit + 8)}>Show more</button>}
+      </div>
+    </details>
   );
 }
 
@@ -260,6 +324,8 @@ export function ReferenceNotes({ book, ch, verse }: { book: Book; ch: number; ve
           {current ? `${current.author || current.title} · ${current.count.toLocaleString()} notes on this device` : source ? <>{source.author}, <cite>{source.work}</cite>. {source.description}{source.coverage ? ` Covers ${source.coverage.replace(/ only$/, '')} only.` : ''}</> : MARGIN_SOURCE.description}
         </small>
       </label>
+      <p className="small quiet">{NOTES_GUIDANCE}</p>
+      {source?.readingIndex && <ReadingIndex key={source.id} items={source.readingIndex} />}
       {source?.caution && <SourceCaution text={source.caution} compact />}
       <PrivateNotes />
       {body}

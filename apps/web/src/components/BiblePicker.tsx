@@ -8,7 +8,7 @@ import { Check, Minus } from 'lucide-react';
 import { EDITIONS, EDITION_GROUPS, editionById } from '@sb/shared';
 import { fmtBytes } from '../lib/api';
 import { getManifest, usePackState, type PackInfo } from '../lib/library';
-import { MARGIN_SOURCE, NOTE_KINDS, pickable, useNotesSources } from '../lib/notes';
+import { MARGIN_SOURCE, NOTES_GUIDANCE, NOTE_KINDS, pickable, useNotesSources } from '../lib/notes';
 import { setPrefs, usePrefs } from '../lib/prefs';
 import { Link } from 'react-router';
 
@@ -97,6 +97,7 @@ export function BiblePicker({ onDone }: { onDone: () => void }) {
 
       {section === 'Notes' && <section className="stack tight" aria-labelledby="bp-notes">
         <h3 id="bp-notes" className="picker-h">Notes beside the text</h3>
+        <p className="small quiet">{NOTES_GUIDANCE}</p>
         <div className="choice-list" role="radiogroup" aria-labelledby="bp-notes">
           {list.map(source => <button key={source.id} type="button" role="radio" className="choice"
             aria-checked={noteId === source.id} onClick={() => void selectSource(source.id)}>
