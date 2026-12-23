@@ -72,6 +72,8 @@ export function AskPanel() {
           <span>Where do you want the reply?</span>
           <select className="select" value={target} disabled={pending} onChange={(e) => {
             if (e.target.value === 'plan') return ask.open({ ...ask.ctx, prompt: input, app: 'plan' });
+            // A resumed chat belongs to its connection. Carry only an explicit request to a new provider.
+            setAbout({ ref: ask.ctx.ref, word: ask.ctx.word, answerId: ask.ctx.answerId, mode: ask.ctx.mode });
             setTarget(e.target.value);
           }}>
             {!provider && !external && target !== 'plan' && <option value={target} disabled>Connection removed. Choose another.</option>}
@@ -105,7 +107,7 @@ function ProviderChat({ provider, input, setInput, setPending, about, setAbout, 
   const { me } = useSession();
   const study = useStudyOptions();
   const sight = useChatSight();
-  const chat = useConversation(me!.user.id, { provider: provider.id });
+  const chat = useConversation(me!.user.id, { provider: provider.id }, setAbout);
   const end = useRef<HTMLDivElement>(null);
   const { resume, fresh } = chat;
 
@@ -145,7 +147,7 @@ function ProviderChat({ provider, input, setInput, setPending, about, setAbout, 
     </div>
     {chat.error && <div role="alert" className="error-box small">{chat.error}</div>}
     {chat.list ? <ChatHistory chat={chat} list={chat.list} open={item => {
-      leave(JSON.parse(item.context || '{}').ref);
+      study.clear();
       void chat.open(item.id);
     }} /> : <>
       <StudyControls options={study} busy={chat.busy} passage={about.ref} provider={provider.label} question={input} />

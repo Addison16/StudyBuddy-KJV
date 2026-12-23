@@ -12,7 +12,21 @@ export type ChatService = { account: string } | { provider: string };
 const POLL = 2500;
 const lost = 'The connection dropped before the reply arrived.';
 
-export function useConversation(user: string, service: ChatService, onError?: (code?: string) => void) {
+type SavedFocus = { ref?: string; word?: { text: string; strongs?: string }; answerId?: string };
+
+// A saved passage can follow a chat. Page sharing and notes consent always come from the current reader.
+function savedFocus(raw?: string | null): SavedFocus {
+  try {
+    const { ref, word, answerId } = JSON.parse(raw || '{}');
+    return {
+      ref: typeof ref === 'string' ? ref : undefined,
+      word: typeof word?.text === 'string' ? { text: word.text, strongs: typeof word.strongs === 'string' ? word.strongs : undefined } : undefined,
+      answerId: typeof answerId === 'string' ? answerId : undefined,
+    };
+  } catch { return {}; }
+}
+
+export function useConversation(user: string, service: ChatService, onOpen: (focus: SavedFocus) => void, onError?: (code?: string) => void) {
   const query = 'account' in service ? `account=${encodeURIComponent(service.account)}` : `provider=${encodeURIComponent(service.provider)}`;
   const key = `sb-chat-last-${user}-${'account' in service ? service.account : service.provider}`;
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -28,6 +42,8 @@ export function useConversation(user: string, service: ChatService, onError?: (c
   const stopping = useRef(false);
   // Anything started for an earlier conversation, or before the panel went away, is ignored.
   const turn = useRef(0);
+  const restore = useRef(onOpen);
+  restore.current = onOpen;
   const report = useRef(onError);
   report.current = onError;
 
@@ -39,9 +55,11 @@ export function useConversation(user: string, service: ChatService, onError?: (c
   }, [key]);
 
   /** Show the saved chat, and keep looking while its reply is still being written. */
-  const load = useCallback(async (id: string, at: number): Promise<void> => {
-    const saved = await get<{ running: boolean; messages: ChatMessage[] }>('/ai/chats/' + encodeURIComponent(id));
+  const load = useCallback(async (id: string, at: number, opening = false): Promise<void> => {
+    const saved = await get<{ chat: ChatSummary; running: boolean; messages: ChatMessage[] }>('/ai/chats/' + encodeURIComponent(id));
     if (at !== turn.current) return;
+    // Only a successful open restores the passage. Polling an unfinished reply must leave edits alone.
+    if (opening) restore.current(savedFocus(saved.chat?.context));
     setMessages(saved.messages);
     setBusy(saved.running);
     if (!saved.running) return setStatus('');
@@ -71,7 +89,7 @@ export function useConversation(user: string, service: ChatService, onError?: (c
     setLoading(true);
     setError('');
     try {
-      await load(id, at);
+      await load(id, at, true);
       if (at !== turn.current) return;
       remember(id);
       setList(undefined);

@@ -48,20 +48,23 @@ function ConversationPanel({ account, open, waiting }: { account: Account; open:
   const me = useMe();
   const study = useStudyOptions();
   const sight = useChatSight();
-  const chat = useConversation(me.user.id, { account: account.id }, code => { if (code === 'chatgpt_reconnect') reload(); });
+  const [ref, setRef] = useState<string>();
+  const extra = useRef<{ word?: typeof ask.ctx.word; answerId?: string }>({});
+  const chat = useConversation(me.user.id, { account: account.id }, ({ ref, word, answerId }) => {
+    setRef(ref);
+    extra.current = { word, answerId };
+  }, code => { if (code === 'chatgpt_reconnect') reload(); });
   const { messages, busy, loading, list, resume, fresh } = chat;
   const [models, setModels] = useState<Model[]>([]);
   const [model, setModel] = useState('');
   const [retry, setRetry] = useState(0);
   const [draft, setDraft] = useState('');
-  const [ref, setRef] = useState<string>();
   const [modelError, setModelError] = useState('');
   const error = modelError || chat.error;
   const panel = useRef<HTMLDivElement>(null);
   const log = useRef<HTMLDivElement>(null);
   const tail = useRef(true);
   const handled = useRef(-1);
-  const extra = useRef<{ word?: typeof ask.ctx.word; answerId?: string }>({});
   const endpoint = encodeURIComponent(account.id);
 
   useEffect(() => {
@@ -141,7 +144,8 @@ function ConversationPanel({ account, open, waiting }: { account: Account; open:
     tail.current = true;
   }
   function openSaved(item: ChatSummary) {
-    leave(JSON.parse(item.context || '{}').ref);
+    study.clear();
+    tail.current = true;
     setDraft('');
     void chat.open(item.id);
   }
