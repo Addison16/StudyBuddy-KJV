@@ -42,7 +42,7 @@ export const periods = [
   // not a claim that boundaries or political control were uniform.
   [-3100,-2649,'Dynastic Egypt','02/afe','Early dynasties join the Nile valley under royal rule.'],
   [-2900,-2350,'Sumerian cities','02/wam','Early Dynastic Mesopotamia includes competing city-states in the south.'],
-  [-2649,-2150,'Old Kingdom','02/afe','The pyramids at Giza belong to this period of Egyptian history.'],
+  [-2649,-2150,'Old Kingdom','02/afe','The pyramids at Giza belong to this period. Egyptian dates follow a separate chronology from the biblical ages.'],
   [-2350,-2150,'Akkad','02/wam','Akkadian kings bring multiple Mesopotamian cities under one dynasty.'],
   [-2112,-2004,'Ur III','02/wam','Officials in the Third Dynasty of Ur track goods and labor on clay tablets.'],
   [-2030,-1640,'Middle Kingdom','03/afe','Egyptian kings reunite much of the Nile valley.'],

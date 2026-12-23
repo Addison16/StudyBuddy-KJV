@@ -471,6 +471,32 @@ try {
     await page.waitForSelector('a[href*="plan=bible-year&day=0&part=1"]');
   });
 
+  await step('search helps with modern words, misspellings and mistyped references', async () => {
+    await page.goto(`${BASE}/search?q=anxiety`);
+    await page.waitForSelector('.topic-card >> text=Casting all your care upon him');
+    await page.goto(`${BASE}/search?q=forgivness`);
+    await page.click('.did-you-mean >> text=forgiveness');
+    await page.waitForSelector('.verse-list >> text=Psalms 130:4');
+    await page.goto(`${BASE}/search?q=Jhon%203:16`);
+    await page.click('.did-you-mean >> text=John 3:16');
+    await page.waitForSelector('.passage-preview >> text=For God so loved the world');
+  });
+
+  await step('a damaged download is fetched again without help', async () => {
+    await page.evaluate(() => new Promise((done, fail) => {
+      const open = indexedDB.open('sb-shared');
+      open.onerror = () => fail(open.error);
+      open.onsuccess = () => {
+        const store = open.result.transaction('packs', 'readwrite').objectStore('packs');
+        const got = store.get('content');
+        got.onsuccess = () => { store.put({ ...got.result, blob: new Blob([]) }).onsuccess = () => { open.result.close(); done(); }; };
+      };
+    }));
+    await page.goto(`${BASE}/answers`);
+    await page.waitForSelector('text=Does God exist?');
+    if (await page.$('main > .error-box')) throw new Error('The damaged download still shows an error');
+  });
+
   await step('the timeline opens at a chapter\'s event', async () => {
     await page.goto(`${BASE}/read/exodus/14`);
     await page.click('.on-timeline a');

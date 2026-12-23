@@ -4,6 +4,17 @@ Every release of Study Buddy KJV, newest first. The Docker image for each one is
 
 To update a running server: make a backup (Admin, Storage and backups), then run `docker compose pull && docker compose up -d`. The database upgrades itself when the new version starts.
 
+## Unreleased
+
+- Connect ChatGPT from a phone or computer without a helper program: tap **Continue with ChatGPT**, approve, and paste the address of the last page. This also works at a home-network address such as `http://tower:8080`. [Sign-in guide](docs/chatgpt.md)
+- Search suggests a spelling or reference when nothing matches, and leads from modern words such as *anxiety* to KJV verses, studies and answers.
+- The verse for today changes at 4:30 AM Central, all year.
+- The first visit downloads far less: the app's main file is about a quarter of its former size on the way to your device.
+- A damaged offline download is fetched again without help.
+- The Bible timeline shows 30 events at a time, and Egypt's Old Kingdom is listed once.
+- Labels on **Admin → People** no longer break in the middle of a word on phones.
+- Building from source uses checked copies of the Bible texts kept with the code, so a correction on another website can't stop it. The Douay-Rheims now has eBible's correction in Luke 16:34 ("left").
+
 ## 0.5.7
 
 - Explore 73 years of world population growth offline in **Bible families → Population → Compare with → UN annual data, 1950–2023**. Compare individual years and the 1.626% compound average with your Flood study. [Data and method](docs/history.md#population-after-the-flood)

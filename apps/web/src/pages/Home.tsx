@@ -1,10 +1,10 @@
 import { Link } from 'react-router';
 import { CalendarCheck, GraduationCap, ChevronRight, ArrowRight, BookOpen, ScrollText, Check, Flag, Brain, MapPin, Hourglass, Network } from 'lucide-react';
-import { BOOK_BY_ID, noteReference, type NoteRange, parseRef, parseRefList, readerPath } from '@sb/shared';
+import { BOOK_BY_ID, noteReference, type NoteRange, parseRef, parseRefList, readerPath, verseDay } from '@sb/shared';
 import { passageVerses, useBible, useContent } from '../lib/library';
 import { useMe } from '../lib/session';
 import { patchRecord, useCollection } from '../lib/sync';
-import { Hint, toast, useTitle } from '../components/ui';
+import { Hint, toast, useMinute, useTitle } from '../components/ui';
 import { dueMemory } from './MyStudy';
 import { Notices } from '../components/Notices';
 import { useStudyList, useNextSessions } from './Studies';
@@ -30,14 +30,15 @@ export function Home() {
 
   const last = reading?.find((r) => r.id === 'last');
   const lastBook = last ? BOOK_BY_ID[last.book] : undefined;
-  const day = Math.floor(Date.now() / 86_400_000);
+  const now = useMinute();
+  const day = verseDay(now);
   const vodRef = content?.verseOfDay[day % content.verseOfDay.length];
   const vodP = vodRef ? parseRef(vodRef) : null;
   const vodText = bible && vodP ? passageVerses(bible, vodP).map((v) => v.text).join(' ') : '';
 
   const open = (followups ?? []).filter((f) => !f.done).sort((a, b) => b.createdAt - a.createdAt);
   const due = dueMemory(memory ?? []);
-  const hour = new Date().getHours();
+  const hour = new Date(now).getHours();
   const greet = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
   const firstTime = !last && !current.length && !plans?.length;
   const recent = notes?.filter(n => n.text).sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 3);
@@ -46,7 +47,7 @@ export function Home() {
     <div className="page home-page">
       <div className="page-head">
         <div>
-          <p className="eyebrow">{new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</p>
+          <p className="eyebrow">{new Date(now).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</p>
           <h1>{greet}, {me.user.displayName.split(' ')[0]}</h1>
         </div>
       </div>

@@ -138,7 +138,6 @@ function event(year: number, date: string, title: string, detail: string, href: 
 
 export const historyEvents = [
   event(-3200, 'About 3200 BC', 'Uruk grows into a city', 'Monumental buildings and early writing develop in southern Mesopotamia.', met + '/essays/uruk-the-first-city'),
-  event(-2650, '2650–2150 BC', 'Egypt’s Old Kingdom', 'The pyramids at Giza belong to this period. Egyptian dates follow a separate chronology from the biblical ages.', met + '/press-releases/landmark-exhibition-of-egyptian-art-opens-at-metropolitan-museum-on-september-16-1999-exhibitions'),
   event(-701, '701 BC', 'Assyria campaigns against Judah', 'Hezekiah appears in both the Assyrian royal account and Kings. The prism that recounts the campaign was made years later.', prism, 'University of Chicago', '2 Kings 18:13'),
   event(-587, '587/586 BC', 'Babylon destroys the first Temple', 'This historical dating differs from Ussher’s 588 BC. Both entries refer to the same destruction.', levant, metName, '2 Kings 25:9'),
   event(-539, '539 BC', 'Cyrus enters Babylon', 'The Persian takeover ends the Neo-Babylonian kingdom. Compare the setting of Daniel 5 and the later return in Ezra.', persia, metName, 'Daniel 5:30'),

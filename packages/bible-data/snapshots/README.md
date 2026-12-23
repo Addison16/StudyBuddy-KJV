@@ -1,7 +1,23 @@
 # Snapshots
 
-Sources that are web pages rather than downloadable files are kept here as fixed snapshots, so their
-checksums can be pinned in `../sources.json` like every other source.
+Sources that are web pages, or files their publishers change in place, are kept here as fixed snapshots.
+Their checksums are pinned in `../sources.json` like every other source, and a build never has to download them.
+
+## Bible texts from eBible.org
+
+The nine `*_usfm.zip` files hold only the `.usfm` text files from eBible.org's downloads of the same names, byte
+for byte, taken on 2026-12-23. All nine texts are in the public domain. eBible corrects its files in place, which used
+to stop every new build: on that day it changed one word of the Douay-Rheims (Luke 16:34, "keft" to "left"), and
+that correction is included here. The KJV is the default text of the app, so a change to it needs the full check below.
+
+To refresh one, download the zip named in `sources.json`, compare its `.usfm` files with the snapshot, and read every
+difference. Then zip the `.usfm` files, write the new checksum into `sources.json`, and run `pnpm data` and
+`pnpm data:verify`.
+
+## ussher-annals.txt.gz
+
+The archive.org text of James Ussher's *The Annals of the World* (1658, public domain), gzipped. The timeline build
+checks its dates against it. The checksum in `sources.json` is of the unpacked text.
 
 ## Study-only writings
 

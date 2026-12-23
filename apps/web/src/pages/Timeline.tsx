@@ -80,7 +80,7 @@ function TimelineView() {
   const reverse = params.get('order') === 'newest';
   const today = useMemo(() => new Date(), []);
   const resultHead = useRef<HTMLDivElement>(null);
-  const paged = docs || more;
+  const paged = docs || more || view === 'all';
   const needsBible = !docs && !family && !more;
   const rows = useMemo(() => {
     const all: Row[] = more ? [...extended] : docs ? [...(catalogOpen ? catalog : documents)]
@@ -99,7 +99,9 @@ function TimelineView() {
   }, [q, more, docs, view, catalogOpen, topic, method, reverse, timeline, shelf]);
 
   const pages = paged ? Math.max(1, Math.ceil(rows.length / pageSize)) : 1;
-  const page = Math.min(pages, Math.max(1, Math.floor(Number(params.get('page'))) || 1));
+  // A link to one event opens the page that holds it.
+  const focused = focus && !params.has('page') ? rows.findIndex(e => isBible(e) && e.v === focus) : -1;
+  const page = Math.min(pages, Math.max(1, Math.floor(Number(params.get('page'))) || (focused < 0 ? 1 : Math.floor(focused / pageSize) + 1)));
   const shown = paged ? rows.slice((page - 1) * pageSize, page * pageSize) : rows;
   const sections = eras.map(([start, label], i) => {
     const inEra = (e: Row) => e.year >= start && e.year < (eras[i + 1]?.[0] ?? Infinity);
@@ -123,7 +125,7 @@ function TimelineView() {
   function jump(value: string) {
     if (!value) return;
     const section = sections.find(g => `era-${g.start}` === value);
-    const targetPage = paged && section ? Math.floor(section.index / pageSize) + 1 : 1;
+    const targetPage = value === 'history-today' ? (reverse ? 1 : pages) : paged && section ? Math.floor(section.index / pageSize) + 1 : 1;
     filter('page', String(targetPage), value);
   }
   useEffect(() => {
@@ -213,7 +215,7 @@ function TimelineView() {
         {needsBible && failed && !timeline && <p className="quiet">Connect once to load the Bible dates for offline reading.</p>}
         {needsBible && !timeline && !failed && <Lines n={4} />}
         {!rows.length && (!needsBible || timeline) && <p>No matches. Try a shorter name or clear the filters.</p>}
-        {reverse && present}
+        {reverse && page === 1 && present}
         {sections.filter(g => g.entries.length).map(g => <section key={g.start} className="tl-age" aria-labelledby={`era-${g.start}`}>
           <h2 id={`era-${g.start}`} tabIndex={-1}>{g.label}</h2>
           <ol className="tl-list">{g.entries.map(e => {
@@ -242,7 +244,7 @@ function TimelineView() {
             </li>;
           })}</ol>
         </section>)}
-        {!reverse && present}
+        {!reverse && page === pages && present}
         {pager}
         <button className="btn small mt" onClick={() => {
           (document.querySelector<HTMLElement>('.history-tools input'))?.focus({ preventScroll: true });

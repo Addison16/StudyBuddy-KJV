@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { ChevronRight, Copy, Laptop, MessageCircle, RotateCcw } from 'lucide-react';
+import { ChevronRight, ClipboardPaste, Copy, ExternalLink, MessageCircle, RotateCcw } from 'lucide-react';
 import { post } from '../lib/api';
 import { useSession } from '../lib/session';
 import { manage, usePlan, usageUrl, type Account } from '../lib/plan';
+import { readReturn } from '../lib/chatgptReturn';
 import { useAsk } from '../pages/Ask';
 import { toast } from './ui';
 
@@ -73,7 +74,7 @@ function ComputerSetup() {
     <li>Open the link it prints for <strong>{location.hostname}</strong>. Choose <strong>Continue with ChatGPT</strong> and approve plan access. Keep the helper open until you return.</li>
   </ol>;
   return <details onToggle={e => setWaiting(e.currentTarget.open)}>
-    <summary className="btn plan-login">{phone ? 'Connect on a computer' : 'Set up ChatGPT'} <ChevronRight aria-hidden /></summary>
+    <summary className="small">Other ways to connect</summary>
     <div className="stack mt plan-setup">
       {phone && <>
         <p className="small">Open this link on your computer and sign in to the same Study Buddy account. Once you approve with OpenAI, your chat will be ready here.</p>
@@ -110,11 +111,71 @@ function ComputerSetup() {
   </details>;
 }
 
+// The usual way in on a home server: approve in a new tab, then paste the
+// address of the page that cannot open. No helper program or extra port.
+const waitingKey = 'sb-chatgpt-waiting';
+const waitingFor = 10 * 60_000;
+type Waiting = { url: string; at: number };
+function savedWaiting(): Waiting | null {
+  // A phone may reload this tab while the reader is on OpenAI's page.
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(waitingKey) ?? 'null') as Waiting | null;
+    return saved && Date.now() - saved.at < waitingFor ? saved : null;
+  } catch { return null; }
+}
+function PasteReturn({ url, onDone }: { url: string; onDone: () => void }) {
+  const plan = usePlan();
+  const [text, setText] = useState('');
+  const [problem, setProblem] = useState('');
+  const canPaste = window.isSecureContext && !!navigator.clipboard?.readText;
+  async function submit(value: string) {
+    setText(value);
+    const result = readReturn(value);
+    if (!result) {
+      setProblem(value.trim() ? 'That is not the return address. It starts with 127.0.0.1 and is the address of the last page, after you approve.' : '');
+      return;
+    }
+    setProblem('');
+    await plan.finish(result);
+    onDone();
+  }
+  async function paste() {
+    try { await submit(await navigator.clipboard.readText()); }
+    catch { setProblem('Your browser did not allow pasting. Press and hold in the box, then choose Paste.'); }
+  }
+  return <div className="stack plan-setup">
+    <ol className="plan-steps">
+      <li>Approve on the ChatGPT page. <a href={url} target="_blank" rel="noreferrer">Open ChatGPT <ExternalLink size={14} aria-hidden /></a> if it did not open.</li>
+      <li>The last page will say it <strong>can’t be reached</strong>. That is expected. Copy its whole address.</li>
+      <li>Come back here and paste it.</li>
+    </ol>
+    <label className="stack tight">
+      <span className="small">Address of the last page</span>
+      <input className="input" value={text} placeholder="127.0.0.1:1455/auth/callback?…" autoComplete="off" autoCapitalize="off" spellCheck={false}
+        disabled={plan.pending} aria-invalid={!!problem} aria-describedby={problem ? 'paste-problem' : undefined}
+        onChange={e => void submit(e.target.value)} />
+    </label>
+    {problem && <p className="small" id="paste-problem" role="alert">{problem}</p>}
+    <div className="row wrap">
+      {canPaste && <button className="btn primary grow" disabled={plan.pending} onClick={() => void paste()}><ClipboardPaste aria-hidden />Paste and connect</button>}
+      <button className="btn ghost" disabled={plan.pending} onClick={onDone}>Cancel</button>
+    </div>
+  </div>;
+}
+
 export function PlanSettings() {
   const plan = usePlan();
   const [params, setParams] = useSearchParams();
   const [busy, setBusy] = useState(false);
   const [warning, setWarning] = useState('');
+  const [waiting, setWaiting] = useState(savedWaiting);
+  function wait(next: Waiting | null) {
+    try {
+      if (next) sessionStorage.setItem(waitingKey, JSON.stringify(next));
+      else sessionStorage.removeItem(waitingKey);
+    } catch { /* The page still works until it is reloaded. */ }
+    setWaiting(next);
+  }
   const result = params.get('chatgpt_status');
   const local = location.hostname === '127.0.0.1' && location.protocol === 'http:';
   const port = local ? Number(location.port || '80') : Number(params.get('chatgpt_port'));
@@ -135,15 +196,24 @@ export function PlanSettings() {
     if (locked) return;
     setBusy(true);
     setWarning('');
+    const useWeb = account ? account.web : web && !listener;
+    const paste = !useWeb && !listener;
+    // Open the tab during the tap, or the browser blocks it as a pop-up.
+    const tab = paste ? window.open('about:blank', '_blank') : null;
+    if (tab) tab.opener = null;
     try {
-      const useWeb = account ? account.web : web && !listener;
-      const reply = await post<{ url: string }>('/ai/chatgpt/start', { port: useWeb ? undefined : port, account: account?.id });
+      const reply = await post<{ url: string }>('/ai/chatgpt/start', { port: useWeb ? undefined : paste ? 1455 : port, account: account?.id });
       const url = new URL(reply.url);
       if (url.origin !== 'https://auth.openai.com' || url.pathname !== '/api/accounts/authorize') {
         throw new Error('Could not verify the sign-in link.');
       }
-      location.assign(url.href);
+      if (paste) {
+        wait({ url: url.href, at: Date.now() });
+        if (tab) tab.location.href = url.href;
+        setBusy(false);
+      } else location.assign(url.href);
     } catch (e) {
+      tab?.close();
       setWarning((e as Error).message);
       setBusy(false);
     }
@@ -159,20 +229,21 @@ export function PlanSettings() {
       <div className="small quiet">{!a.connected ? 'Signed out' : !a.enabled ? 'Plan access needed' : a.active ? 'Active on your devices' : 'Connected'}</div>
       <div className="row wrap">
         {a.connected && a.enabled && !a.active && <button className="btn small" disabled={locked} onClick={() => void plan.update(a.id,'select')}>Use this account</button>}
-        {(a.web ? web : listener) && <button className="btn small" disabled={locked} onClick={() => void authorize(a)}>{a.connected && !a.enabled ? 'Enable plan' : 'Reconnect'}</button>}
+        {(!a.web || web) && <button className="btn small" disabled={locked} onClick={() => void authorize(a)}>{a.connected && !a.enabled ? 'Enable plan' : 'Reconnect'}</button>}
         {(a.connected || a.saved) && <button className="btn small ghost" disabled={locked} onClick={() => void plan.update(a.id,'disconnect')}>Disconnect</button>}
       </div>
     </div>)}
     {(warning || plan.error) && <div className="error-box" role="alert">{warning || plan.error}</div>}
-    {plan.pending && !plan.accounts.length ? <p className="small quiet" role="status">Checking ChatGPT…</p> :
+    {waiting ? <PasteReturn url={waiting.url} onDone={() => wait(null)} /> :
+    plan.pending && !plan.accounts.length ? <p className="small quiet" role="status">Checking ChatGPT…</p> :
       <details key={String(!!plan.active)} open={!plan.active || listener && !local}>
         <summary className="row between">{plan.active ? 'Connect another account' : 'Use your ChatGPT plan'}<ChevronRight size={18} aria-hidden /></summary>
         <div className="stack">
           <p className="small quiet">Approve plan usage with OpenAI. Your Study Buddy server saves chats and encrypts your sign-in. Only connect to a server you trust.</p>
-          {web || listener ? <button className="btn plan-login" disabled={locked} onClick={() => void authorize()}>Continue with ChatGPT</button>
-            : plan.webOrigin?.startsWith('https://') ? <a className="btn plan-login" href={plan.webOrigin + manage} rel="noreferrer">Open {new URL(plan.webOrigin).host} to connect</a>
-            : location.protocol === 'https:' ? <ComputerSetup />
-            : <p className="small"><Laptop size={16} aria-hidden /> Open Study Buddy over HTTPS or on the same computer at <code>http://127.0.0.1:{location.port || '8080'}</code>.</p>}
+          {!web && !listener && plan.webOrigin?.startsWith('https://')
+            ? <a className="btn plan-login" href={plan.webOrigin + manage} rel="noreferrer">Open {new URL(plan.webOrigin).host} to connect</a>
+            : <button className="btn plan-login" disabled={locked} onClick={() => void authorize()}>Continue with ChatGPT</button>}
+          {!web && !listener && location.protocol === 'https:' && <ComputerSetup />}
         </div>
       </details>}
   </section>;

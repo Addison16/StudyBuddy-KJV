@@ -3,8 +3,7 @@
 // the zip's checksum and stopped every build. For sources with a contentSha256 in sources.json, a new zip
 // (or .gz) whose contents are byte-for-byte the same as the checked ones is accepted; anything else is not.
 //   zip: SHA-256 over "name sha256\n" for every file under dataPath (or every file), sorted by name;
-//        with contentMatch, only the files whose names match it (eBible rebuilds its zips every night
-//        with a freshly dated copyright page beside the unchanged USFM)
+//        with contentMatch, only the files whose names match it
 //   gz:  SHA-256 of the unpacked bytes
 import { createHash } from 'node:crypto';
 import { gunzipSync } from 'node:zlib';

@@ -16,3 +16,5 @@ export * from './picture';
 export * from './export';
 export * from './timeline';
 export * from './study';
+export * from './day';
+export * from './topics';
