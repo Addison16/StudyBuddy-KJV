@@ -666,7 +666,12 @@ try {
       await question.press('Enter');
       await tab.locator('.msg.ai a:text-is("John 3:16")').click();
       await tab.waitForURL('**/read/john/3/16');
+      // Wait for the exit animation to unmount the original conversation. A quick return can
+      // reuse the live panel and never make the saved-chat request we want to test.
+      await tab.locator('.sheet[aria-label="Ask"]').waitFor({ state: 'detached' });
+      const restored = tab.waitForResponse(r => r.url().endsWith('/api/v1/ai/chats/first'));
       await tab.getByRole('button', { name: 'Back to chat' }).click();
+      await restored;
       await tab.locator('.msg.ai:has-text("John 3:16")').waitFor();
       await tab.getByRole('button', { name: 'Remove John 3:16', exact: true }).waitFor();
       let posts = 0, lastRef;
