@@ -328,7 +328,10 @@ a.list-item:hover { background: var(--tint); }
 .sheet .grab { width: 40px; height: 5px; border-radius: 999px; background: var(--line); margin: 8px auto 0; flex: none; }
 .sheet-head { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 20px; flex: none; }
 .sheet-head h2 { flex: 1; font-size: 18px; }
-.sheet-body { overflow-y: auto; padding: 4px 20px 20px; flex: 1; overscroll-behavior: contain; }
+/* Only the bounded sheet or sidebar should contain scrolling. An inner container
+   as tall as its contents would trap wheel and touch input over the text. */
+.sheet-body, .side-panel { overflow-y: auto; overscroll-behavior: contain; padding: 4px 20px 20px; }
+.sheet-body { flex: 1; min-height: 0; }
 @media (min-width: 640px) {
   .sheet { left: auto; top: 0; bottom: 0; width: min(440px, 92vw); max-height: none; border-radius: var(--r-sheet) 0 0 var(--r-sheet); }
   .sheet .grab { display: none; }
@@ -343,7 +346,7 @@ a.list-item:hover { background: var(--tint); }
 .reader-wrap { display: grid; grid-template-columns: 1fr; }
 @media (min-width: 1024px) {
   .reader-wrap.with-panel { grid-template-columns: minmax(0, 1fr) 400px; }
-  .side-panel { position: sticky; top: 56px; height: calc(100dvh - 56px); overflow-y: auto; border-left: 1px solid var(--line); background: var(--page); }
+  .side-panel { position: sticky; top: 56px; height: calc(100dvh - 56px); border-left: 1px solid var(--line); background: var(--page); }
 }
 .reader { position: relative; max-width: 42em; margin: 0 auto; padding: 8px 20px 40px; width: 100%; min-width: 0; }
 .reader-bar { display: flex; align-items: center; gap: 4px; }
