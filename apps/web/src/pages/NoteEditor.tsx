@@ -181,7 +181,7 @@ export default function NoteEditor({ target, onClose, inline, closeRef }: {
   );
 
   return (
-    <div className={inline ? 'sheet-body' : ''} style={inline ? { paddingTop: 16 } : undefined}>
+    <div style={inline ? { paddingTop: 12 } : undefined}>
       {inline && (
         <div className="row between mb">
           <h2>Note</h2>

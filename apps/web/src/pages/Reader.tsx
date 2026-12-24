@@ -216,7 +216,7 @@ function BibleReader() {
     };
     const intent = (event: Event) => {
       if (event instanceof KeyboardEvent && ![' ', 'ArrowDown', 'ArrowUp', 'PageUp', 'PageDown', 'End', 'Home'].includes(event.key)) return;
-      if ((event.target as Element)?.closest?.('[role=dialog], .tools, input, textarea, [contenteditable]')) return;
+      if ((event.target as Element)?.closest?.('[role=dialog], .side-panel, .tools, input, textarea, [contenteditable]')) return;
       if (event instanceof PointerEvent && event.clientX < document.documentElement.clientWidth) return;
       interacted = true;
     };

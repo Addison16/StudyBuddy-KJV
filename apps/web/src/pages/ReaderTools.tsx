@@ -446,7 +446,7 @@ export function StudyPanel({ book, ch, verse, tab, onTab, onWord, onOpenNote }: 
   }, [met]);
 
   return (
-    <div className="sheet-body" style={{ paddingTop: 12 }} onClickCapture={e => {
+    <div style={{ paddingTop: 8 }} onClickCapture={e => {
       const link = (e.target as Element).closest('a[href^="/read/"]');
       if (!link || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
       // This history entry owns the panel, even when the citation points into this chapter.

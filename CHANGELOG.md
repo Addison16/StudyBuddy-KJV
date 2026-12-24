@@ -4,6 +4,14 @@ Every release of Study Buddy KJV, newest first. The Docker image for each one is
 
 To update a running server: make a backup (Admin, Storage and backups), then run `docker compose pull && docker compose up -d`. The database upgrades itself when the new version starts.
 
+## 0.5.10
+
+- Scroll through **Reference** notes and other study tabs with a mouse wheel or a swipe. The desktop sidebar and the pop-up panel keep your place in the chapter, even at the end of a note.
+
+## 0.5.9
+
+- This release uses the same source code as 0.5.8.
+
 ## 0.5.8
 
 - Find 188 original Study Buddy notes and questions beside 816 KJV verses. **Reference → Notes from → Dr. Peter S. Ruckman** links to 54 *Bible Believers’ Bulletin* articles and 84 video timestamps. [Reader guide](docs/kjv-accuracy.md#peter-s-ruckman-study-notes)

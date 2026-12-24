@@ -179,6 +179,34 @@ try {
     await page.waitForSelector('#v16');
   });
 
+  await step('the mouse wheel scrolls reference text in the sheet and the desktop sidebar', async () => {
+    const checkScroll = async (selector) => {
+      const panel = page.locator(selector);
+      // Hover can scroll a note into view by itself. Measure only the wheel movement after it.
+      await panel.locator('.ref-note .prose p').first().hover();
+      const { top, chapter } = await panel.evaluate(el => ({ top: el.scrollTop, chapter: window.scrollY }));
+      await page.mouse.wheel(0, 250);
+      await page.waitForFunction(({ selector, top }) => document.querySelector(selector)?.scrollTop > top, { selector, top });
+      if (await page.evaluate(() => window.scrollY) !== chapter) throw new Error('Scrolling a note moved the chapter');
+    };
+    const size = page.viewportSize();
+    await go('/settings');
+    await page.getByRole('button', { name: 'Full', exact: true }).click();
+    await go('/read/john/3/16');
+    await page.click('#v16');
+    await page.locator('.tools [aria-label^="Reference for"]').click();
+    await page.locator('.sheet select[aria-describedby="notes-source-about"]').selectOption('ruckman');
+    await checkScroll('.sheet > .sheet-body');
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await checkScroll('.side-panel');
+    await page.locator('.side-panel select[aria-describedby="notes-source-about"]').selectOption('kjv1611');
+    await go('/settings');
+    await page.getByRole('button', { name: 'Simple', exact: true }).click();
+    await page.setViewportSize(size);
+    await go('/read/john/3');
+    await page.waitForSelector('#v16');
+  });
+
   await step('Ruckman guides link to the page and video, and the index opens the requested verse', async () => {
     await page.click('#v16');
     await page.locator('.tools [aria-label^="Reference for"]').click();
