@@ -102,7 +102,7 @@ export function Prose({ text, onRef }: { text: string; onRef?: (p: Passage, labe
 // ---------------------------------------------------------------- sheets
 
 const dialogs: HTMLElement[] = [];
-export function Sheet({ open, onClose, title, children, center, label, wide }: { open: boolean; onClose: () => void; title?: ReactNode; children: ReactNode; center?: boolean; label?: string; wide?: boolean }) {
+export function Sheet({ open, onClose, title, actions, children, center, label, wide }: { open: boolean; onClose: () => void; title?: ReactNode; actions?: ReactNode; children: ReactNode; center?: boolean; label?: string; wide?: boolean }) {
   const reduce = useReducedMotion();
   const narrow = useMedia('(max-width: 639px)');
   const ref = useRef<HTMLDivElement>(null);
@@ -170,6 +170,7 @@ export function Sheet({ open, onClose, title, children, center, label, wide }: {
             <div className="grab" aria-hidden />
             <div className="sheet-head">
               <h2>{title}</h2>
+              {actions}
               <button className="icon-btn" onClick={onClose} aria-label="Close">
                 <X />
               </button>

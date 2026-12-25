@@ -1,13 +1,78 @@
 // The parts both chats share: replies with links, saved chats, and what the assistant may see.
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef, type RefObject, type UIEvent } from 'react';
+import { flushSync } from 'react-dom';
 import { Link, useLocation, useNavigate } from 'react-router';
-import { Eye, EyeOff, LoaderCircle, RotateCcw, Trash2 } from 'lucide-react';
+import { Eye, EyeOff, History, LoaderCircle, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import { BOOKS, chatBlocks, formatPassage, readerPath, vChapter, vVerse, type ChatPiece, type Passage } from '@sb/shared';
 import type { ChatSummary, Conversation } from '../lib/conversation';
 import { setPrefs, usePrefs } from '../lib/prefs';
 import { useAsk } from '../pages/Ask';
 import { Evidence } from './StudyControls';
 import { toast } from './ui';
+
+/** Keep the actions in the sheet header, outside both the transcript and saved chats. */
+export function ChatActions({ chat, reset, input }: {
+  chat: Conversation; reset: () => void; input: RefObject<HTMLTextAreaElement | null>;
+}) {
+  function start() {
+    // History unmounts the input. Mount it before focusing during the same tap on iOS.
+    flushSync(() => { chat.fresh(); reset(); });
+    input.current?.focus();
+  }
+
+  return <div className="chat-actions row">
+    <button className="icon-btn" type="button" disabled={chat.loading} aria-label="Chat history" title="Chat history"
+      aria-pressed={!!chat.list} onClick={() => void chat.history()}><History aria-hidden /></button>
+    <button type="button" className="btn new-chat" disabled={chat.busy || chat.loading} onClick={start}>
+      <Plus aria-hidden /> New chat
+    </button>
+  </div>;
+}
+
+/** Scroll only the messages. Leave the reader in place when they scroll back to an earlier answer. */
+export function useChatLog(open: boolean, { messages, list, busy }: Conversation) {
+  const input = useRef<HTMLTextAreaElement>(null);
+  const log = useRef<HTMLDivElement>(null);
+  const tail = useRef(true);
+  useEffect(() => {
+    if (!open || !log.current) return;
+    if (list || !messages.length) log.current.scrollTop = 0;
+    else if (tail.current) log.current.scrollTop = log.current.scrollHeight;
+  }, [messages, open, list, busy]);
+
+  const hasMessages = !list && messages.length > 0;
+  // On iOS the on-screen keyboard shrinks the visual viewport while fixed
+  // elements can remain anchored to the layout viewport below it.
+  useEffect(() => {
+    const view = window.visualViewport;
+    const sheet = log.current?.closest<HTMLElement>('.sheet');
+    if (!open || !view || !sheet) return;
+    const fit = () => {
+      const inset = Math.max(0, window.innerHeight - view.height - view.offsetTop);
+      sheet.style.setProperty('--chat-inset', inset + 'px');
+      sheet.style.setProperty('--chat-height', Math.floor(view.height) + 'px');
+      sheet.style.setProperty('--chat-top', Math.max(0, view.offsetTop) + 'px');
+      sheet.classList.toggle('chat-compact', view.height < 510);
+      if (hasMessages && tail.current && log.current) log.current.scrollTop = log.current.scrollHeight;
+    };
+    fit();
+    view.addEventListener('resize', fit);
+    view.addEventListener('scroll', fit);
+    return () => {
+      view.removeEventListener('resize', fit);
+      view.removeEventListener('scroll', fit);
+      sheet.classList.remove('chat-compact');
+      for (const name of ['--chat-inset','--chat-height','--chat-top']) sheet.style.removeProperty(name);
+    };
+  }, [open, hasMessages]);
+
+  function onScroll(e: UIEvent<HTMLDivElement>) {
+    if (!hasMessages) return;
+    const el = e.currentTarget;
+    tail.current = el.scrollHeight - el.scrollTop - el.clientHeight < 70;
+  }
+  return { input, tail, logProps: { className: 'chat-log', ref: log, onScroll } };
+}
 
 /** Open a passage or page from a chat, with a way straight back to the same place in it. */
 export function useChatLinks() {
@@ -109,20 +174,24 @@ export function useChatSight() {
   return { screen, sharing: !!screen && aiPage, context: { page: screen && aiPage ? pathname : undefined, includeNotes: aiNotes === true } };
 }
 
-export function ChatSight({ service, busy }: { service: string; busy: boolean }) {
+// Keep the one-time prompt in the scrollable area so it cannot crowd out the question box.
+export function ChatConsent({ service }: { service: string }) {
   const { aiNotes } = usePrefs();
+  if (aiNotes !== null) return null;
+  return <div className="card chat-consent small" role="group" aria-label="Use my notes">
+    <p><strong>Let the chat use your notes?</strong> When you ask, the notes, highlights, bookmarks and study answers that fit your question are sent to {service}. Prayers are never sent. You can change this in the study options.</p>
+    <div className="row wrap">
+      <button className="btn primary small" type="button" onClick={() => setPrefs({ aiNotes: true })}>Use my notes</button>
+      <button className="btn small" type="button" onClick={() => setPrefs({ aiNotes: false })}>Not now</button>
+    </div>
+  </div>;
+}
+
+export function ChatSight({ busy }: { busy: boolean }) {
   const { screen, sharing } = useChatSight();
-  return <>
-    {aiNotes === null && <div className="card chat-consent small" role="group" aria-label="Use my notes">
-      <p><strong>Let the chat use your notes?</strong> When you ask, the notes, highlights, bookmarks and study answers that fit your question are sent to {service}. Prayers are never sent. You can change this in the study options.</p>
-      <div className="row wrap">
-        <button className="btn primary small" type="button" onClick={() => setPrefs({ aiNotes: true })}>Use my notes</button>
-        <button className="btn small" type="button" onClick={() => setPrefs({ aiNotes: false })}>Not now</button>
-      </div>
-    </div>}
-    {screen && <button type="button" className="chip" disabled={busy} aria-pressed={sharing} onClick={() => setPrefs({ aiPage: !sharing })}
-      title={sharing ? 'The chat can see this page. Tap to stop.' : 'The chat cannot see this page. Tap to share it.'}>
-      {sharing ? <Eye size={14} aria-hidden /> : <EyeOff size={14} aria-hidden />} {sharing ? `Sees ${screen}` : `Not sharing ${screen}`}
-    </button>}
-  </>;
+  if (!screen) return null;
+  return <button type="button" className="chip" disabled={busy} aria-pressed={sharing} onClick={() => setPrefs({ aiPage: !sharing })}
+    title={sharing ? 'The chat can see this page. Tap to stop.' : 'The chat cannot see this page. Tap to share it.'}>
+    {sharing ? <Eye size={14} aria-hidden /> : <EyeOff size={14} aria-hidden />} {sharing ? `Sees ${screen}` : `Not sharing ${screen}`}
+  </button>;
 }

@@ -44,6 +44,30 @@ async function closeCards() {
   }
 }
 
+const longReply = 'Read the whole chapter and compare the surrounding verses.\n\n'.repeat(40);
+async function startFreshChat(tab, input) {
+  const start = tab.getByRole('button', { name: 'New chat', exact: true });
+  const history = tab.getByRole('button', { name: 'Chat history', exact: true });
+  await input.fill('Unsent follow-up');
+  const log = tab.locator('.chat-log');
+  if (!await log.evaluate(el => {
+    el.scrollTop = el.scrollHeight;
+    return el.scrollTop > el.clientHeight;
+  })) throw new Error('The test chat should be several screens long');
+  // Allow the sheet to slide in. A Playwright click would scroll a missing control into view.
+  for (const control of [start, history, tab.locator('.study-toggle'), input]) {
+    await tab.waitForFunction(el => {
+      const r = el.getBoundingClientRect();
+      return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+    }, await control.elementHandle(), { timeout: 3000 });
+  }
+  if ((await start.innerText()).trim() !== 'New chat') throw new Error('Missing visible New chat label');
+  await start.click();
+  await tab.locator('.msg').first().waitFor({ state: 'detached' });
+  if (!await input.evaluate(el => !el.value && document.activeElement === el))
+    throw new Error('New chat should focus an empty question box');
+}
+
 try {
   await page.goto(BASE);
   const first = await Promise.race([
@@ -683,7 +707,7 @@ try {
       await tab.route('**/api/v1/ai/chat', route => route.fulfill({ contentType: 'text/event-stream',
         body: 'event: start\ndata: {"chatId":"first"}\n\nevent: text\ndata: {"d":"Read John 3:16."}\n\nevent: done\ndata: {}\n\n' }));
       await saved('first', false, 'Read John 3:16.', 'John 3:16');
-      await saved('second', false, 'Read Romans 8:28.', 'Romans 8:28');
+      await saved('second', false, longReply + 'Read Romans 8:28.', 'Romans 8:28');
       await tab.route('**/api/v1/ai/chats?*', route => route.fulfill({ json: { chats: [
         { id: 'second', title: 'Second chat', context: '{}', provider: 'mine', updatedAt: Date.now() }] } }));
       providers.reverse();
@@ -721,6 +745,16 @@ try {
       await question.press('Enter');
       await tab.locator('.msg.ai:has-text("Third reply")').waitFor();
       if (lastRef !== 'Romans 8:28') throw new Error('History retained the previous chat’s verse');
+      await startFreshChat(tab, question);
+      const next = tab.waitForRequest(r => r.url().endsWith('/api/v1/ai/chat') && r.method() === 'POST');
+      await question.fill('New topic');
+      await question.press('Enter');
+      const body = (await next).postDataJSON();
+      if (body.chatId || body.context.ref || body.providerId !== personal.id)
+        throw new Error('New chat kept the old question context or changed the connection');
+      await tab.getByRole('button', { name: 'Chat history' }).click();
+      await tab.getByRole('button', { name: /^Second chat/ }).click();
+      await tab.getByRole('button', { name: 'Remove Romans 8:28', exact: true }).waitFor();
       providers.reverse();
       await tab.keyboard.press('Escape');
       await tab.goto(settings);
@@ -787,7 +821,7 @@ try {
         throw new Error('Chat account or selected passage changed');
       // Closing the whole app must not lose the chat, and its verses open with a way back.
       await tab.route('**/api/v1/ai/chats/demo', route => route.fulfill({ json: { chat: { id: 'demo', account: id, context: JSON.stringify({ ref: 'John 3:16' }) }, running: false, messages: [
-        { role: 'user', content: 'Explain this verse' }, { role: 'assistant', content: 'Read **John 3:16**, then verse 17.' },
+        { role: 'user', content: 'Explain this verse' }, { role: 'assistant', content: longReply + 'Read **John 3:16**, then verse 17.' },
       ] } }));
       await tab.goto('about:blank');
       await tab.goto(`${BASE}/answers`);
@@ -797,8 +831,9 @@ try {
       await tab.waitForURL('**/read/john/3/17');
       await tab.getByRole('button', { name: 'Back to chat' }).click();
       await tab.locator('.msg.me:has-text("Explain this verse")').waitFor();
-      await tab.getByRole('button', { name: 'New chat' }).click();
-      await tab.locator('.msg').first().waitFor({ state: 'detached' });
+      await startFreshChat(tab, draft);
+      if (await tab.getByRole('button', { name: 'Remove John 3:16' }).count())
+        throw new Error('New ChatGPT conversation retained the old passage');
     } finally {
       await tab.close();
     }
