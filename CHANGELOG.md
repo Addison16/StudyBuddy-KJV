@@ -4,6 +4,11 @@ Every release of Study Buddy KJV, newest first. The Docker image for each one is
 
 To update a running server: make a backup (Admin, Storage and backups), then run `docker compose pull && docker compose up -d`. The database upgrades itself when the new version starts.
 
+## 0.5.11
+
+- **New chat** and the history icon stay at the top of Ask and ChatGPT, even in long conversations. Tap **New chat** to focus an empty question on the same connection. Your previous conversation stays in history.
+- Scroll through replies while keeping the study controls and question box in reach on phones and computers.
+
 ## 0.5.10
 
 - Scroll through **Reference** notes and other study tabs with a mouse wheel or a swipe. The desktop sidebar and the pop-up panel keep your place in the chapter, even at the end of a note.

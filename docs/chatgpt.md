@@ -81,7 +81,8 @@ These features work with ChatGPT. Chats with your other connections in **Ask** a
 
 - **Move it** by dragging with a finger or mouse. With keyboard focus on the button, use the arrow keys or Home and End. **Settings → AI help** lets you reset its position or hide it on this device.
 - **Add a passage** with the reference chip in chat, or select the verse in the reader and choose **Ask**. Review the reference before sending. Tap the chip to remove it. Open the verse links in the reply to check each claim.
-- **Close** the chat, the app or the phone at any time. The server finishes the reply and saves it, and the chat opens where you left it. **Stop** cancels the current reply. **+** starts a new conversation. **History** reopens your saved Study Buddy conversations for the selected account and lets you delete them.
+- **Close** the chat, the app or the phone at any time. The server finishes the reply and saves it, and the chat opens where you left it. **Stop** cancels the current reply.
+- **New chat** stays at the top as you scroll. Tap it to clear the draft, attached passage and study excerpts and focus a blank question on the same connection. Tap the history icon beside it to reopen or delete a saved conversation.
 - **Follow a link** in a reply. References such as John 3:16, 18 and a later “verse 17” open in the reader, and studies and answers open on their own pages. **Back to chat** returns you to the reply.
 - **Sees John 3** shows that the chat knows which chapter, study or answer is open. Tap it to stop sharing the page.
 - **Use my notes** lets the chat use the notes, highlights, bookmarks, follow-ups, memory verses and study answers that fit a question. It asks once. Change it under **KJV · Standard**. Prayers are never sent.

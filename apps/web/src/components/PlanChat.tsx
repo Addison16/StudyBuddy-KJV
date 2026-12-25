@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
-import { BookOpen, Check, History, MessageCircle, Plus, Send, Square, X } from 'lucide-react';
+import { BookOpen, Check, MessageCircle, Send, Square, X } from 'lucide-react';
 import { StudyControls, useStudyOptions } from './StudyControls';
-import { ChatHistory, ChatMessages, ChatSight, useChatSight } from './ChatView';
+import { ChatActions, ChatConsent, ChatHistory, ChatMessages, ChatSight, useChatLog, useChatSight } from './ChatView';
 import { useConversation, type ChatSummary } from '../lib/conversation';
 import { useAsk } from '../pages/Ask';
 import { manage, usageUrl, usePlan, type Account } from '../lib/plan';
@@ -61,9 +61,7 @@ function ConversationPanel({ account, open, waiting }: { account: Account; open:
   const [draft, setDraft] = useState('');
   const [modelError, setModelError] = useState('');
   const error = modelError || chat.error;
-  const panel = useRef<HTMLDivElement>(null);
-  const log = useRef<HTMLDivElement>(null);
-  const tail = useRef(true);
+  const { input, tail, logProps } = useChatLog(open, chat);
   const handled = useRef(-1);
   const endpoint = encodeURIComponent(account.id);
 
@@ -108,34 +106,6 @@ function ConversationPanel({ account, open, waiting }: { account: Account; open:
     waiting(busy);
     return () => waiting(false);
   }, [busy, waiting]);
-  useEffect(() => {
-    if (open && tail.current && log.current) log.current.scrollTop = log.current.scrollHeight;
-  }, [messages, open, list]);
-
-  // On iOS the on-screen keyboard shrinks the visual viewport while fixed
-  // elements can remain anchored to the layout viewport below it.
-  useEffect(() => {
-    const view = window.visualViewport;
-    const sheet = panel.current?.closest<HTMLElement>('.sheet');
-    if (!open || !view || !sheet) return;
-    const fit = () => {
-      const inset = Math.max(0, window.innerHeight - view.height - view.offsetTop);
-      sheet.style.setProperty('--chat-inset', inset + 'px');
-      sheet.style.setProperty('--chat-height', Math.floor(view.height) + 'px');
-      sheet.style.setProperty('--chat-top', Math.max(0, view.offsetTop) + 'px');
-      sheet.classList.toggle('chat-compact', view.height < 510);
-      if (tail.current && log.current) log.current.scrollTop = log.current.scrollHeight;
-    };
-    fit();
-    view.addEventListener('resize', fit);
-    view.addEventListener('scroll', fit);
-    return () => {
-      view.removeEventListener('resize', fit);
-      view.removeEventListener('scroll', fit);
-      sheet.classList.remove('chat-compact');
-      for (const name of ['--chat-inset','--chat-height','--chat-top']) sheet.style.removeProperty(name);
-    };
-  }, [open]);
 
   function leave(next?: string) {
     study.clear();
@@ -161,24 +131,17 @@ function ConversationPanel({ account, open, waiting }: { account: Account; open:
     study.sent();
   }
 
-  return <Sheet open={open} label="ChatGPT" title={title} onClose={ask.close}>
-    <div className="plan-chat" ref={panel}>
-      <div className="row">
-        <select className="select grow" aria-label="ChatGPT model" value={model} onChange={e => setModel(e.target.value)}
-          disabled={busy || !models.length}>
-          {!models.length && <option value="">{error ? 'Models unavailable' : 'Loading models…'}</option>}
-          {models.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
-        </select>
-        <button className="icon-btn" disabled={loading} aria-label="Chat history" aria-pressed={!!list}
-          onClick={() => void chat.history()}><History /></button>
-        <button className="icon-btn" disabled={busy || loading} aria-label="New chat" onClick={() => { fresh(); leave(); setDraft(''); }}><Plus /></button>
-      </div>
+  return <Sheet open={open} label="ChatGPT" title={title} onClose={ask.close}
+    actions={<ChatActions chat={chat} input={input} reset={() => { leave(); setDraft(''); }} />}>
+    <div className="chat-panel">
+      <select className="select" aria-label="ChatGPT model" value={model} onChange={e => setModel(e.target.value)}
+        disabled={busy || !models.length}>
+        {!models.length && <option value="">{error ? 'Models unavailable' : 'Loading models…'}</option>}
+        {models.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
+      </select>
       <div className="plan-meta"><span>Using ChatGPT plan</span>{usage}</div>
-      {!list && <StudyControls options={study} busy={busy || loading} question={draft} passage={ref} provider="ChatGPT" />}
-      <div className="plan-log" ref={log} onScroll={e => {
-        const el = e.currentTarget;
-        tail.current = el.scrollHeight - el.scrollTop - el.clientHeight < 70;
-      }}>
+      {!list && <StudyControls key={chat.chatId} options={study} busy={busy || loading} question={draft} passage={ref} provider="ChatGPT" />}
+      <div {...logProps}>
         {list ? <ChatHistory chat={chat} list={list} open={openSaved} /> : <div className="chat">
           {!messages.length && loading && <p className="quiet small" role="status">Opening your last chat…</p>}
           {!messages.length && !loading && !busy && <div className="plan-intro">
@@ -187,6 +150,7 @@ function ConversationPanel({ account, open, waiting }: { account: Account; open:
             <p className="small quiet">Questions and attached passages go to OpenAI. Study Buddy saves the conversation for you.</p>
             {!draft && <button className="btn small" onClick={() => setDraft(ref ? 'What does this passage mean in context?' : 'What does the KJV say about faith?')}>{ref ? 'Explain this passage' : 'Start with faith'}</button>}
           </div>}
+          <ChatConsent service="ChatGPT" />
           <ChatMessages chat={chat} about={ref} retry={send} />
         </div>}
       </div>
@@ -195,13 +159,13 @@ function ConversationPanel({ account, open, waiting }: { account: Account; open:
         <Link to={manage} onClick={ask.close}>AI help</Link></div>}
       {!list && <>
         <div className="row wrap">
-          <ChatSight service="ChatGPT" busy={busy} />
+          <ChatSight busy={busy} />
           {ref && <button className="chip" aria-label={'Remove ' + ref} disabled={busy} onClick={() => { setRef(undefined); extra.current = {}; }}>
             <Check size={14} aria-hidden /> {ref} <X size={14} aria-hidden /></button>}
           {passage && ref !== passage && <button className="chip" disabled={busy} onClick={() => { setRef(passage); extra.current = {}; }}>+ Add {passage}</button>}
         </div>
-        <form className="plan-composer" onSubmit={e => { e.preventDefault(); send(draft); }}>
-          <textarea className="textarea grow" rows={2} value={draft} maxLength={8000} aria-label="Message ChatGPT" placeholder="Ask ChatGPT…"
+        <form className="chat-composer" onSubmit={e => { e.preventDefault(); send(draft); }}>
+          <textarea ref={input} className="textarea grow" rows={2} value={draft} maxLength={8000} aria-label="Message ChatGPT" placeholder="Ask ChatGPT…"
             onChange={e => setDraft(e.target.value)} onKeyDown={e => {
               if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && matchMedia('(pointer: fine)').matches) {
                 e.preventDefault(); send(draft);
