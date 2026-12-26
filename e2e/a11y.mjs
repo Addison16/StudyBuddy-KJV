@@ -57,6 +57,8 @@ const PAGES = [
   { name: 'session', path: '/studies/meet-jesus/session/1', wait: '.block .block-label' },
   { name: 'builder', path: '/studies/new' },
   { name: 'answers', path: '/answers' },
+  { name: 'age-study', path: '/answers/ahaziah', wait: '.ot-reigns' },
+  { name: 'ot-texts', path: '/texts/14022002', wait: '.ot-source [lang="syr"]' },
   { name: 'answer', path: '/answers/resurrection', wait: 'text=The evidence' },
   { name: 'my-study', path: '/me' },
   { name: 'progress', path: '/me/progress' },

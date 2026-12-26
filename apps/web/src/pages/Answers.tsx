@@ -1,3 +1,4 @@
+import { AhaziahStudy } from '../components/AhaziahStudy';
 import { WritingsLink } from '../components/WritingsLink';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
@@ -33,7 +34,7 @@ export function Answers() {
   const { list, reload } = useAnswers();
   const [q, setQ] = useState('');
   const [adding, setAdding] = useState(false);
-  const shown = (list ?? []).filter((a) => !q || `${a.question} ${a.sentence}`.toLowerCase().includes(q.toLowerCase()));
+  const shown = (list ?? []).filter((a) => !q || `${a.question} ${a.sentence} ${a.id === 'ahaziah' ? '2 Kings 8:26 Peshitta Syriac Septuagint LXX Lucianic Athaliah dynasty age' : ''}`.toLowerCase().includes(q.toLowerCase()));
   const groups = [...new Set(shown.sort((a, b) => (a.number ?? 99) - (b.number ?? 99)).map((a) => a.group))];
   return (
     <div className="page">
@@ -136,6 +137,8 @@ export function AnswerPage() {
           );
         })}
       </section>
+      {a.id === 'ahaziah' && a.origin !== 'user' && <AhaziahStudy />}
+      {a.id === 'contradictions' && <Link to="/answers/ahaziah">Case study · Was Ahaziah 22 or 42?</Link>}
       {!!a.thinking.length && (
         <section className="answer-part">
           <h2>Thinking it through</h2>

@@ -36,6 +36,7 @@ Read the KJV, mark it up, keep notes, work through guided studies, write your ow
 - Search the whole Bible.
 
 ### Study
+- [**Old Testament texts**](docs/kjv-accuracy.md#old-testament-comparisons) in **Compare** and **Reference**. Read JPS 1917, Hebrew, Brenton’s Septuagint and the Syriac Peshitta. Compare English study drafts from Lucianic Greek and Syriac in 2 Kings 8 and 2 Chronicles 21–22. Search **Answers** for **Ahaziah** to see the manuscripts, family and reigns.
 - [**Apocrypha & other writings**](docs/releases/v0.5.3.md) in Studies and Group. Read all 14 parts of the 1611 KJB Apocrypha, with a separate shelf for 1 Enoch, Jubilees and Jasher. Compare passages against the KJV and practice answering 17 questions. The Bible picker and reading goals stay at 66 books. [Phone preview](docs/screenshots/phone-apocrypha.jpg) · [Group study preview](docs/screenshots/desktop-apocrypha.jpg).
 - **17 guided studies, 190 sessions** across First Steps, Growing and Deep Waters. Each study shows its depth, from *Ankle deep* to *Waters to swim in*, so people can pick one that fits.
 - **[How do we know Jesus is God?](content/handouts/is-jesus-god.pdf)** in Deep Waters. Seven KJV sessions follow Jesus’ claims, Isaiah 53, the earthquake and darkness at the cross, the empty tomb and Thomas’s confession. The five-page guide pairs KJV readings with ancient records and compares Christian and atheist writers on the historical evidence.
@@ -65,7 +66,7 @@ Read the KJV, mark it up, keep notes, work through guided studies, write your ow
 - **Export and import** a study as a `.sbstudy` file to move it between Study Buddy servers. Pictures and PDFs travel with it, and every upload shows its progress so nobody closes the app mid-upload.
 
 ### Answer hard questions
-- The **20 questions people most often ask** about the Christian faith. Each answer gives what the Bible says, the reasoning step by step, sourced evidence (including science and history where it applies) labeled *Established*, *Majority view* or *Debated*, common pushbacks, and a short way to say it.
+- The **21 questions people most often ask** about the Christian faith. Each answer gives what the Bible says, the reasoning step by step, sourced evidence (including science and history where it applies) labeled *Established*, *Majority view* or *Debated*, common pushbacks, and a short way to say it.
 - A **practice mode** helps you put the answer in your own words.
 
 ### Ask (optional AI help)

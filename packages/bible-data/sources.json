@@ -2,6 +2,51 @@
   "note": "Check each source for its terms. Local guides may point to copyrighted material hosted elsewhere. A checksum mismatch stops the fetch. Review any changed file before pinning a replacement. Sources in 'verify' are used only for checks.",
   "files": [
     {
+      "id": "study-peshitta",
+      "file": "peshitta.json.gz",
+      "url": "https://github.com/ETCBC/peshitta/tree/9850f5addade26f681334aa475570bef9b0b440a/plain/0.2",
+      "local": "snapshots/peshitta.json.gz",
+      "sha256": "443c066f2b1d35d6342184e6386b720d802b994fb250435f2360a2153ce18200",
+      "license": "CC BY-NC 4.0 https://creativecommons.org/licenses/by-nc/4.0/",
+      "credit": "ETCBC Electronic Peshitta Text. W. Th. van Peursen, G. J. Veldman, C. Sikkel, H. Vlaardingerbroek and D. Roorda (2018), https://doi.org/10.5281/zenodo.1464757. Reformatted as chapters and verses."
+    },
+    {
+      "id": "study-engjps",
+      "file": "engjps_usfm.zip",
+      "url": "https://ebible.org/Scriptures/engjps_usfm.zip",
+      "local": "snapshots/engjps_usfm.zip",
+      "sha256": "c7158320e0c0470bf96f39a3b39dcfc0ca5cc5857e79c8909d884c49d695a555",
+      "license": "Public domain",
+      "credit": "Jewish Publication Society, The Holy Scriptures (1917), eBible.org"
+    },
+    {
+      "id": "study-hbo",
+      "file": "hbo_usfm.zip",
+      "url": "https://ebible.org/Scriptures/hbo_usfm.zip",
+      "local": "snapshots/hbo_usfm.zip",
+      "sha256": "f1d5e197ea72754fc528f1621381c4ccc8bcc978c88e2b4b17599b037bb2f75e",
+      "license": "Public domain",
+      "credit": "Hebrew Old Testament, Masoretic text, eBible.org"
+    },
+    {
+      "id": "study-eng-brenton",
+      "file": "eng-Brenton_usfm.zip",
+      "url": "https://ebible.org/Scriptures/eng-Brenton_usfm.zip",
+      "local": "snapshots/eng-Brenton_usfm.zip",
+      "sha256": "afb2aacc8f21b4e02d8924dd3c4c6ebea8ed8241f81191d5d1514528d123773d",
+      "license": "Public domain",
+      "credit": "L. C. L. Brenton, English Septuagint (1851), eBible.org"
+    },
+    {
+      "id": "study-grcbrent",
+      "file": "grcbrent_usfm.zip",
+      "url": "https://ebible.org/Scriptures/grcbrent_usfm.zip",
+      "local": "snapshots/grcbrent_usfm.zip",
+      "sha256": "ae0a83de512b7f82569d079b7546dc1c45ee62d608574eb93e9652e3fca7547e",
+      "license": "Public domain",
+      "credit": "L. C. L. Brenton, Greek Septuagint, eBible.org"
+    },
+    {
       "id": "kjv",
       "file": "eng-kjv2006_usfm.zip",
       "url": "https://ebible.org/Scriptures/eng-kjv2006_usfm.zip",
@@ -485,7 +530,8 @@
       "id": "kjv-apocrypha",
       "file": "eng-kjv_usfm.zip",
       "url": "https://ebible.org/Scriptures/eng-kjv_usfm.zip",
-      "sha256": "2d88d0a00a0af0862457416c15656f617cfa64fe4c52b68cd8c4127302385508",
+      "local": "snapshots/eng-kjv_usfm.zip",
+      "sha256": "53428bc8a95ca1197a5fae1237427a0899a0767a2473bc8d543fcd05a3bab803",
       "credit": "King James Version with the Apocrypha (1769 standard text), from eBible.org: used to check the 1611 Apocrypha's chapters, verses and words"
     },
     {

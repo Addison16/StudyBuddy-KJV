@@ -5,7 +5,7 @@ Their checksums are pinned in `../sources.json` like every other source, and a b
 
 ## Bible texts from eBible.org
 
-The nine `*_usfm.zip` files hold only the `.usfm` text files from eBible.org's downloads of the same names, byte
+The original nine `*_usfm.zip` files hold only the `.usfm` text files from eBible.org's downloads of the same names, byte
 for byte, taken on 2026-12-23. All nine texts are in the public domain. eBible corrects its files in place, which used
 to stop new builds. The Douay-Rheims snapshot includes the corrected spelling “left” in Luke 17:34.
 The KJV is the default text of the app, so a change to it needs the full check below.
@@ -71,3 +71,9 @@ detail for the land of Israel.
 
 To refresh it: `pnpm tsx packages/bible-data/snapshot-map.ts`, look at the map, then write the new
 checksum into `sources.json`.
+
+## Old Testament reference sources, 2026-12-26
+
+The additional engjps, hbo, eng-Brenton and grcbrent archives contain unchanged USFM files for the 39 corresponding books from eBible.org. Include ESG and DAG for Greek Esther and Daniel, with Nehemiah in Ezra. File names, source addresses, credits and SHA-256 hashes are in `../sources.json`. The independent eng-kjv archive contains just the 14 Apocrypha files needed by verify-editions. It replaces a reissued upstream download after comparison gave the same verification report. The default KJV still uses eng-kjv2006.
+
+The Peshitta snapshot is gzip-compressed UTF-8 JSON. From [ETCBC plain/0.2](https://github.com/ETCBC/peshitta/tree/9850f5addade26f681334aa475570bef9b0b440a/plain/0.2), select the corresponding OT books, split at each Chapter heading, keep each line’s verse number as a string and collapse whitespace in its text. Index by USFM book code and chapter with ordered pairs of label and text. The result contains 39 books, 929 chapters and 23,076 rows. The Syriac data and English study adaptations are under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). See NOTICE for full credits.

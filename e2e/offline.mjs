@@ -148,6 +148,8 @@ try {
     await page.reload();
     await page.waitForSelector('nav >> text=Read');
     await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+    await go('/texts/14022002');
+    await page.waitForSelector('.ot-source [lang="syr"]');
     await go('/studies/apocrypha/1-enoch/1');
     await page.waitForSelector('.wr-reading');
     await go('/map');
@@ -172,6 +174,13 @@ try {
     await page.waitForSelector('article.scripture #v28');
     const t = await page.textContent('#v28');
     if (!t?.includes('all things work together for good')) throw new Error(`Romans 8:28 reads "${t}"`);
+  });
+
+  await step('ancient texts and English study translations open offline', async () => {
+    await go('/texts/14022002');
+    await page.waitForSelector('.ot-source [lang="syr"]');
+    await page.locator('.ot-source').getByText(/twenty-two years old/).first().waitFor();
+    await page.locator('.ot-source').getByText(/Forty and two years old/).waitFor();
   });
 
   await step('the Bible places map opens offline', async () => {

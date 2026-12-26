@@ -497,6 +497,26 @@ try {
     await page.waitForSelector('text=The evidence');
   });
 
+  await step('distinguish the two kings and compare the age in context', async () => {
+    await go('/answers/ahaziah');
+    await page.locator('.ot-pair').getByText('Judah · 1 year').waitFor();
+    await page.locator('.ot-pair').getByText('Israel · 2 years').waitFor();
+    await page.locator('.ot-reigns tr').filter({ hasText: 'Ahaziah of Israel' }).getByText('2', { exact: true }).waitFor();
+    await page.click('a:has-text("Compare 2 Chronicles 22:2")');
+    await page.locator('.ot-source [lang="syr"]').waitFor();
+    for (const reading of ['twenty-two years old', 'twenty years old', 'Forty and two years old']) {
+      await page.locator('.ot-source').getByText(reading).first().waitFor();
+    }
+    await page.getByText('Read chapter in English from Syriac').click();
+    await page.locator('.ot-chapter').getByText(/son of Ahab’s sister/).waitFor();
+    await page.locator('.ot-page nav a[href="/texts/12008026"]').click();
+    await page.locator('.ot-guide').getByText(/22 in Kings/).waitFor();
+    await go('/texts/11022051');
+    await page.locator('.ot-source').getByText(/Ochozias.*two years/).first().waitFor();
+    if (await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth))
+      throw new Error('OT comparisons overflow the phone');
+  });
+
   await step('search finds a phrase', async () => {
     await page.goto(`${BASE}/search?q=living%20water`);
     await page.waitForSelector('text=John 4:10');

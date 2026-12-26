@@ -304,6 +304,11 @@ export function ReferenceNotes({ book, ch, verse }: { book: Book; ch: number; ve
   return (
     <div className="stack">
       <h3 className="small reference-heading">{here}</h3>
+      {book.t === 'OT' && <div className="row wrap small">
+        <Link to={'/texts/' + verse}>Compare Hebrew, Greek and Syriac</Link>
+        {((book.id === '2CH' && (ch === 21 || ch === 22)) || (book.id === '2KI' && ch === 8) || verse === 11022051) &&
+          <Link to="/answers/ahaziah">Ahaziah · 22 or 42?</Link>}
+      </div>}
       <label className="field">
         <span>Notes from</span>
         <select className="select" value={id} onChange={(e) => void selectSource(e.target.value)} aria-describedby="notes-source-about">

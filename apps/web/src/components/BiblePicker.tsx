@@ -12,7 +12,7 @@ import { MARGIN_SOURCE, NOTES_GUIDANCE, NOTE_KINDS, pickable, useNotesSources } 
 import { setPrefs, usePrefs } from '../lib/prefs';
 import { Link } from 'react-router';
 
-export function BiblePicker({ onDone }: { onDone: () => void }) {
+export function BiblePicker({ onDone, verse }: { onDone: () => void; verse?: number }) {
   const prefs = usePrefs();
   const [section, setSection] = useState('Read');
   const packs = usePackState();
@@ -93,7 +93,14 @@ export function BiblePicker({ onDone }: { onDone: () => void }) {
         <p className="tiny quiet">Your highlights, notes and bookmarks stay on the same verses whichever Bible you read. Search, studies and quotes use the KJV.</p>
       </section>}
 
-      {section === 'Compare' && <CompareChoice />}
+      {section === 'Compare' && <>
+        <div className="edition-card">
+          <Link to={'/texts/' + (verse && verse < 40000000 ? verse : 14022002)} onClick={onDone}><strong>Old Testament texts</strong></Link>
+          <p className="small">Compare Hebrew, JPS, Brenton’s Septuagint and the Syriac Peshitta. Read English from Lucianic Greek and Syriac in 2 Kings 8 and 2 Chronicles 21–22.</p>
+          <span className="tiny quiet">{packs['ot-texts']?.status === 'ready' ? 'On this device' : 'Downloads once when opened · about 5 MB'}</span>
+        </div>
+        <CompareChoice />
+      </>}
 
       {section === 'Notes' && <section className="stack tight" aria-labelledby="bp-notes">
         <h3 id="bp-notes" className="picker-h">Notes beside the text</h3>

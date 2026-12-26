@@ -1,0 +1,49 @@
+@font-face {
+  font-family: 'Noto Sans Syriac';
+  src: url('./noto-sans-syriac.woff2') format('woff2');
+  font-display: swap;
+}
+
+.ot-page { max-width: 1020px; }
+.ot-page, .ot-study { overflow-wrap: anywhere; }
+.ot-page h1 { margin: 12px 0; }
+.ot-page h2, .ot-study h2 { margin: 18px 0 10px; }
+.ot-page p, .ot-study p { margin: 10px 0; }
+.ot-page nav { margin: 14px 0; }
+.ot-pick { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; margin-bottom: 12px; }
+.ot-pick label { font-size: .85rem; color: var(--quiet); min-width: 0; }
+.ot-pick select { display: block; width: 100%; padding-inline: 8px; margin-top: 4px; }
+.ot-grid, .ot-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 14px 0; align-items: start; }
+.ot-pair > div, .ot-grid article, .ot-guide {
+  background: var(--raised); border: 1px solid var(--line); border-radius: 14px; padding: 16px; min-width: 0;
+}
+.ot-guide { background: var(--tint); font-size: .95rem; }
+.ot-grid h2 { margin: 0; font-size: 1.2rem; }
+.ot-source { padding: 14px 0; border-bottom: 1px solid var(--line); }
+.ot-source h3 { font: 600 .9rem var(--sans); color: var(--accent); margin: 0; }
+.ot-source p:not(.tiny, .small) { font-family: var(--serif); line-height: 1.8; }
+.ot-source [lang="he"] { font-size: 1.38rem; }
+.ot-page [lang="syr"] { font-family: 'Noto Sans Syriac', serif !important; font-size: 1.4rem; line-height: 2.1 !important; }
+.ot-page summary { font-weight: 600; cursor: pointer; color: var(--accent); padding: 6px 0; font-size: .9rem; }
+.ot-chapter { margin-top: 8px; padding: 10px; background: var(--page); border-radius: 10px; }
+.ot-chapter select { max-width: 92px; }
+.ot-chapter bdi { color: var(--accent); font: 600 .85rem var(--sans); }
+.ot-current { background: var(--tint); border-inline-start: 3px solid var(--accent); padding: 8px; }
+.ot-reigns { width: 100%; border-collapse: collapse; font-size: .92rem; }
+.ot-reigns caption { background: var(--accent); color: var(--accent-ink); font-weight: bold; padding: 9px; border-radius: 10px 10px 0 0; }
+.ot-reigns th, .ot-reigns td { padding: 10px; text-align: start; border-bottom: 1px solid var(--line); }
+.ot-reigns th span { color: var(--quiet); font-weight: 400; font-size: .85rem; display: block; }
+.ot-reigns tr > :nth-child(2) { text-align: center; font-variant-numeric: tabular-nums; font-weight: bold; }
+.ot-reigns tfoot { background: var(--tint); font-weight: bold; }
+.ot-lineage { margin: 14px 0 14px 10px; padding-left: 18px; border-left: 2px solid var(--line); list-style: none; }
+.ot-lineage li { position: relative; margin-bottom: 14px; }
+.ot-lineage li::before { content: ''; position: absolute; top: .45em; left: -24px; width: 10px; height: 10px; background: var(--accent); border-radius: 50%; }
+.ot-guide dt, .ot-dates dt { font-weight: 600; color: var(--accent); margin-top: 13px; }
+.ot-guide dd, .ot-dates dd { margin: 4px 0 0; font-size: .95rem; }
+@media (max-width: 730px) {
+  .ot-grid, .ot-pair { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .ot-reigns th, .ot-reigns td { padding: 7px 4px; }
+  .ot-reigns { font-size: .85rem; }
+  .ot-pick { grid-template-columns: minmax(0, 1fr) 74px 65px; gap: 5px; }
+  .ot-pick select { padding-inline: 3px; }
+}

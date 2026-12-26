@@ -257,3 +257,20 @@ Study Buddy wrote 188 notes and questions using 54 articles credited to Ruckman 
 The selection draws on the publisher’s free back issues and searches of available YouTube captions. Automatic captions can mishear words, uploaders can mislabel recordings and timestamps are approximate. Check the linked passage in context before attributing a view to the speaker. This is a selection, and videos can move or disappear. The app stores only the guides, index and citations. Readers with their own permitted notes can [import a private collection](private-commentary.md).
 
 When adding a guide to `packages/bible-data/ruckman.json`, check the byline or speaker, page or time, and every passage. Keep the explanation in your own words and distinguish a proposed interpretation from the words of the KJV. Update the checksum in `sources.json`. The compiler rejects malformed citations and overlapping passages within a source. The notes check compares each built listing with the intended verse, link and text.
+
+## Old Testament comparisons
+
+The optional `ot-texts` download is a reference library. KJV text, highlighting, Strong’s links, quotation checks and the reader’s selected Bible stay independent. Start with **Compare → Old Testament texts** or open an Old Testament verse’s reference notes.
+
+| Source | Coverage in Study Buddy | Check the source |
+| --- | --- | --- |
+| Masoretic Hebrew and JPS 1917 | 39 books in Hebrew and English. JPS is a separate translation in this tradition. | [Hebrew](https://ebible.org/hbo/) · [JPS](https://ebible.org/engjps/) |
+| Brenton’s Septuagint | Greek and English counterparts of the 39 books. Daniel and Esther have longer Greek forms. | [Greek](https://ebible.org/grcbrent/) · [English](https://ebible.org/eng-Brenton/) |
+| Old Testament Peshitta | 39 books in Syriac. Study Buddy English drafts for 2 Kings 8 and 2 Chronicles 21–22. | [ETCBC Syriac source](https://github.com/ETCBC/peshitta/tree/9850f5addade26f681334aa475570bef9b0b440a/plain/0.2) · [Provenance and terms](https://github.com/ETCBC/peshitta/blob/9850f5addade26f681334aa475570bef9b0b440a/docs/about.md) |
+| Lucianic or Antiochene Greek | Study Buddy English drafts for the same 61 verses, Greek of both age verses, scans for the rest, links to Jonathan Robker’s translations for 1 Kings 1–2. | Paul de Lagarde, *Librorum Veteris Testamenti canonicorum pars prior Graece* (1883), [4 Kingdoms 8, pp. 371–372](https://archive.org/details/librorumveterist00laga/page/371/mode/2up) and [2 Chronicles 21–22, pp. 442–443](https://archive.org/details/librorumveterist00laga/page/442/mode/2up) |
+
+Lagarde’s edition reconstructs a Greek tradition. It cannot stand for every Septuagint witness. The two sets of English study drafts are AI-assisted translations from their respective sources and await specialist review. They keep differences in numbers, kinship and geography, including Ahab’s daughter versus sister and Syria versus Edom. Personal names generally follow familiar English spellings. The verse word helps omit some accent and pointing marks.
+
+The English KJV reference selects a suggested location. The comparison pack keeps native labels, including gaps and lettered additions. Its lookup uses adapted SIL English and Greek numbering ranges, plus handling for Greek Ezra–Nehemiah, Daniel, Esther, Proverbs and Jeremiah. Syriac starts at a Hebrew numbering hint, including the Psalm heading offsets. These hints may miss rearranged passages, headings, or differences between versions. Native chapter menus expose other readings without inventing text for a missing verse.
+
+The build checks input hashes, source books and row counts. The verification command regenerates the pack and checks its bytes and manifest hash. Tests cover the different age readings, both kings, chapter boundaries, omissions and special numbering. These checks cannot establish a manuscript’s date, validate a translation or prove the earliest reading.
