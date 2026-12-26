@@ -13,6 +13,7 @@ import { Studies, StudyPage } from './pages/Studies';
 import { SessionPlayer } from './pages/SessionPlayer';
 import { Answers, AnswerPage, Practice } from './pages/Answers';
 import { MyStudy } from './pages/MyStudy';
+const OldTestament = lazy(() => import('./pages/OldTestament'));
 const Dictionary = lazy(() => import('./pages/Dictionary').then((m) => ({ default: m.Dictionary })));
 const Settings = lazy(() => import('./pages/Settings').then((m) => ({ default: m.Settings })));
 const PracticeRound = lazy(() => import('./pages/PracticeRound').then((m) => ({ default: m.PracticeRound })));
@@ -85,6 +86,7 @@ function Gate() {
           <Route path="/studies/:id" element={<StudyPage />} />
           <Route path="/studies/:id/edit" element={<Builder />} />
           <Route path="/studies/:id/session/:n" element={<SessionPlayer />} />
+          <Route path="/texts/:id" element={<OldTestament />} />
           <Route path="/answers" element={<Answers />} />
           <Route path="/answers/:id" element={<AnswerPage />} />
           <Route path="/answers/:id/practice" element={<Practice />} />

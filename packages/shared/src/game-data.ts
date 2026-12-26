@@ -16,7 +16,7 @@ export const POINT_TABLE = [
     session: [25, 50, 75, 100], // a study session, by depth 1 to 4
     review: 5, // a memory verse reviewed, once a verse a day
     heart: 50, // a verse learned by heart, once a verse
-    answer: 30, // one of the 20 answers practiced, once an answer
+    answer: 30, // one of the built-in answers practiced, once an answer
     word: 2, // an old word met in the word helper, once a word
     goal: 10, // the daily goal met, once a day
     right: 2, // a right answer in a practice round
@@ -110,7 +110,7 @@ seal('first', 'for-later', 'For later', 'Later', 'Park a question with Later.');
 seal('first', 'came-back', 'Came back to it', 'Back', 'Mark a follow-up done.');
 seal('first', 'first-session', 'First session', 'Study', 'Finish a study session.');
 seal('first', 'verse-to-keep', 'A verse to keep', 'Keep', 'Add a memory verse.');
-seal('first', 'reason-of-hope', 'A reason of the hope', 'Hope', 'Practice one of the 20 answers.');
+seal('first', 'reason-of-hope', 'A reason of the hope', 'Hope', 'Practice one of the built-in answers.');
 seal('first', 'plan-to-follow', 'A plan to follow', 'Plan', 'Start a reading plan.');
 
 // Books: one for each of the 66, and ten collections.
@@ -222,8 +222,8 @@ for (const [id, name, mark] of MEMORY_SET_SEALS) seal('memory', `set-${id}`, nam
 tiers('words', 'words-', [10, 50, 100, 250], '', (n) => `${n} words`, (n) => `Meet ${n} old words in the word helper.`);
 seal('words', 'words-all', 'Every word', 'All', 'Meet every word in the word helper.', { tier: 5 });
 
-tiers('answers', 'answers-', [5, 10], '', (n) => `${n} answers`, (n) => `Practice ${n} of the 20 answers.`);
-seal('answers', 'answers-20', 'Ready always', '20', 'Practice all 20 answers. The name is from 1 Peter 3:15.', { tier: 3, need: 20 });
+tiers('answers', 'answers-', [5, 10], '', (n) => `${n} answers`, (n) => `Practice ${n} of the built-in answers.`);
+seal('answers', 'answers-20', 'Ready always', 'All', 'Practice every built-in answer. The name is from 1 Peter 3:15.', { tier: 3, need: 20 });
 
 tiers('days', 'days-', [7, 30, 100, 365, 1000], 'Days in the Word', (n) => `${fmt(n)} days in the Word`, (n) => `Read on ${fmt(n)} days. The days do not have to be in a row.`);
 tiers('days', 'weeks-', [2, 4, 12, 26, 52], 'Weeks kept in a row', (n) => `${n} weeks kept`, (n) => `Keep ${n} weeks in a row. A week is kept with five days out of seven.`);

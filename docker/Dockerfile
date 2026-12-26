@@ -24,6 +24,7 @@ COPY . .
 RUN if [ ! -f apps/server/library/kjv.json.gz ]; then pnpm data:fetch && pnpm data:bible; fi \
  && if [ ! -f apps/server/library/av1611.json.gz ] || [ ! -f apps/server/library/study-writings.json.gz ]; then pnpm data:fetch && pnpm data:editions; fi \
  && if [ ! -f apps/server/library/bsb.json.gz ]; then pnpm data:fetch && pnpm data:translations; fi \
+ && if [ ! -f apps/server/library/ot-texts.json.gz ]; then pnpm data:fetch && pnpm data:ot; fi \
  && if [ ! -f apps/server/library/notes.json ]; then pnpm data:fetch && pnpm data:notes; fi \
  && if [ ! -f apps/server/library/places.json ]; then pnpm data:fetch && pnpm data:places; fi \
  && if [ ! -f apps/server/library/timeline.json ]; then pnpm data:fetch && pnpm data:timeline; fi \
@@ -35,7 +36,7 @@ RUN if [ ! -f apps/server/library/kjv.json.gz ]; then pnpm data:fetch && pnpm da
 
 # ---------------------------------------------------------------- run
 FROM ${NODE_IMAGE}
-ARG APP_VERSION=0.5.11
+ARG APP_VERSION=0.5.12
 ENV NODE_ENV=production \
     DATA_DIR=/data \
     PORT=8080 \

@@ -743,7 +743,7 @@ function BibleReader() {
         <ChapterPicker current={book} ch={ch} edition={edition} onPick={(b, c, v) => { setPicker(false); navigate(`/read/${b.slug}/${c}${v ? '/' + v : ''}`); }} />
       </Sheet>
       <Sheet open={biblePicker} onClose={() => setBiblePicker(false)} title="Bible and notes">
-        <BiblePicker onDone={() => setBiblePicker(false)} />
+        <BiblePicker verse={panelVerse} onDone={() => setBiblePicker(false)} />
       </Sheet>
     </div>
   );

@@ -36,7 +36,7 @@ Third-party material that is not covered by the license above:
   in the public domain there; they may still be under copyright in some other countries.
 - Spurgeon's sermons are not copied: the app keeps each sermon's title, text and a link to read it at the
   Christian Classics Ethereal Library (ccel.org).
-- The Bible texts, the Bible dictionaries and the other reference notes are in the public domain;
+- The main reader’s Bible texts, the Bible dictionaries and the other reference notes are in the public domain;
   see docs/kjv-accuracy.md.
 - The other English translations (Geneva 1599, Webster 1833, Young's Literal, Darby, Douay-Rheims 1899,
   ASV 1901, World English Bible, Berean Standard Bible) are in the public domain, from eBible.org's USFM
@@ -62,3 +62,47 @@ Third-party material that is not covered by the license above:
   R. H. Charles's translations of 1 Enoch and Jubilees, and the 1887 reprint of Jasher.
   Digital sources include Sacred Texts and the Christian Classics Ethereal Library.
   See packages/bible-data/snapshots/README.md for editions, credits and transcription changes.
+
+Old Testament comparison library
+
+- JPS (1917), Masoretic Hebrew, Brenton Greek and English (1851) are public
+  domain source texts from eBible.org. The Greek excerpts from Paul de Lagarde
+  (1883) are public domain. Study Buddy supplies its own English study drafts.
+- The Syriac text and new English study adaptations from it are distributed
+  under Creative Commons Attribution-NonCommercial 4.0 International
+  https://creativecommons.org/licenses/by-nc/4.0/
+  Willem Th. van Peursen, Geert Jan Veldman, Constantijn Sikkel, Hannes
+  Vlaardingerbroek and Dirk Roorda (2018). ETCBC/peshitta, version 0.3.
+  https://doi.org/10.5281/zenodo.1464757
+  Electronic Peshitta Text, based on Vetus Testamentum Syriace from the
+  Peshitta Institute. Plain text only. Study Buddy selected 39 books,
+  normalized whitespace, indexed chapters and verse labels, and added
+  AI-assisted English study translations of 2 Kings 8 and 2 Chronicles 21–22.
+  The source authors have not reviewed or endorsed these translations.
+- Noto Sans Syriac, Copyright 2022 The Noto Project Authors.
+  SIL Open Font License 1.1 (apps/web/public/OFL-Syriac.txt).
+- Verse numbering pairs in packages/bible-data/ot-numbering.txt adapted
+  from SIL Global, https://github.com/sillsdev/libpalaso at commit
+  11235ab2861c5d66e1595ac654557d21d30687ee. License follows.
+
+The MIT License (MIT)
+
+Copyright (c) 2007-2026 SIL Global
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
