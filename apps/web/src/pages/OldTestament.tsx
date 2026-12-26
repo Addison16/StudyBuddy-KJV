@@ -8,7 +8,7 @@ import { loadPack, plainError, useBible, usePackState, verseTextOf } from '../li
 import { BackLink, useTitle } from '../components/ui';
 import { ageGreek, antiochene, robker } from '../lib/antiochene';
 import { peshittaEnglish } from '../lib/peshitta';
-import { etcbc, lagarde, Witnesses } from '../components/AhaziahStudy';
+import { ceriani, etcbc, lagarde, Witnesses } from '../components/AhaziahStudy';
 
 const focus = 14022002;
 const ot = BOOKS.filter(b => b.t === 'OT');
@@ -77,7 +77,6 @@ function Readings({ id, data }: { id: number; data: OTTexts | null }) {
     return label === undefined ? here : label;
   };
   const heb = locate('hebrew'), gr = locate('brenton');
-
   const hasDraft = !!antiochene[b]?.[c];
   return <>
     <div className="ot-grid">
@@ -91,6 +90,9 @@ function Readings({ id, data }: { id: number; data: OTTexts | null }) {
         <h2>Syriac Peshitta</h2>
         {hasDraft && <Source title="English from Syriac" language="en" book={peshittaEnglish[b]} position={here} note={draft} />}
         {data && <Source title="Syriac" language="syr" book={data.syriac[b]} position={heb} note="Suggested location by verse number. Syriac divisions can differ." />}
+        {hasDraft && <p className="small">Ceriani’s Syriac facsimile · {b === '2KI'
+          ? <a href={ceriani + 'n437/mode/1up'} {...external}>p. 259</a>
+          : <><a href={ceriani + 'n176/mode/1up'} {...external}>p. 520</a>{c === 22 && <> · <a href={ceriani + 'n175/mode/1up'} {...external}>p. 521</a></>}</>}</p>}
         <p className="tiny quiet"><a href={etcbc} {...external}>ETCBC text</a> · <a href="https://doi.org/10.5281/zenodo.1464757" {...external}>van Peursen et al. (2018)</a> · Reformatted Syriac and study translations under <a href="https://creativecommons.org/licenses/by-nc/4.0/" {...external}>CC BY-NC 4.0</a>.</p>
       </article>}
       {data && <>

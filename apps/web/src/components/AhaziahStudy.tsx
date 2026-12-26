@@ -4,6 +4,8 @@ import { RefText } from './ui';
 import '../styles/ot-texts.css';
 
 export const lagarde = 'https://archive.org/details/librorumveterist00laga';
+// The scan is bound right-to-left. Printed page 520 is image n176.
+export const ceriani = 'https://archive.org/details/CerianiTranslatioSyraPescittoVeterisTestamentiExCodiceAmbrosiano/page/';
 export const etcbc = 'https://github.com/ETCBC/peshitta/tree/9850f5addade26f681334aa475570bef9b0b440a/plain/0.2';
 
 const kings = [
@@ -23,7 +25,7 @@ export function Witnesses() {
       <dt>5th century · Codex Alexandrinus (A)</dt>
       <dd>Greek · Twenty years old, one year as king. <a href="https://theosislibrary.com/library/verified-lxx-alexandrinus-2chronicles-22" target="_blank" rel="noreferrer">Scan, folio 266v and transcription</a></dd>
       <dt>About the 6th–7th century · Codex Ambrosianus (7a1)</dt>
-      <dd>Syriac · The Peshitta edition here gives twenty-two years old, one year as king. This Milan manuscript underlies the edition. The English follows the edited text, which can differ from a single copy. <a href="https://syriaca.org/work/14" target="_blank" rel="noreferrer">Catalogue</a> · <a href="https://archive.org/details/CerianiTranslatioSyraPescittoVeterisTestamentiExCodiceAmbrosiano" target="_blank" rel="noreferrer">Ceriani’s facsimile</a></dd>
+      <dd>Syriac · The Peshitta edition here gives twenty-two years old, one year as king. This Milan manuscript underlies the edition. The English follows the edited text, which can differ from a single copy. <a href="https://syriaca.org/work/14" target="_blank" rel="noreferrer">Catalogue</a> · <a href={ceriani + 'n176/mode/1up'} target="_blank" rel="noreferrer">2 Chronicles 22:2, p. 520</a> · <a href={ceriani + 'n437/mode/1up'} target="_blank" rel="noreferrer">2 Kings 8:26, p. 259</a>. In Ceriani’s facsimile, look for the verse number beside the left column on each page.</dd>
       <dt>About AD 1008–1009 · Leningrad Codex (B19a)</dt>
       <dd>Masoretic Hebrew · Forty-two years old, one year as king. <a href="https://www.tanach.us/Tanach.xml?2Chr22:2" target="_blank" rel="noreferrer">Hebrew transcription</a></dd>
     </dl>

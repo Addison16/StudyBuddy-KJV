@@ -507,10 +507,12 @@ try {
     for (const reading of ['twenty-two years old', 'twenty years old', 'Forty and two years old']) {
       await page.locator('.ot-source').getByText(reading).first().waitFor();
     }
+    await page.locator('.ot-grid a[href$="/n176/mode/1up"]').waitFor();
     await page.getByText('Read chapter in English from Syriac').click();
     await page.locator('.ot-chapter').getByText(/son of Ahab’s sister/).waitFor();
     await page.locator('.ot-page nav a[href="/texts/12008026"]').click();
     await page.locator('.ot-guide').getByText(/22 in Kings/).waitFor();
+    await page.locator('.ot-grid a[href$="/n437/mode/1up"]').waitFor();
     await go('/texts/11022051');
     await page.locator('.ot-source').getByText(/Ochozias.*two years/).first().waitFor();
     if (await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth))

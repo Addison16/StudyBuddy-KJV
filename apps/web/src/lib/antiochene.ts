@@ -59,7 +59,7 @@ You yourself will suffer a grievous illness, a disease of your belly, until your
 The Lord stirred up against Jehoram the Philistines, the Arabs and the neighbors of the Ethiopians.
 They came up against Judah, overpowered it and carried off all the property they found in the king’s house, along with his sons and daughters. No son was left to him except Ahaziah, the youngest of his sons.
 After all this the Lord struck him in the belly with an illness for which there is no cure.
-As day followed day and the time of his days came to two days, his bowels came out with his belly in his illness. He died of a grievous disease. His people made no funeral procession or burning for him like the burning for his fathers.
+Day followed day. When the span of his days reached two days, his bowels came out with his belly in his illness. He died of a grievous disease. His people made no funeral procession or burning for him like the burning for his fathers.
 Jehoram was thirty-two years old when he became king. He reigned eight years in Jerusalem and died without praise. He was buried in the city of David, outside the tombs of the kings.
 `),
     22: lines(`
