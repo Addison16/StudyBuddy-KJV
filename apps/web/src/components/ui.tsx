@@ -1,6 +1,7 @@
+import { useMotionSettings } from '../lib/motion';
 import { createPortal } from 'react-dom';
 import { Fragment, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import { Link, useNavigate } from 'react-router';
 import { Check, CloudOff, Lightbulb, LoaderCircle, TriangleAlert, X } from 'lucide-react';
 import { DEPTHS, findRefs, readerPath, type Passage } from '@sb/shared';
@@ -103,7 +104,7 @@ export function Prose({ text, onRef }: { text: string; onRef?: (p: Passage, labe
 
 const dialogs: HTMLElement[] = [];
 export function Sheet({ open, onClose, title, actions, children, center, label, wide }: { open: boolean; onClose: () => void; title?: ReactNode; actions?: ReactNode; children: ReactNode; center?: boolean; label?: string; wide?: boolean }) {
-  const reduce = useReducedMotion();
+  const { reduce, duration, spring } = useMotionSettings('animatePanels');
   const narrow = useMedia('(max-width: 639px)');
   const ref = useRef<HTMLDivElement>(null);
   const closeRef = useRef(onClose);
@@ -153,7 +154,7 @@ export function Sheet({ open, onClose, title, actions, children, center, label, 
     <AnimatePresence>
       {open && (
         <Fragment>
-          <motion.div className="scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} onClick={onClose} />
+          <motion.div className="scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: duration(0.2) }} onClick={onClose} />
           <motion.div
             ref={ref}
             className={`sheet ${center ? 'center' : ''}`}
@@ -165,7 +166,7 @@ export function Sheet({ open, onClose, title, actions, children, center, label, 
             initial={from}
             animate={to}
             exit={from}
-            transition={reduce ? { duration: 0.12 } : { type: 'spring', stiffness: 420, damping: 38, mass: 0.9 }}
+            transition={spring(420, 38, 0.9)}
           >
             <div className="grab" aria-hidden />
             <div className="sheet-head">
@@ -201,12 +202,13 @@ function dismiss(id: number) {
   emitToasts();
 }
 export function Toaster() {
+  const { duration } = useMotionSettings('animatePanels');
   const list = useSyncExternalStore((f) => (toastSubs.add(f), () => toastSubs.delete(f)), () => toasts);
   return (
     <div className="toasts" role="status" aria-live="polite">
       <AnimatePresence>
         {list.map((t) => (
-          <motion.div key={t.id} className="toast" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 8 }} transition={{ duration: 0.18 }}>
+          <motion.div key={t.id} className="toast" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 8 }} transition={{ duration: duration(0.18) }}>
             <span className="grow">{t.text}</span>
             {t.action && (
               <button
@@ -402,6 +404,13 @@ export function BackLink({ to, children }: { to: string; children: ReactNode }) 
 }
 
 export function Logo({ size = 48 }: { size?: number }) {
+  const { design } = usePrefs();
+  if (design !== 'classic') return (
+    <svg className="logo-mark" width={size} height={size} viewBox="0 0 48 48" aria-hidden="true"
+      fill="none" stroke="var(--accent)" strokeWidth="2.4" strokeLinejoin="round" strokeLinecap="round">
+      <path d="M24 38Q17 30 6 31V15Q17 15 24 23Q31 15 42 15V31Q31 30 24 38ZM24 23V38M2 20V36Q14 35 21 41H27Q34 35 46 36V20M24 3V16M19 8H29M13 7L16 12M35 7L32 12" />
+    </svg>
+  );
   return (
     <svg className="logo-mark" width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
       <rect width="64" height="64" rx="14" fill="#7B2D26" />

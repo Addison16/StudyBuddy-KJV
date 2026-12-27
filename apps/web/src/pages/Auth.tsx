@@ -1,3 +1,4 @@
+import { useMotionSettings } from '../lib/motion';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { AnimatePresence, motion } from 'motion/react';
@@ -35,6 +36,7 @@ async function finish(signedIn: (me: Me) => void) {
 // ---------------------------------------------------------------- first-run setup
 
 export function Setup({ server }: { server: ServerInfo }) {
+  const { duration } = useMotionSettings();
   useTitle('Set up');
   const { signedIn } = useSession();
   const [step, setStep] = useState(0);
@@ -89,7 +91,7 @@ export function Setup({ server }: { server: ServerInfo }) {
       <p className="eyebrow">Step {step + 1} of 4</p>
       <form onSubmit={submit} className="stack">
         <AnimatePresence mode="wait">
-          <motion.div key={step} className="stack" initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -12 }} transition={{ duration: 0.18 }}>
+          <motion.div key={step} className="stack" initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -12 }} transition={{ duration: duration(0.18) }}>
             <h2>{steps[step]}</h2>
             {step === 0 && (
               <>
@@ -433,12 +435,13 @@ const CARDS = [
 ];
 
 export function Welcome({ onDone }: { onDone: () => void }) {
+  const { duration } = useMotionSettings();
   const [i, setI] = useState(0);
   const c = CARDS[i];
   return (
     <AuthFrame>
       <AnimatePresence mode="wait">
-        <motion.div key={i} className="welcome-card" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.2 }}>
+        <motion.div key={i} className="welcome-card" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: duration(0.2) }}>
           <div className="art"><c.icon aria-hidden /></div>
           <h1>{c.title}</h1>
           <p className="lead">{c.text}</p>

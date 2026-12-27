@@ -1,12 +1,13 @@
+import { useMotionSettings } from '../lib/motion';
 // The reader: Scripture first. Tapping a verse opens a slim bar of highlighters and markers beside it;
 // a note opens over the text with its verse pinned on top.
 import { lazy, Suspense, Fragment, memo, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useNavigationType, useParams } from 'react-router';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import { LayoutGrid, BookOpen, BookOpenText, ChevronDown, ChevronLeft, ChevronRight, Hourglass, Languages, MapPin, Network, NotebookPen, PanelRight, Pause, ScrollText, Tags, Volume2, AlignLeft, List } from 'lucide-react';
 import {
   notePassages, noteOverlaps, type NoteRange, parseRef, vBook, vChapter, APOCRYPHA, BOOKS, BOOK_BY_ID, eventsInChapter, fmtYear, FLAG_ADD, FLAG_ND, FLAG_WJ, bookByNumber, diffWords, editionById, formatPassage, isPart, placePart, rawText, readerPath, segmentTokens, tokenText, vid, vVerse, verseText,
-  type DiffPart, type PartMark, type Segment, type Book, type Chapter, type Edition, type Token,
+  type InterlinearPack, type DiffPart, type PartMark, type Segment, type Book, type Chapter, type Edition, type Token,
 } from '@sb/shared';
 import { fmtBytes } from '../lib/api';
 import { useBible, useEditionText, usePackState } from '../lib/library';
@@ -18,6 +19,7 @@ import { Hint, Lines, Sheet, useMedia, useTitle } from '../components/ui';
 import { SelectionBar, StudyPanel, VerseNotes, VerseTools, WordCard, type Note, type PanelTab } from './ReaderTools';
 import { useTextSelection } from '../lib/selection';
 import { ChapterEnd } from '../components/ChapterEnd';
+import { ChapterBanner, CompareLayout, DesignPicker, ParallelBar, useInterlinear } from '../components/ReaderAppearance';
 import { BiblePicker } from '../components/BiblePicker';
 import { useGame } from '../components/Game';
 import { ListenBar } from '../components/ListenBar';
@@ -65,6 +67,7 @@ export function Reader() {
 }
 
 function BibleReader() {
+  const { duration } = useMotionSettings('animatePanels');
   const params = useParams();
   const location = useLocation();
   const query = new URLSearchParams(location.search);
@@ -85,7 +88,8 @@ function BibleReader() {
   const edition = editionById(prefs.edition);
   const shown = useEditionText(edition);
   // A second Bible to compare with, verse by verse: any one other than the first.
-  const compareEd = prefs.compare && prefs.compare !== edition.id ? editionById(prefs.compare) : null;
+  const interlinear = prefs.compare === 'interlinear';
+  const compareEd = !interlinear && prefs.compare && prefs.compare !== edition.id ? editionById(prefs.compare) : null;
   const second = useEditionText(compareEd ?? edition);
   const packs = usePackState();
   const wide = useMedia('(min-width: 1024px)');
@@ -95,6 +99,11 @@ function BibleReader() {
   const book: Book | undefined = params.book
     ? BOOKS.find((b) => b.slug === params.book) ?? BOOK_BY_ID[params.book.toUpperCase()]
     : undefined;
+  const guide = useInterlinear(interlinear ? book?.t : undefined);
+  const paired = interlinear ? book?.t === 'OT'
+    ? { short: 'Heb', name: 'Hebrew interlinear', lang: 'he' }
+    : { short: 'Grk', name: 'Greek interlinear', lang: 'grc' }
+    : compareEd;
   // Fetch the places map while reading, so the Places tab opens offline later.
   useEffect(() => warmPlaces(), []);
   useEffect(() => {
@@ -340,7 +349,7 @@ function BibleReader() {
     if (!el) return;
     el.classList.add('is-reading');
     const r = el.getBoundingClientRect();
-    if (r.top < 80 || r.bottom > window.innerHeight - 120) el.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    if (r.top < 80 || r.bottom > window.innerHeight - 120) el.scrollIntoView({ block: 'center', behavior: !prefs.motion || !prefs.animateVerses || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }
   // The recordings are of the KJV, so they play only with a King James text on screen.
   const recording = book && edition.kjvText && prefs.voice !== 'device' ? audioFor(audioIdx, book.id, ch) : null;
@@ -473,6 +482,7 @@ function BibleReader() {
 
   return (
     <div className={`reader-wrap ${showPanel ? 'with-panel' : ''}`}>
+      {!reading && <ChapterBanner book={book} ch={ch} go={go} pick={() => setPicker(true)} />}
       <div
         className={`reader ${wordsMode ? 'words-mode' : ''}`}
         onTouchStart={(e) => {
@@ -495,10 +505,10 @@ function BibleReader() {
         >
         <div className="reader-bar">
           <button className="chapter-btn" onClick={() => setPicker(true)} aria-label={`${book.name} ${ch}. Choose a book and chapter`}>
-            <span>{compact && (book.name.length > 9 || !!compareEd) ? book.short : book.name}</span> {ch} <ChevronDown aria-hidden />
+            <span>{compact && (book.name.length > 9 || !!paired) ? book.short : book.id === 'PSA' ? 'Psalm' : book.name}</span> {ch} <ChevronDown aria-hidden />
           </button>
-          <button className="edition-btn" onClick={() => setBiblePicker(true)} aria-label={`${edition.short}${compareEd ? ` + ${compareEd.short}` : ''}: reading the ${edition.name}${compareEd ? `, compared with the ${compareEd.name}` : ''}. Choose a Bible and notes`}>
-            {edition.short}{compareEd ? ` + ${compareEd.short}` : ''} <ChevronDown aria-hidden />
+          <button className="edition-btn" onClick={() => setBiblePicker(true)} aria-label={`${edition.short}${paired ? ` + ${paired.short}` : ''}: reading the ${edition.name}${paired ? `, compared with the ${paired.name}` : ''}. Choose a Bible and notes`}>
+            {edition.short}{paired ? ` + ${paired.short}` : ''} <ChevronDown aria-hidden />
           </button>
           <span className="spacer" style={{ flex: 1 }} />
           <button className="icon-btn type-control" aria-label="Reading appearance" onClick={() => setAppearance(true)}>Aa</button>
@@ -561,25 +571,28 @@ function BibleReader() {
               initial={{ opacity: 0, y: -6 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.18 }}
+              transition={{ duration: duration(0.18) }}
             >
               {compact && book.name.length > 9 ? book.short : book.name} {ch} <ChevronDown aria-hidden />
             </motion.button>
           )}
         </AnimatePresence>
+        <ParallelBar first={edition} book={book} />
         {chapter.s && <p className="chapter-contents">{chapter.s}</p>}
         {chapter.n && <p className="numbering-note">{chapter.n}</p>}
         {<OnTimeline book={book.n} ch={ch} />}
         <Hint id="reader-tap">Tap a verse to highlight it, bookmark it or write a note. Tap more verses to mark several at once. To mark just a few words, press and hold (or drag across them) and pick a color.</Hint>
-        {compareEd ? (
+        {paired ? (
           <CompareText
             flashStart={flashStart} flashEnd={flashEnd}
             a={chapter}
             b={chapterB}
             edA={edition}
-            edB={compareEd}
-            loadingB={!second.pack && !second.error}
-            errorB={second.error}
+            edB={paired}
+            guide={interlinear ? guide : undefined}
+            onWord={onReaderWord}
+            loadingB={interlinear ? !guide.data && !guide.error : !second.pack && !second.error}
+            errorB={interlinear ? guide.error : second.error}
             book={book}
             ch={ch}
             sel={sel}
@@ -694,12 +707,15 @@ function BibleReader() {
       </Sheet>
       <Sheet open={appearance} title="Reading appearance" onClose={() => setAppearance(false)}>
         <div className="stack">
+          <DesignPicker />
+          <CompareLayout />
           <label className="field">Text size · {prefs.textSize}px
             <input type="range" min={14} max={32} value={prefs.textSize} onChange={e => setPrefs({ textSize: Number(e.target.value) })} />
           </label>
           <div className="pick-modes">{(['paragraph','verse'] as const).map(layout =>
             <button key={layout} aria-pressed={prefs.layout === layout} onClick={() => setPrefs({ layout })}>{layout === 'paragraph' ? 'Paragraphs' : 'Verse by verse'}</button>)}</div>
           <label className="check"><input type="checkbox" checked={prefs.readerBar === 'pinned'} onChange={e => setPrefs({ readerBar: e.target.checked ? 'pinned' : 'auto' })} /> Keep tools visible</label>
+          <Link to="/settings?tab=appearance">Design, interlinear and animations</Link>
           <Link to="/settings">Font, theme and reading settings</Link>
         </div>
       </Sheet>
@@ -753,12 +769,36 @@ function BibleReader() {
 
 /** The chapter in two Bibles, verse by verse: side by side on a wide screen, one under the other on a phone. Words that differ are marked in both. */
 function CompareText(p: {
-  a: Chapter; b?: Chapter; edA: Edition; edB: Edition; loadingB: boolean; errorB?: string; book: Book; ch: number; sel: number[];
+  a: Chapter; b?: Chapter; edA: Edition; edB: Pick<Edition, 'name' | 'short' | 'lang'>;
+  guide?: { data?: InterlinearPack; error?: string; retry: () => void };
+  onWord: (text: string, strongs: string, verse: number) => void;
+  loadingB: boolean; errorB?: string; book: Book; ch: number; sel: number[];
   flashStart: number; flashEnd: number;
   hl: Map<number, Highlight>; parts: Map<number, PartMark[]>; bm: Set<number>; noted: Set<number>;
   onVerse: (n: number) => void; onNotes: (n: number) => void; onStop: () => void;
 }) {
   const [marks, setMarks] = useState(true);
+  const prefs = usePrefs();
+  const flipped = !!p.guide && prefs.originalFirst;
+  const columns = useMedia('(min-width: 760px)');
+  const layout = prefs.compareLayout === 'auto'
+    ? (columns && prefs.design !== 'daybreak' ? 'columns' : 'stacked') : prefs.compareLayout;
+  function original(id: number) {
+    const terms = p.guide?.data?.[id];
+    if (!terms) return <span className="quiet tiny" lang="en">{p.loadingB ? '…' : 'No word data'}</span>;
+    return <span className="word-line" dir={p.book.t === 'OT' ? 'rtl' : 'ltr'}>
+      {terms.map(([word, reading, gloss, strong], i) => {
+        const item = <>
+          <bdi>{word}</bdi>
+          {prefs.transliteration && <small lang="und-Latn" dir="ltr">{reading}</small>}
+          {prefs.glosses && <small lang="en" dir="ltr">{gloss}</small>}
+        </>;
+        return strong ? <button type="button" className="term" key={i} title={strong}
+          onClick={() => p.onWord(word, strong, id === base ? base + 1 : id)}>{item}</button>
+          : <span className="term" key={i}>{item}</span>;
+      })}
+    </span>;
+  }
   const base = vid(p.book.n, p.ch, 0);
   const rows = useMemo(() => {
     const n = Math.max(p.a.v.length, p.b?.v.length ?? 0);
@@ -776,7 +816,7 @@ function CompareText(p: {
   const extras = (key: 'd' | 'post') => {
     const ta = plain(p.a[key]);
     const tb = plain(p.b?.[key]);
-    if (!ta && !tb) return null;
+    if (!ta && !tb && !(p.guide?.data?.[base] && key === 'd')) return null;
     const d = ta && tb ? diffWords(ta, tb) : null;
     return (
       <div className={`compare-row compare-extra ${key === 'd' ? 'psalm-title' : 'post'}`}>
@@ -784,22 +824,27 @@ function CompareText(p: {
         <p className="compare-b" lang={p.edB.lang}>
           <span className="compare-tag" aria-hidden>{p.edB.short}</span>
           <span className="sr-only">{p.edB.short}: </span>
-          {p.b ? (tb ? <MarkedText text={tb} diff={marks ? d?.b : undefined} /> : <span className="quiet">Not in the {p.edB.short}</span>) : <span className="quiet">…</span>}
+          {p.guide ? (key === 'd' && p.guide.data?.[base] ? original(base) : null) : p.b ? (tb ? <MarkedText text={tb} diff={marks ? d?.b : undefined} /> : <span className="quiet">Not in the {p.edB.short}</span>) : <span className="quiet">…</span>}
         </p>
       </div>
     );
   };
   return (
-    <article className="scripture compare" aria-label={`${p.book.name} ${p.ch} in the ${p.edA.name} and the ${p.edB.name}`}>
+    <article key={`${base}-${p.edA.id}-${p.edB.short}-${flipped}`} className={`scripture compare parallel-${layout}${flipped ? ' original-first' : ''}`} aria-label={`${p.book.name} ${p.ch} in the ${p.edA.name} and the ${p.edB.name}`}>
       <div className="compare-head">
         <span className="compare-cols" aria-hidden>
           <b>{p.edA.short}</b>
           <b>{p.edB.short}</b>
         </span>
-        <span className="tiny quiet">
-          {p.b ? (differ ? `${differ} of ${rows.length} verses differ` : 'Every verse reads the same') : p.errorB ? `The ${p.edB.short} could not be opened: ${p.errorB}` : p.loadingB ? `Opening the ${p.edB.short}…` : `The ${p.edB.short} does not print this chapter.`}
+        <span className={p.guide?.data ? 'tiny quiet guide-help' : 'tiny quiet'}>
+          {p.guide?.data ? 'Select a word for its Strong’s entry.' : p.b ? (differ ? `${differ} of ${rows.length} verses differ` : 'Every verse reads the same') : p.errorB ? `The ${p.edB.short} could not be opened: ${p.errorB}` : p.loadingB ? `Opening the ${p.edB.short}…` : `The ${p.edB.short} does not print this chapter.`}
         </span>
-        <span className="row" style={{ gap: 6 }}>
+        <span className="row wrap" style={{ gap: 6 }}>
+          {p.guide?.error && <button className="btn small" onClick={p.guide.retry}>Retry</button>}
+          {p.guide?.data && <>
+            <button className="btn small" aria-pressed={prefs.glosses} onClick={() => setPrefs({ glosses: !prefs.glosses })}>Meanings</button>
+            <button className="btn small" aria-pressed={prefs.transliteration} onClick={() => setPrefs({ transliteration: !prefs.transliteration })}>Transliteration</button>
+          </>}
           {p.b && <button type="button" className="btn small" aria-pressed={marks} onClick={() => setMarks(!marks)}>{marks ? 'Hide differences' : 'Show differences'}</button>}
           <button type="button" className="btn small" onClick={p.onStop}>Stop comparing</button>
         </span>
@@ -816,20 +861,15 @@ function CompareText(p: {
             key={r.n}
             id={`v${r.n}`}
             className={`compare-row ${r.n >= p.flashStart && r.n <= p.flashEnd ? 'flash' : ''} ${p.sel.includes(r.n) ? 'sel' : ''} ${r.d && !r.d.same ? 'differs' : ''}`}
-            role="button"
-            tabIndex={0}
-            aria-pressed={p.sel.includes(r.n)}
-            onClick={(e) => !(e.target as HTMLElement).closest('.note-mark') && !window.getSelection()?.toString() && p.onVerse(r.n)}
-            onKeyDown={(e) => {
-              if ((e.target as HTMLElement).closest('.note-mark')) return;
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                p.onVerse(r.n);
-              }
-            }}
           >
-            {/* The first Bible's verse is a .verse, so pressing and dragging across words marks part of it, as in the plain reader. */}
-            <p className="compare-a" lang={p.edA.lang}>
+            {/* Keep the first Bible's offsets intact for partial highlights. Original-language
+                buttons are siblings, never interactive descendants of another button. */}
+            <p className="compare-a" lang={p.edA.lang} role="button" tabIndex={0} aria-pressed={p.sel.includes(r.n)}
+              onClick={e => !(e.target as HTMLElement).closest('.note-mark') && !window.getSelection()?.toString() && p.onVerse(r.n)}
+              onKeyDown={e => {
+                if ((e.target as HTMLElement).closest('.note-mark')) return;
+                if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); p.onVerse(r.n); }
+              }}>
               <span className={['verse', h?.color ? `hl-${h.color}` : '', h?.underline ? 'ul' : ''].filter(Boolean).join(' ')} data-v={r.n}>
                 <sup className="vnum">{r.n}</sup>
                 <VerseMarks n={r.n} bm={p.bm.has(id)} noted={p.noted.has(id)} onNotes={p.onNotes} />
@@ -838,15 +878,23 @@ function CompareText(p: {
                 {said.length > 0 && <span className="sr-only">{` (${said.join(', ')})`}</span>}
               </span>
             </p>
-            <p className="compare-b" lang={p.edB.lang}>
+            <p className="compare-b" lang={p.edB.lang} onClick={() => !p.guide && !window.getSelection()?.toString() && p.onVerse(r.n)}>
               <span className="compare-tag" aria-hidden>{p.edB.short}</span>
               <span className="sr-only">{p.edB.short}: </span>
-              {p.b ? (r.tb ? <MarkedText text={r.tb} diff={marks ? r.d?.b : undefined} /> : <span className="quiet">{r.xb ?? `Not in the ${p.edB.short}`}</span>) : <span className="quiet">…</span>}
+              {p.guide ? original(id) : p.b ? (r.tb ? <MarkedText text={r.tb} diff={marks ? r.d?.b : undefined} /> : <span className="quiet">{r.xb ?? `Not in the ${p.edB.short}`}</span>) : <span className="quiet">…</span>}
             </p>
           </div>
         );
       })}
       {extras('post')}
+      {p.guide && <details className="guide-credit tiny quiet">
+        <summary>About the {p.edB.name}</summary>
+        <p>These English glosses explain individual words. Read the full translation for context.
+          {' '}<a href="https://STEPBible.github.io/STEPBible-Data/" target="_blank" rel="noreferrer">STEPBible.org, Tyndale House, Cambridge</a>
+          {' '}<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>.
+          {' '}{p.book.t === 'OT' ? 'TAHOT Hebrew and Aramaic (Leningrad, Qere and restored parallels).' : 'TAGNT traditional readings marked K, in STEP order.'}
+          {' '}Grouped by verse with simplified tags and punctuation.</p>
+      </details>}
     </article>
   );
 }
@@ -1033,7 +1081,7 @@ interface TextProps {
 
 const ChapterText = memo(function ChapterText(p: TextProps) {
   const base = vid(p.book.n, p.ch, 0);
-  const reduce = useReducedMotion();
+  const { reduce, duration } = useMotionSettings('animateChapters');
   const verses = p.chapter.v.map((v, i) => {
     const n = i + 1;
     const id = base + n;
@@ -1129,7 +1177,7 @@ const ChapterText = memo(function ChapterText(p: TextProps) {
       className={`scripture ${p.layout === 'verse' ? 'by-verse' : ''} ${p.redLetters ? '' : 'no-red'} ed-${p.edition.id}`}
       initial={reduce ? false : { opacity: 0, x: 8 }}
       animate={{ opacity: 1, x: 0 }}
-      transition={{ duration: 0.2 }}
+      transition={{ duration: duration(0.2) }}
       aria-label={`${p.book.name} chapter ${p.ch}`}
       lang={p.edition.lang}
     >

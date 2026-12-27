@@ -1,8 +1,9 @@
+import { useMotionSettings } from '../lib/motion';
 // The pieces of the game that appear on screen: the tree, the seals, the level bar, this week, and the cards.
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { motion, useReducedMotion } from 'motion/react';
+import { motion } from 'motion/react';
 import { ArrowRight } from 'lucide-react';
 import { FAMILIES, SEAL, dayOf, fold, type GameContent, type GameView, type SealDef } from '@sb/shared';
 import { useContent } from '../lib/library';
@@ -141,7 +142,7 @@ let layerKey = 1;
 
 /** The tree, drawn for one person. When the level rises it grows from the foot of the trunk, in under a second. */
 export function TreeView({ seed, level, progress, fruit, label, river = true, className = '' }: { seed: string; level: number; progress: number; fruit: number; label: string; river?: boolean; className?: string }) {
-  const reduce = useReducedMotion();
+  const { reduce } = useMotionSettings('motion');
   const skel = useMemo(() => skeletonFor(seed), [seed]);
   const html = useMemo(() => renderTree(skel, { level, progress, fruit, colors: TREE_COLORS, river }), [skel, level, progress, fruit, river]);
   const [layers, setLayers] = useState<Layer[]>(() => [{ key: layerKey++, html, state: '' }]);
@@ -254,6 +255,7 @@ export const familyName = (id: string) => FAMILIES.find((f) => f.id === id)?.nam
  * They never take focus from the text: screen readers hear them politely, and Tab, Escape or a tap reaches them.
  */
 export function Celebrations() {
+  const { duration } = useMotionSettings();
   const game = useGame();
   const cards = useCards();
   const card = cards.find((c) => c.ready);
@@ -274,7 +276,7 @@ export function Celebrations() {
   const more = cards.filter((c) => c.ready).length > 1;
   return (
     <div className="cel-overlay" onClick={(e) => e.target === e.currentTarget && dismissCard(card.id)}>
-      <motion.div ref={ref} key={card.id} className="cel" role="status" aria-live="polite" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }}>
+      <motion.div ref={ref} key={card.id} className="cel" role="status" aria-live="polite" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: duration(0.25) }}>
         {card.kind === 'level' ? <LevelCard card={card} seed={game.seed} /> : <SealsCard card={card} />}
         <button className="btn primary cel-go" onClick={() => dismissCard(card.id)}>{more ? 'Next' : 'Continue'}</button>
       </motion.div>
@@ -283,7 +285,7 @@ export function Celebrations() {
 }
 
 function LevelCard({ card, seed }: { card: Extract<Card, { kind: 'level' }>; seed: string }) {
-  const reduce = useReducedMotion();
+  const { reduce } = useMotionSettings('motion');
   const [grown, setGrown] = useState(!!reduce);
   useEffect(() => {
     if (reduce) return;

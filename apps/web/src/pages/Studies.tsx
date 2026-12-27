@@ -1,9 +1,10 @@
+import { useMotionSettings } from '../lib/motion';
 import { WritingsLink } from '../components/WritingsLink';
 import { StudyCover } from '../components/StudyCover';
 import { useEffect, useMemo, useState } from 'react';
 import { useListReturn } from '../lib/listReturn';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
-import { motion, useReducedMotion } from 'motion/react';
+import { motion } from 'motion/react';
 import { ArrowRight, SlidersHorizontal, Check, Copy, Download, FileUp, Pencil, Plus, Trash2 } from 'lucide-react';
 import { DEPTHS, SHELVES, shelfForDepth, type StudyDoc, type StudySummary } from '@sb/shared';
 import { del, get, isOffline, post } from '../lib/api';
@@ -116,9 +117,9 @@ function StudyCard({ s, next, i }: { s: StudySummary; next?: ReturnType<typeof u
   const done = progress?.done?.length ?? 0;
   const step = next?.place;
   const fraction = step && step.steps && !progress?.done.includes(step.session) ? step.step / step.steps : 0;
-  const reduce = useReducedMotion();
+  const { reduce, duration } = useMotionSettings('motion');
   return (
-    <motion.div initial={reduce ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 12) * 0.03, duration: 0.2 }}>
+    <motion.div initial={reduce ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: duration(Math.min(i, 12) * 0.03), duration: duration(0.2) }}>
       <div className="card link study-card" style={{ height: '100%' }}>
         <div className="study-heading">
           <StudyCover id={s.id} />

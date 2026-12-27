@@ -5,6 +5,22 @@ import { putRecord } from './sync';
 
 export interface Prefs {
   theme: 'parchment' | 'sepia' | 'night';
+  design: 'classic' | 'nightfall' | 'olive' | 'daybreak';
+  tone: 'original' | 'system' | 'light' | 'dark';
+  artwork: boolean;
+  spacing: 'compact' | 'normal' | 'roomy';
+  compareLayout: 'auto' | 'columns' | 'stacked';
+  preferredCompare: string;
+  originalFirst: boolean;
+  glosses: boolean;
+  transliteration: boolean;
+  motion: boolean;
+  speed: 'slow' | 'normal' | 'fast';
+  animateChapters: boolean;
+  animatePanels: boolean;
+  animateVerses: boolean;
+  animateControls: boolean;
+  animateArtwork: boolean;
   textSize: number;
   font: 'literata' | 'atkinson' | 'garamond';
   layout: 'paragraph' | 'verse';
@@ -36,6 +52,22 @@ export interface Prefs {
 
 const DEFAULTS: Prefs = {
   theme: typeof matchMedia !== 'undefined' && matchMedia('(prefers-color-scheme: dark)').matches ? 'night' : 'parchment',
+  design: 'classic',
+  tone: 'original',
+  artwork: true,
+  spacing: 'normal',
+  compareLayout: 'auto',
+  preferredCompare: 'ylt',
+  originalFirst: false,
+  glosses: true,
+  transliteration: true,
+  motion: true,
+  speed: 'normal',
+  animateChapters: true,
+  animatePanels: true,
+  animateVerses: true,
+  animateControls: true,
+  animateArtwork: true,
   textSize: 19,
   font: 'literata',
   layout: 'paragraph',
@@ -82,14 +114,29 @@ function safeParse(s: string | null) {
   }
 }
 
+const darkScheme = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : null;
+darkScheme?.addEventListener?.('change', () => {
+  if (prefs.tone === 'system') applyPrefs();
+});
+
+export const motionScale = (p: Prefs) => p.speed === 'slow' ? 1.5 : p.speed === 'fast' ? 0.65 : 1;
+
 export function applyPrefs(p: Prefs = prefs) {
   const root = document.documentElement;
-  root.dataset.theme = p.theme;
+  const original = p.design === 'classic' ? p.theme : p.design === 'nightfall' ? 'night' : 'parchment';
+  const theme = p.tone === 'original' ? original :
+    (p.tone === 'system' ? darkScheme?.matches : p.tone === 'dark') ? 'night' : 'parchment';
+  Object.assign(root.dataset, {
+    theme, design: p.design, spacing: p.spacing, motion: p.motion ? 'on' : 'off',
+    chapters: p.animateChapters, panels: p.animatePanels, verses: p.animateVerses,
+    controls: p.animateControls, scenery: p.animateArtwork,
+  });
+  root.style.setProperty('--motion-scale', String(motionScale(p)));
   if (p.font === 'literata') delete root.dataset.font;
   else root.dataset.font = p.font;
   root.style.setProperty('--text-size', `${p.textSize}px`);
   const meta = document.querySelector('meta[name="theme-color"]');
-  meta?.setAttribute('content', p.theme === 'night' ? '#12151B' : p.theme === 'sepia' ? '#F0E6CF' : '#FAF6EE');
+  meta?.setAttribute('content', getComputedStyle(root).getPropertyValue('--page').trim() || (theme === 'night' ? '#12151B' : '#FAF6EE'));
 }
 
 export function getPrefs() {

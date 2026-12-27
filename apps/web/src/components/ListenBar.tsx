@@ -1,8 +1,9 @@
+import { useMotionSettings } from '../lib/motion';
 // The player for human-voice readings. It sits above the tab bar while you read, plays the chapter on
 // screen from its LibriVox recording, and goes on to the next chapter when one ends. Chapters that share
 // a file follow on without a pause, because the player only moves the page, not the sound.
 import { useEffect, useRef, useState } from 'react';
-import { motion, useReducedMotion } from 'motion/react';
+import { motion } from 'motion/react';
 import { CloudDownload, Pause, Play, RotateCcw, RotateCw, X, Check } from 'lucide-react';
 import type { AudioEntry, Book } from '@sb/shared';
 import { bookFiles, bookKept, keepBook, useAudioIndex, useKeepState } from '../lib/audio';
@@ -24,7 +25,7 @@ export function ListenBar(props: {
   const idx = useAudioIndex();
   const { keep } = useKeepState();
   const audio = useRef<HTMLAudioElement>(null);
-  const reduce = useReducedMotion();
+  const { reduce, duration } = useMotionSettings('animatePanels');
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(1);
   const [pos, setPos] = useState(0);
@@ -125,6 +126,7 @@ export function ListenBar(props: {
       aria-label={`Listening to ${book.name} ${ch}`}
       initial={reduce ? { opacity: 0 } : { opacity: 0, y: 24 }}
       animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: duration(0.2) }}
       exit={reduce ? { opacity: 0 } : { opacity: 0, y: 24 }}
     >
       <audio
