@@ -1,6 +1,7 @@
+import { useMotionSettings } from '../lib/motion';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import { BookOpen, Brain, Check, CircleHelp, Flag, HandHeart, Lightbulb, MessageSquareText, Footprints, ListChecks, FileText } from 'lucide-react';
 import { BLOCK_INFO, newId, parseRef, readerPath, vVerse, type Block, type Session } from '@sb/shared';
 import { passageVerses, useBible } from '../lib/library';
@@ -39,7 +40,7 @@ export function Player({ initial = 0, version = 1, studyId, title, session, inde
 }) {
   const started = useRef(Date.now());
   const navigate = useNavigate();
-  const reduce = useReducedMotion();
+  const { reduce, duration } = useMotionSettings('motion');
   const [step, setStep] = useState(initial);
   const [finished, setFinished] = useState(false);
   const [finishing, setFinishing] = useState(false);
@@ -121,7 +122,7 @@ export function Player({ initial = 0, version = 1, studyId, title, session, inde
         <p className="quiet">This session has no steps yet.</p>
       ) : (
         <AnimatePresence mode="wait">
-          <motion.div key={step} className="block" initial={reduce ? { opacity: 0 } : { opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} exit={reduce ? { opacity: 0 } : { opacity: 0, x: -16 }} transition={{ duration: 0.2 }}>
+          <motion.div key={step} className="block" initial={reduce ? { opacity: 0 } : { opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} exit={reduce ? { opacity: 0 } : { opacity: 0, x: -16 }} transition={{ duration: duration(0.2) }}>
             <BlockView block={b} studyId={studyId} s={index} i={step} preview={preview} />
           </motion.div>
         </AnimatePresence>
@@ -140,15 +141,15 @@ export function Player({ initial = 0, version = 1, studyId, title, session, inde
 }
 
 function DoneRing() {
-  const reduce = useReducedMotion();
+  const { reduce, duration } = useMotionSettings('motion');
   const C = 2 * Math.PI * 34;
   return (
     <svg className="done-ring" width="96" height="96" viewBox="0 0 80 80" aria-hidden>
       <circle cx="40" cy="40" r="34" fill="none" stroke="var(--line)" strokeWidth="5" />
       <motion.circle cx="40" cy="40" r="34" fill="none" stroke="var(--accent)" strokeWidth="5" strokeLinecap="round" transform="rotate(-90 40 40)" strokeDasharray={C}
-        initial={{ strokeDashoffset: reduce ? 0 : C }} animate={{ strokeDashoffset: 0 }} transition={{ duration: 0.3, ease: 'easeOut' }} />
+        initial={{ strokeDashoffset: reduce ? 0 : C }} animate={{ strokeDashoffset: 0 }} transition={{ duration: duration(0.3), ease: 'easeOut' }} />
       <motion.path d="M27 41 l9 9 l17 -19" fill="none" stroke="var(--accent)" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round"
-        initial={{ pathLength: reduce ? 1 : 0 }} animate={{ pathLength: 1 }} transition={{ delay: 0.25, duration: 0.2 }} />
+        initial={{ pathLength: reduce ? 1 : 0 }} animate={{ pathLength: 1 }} transition={{ delay: duration(0.25), duration: duration(0.2) }} />
     </svg>
   );
 }
@@ -282,6 +283,7 @@ function SavedText({ rid, initial, preview }: { rid: string; initial?: string; p
 }
 
 function CheckView({ block, rid, choice, preview }: { block: Extract<Block, { type: 'check' }>; rid: string; choice?: number; preview?: boolean }) {
+  const { duration } = useMotionSettings();
   const [picked, setPicked] = useState<number | undefined>(choice);
   useEffect(() => setPicked(choice), [choice]);
   const [studyId, s, b] = rid.split(':');
@@ -306,7 +308,7 @@ function CheckView({ block, rid, choice, preview }: { block: Extract<Block, { ty
         })}
       </div>
       {picked !== undefined && (
-        <motion.div initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} className="note-box mt" aria-live="polite">
+        <motion.div initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} className="note-box mt" aria-live="polite" transition={{ duration: duration(0.2) }}>
           <strong>{picked === block.answer ? 'Yes.' : 'Not quite.'}</strong> {block.explain && <Prose text={block.explain} />}
           {picked !== block.answer && <button className="btn small ghost" onClick={() => setPicked(undefined)}>Try again</button>}
         </motion.div>

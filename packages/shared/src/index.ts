@@ -20,3 +20,4 @@ export * from './day';
 export * from './topics';
 export * from './chat-text';
 export * from './ot-texts';
+export * from './interlinear';

@@ -6,6 +6,17 @@ Commercial use requires a separate license from the copyright holder.
 
 Third-party material that is not covered by the license above:
 
+- Interlinear data from STEPBible.org, Tyndale House, Cambridge,
+  https://STEPBible.github.io/STEPBible-Data/ (CC BY 4.0,
+  https://creativecommons.org/licenses/by/4.0/). Study Buddy selects TAHOT L, Q
+  and R readings and TAGNT traditional readings in STEP order, groups words by
+  English verse, simplifies tags and punctuation, and links to dictionary entries.
+  The source revision and individual checksums are in packages/bible-data/sources.json.
+
+- Cormorant Garamond, Fraunces and Noto Serif Hebrew are distributed under the
+  SIL Open Font License 1.1. See apps/web/public/cormorant-garamond.txt,
+  apps/web/public/fraunces.txt and apps/web/public/notoserifhebrew.txt.
+
 - World population data in apps/web/src/atlas/worldPopulation.ts come from United Nations,
   Department of Economic and Social Affairs, Population Division (2024), World Population
   Prospects 2024, Online Edition (https://population.un.org/wpp/), CC BY 3.0 IGO

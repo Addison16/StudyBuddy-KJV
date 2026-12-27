@@ -1,6 +1,7 @@
+import { useMotionSettings } from '../lib/motion';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { motion, useReducedMotion } from 'motion/react';
+import { motion } from 'motion/react';
 import {
   Ellipsis, Bookmark, Image as ImageIcon, HandHeart, Copy, Flag, NotebookPen, Share2, Sparkles, Trash2, Underline, X, Network, Languages, StickyNote, ScrollText,
 } from 'lucide-react';
@@ -37,7 +38,7 @@ export function VerseTools(props: {
   edition?: { pack: BiblePack; short: string; strongs: boolean };
 }) {
   const { verses, activeVerse, hl } = props;
-  const reduce = useReducedMotion();
+  const { reduce, spring } = useMotionSettings('animatePanels');
   const wide = useMedia('(min-width: 1024px)');
   const ask = useAsk();
   const navigate = useNavigate();
@@ -148,7 +149,7 @@ export function VerseTools(props: {
       initial={reduce ? { opacity: 0 } : { opacity: 0, y: 24 }}
       animate={{ opacity: 1, y: 0 }}
       exit={reduce ? { opacity: 0 } : { opacity: 0, y: 24 }}
-      transition={reduce ? { duration: 0.1 } : { type: 'spring', stiffness: 520, damping: 40, duration: 0.16 }}
+      transition={spring(520, 40)}
     >
       <div className="row between">
         <span className="ref grow">{tooTall && verses.length === 1 ? formatVerse(activeVerse, 'short') : ref}</span>
@@ -213,7 +214,7 @@ export function VerseTools(props: {
 export function SelectionBar({ ranges, parts, chapter, base, onDone }: {
   ranges: TextRange[]; parts: Map<number, PartMark[]>; chapter: Chapter; base: number; onDone: () => void;
 }) {
-  const reduce = useReducedMotion();
+  const { reduce, spring } = useMotionSettings('animatePanels');
   const words = ranges.map((r) => r.text).join(' … ');
   const label = words.length > 48 ? `${words.slice(0, 46).trimEnd()}…` : words;
   const textOf = (v: number) => rawText(chapter.v[v - base - 1]?.t ?? []);
@@ -248,7 +249,7 @@ export function SelectionBar({ ranges, parts, chapter, base, onDone }: {
       initial={reduce ? { opacity: 0 } : { opacity: 0, y: 24 }}
       animate={{ opacity: 1, y: 0 }}
       exit={reduce ? { opacity: 0 } : { opacity: 0, y: 24 }}
-      transition={reduce ? { duration: 0.1 } : { type: 'spring', stiffness: 520, damping: 40, duration: 0.16 }}
+      transition={spring(520, 40)}
     >
       <div className="row between">
         <span className="ref">“{label}”</span>

@@ -345,6 +345,40 @@ try {
     await page.waitForSelector('article.scripture:not(.compare) #v16');
   });
 
+  await step('switch reader designs and compare with original languages', async () => {
+    await page.click('[aria-label="Reading appearance"]');
+    for (const design of ['nightfall', 'olive', 'daybreak', 'classic']) {
+      await page.click(`.sheet .preview-${design}`);
+      await page.waitForSelector(`html[data-design="${design}"]`);
+      if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1))
+        throw new Error(`Horizontal overflow with ${design}`);
+    }
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('.sheet', { state: 'detached' });
+    await page.click('.original-link');
+    await page.waitForSelector('#v16 [lang="grc"] .term[title="G25"]', { timeout: 60000 });
+    await page.click('[aria-label="Swap texts"]');
+    await page.waitForSelector('article.original-first');
+    await page.click('[aria-label="Swap texts"]');
+    await page.click('[aria-label="Side by side"]');
+    await page.waitForSelector('article.parallel-columns');
+    await go('/read/psalms/23');
+    await page.waitForSelector('#v1 [lang="he"] .term[title="H3068"]', { timeout: 60000 });
+    if (await page.getAttribute('#v1 .word-line', 'dir') !== 'rtl') throw new Error('Hebrew text must read right to left');
+    await page.selectOption('[aria-label="Second text"]', 'ylt');
+    await page.waitForSelector('#v1.differs .compare-b mark', { timeout: 60000 });
+    await page.click('[aria-label="Stack verses"]');
+    await page.waitForSelector('article.parallel-stacked');
+    await page.click('[aria-label="Read one text"]');
+    await page.click('[aria-label="Reading appearance"]');
+    await page.click('.sheet [aria-label="Comparison layout"] button:has-text("Auto")');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('.sheet', { state: 'detached' });
+    await go('/read/john/3');
+    await page.waitForSelector('article.scripture:not(.compare) #v16');
+    await closeCards();
+  });
+
   await step('separate 1611 studies, other writings and group discussion', async () => {
     await go('/studies');
     await page.waitForSelector('.wr-banner');

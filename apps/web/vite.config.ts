@@ -25,7 +25,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,woff2,svg,png,ico}'],
+        globPatterns: ['**/*.{js,css,html,woff2,woff,webp,svg,png,ico}'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//, /^\/healthz/, /^\/auth\/callback/, /^\/study-buddy-connect\.(mjs|exe)/],
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,

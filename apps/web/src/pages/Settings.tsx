@@ -1,3 +1,4 @@
+import { ReaderAppearance } from '../components/ReaderAppearance';
 import { AiConnection } from '../components/AiConnection';
 import { ChatPreferences, PlanSettings } from '../components/PlanSettings';
 import { chatApps } from '../lib/chat-apps';
@@ -19,7 +20,7 @@ import { useGame } from '../components/Game';
 import { NewPasswordFields } from '../components/PasswordFields';
 import { clearHistory, setGamePrefs, type GameMode } from '../lib/game';
 
-type Tab = 'reading' | 'levels' | 'offline' | 'ai' | 'account';
+type Tab = 'appearance' | 'reading' | 'levels' | 'offline' | 'ai' | 'account';
 
 function Row({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
@@ -74,11 +75,12 @@ export function Settings() {
     <div className="page">
       <div className="page-head"><h1>Settings</h1></div>
       <Tabs<Tab> label="Settings" value={tab} onChange={(v) => setParams({ tab: v }, { replace: true })} items={[
-        { id: 'reading', label: 'Reading' }, { id: 'levels', label: 'Levels' }, { id: 'offline', label: 'Offline' },
+        { id: 'reading', label: 'Reading' }, { id: 'appearance', label: 'Appearance' }, { id: 'levels', label: 'Levels' }, { id: 'offline', label: 'Offline' },
         ...(me.ai.mode !== 'off' || me.user.role === 'admin' ? [{ id: 'ai' as Tab, label: 'AI help' }] : []),
         { id: 'account', label: 'Account' },
       ]} />
       {tab === 'reading' && <Reading />}
+      {tab === 'appearance' && <ReaderAppearance />}
       {tab === 'levels' && <Levels />}
       {tab === 'offline' && <Offline />}
       {tab === 'ai' && (me.ai.mode !== 'off' ? <AiSettings /> : <section className="card stack">
@@ -97,7 +99,10 @@ function Reading() {
   const p = usePrefs();
   return (
     <div>
-      <Row label="Theme"><Seg label="Theme" value={p.theme} onChange={(theme) => setPrefs({ theme })} items={[{ id: 'parchment', label: 'Parchment' }, { id: 'sepia', label: 'Sepia' }, { id: 'night', label: 'Night' }]} /></Row>
+      <Row label="Reader design" hint="Choose a look, comparison layout and animations.">
+        <Link className="btn small" to="/settings?tab=appearance">Appearance</Link>
+      </Row>
+      {p.design === 'classic' && <Row label="Theme"><Seg label="Theme" value={p.theme} onChange={(theme) => setPrefs({ theme, tone: 'original' })} items={[{ id: 'parchment', label: 'Parchment' }, { id: 'sepia', label: 'Sepia' }, { id: 'night', label: 'Night' }]} /></Row>}
       <Row label="Text size" hint={`${p.textSize} px`}>
         <div className="row">
           <button className="btn small" aria-label="A− (smaller text)" onClick={() => setPrefs({ textSize: Math.max(14, p.textSize - 1) })}>A−</button>

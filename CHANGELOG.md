@@ -4,6 +4,12 @@ Every release of Study Buddy KJV, newest first. The Docker image for each one is
 
 To update a running server: make a backup (Admin, Storage and backups), then run `docker compose pull && docker compose up -d`. The database upgrades itself when the new version starts.
 
+## 0.5.13
+
+- Switch between Classic, Nightfall, Olive Press and Daybreak in **Settings → Appearance**. Adjust artwork, colors, spacing and individual animations.
+- Compare any two English Bibles in columns or stacked pairs. Choose a default second text and swap sides in the reader.
+- Read Hebrew and Aramaic or Greek with optional English glosses, transliteration and Strong’s links. The interlinear downloads separately for each testament.
+
 ## 0.5.12
 
 - **Compare → Old Testament texts** adds five source texts with independent chapter browsing, verse links and offline access.

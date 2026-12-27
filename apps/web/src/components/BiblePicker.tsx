@@ -55,7 +55,7 @@ export function BiblePicker({ onDone, verse }: { onDone: () => void; verse?: num
             <Fragment key={g}>
               <p className="picker-sub" aria-hidden>{g}</p>
               {EDITIONS.filter((e) => e.group === g).map((e) => (
-                <button key={e.id} type="button" role="radio" aria-checked={edition.id === e.id} className="choice compact" onClick={() => setPrefs({ edition: e.id })}>
+                <button key={e.id} type="button" role="radio" aria-checked={edition.id === e.id} className="choice compact" onClick={() => setPrefs({ edition: e.id, ...(prefs.compare === e.id ? { compare: prefs.edition } : {}) })}>
                   <span className="dot" aria-hidden />
                   <span className="grow"><strong>{e.name}</strong> <span className="tiny quiet">{e.year}</span></span>
                   <span className="badge" aria-hidden>{e.short}</span>
@@ -144,19 +144,20 @@ export function BiblePicker({ onDone, verse }: { onDone: () => void; verse?: num
 function CompareChoice() {
   const prefs = usePrefs();
   const others = EDITIONS.filter((e) => e.id !== prefs.edition);
-  const value = others.some((e) => e.id === prefs.compare) ? prefs.compare : '';
+  const value = prefs.compare === 'interlinear' || others.some((e) => e.id === prefs.compare) ? prefs.compare : '';
   return (
     <section className="stack tight" aria-labelledby="bp-compare">
       <h3 id="bp-compare" className="picker-h">Compare with</h3>
-      <select className="input" value={value} onChange={(e) => setPrefs({ compare: e.target.value })} aria-labelledby="bp-compare">
+      <select className="input" value={value} onChange={(e) => setPrefs({ compare: e.target.value, ...(e.target.value ? { preferredCompare: e.target.value } : {}) })} aria-labelledby="bp-compare">
         <option value="">Off</option>
+        <option value="interlinear">Hebrew / Greek interlinear</option>
         {EDITION_GROUPS.map((g) => (
           <optgroup key={g} label={g}>
             {others.filter((e) => e.group === g).map((e) => <option key={e.id} value={e.id}>{e.name} ({e.year})</option>)}
           </optgroup>
         ))}
       </select>
-      <p className="tiny quiet">{value ? `Each verse shows in the ${editionById(prefs.edition).short} and the ${editionById(value).short}, with the words that differ marked.` : 'Show a second Bible under each verse, with the words that differ marked.'}</p>
+      <p className="tiny quiet">{value === 'interlinear' ? 'See Hebrew in the Old Testament and Greek in the New Testament, with optional word meanings.' : value ? `Each verse shows in the ${editionById(prefs.edition).short} and the ${editionById(value).short}, with the words that differ marked.` : 'Show a second Bible under each verse, with the words that differ marked.'}</p>
     </section>
   );
 }
