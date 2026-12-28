@@ -235,6 +235,29 @@ try {
     if (await search.inputValue()) throw new Error('Clear left a church search in place');
   });
 
+  await step('world religions, sources and KJV disagreements are available offline', async () => {
+    await go('/timeline?view=religions');
+    const panel = page.locator('.faith-view');
+    await panel.getByRole('heading', { name: 'Islam', exact: true }).waitFor();
+    await panel.getByRole('link', { name: /Was Jesus crucified/ }).click();
+    await panel.getByRole('heading', { name: 'What history can establish' }).waitFor();
+    await panel.locator('blockquote').filter({ hasText: 'Christ died for our sins' }).waitFor();
+    await panel.locator('a[href^="https://quran.com/"]').first().waitFor();
+    await panel.getByRole('link', { name: '1 Corinthians 15:1-8', exact: true }).waitFor();
+    await panel.getByRole('combobox', { name: 'Choose a comparison' }).selectOption('servant');
+    await panel.getByRole('heading', { name: /suffering servant/ }).waitFor();
+    await panel.getByRole('link', { name: 'By date', exact: true }).click();
+    await panel.getByRole('searchbox').fill('622 CE');
+    await panel.getByRole('status').filter({ hasText: '1 milestone' }).waitFor();
+    await panel.getByText('AD 622', { exact: true }).waitFor();
+    await go('/timeline?view=church&branch=catholic');
+    await page.locator('.church-reading').getByRole('link', { name: /Why we disagree/ }).click();
+    await panel.getByRole('heading', { name: /every bishop of Rome/ }).waitFor();
+    if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)) {
+      throw new Error('The comparison is wider than the phone');
+    }
+  });
+
   await step('the Bible places map opens offline', async () => {
     await go('/map?b=GEN&c=12');
     await page.waitForSelector('.place-map .pm-place');

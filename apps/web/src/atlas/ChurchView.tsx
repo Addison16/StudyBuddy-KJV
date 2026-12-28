@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigationType, useSearchParams } from 'react-rou
 import { ChevronRight, GitFork, ListOrdered } from 'lucide-react';
 import { useContent } from '../lib/library';
 import { PassageLink, Source } from './Links';
+import { groupForChurch } from './religions';
 import {
   byChurchId, byDate, childrenOf, churchRoot, dateOf, findChurches, milestonesOf,
   pathTo, sources, type ChurchEntry,
@@ -50,6 +51,7 @@ function Reading({ item, to }: { item: ChurchEntry; to: IndexProps['to'] }) {
   const children = childrenOf(item);
   const events = milestonesOf(item);
   const connections = (item.related ?? []).map(id => byChurchId.get(id)!);
+  const study = groupForChurch(item.id);
 
   function links(title: string, items: ChurchEntry[]) {
     if (!items.length) return null;
@@ -68,6 +70,9 @@ function Reading({ item, to }: { item: ChurchEntry; to: IndexProps['to'] }) {
       <div>{item.refs.map(reference => <PassageLink key={reference} reference={reference} />)}</div>
     </div>
     {item.id === 'witnesses' && <WitnessStudy />}
+    {study && <Link className="history-family-link" to={'/timeline?view=religions&mode=compare&topic=' + study.questions[0].id}>
+      Why we disagree · {study.questions[0].topic} <ChevronRight size={16} aria-hidden />
+    </Link>}
     {item.sources.length > 0 && <div className="church-sources">
       <h3>Historical and teaching sources</h3>
       {item.sources.map(key => <Source key={key} href={sources[key][1]}>{sources[key][0]}</Source>)}
@@ -169,6 +174,7 @@ export default function ChurchView() {
         <Reading item={selected} to={to} />
       </article>
     </div>}
+    <Link className="history-family-link" to="/timeline?view=religions">Explore Islam and other world religions <ChevronRight size={16} aria-hidden /></Link>
     <p className="small quiet mt">This is a selection of major traditions and movements. A line can show the setting in which a movement arose. It does not establish an unbroken succession or decide which claim is true. Bible links open the reader. External sources need an internet connection.</p>
   </section>;
 }

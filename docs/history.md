@@ -23,6 +23,14 @@ The tree follows historical connections among selected traditions. A branch can 
 
 Expand **BC, AD, BCE and CE** below the timeline tabs for a short history of the labels. Both pairs count the same years. The guide links to an [1856 title that uses both B.C.E. and C.E.](https://books.google.com/books?id=12X2Q6tR4jIC) and explains why there was no single changeover.
 
+## World religions
+
+Open **Bible timeline → Religions**. **Origins** begins with Islam. Choose a question or explore Judaism, Hindu traditions, Jainism, Buddhism, Sikhism and the Bahá’í Faith. **Christianity** opens the church tree. **By date** puts 15 events alongside eight landmarks from the Christian timeline. Try **622 CE** to find the Hijra. Dates mark specific events or broad periods. They are not necessarily founding years.
+
+**Why we disagree** takes a Trinitarian Protestant reading of the King James Bible. Each question separates the teaching being discussed from the argument for the Christian response. Short KJV excerpts link to the reader, with further passages for context. The crucifixion study distinguishes the historical report of an execution from the Christian testimony about the resurrection. The comparison menu also includes debates among churches. A disagreement about a practice such as baptism need not imply disagreement about the identity of Jesus.
+
+The text and references are available offline after installation. Select a source to read the original publication online. A source for a tradition’s teaching documents its position and need not agree with the KJV response.
+
 ## Read Adams’ original chart
 
 Open **Timeline → Adams**. The full [1881 Synchronological Chart of Universal History](https://commons.wikimedia.org/wiki/File:Adams_Synchronological_Chart,_1881.jpg) by Sebastian C. Adams comes from the David Rumsey Map Collection via Wikimedia Commons. The scan includes the margins, maps, diagrams, national histories and portrait and reference tables beyond the last year. It preserves nineteenth-century views and language, including obsolete racial categories.

@@ -52,6 +52,7 @@ const PAGES = [
   }, after: async (p) => { await p.click('text=Stop comparing'); } },
   { name: 'verse-picture', path: '/read/john/3', open: async (p) => { await p.click('#v16'); if (p.viewportSize().width < 1024) await p.click('.tools >> text=More'); await p.click('.tools >> text=Picture'); await p.waitForSelector('.vp-frame canvas.ready'); } },
   { name: 'timeline', path: '/timeline?v=2014021', wait: '.tl-event.on' },
+  { name: 'religion-comparison', path: '/timeline?view=religions&mode=compare&topic=islam-cross', wait: '#faith-topic' },
   { name: 'churches', path: '/timeline?view=church&branch=lutheran', wait: '.church-reading',
     open: async (p) => { await p.click('.era-guide summary'); } },
   { name: "adams", path: "/timeline?view=adams&spot=wall", wait: ".adams-image canvas" },

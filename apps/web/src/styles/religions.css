@@ -1,0 +1,43 @@
+.faith-view .history-tabs { scroll-margin-top:65px; }
+.faith-view .history-tabs a:last-child { flex:1.5; }
+.faith-picker, .faith-passages { display:flex; gap:6px; flex-wrap:wrap; }
+.faith-picker a, .faith-passages a {
+  display:inline-flex; align-items:center; min-height:42px; border-radius:10px; padding:7px 11px;
+  background:var(--tint); color:var(--accent); text-decoration:none; font:600 14px/1.35 var(--sans);
+}
+.faith-picker a[aria-current], .faith-topics a[aria-current] { background:var(--accent); color:var(--accent-ink); }
+.faith-view a:is(:hover,:focus-visible) { text-decoration:underline; }
+.faith-select { display:block; font-size:14px; font-weight:600; }
+.faith-select .select { display:block; margin-top:6px; font-size:16px; font-weight:400; min-width:0; white-space:nowrap; text-overflow:ellipsis; }
+.faith-reading {
+  margin-top:16px; background:var(--raised); border:1px solid var(--line); border-radius:18px;
+  padding:clamp(15px,3vw,28px); overflow-wrap:anywhere; line-height:1.6;
+}
+.faith-reading p { max-width:75ch; }
+.faith-reading h2 { margin:4px 0 12px; font-size:clamp(24px,3vw,31px); max-width:42ch; }
+.faith-reading h3 { font-size:20px; margin:22px 0 9px; }
+.faith-reading .input { min-width:0; }
+.faith-label, .faith-line strong { color:var(--accent); font-size:14px; font-weight:650; }
+.faith-topics { display:grid; gap:7px; }
+.faith-topics a {
+  background:var(--tint); border-radius:10px; display:flex; align-items:center; justify-content:space-between;
+  text-decoration:none; line-height:1.45; gap:10px; font-size:15px; font-weight:600; min-height:46px; padding:10px 13px;
+}
+.faith-topics svg { flex:none; }
+.faith-line { list-style:none; margin:16px 0; padding:0; }
+.faith-line li { padding:0 0 18px 20px; position:relative; margin-left:6px; }
+.faith-line li:last-child { padding-bottom:0; }
+.faith-line li:not(:last-child)::before { content:''; position:absolute; top:12px; bottom:-12px; left:0; border-left:2px solid var(--line); }
+.faith-line li::after { content:''; width:10px; height:10px; position:absolute; top:8px; left:-4px; border-radius:50%; background:var(--accent); }
+.faith-line li p { margin:3px 0 0; }
+.faith-line a { display:inline-block; margin-left:12px; font-weight:600; }
+.faith-reading blockquote { margin:12px 0 16px; padding:14px 17px; background:var(--tint); border-left:4px solid var(--accent); border-radius:0 12px 12px 0; }
+.faith-reading blockquote p { font:500 20px/1.55 var(--serif); margin-bottom:5px; }
+.faith-reading blockquote footer { font-size:14px; color:var(--quiet); }
+.faith-reading blockquote a { color:var(--accent); font-size:14px; }
+.faith-sources { display:flex; flex-wrap:wrap; gap:4px 18px; }
+.faith-sources a { display:inline-block; padding:6px 0; }
+@media (max-width:420px) {
+  .faith-picker a { padding-inline:9px; font-size:13px; }
+  .faith-line li { padding-left:15px; }
+}

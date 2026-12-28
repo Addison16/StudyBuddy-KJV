@@ -35,10 +35,10 @@
 .era-guide ul { padding-inline-start:21px; }
 .era-guide li { margin-block:9px; }
 .era-sources { display:flex; flex-wrap:wrap; gap:8px 18px; }
-@media (max-width:760px) {
-  .history-intro nav { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
-  .history-intro nav a { min-width:0; padding-inline:3px; border-radius:9px; overflow-wrap:anywhere; }
-  .history-intro nav a:nth-last-child(-n+3) { border-radius:9px 9px 0 0; }
+@media (max-width:840px) {
+  .history-intro nav { display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); }
+  .history-intro nav a { grid-column:span 3; min-width:0; padding-inline:2px; border-radius:9px; overflow-wrap:anywhere; }
+  .history-intro nav a:nth-last-child(-n+3) { grid-column:span 4; border-radius:9px 9px 0 0; }
 }
 .history-tools { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 10px; }
 .history-tools :is(.input,.select) { min-width: 0; max-width: 100%; width: auto; flex: 1 1 130px; font-size: 16px; }
