@@ -205,6 +205,30 @@ try {
     await page.locator('.ot-source').getByText(/Forty and two years old/).waitFor();
   });
 
+  await step('the church tree, era labels and date search work on a phone offline', async () => {
+    await go('/timeline');
+    await page.getByRole('link', { name: 'Churches', exact: true }).click();
+    await page.locator('.era-guide summary').click();
+    await page.getByText('Anno Domini', { exact: true }).waitFor();
+    await page.getByText('4 BC = 4 BCE', { exact: true }).waitFor();
+    await page.locator('.era-guide summary').click();
+    const search = page.getByRole('searchbox', { name: 'Search church history' });
+    await search.fill('Lutheran');
+    await page.locator('.church-tree .church-entry').filter({ hasText: 'Lutheran churches' }).click();
+    const reading = page.locator('.church-reading');
+    await reading.getByRole('heading', { name: 'Lutheran churches' }).waitFor();
+    await reading.getByRole('link', { name: 'Protestant Reformation', exact: true }).click();
+    await reading.getByRole('heading', { name: 'Protestant Reformation' }).waitFor();
+    await page.getByRole('link', { name: 'By date', exact: true }).click();
+    await search.fill('380');
+    await page.locator('.church-dates .church-entry').filter({ hasText: 'AD 380' }).click();
+    await reading.getByText(/Edict of Thessalonica/).waitFor();
+    await reading.getByRole('link', { name: 'Romans 1:7', exact: true }).waitFor();
+    if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)) {
+      throw new Error('Church history overflows the phone screen');
+    }
+  });
+
   await step('the Bible places map opens offline', async () => {
     await go('/map?b=GEN&c=12');
     await page.waitForSelector('.place-map .pm-place');

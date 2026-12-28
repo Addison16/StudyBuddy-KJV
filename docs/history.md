@@ -15,6 +15,14 @@ You can also see [estimated chapter dates](chapter-dates.md) while you read. Tap
 - **Families** follows people through their parents, spouses and children. Search by name or alias. When names repeat, use the verse beside each match to tell people apart. Choose a relative and use Back to retrace a branch.
 - **Documents** opens 89 highlights. Choose **All 522** to include 433 more museum objects. Tap a collection to see only those records, then search or narrow the dates within it. **Clear filters** resets the selection. **Compare** opens eleven studies pairing KJV passages with historical sources.
 
+## Church history
+
+Open **Bible timeline → Churches**. Choose **Family tree** to follow a branch or **By date** for the full chronology. Search for a tradition, Bible reference or date. Tap an entry for its background, passages and sources. Try **AD 380**, **AD 1054** and **AD 1517** to compare an imperial decree, a break in communion and the start of a reform controversy.
+
+The tree follows historical connections among selected traditions. A branch can show an influence or the setting in which a movement arose. **Related history** shows connections that a single line cannot capture, including other participants in a union. Dates can refer to an early witness, a confession, recognition or a name change. Approximate periods are sorted by a representative year. Scripture links invite comparison and open the reader. The timeline and its notes work offline after installation. External source pages require a connection.
+
+Expand **BC, AD, BCE and CE** below the timeline tabs for a short history of the labels. Both pairs count the same years. The guide links to an [1856 title that uses both B.C.E. and C.E.](https://books.google.com/books?id=12X2Q6tR4jIC) and explains why there was no single changeover.
+
 ## Read Adams’ original chart
 
 Open **Timeline → Adams**. The full [1881 Synchronological Chart of Universal History](https://commons.wikimedia.org/wiki/File:Adams_Synchronological_Chart,_1881.jpg) by Sebastian C. Adams comes from the David Rumsey Map Collection via Wikimedia Commons. The scan includes the margins, maps, diagrams, national histories and portrait and reference tables beyond the last year. It preserves nineteenth-century views and language, including obsolete racial categories.

@@ -1,0 +1,72 @@
+.church-view { margin-top:16px; }
+.church-view .history-tabs a { gap:8px; }
+.church-view ol { padding:0; margin:0; list-style:none; }
+.church-view .input { min-width:0; }
+.church-stops { display:flex; flex-wrap:wrap; gap:6px; margin:12px 0 16px; }
+.church-stops a, .church-refs .tl-ref {
+  display:inline-flex; align-items:center; padding:5px 11px; min-height:40px;
+  color:var(--accent); border-radius:12px; background:var(--tint); font-size:14px; font-weight:600; text-decoration:none;
+}
+.church-layout { display:grid; grid-template-columns:minmax(0, 40fr) minmax(0, 60fr); align-items:start; gap:20px; }
+.church-index { position:sticky; top:66px; overflow:auto; max-height:calc(100dvh - 96px); padding:4px 8px 4px 4px; }
+.church-entry {
+  display:flex; align-items:center; justify-content:space-between; gap:6px; padding:9px 11px;
+  border-radius:12px; background:var(--raised); border:1px solid var(--line);
+  min-height:50px; font:600 15px/1.28 var(--sans); color:var(--text); text-decoration:none; overflow-wrap:anywhere;
+  scroll-margin-block:70px;
+}
+.church-entry small { display:block; color:var(--quiet); font:500 12px/1.4 var(--sans); margin-bottom:3px; }
+.church-entry svg { flex:none; color:var(--accent); }
+.church-entry[data-context] { background:transparent; font-weight:400; }
+.church-entry:is(:hover,:focus-visible), .church-stops a:hover, .church-refs a:hover { border-color:var(--accent); text-decoration:underline; }
+.church-entry[aria-current] { background:var(--accent); color:var(--accent-ink); border-color:transparent; }
+.church-entry[aria-current] :is(small,svg) { color:inherit; }
+.church-tree, .church-path, .church-dates, .church-links { --church-line:color-mix(in srgb,var(--accent) 45%,var(--line)); }
+.church-tree ol { padding-inline-start:17px; }
+.church-tree ol > li, .church-links li { position:relative; padding-top:7px; }
+.church-tree ol > li::before, .church-tree ol > li::after {
+  content:''; position:absolute; left:-10px; border-left:2px solid var(--church-line); top:0; bottom:0;
+}
+.church-tree ol > li::after { height:33px; width:10px; border-bottom:2px solid var(--church-line); border-radius:0 0 0 7px; }
+.church-tree ol > li:last-child::before { display:none; }
+.church-dates li, .church-path li { position:relative; padding:4px 0 4px 22px; }
+.church-dates li::before, .church-path li::before {
+  content:''; position:absolute; top:0; bottom:0; left:6px; border-left:2px solid var(--church-line);
+}
+.church-dates li:first-child::before, .church-path li:first-child::before { top:50%; }
+.church-dates li:last-child::before, .church-path li:last-child::before { bottom:50%; }
+.church-dates li::after, .church-path li::after {
+  content:''; position:absolute; left:2px; top:calc(50% - 5px); width:10px; height:10px;
+  border-radius:50%; background:var(--accent); box-shadow:0 0 0 3px var(--page);
+}
+.church-reading {
+  padding:clamp(16px,2.5vw,26px); border:1px solid var(--line); border-radius:18px; background:var(--raised);
+  scroll-margin-top:68px; overflow-wrap:anywhere;
+}
+.church-stamp { color:var(--accent); font-size:14px; font-weight:650; }
+.church-reading h2 { font-size:clamp(25px,3vw,32px); margin:6px 0 12px; }
+.church-reading p { line-height:1.65; }
+.church-reading h3 { font-size:19px; margin-bottom:7px; }
+.church-reading :is(.church-path,.church-links,.church-sources,.church-refs) { padding-top:16px; margin-top:16px; border-top:1px solid var(--line); }
+.church-refs > div { display:flex; flex-wrap:wrap; gap:6px; }
+.church-sources a { display:block; width:fit-content; padding:6px 0; }
+.church-path li { font-size:15px; padding-block:7px; }
+.church-path a { display:block; }
+.church-links .church-entry { background:var(--page); }
+.church-reading .church-back { display:none; }
+
+@media (max-width:760px) {
+  .church-layout { display:flex; flex-direction:column; gap:16px; align-items:stretch; }
+  .church-index { position:static; overflow:visible; max-height:none; padding:0; }
+  .church-reading { order:-1; }
+  .church-reading .church-back { display:inline-flex; margin-bottom:12px; min-height:40px; }
+  .church-layout:not([data-open]) .church-reading { display:none; }
+  .church-tree ol { padding-inline-start:13px; }
+  .church-tree ol > li::before, .church-tree ol > li::after { left:-8px; }
+  .church-tree ol > li::after { width:8px; }
+  .church-stops a { font-size:13px; }
+}
+@media (max-width:380px) {
+  .church-entry { padding:8px; font-size:14px; }
+  .church-entry svg { display:none; }
+}

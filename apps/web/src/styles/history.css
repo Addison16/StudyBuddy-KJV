@@ -28,6 +28,18 @@
 .history-details { border-bottom: 1px solid var(--line); font-size: 15px; }
 .history-details summary { padding: 14px 0; color: var(--accent); cursor: pointer; font-size: 14px; font-weight: 650; }
 .history-details h3 { margin-top: 14px; font-size: 18px; }
+.era-guide dl { display:grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap:10px; }
+.era-guide dl div { padding:14px; border-radius:12px; background:var(--tint); }
+.era-guide dt { color:var(--accent); font-size:18px; font-weight:700; }
+.era-guide dd { margin:5px 0 0; }
+.era-guide ul { padding-inline-start:21px; }
+.era-guide li { margin-block:9px; }
+.era-sources { display:flex; flex-wrap:wrap; gap:8px 18px; }
+@media (max-width:760px) {
+  .history-intro nav { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .history-intro nav a { min-width:0; padding-inline:3px; border-radius:9px; overflow-wrap:anywhere; }
+  .history-intro nav a:nth-last-child(-n+3) { border-radius:9px 9px 0 0; }
+}
 .history-tools { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 10px; }
 .history-tools :is(.input,.select) { min-width: 0; max-width: 100%; width: auto; flex: 1 1 130px; font-size: 16px; }
 .history-tools .input { flex: 2 1 240px; }
