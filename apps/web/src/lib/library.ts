@@ -3,7 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { gunzipSync, strFromU8 } from 'fflate';
 import {
-  BOOKS, BOOK_BY_ID, bookByNumber, formatPassage, formatVerse, rawText, TOPICS, vBook, vChapter, vVerse, verseText,
+  BOOKS, BOOK_BY_ID, WRITINGS, WRITINGS_PACK, bookByNumber, formatPassage, formatVerse, rawText, TOPICS, vBook, vChapter, vVerse, verseText,
   type AnswerDoc, type BiblePack, type Edition, type PoolPassage, type Chapter, type StrongsEntry, type StudyDoc, type TemplateDoc,
 } from '@sb/shared';
 import { api, get } from './api';
@@ -73,10 +73,13 @@ async function download(info: PackInfo): Promise<Blob> {
     }
   }
   const blob = new Blob(parts as BlobPart[]);
-  if (info.id === 'content') {
+  if (info.id === 'content' || info.id === WRITINGS_PACK) {
     // A partial download must never replace a working offline library.
     const parsed = await unpack({ blob, gzip });
-    if (!Array.isArray(parsed.studies) || !Array.isArray(parsed.answers)) throw new Error('The study download was incomplete.');
+    const incomplete = info.id === WRITINGS_PACK
+      ? WRITINGS.some(b => !Array.isArray(parsed[b.id]) || parsed[b.id].length !== b.chapters)
+      : !Array.isArray(parsed.studies) || !Array.isArray(parsed.answers);
+    if (incomplete) throw new Error('The study download was incomplete.');
     if (info.sha256 && crypto.subtle) {
       const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', await blob.arrayBuffer()));
       if (Array.from(digest, b => b.toString(16).padStart(2, '0')).join('') !== info.sha256) {
@@ -126,7 +129,18 @@ export function loadPack<T>(id: string): Promise<T> {
           packState[id] = { status: 'ready', stale: !!(info && info.sha256 && info.sha256 !== row.sha256) || !!(info && !info.sha256 && info.bytes !== row.bytes) };
           emit();
           if (packState[id].stale && navigator.onLine) {
-            // Refresh quietly; this session keeps using the copy it has.
+            // A new study shelf can add books to an existing offline download.
+            // Use the updated copy on the first visit, keeping older books available on failure.
+            if (id === WRITINGS_PACK) {
+              try {
+                return await unpack({ blob: await download(info!), gzip: true });
+              } catch (e) {
+                packState[id] = { status: 'ready', stale: true, error: plainError(e) };
+                emit();
+                return pack;
+              }
+            }
+            // Refresh other packs in the background.
             void download(info!).catch((e) => {
               packState[id] = { status: 'ready', stale: true, error: plainError(e) };
               emit();
@@ -171,6 +185,7 @@ export async function refreshPackStates() {
 }
 
 export async function downloadPack(id: string) {
+  if (id === WRITINGS_PACK) manifest = null;
   const info = (await getManifest()).find((x) => x.id === id);
   if (!info) return;
   loaded.delete(id);

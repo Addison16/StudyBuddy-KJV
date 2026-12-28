@@ -113,7 +113,7 @@ The reader can also show the King James text as Cambridge printed it around 1920
 - Words that look like typing mistakes were checked against an independent reading of a scan of a 1611 printing on archive.org. 4 were mistakes in the transcription and are corrected (Numbers 10:24, Joshua 5:13, Ezekiel 44:5, Matthew 8:17). 6 were real misprints in the 1611 itself, such as "the the" in Habakkuk 2:3, and are kept as printed.
 - The transcription has lost the titles of Psalms 77 and 78. They are left out, not filled in from another edition.
 - The study-only pack contains 5,705 verses across all 14 parts of the 1611 Apocrypha. The main transcription repeats Esther 10:4–13. The [second transcription](../packages/bible-data/snapshots/README.md) supplies the full Rest of Esther, with 105 verses from 10:4 to 16:24. We check each chapter and verse against eBible’s KJV Apocrypha, retain the original spelling and record differences in [the report](reports/editions-check.md).
-- All Bible editions stay at 66 books. Separate historical translations of 1 Enoch, Jubilees and Jasher are checked for chapter coverage and snapshot integrity. They are outside the 1611 collection. The 1611 verse comparison does not apply to these translations.
+- All Bible editions stay at 66 books. Separate historical translations of 1, 2 and 3 Enoch, Jubilees and Jasher are checked for chapter coverage and snapshot integrity. They are outside the 1611 collection. The 1611 verse comparison does not apply to these translations.
 
 ## The reference notes
 

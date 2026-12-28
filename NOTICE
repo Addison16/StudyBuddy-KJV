@@ -70,8 +70,10 @@ Third-party material that is not covered by the license above:
   The app links to the museum records. No museum images are bundled.
 - The study-only collection contains public-domain texts of the 1611 King James Apocrypha
   (Lou Burnard transcription and English Wikisource contributors for the Rest of Esther),
-  R. H. Charles's translations of 1 Enoch and Jubilees, and the 1887 reprint of Jasher.
-  Digital sources include Sacred Texts and the Christian Classics Ethereal Library.
+  R. H. Charles's translations of 1 Enoch and Jubilees, The Book of the Secrets of Enoch
+  (2 Enoch) from The Forgotten Books of Eden, Hugo Odeberg's 1928 English translation
+  of 3 Enoch and the 1887 reprint of Jasher. Digital sources include Sacred Texts,
+  English Wikisource contributors, Raziel's Library and the Christian Classics Ethereal Library.
   See packages/bible-data/snapshots/README.md for editions, credits and transcription changes.
 
 Old Testament comparison library

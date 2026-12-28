@@ -141,6 +141,15 @@
       "credit": "1 Enoch and Jubilees translated by R. H. Charles, Jasher (1887 reprint). Texts via Sacred Texts and CCEL."
     },
     {
+      "id": "enoch-2-3",
+      "file": "enoch-2-3.json.gz",
+      "local": "snapshots/enoch-2-3.json.gz",
+      "url": "https://github.com/Addison16/StudyBuddy-KJV/blob/main/packages/bible-data/snapshots/README.md#study-only-writings",
+      "sha256": "90892197457b3688d3d55d2ac28055b705c85d7938ab0b24f4261b3727811752",
+      "license": "Historical English texts in the US public domain.",
+      "credit": "2 Enoch from The Forgotten Books of Eden via English Wikisource. 3 Enoch translated by Hugo Odeberg (1928), via Raziel’s Library."
+    },
+    {
       "id": "strongs-hebrew",
       "file": "strongs-hebrew-dictionary.js",
       "url": "https://raw.githubusercontent.com/openscriptures/strongs/master/hebrew/strongs-hebrew-dictionary.js",

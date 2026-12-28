@@ -4,6 +4,11 @@ Every release of Study Buddy KJV, newest first. The Docker image for each one is
 
 To update a running server: make a backup (Admin, Storage and backups), then run `docker compose pull && docker compose up -d`. The database upgrades itself when the new version starts.
 
+## 0.5.15
+
+- Added 2 Enoch and 3 Enoch to **Studies → Apocrypha & other writings → Other books**, alongside 1 Enoch. Each book has an English reading, source notes, a KJV comparison and a group discussion.
+- Search for **Enoch** or go directly to a reference such as **3 Enoch 48D:1**. The optional study download refreshes on the first online visit. [Reading the three books](docs/releases/v0.5.15.md)
+
 ## 0.5.14
 
 - Ask recognizes capitalization changes, verse numbers and formatted KJV quotation requests. Matching excerpts use the reader’s text.
