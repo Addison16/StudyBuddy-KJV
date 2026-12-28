@@ -6,7 +6,7 @@ To update a running server: make a backup (Admin, Storage and backups), then run
 
 ## 0.5.16
 
-- Added [Seeking God First in Marriage](docs/releases/v0.5.16.md) to **Studies → Growing**. Two 15-minute sessions pair eight KJV readings with private reflections, memory verses, prayer and practical ways to listen to each other.
+- Added [Seeking God First in Marriage](docs/releases/v0.5.16.md) to **Studies → Growing**. Three 15-minute sessions pair nine KJV readings, including Ephesians 5:21-33, with private reflections, memory verses, prayer and practical ways to listen to each other.
 - Open the printable guide in the first step of session 1. The same PDF travels with copies and study exports.
 
 ## 0.5.15

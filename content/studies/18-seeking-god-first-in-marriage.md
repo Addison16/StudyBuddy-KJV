@@ -2,24 +2,25 @@
 id: seeking-god-first-in-marriage
 order: 18
 title: Seeking God First in Marriage
-promise: Walk through a disagreement, a worry and a decision together. See how trusting Christ can change what you say and do at home.
-summary: A husband and wife can read these eight KJV passages together or work through them separately. Start with your own words and choices. After each reading, pause long enough to hear your spouse’s answer. For a closer look at what Paul asks of husbands and wives, read Ephesians 5:21-33 together.
+promise: Bring a disagreement and a worry to God. Discover what Christ’s love for the church teaches husbands and wives about life at home.
+summary: Read these KJV passages together or work through them separately. The first two sessions follow a couple facing an overdue bill. In the third, read Ephesians 5:21-33 in full. What does Paul ask of each spouse, and how does he connect marriage to Christ and the church?
 depth: 2
 minutes: 15
-tags: marriage, husband, wife, couples, family, trust, forgiveness, conflict, communication, worry, prayer, priorities
+tags: marriage, husband, wife, couples, family, trust, forgiveness, conflict, communication, worry, Ephesians 5, love
 learn:
 - Speak honestly about a hurt while choosing words that help your spouse.
 - Recognize when comparison or pride is shaping a disagreement.
 - Bring tomorrow’s worries to God and choose one way to seek his kingdom today.
+- Trace Paul’s instructions to wives and husbands in Ephesians 5:21-33.
 before:
-- The first step includes a printable two-page guide. Use one page per session.
+- The first step includes a printable three-page guide. Use one page per session.
 - Each reflection is private. Share only what you choose to discuss together.
 ---
 
 # What do I say when something goes wrong?
 teach: A late notice arrives. Each of you thought the other had paid the bill. What would your first sentence be?
 Read the passages aloud. Listen for one phrase that speaks to the way you love your spouse. Page 1 of the guide has room for each answer.
-handout: marriage-kjv | Seeking God First in Marriage (both sessions)
+handout: marriage-kjv | Seeking God First in Marriage (all three sessions)
 read: Proverbs 3:5-6
 teach: Who directs my paths?
 The proverb asks us to trust the LORD. Think of the difference between asking God to bless a decision you have already made and asking for his direction while you are still willing to change your mind.
@@ -72,3 +73,28 @@ explain: Jesus says, "But seek ye first the kingdom of God, and his righteousnes
 memorize: Matthew 6:33
 act: Choose one decision you face this week. Set aside ten minutes to pray, listen to each other and agree on one step you can take today.
 pray: Lord, help us listen to each other, forgive as Christ forgave us, and trust you with tomorrow. In Jesus’ name, amen.
+
+# Husbands and Wives
+read: Ephesians 5:21-33
+teach: Whom does Paul address?
+Begin with "Submitting yourselves one to another in the fear of God" (Ephesians 5:21). Paul is writing to believers. In verse 22 he addresses wives directly. In verse 25 he turns to husbands. As you read page 3 of the guide, underline what Paul asks of you.
+teach: What does Paul ask of a wife?
+In verses 22-24 Paul asks a wife to submit to her own husband as unto the Lord. He compares the husband’s headship to Christ’s place as head of the church. In verse 33, to reverence means to show deep respect. Think about how to voice a real concern while still speaking with respect.
+reflect: As a wife, how can I show my husband respect when we disagree?
+teach: What does Paul ask of a husband?
+Paul gives husbands a standard for love. Christ "loved the church, and gave himself for it" (Ephesians 5:25). In verses 26-27 we see his purpose for the church. To sanctify means to set apart as holy. In verses 28-29, Paul brings that love home. To nourish is to provide care. To cherish is to hold someone dear and treat her tenderly.
+If the overdue bill is keeping your wife awake, what would it cost you to sit down, listen and share the work of sorting it out?
+reflect: As a husband, what could I give up this week to care for my wife?
+teach: What does it mean to be one flesh?
+In verses 31-32 Paul draws on Genesis 2:24 and points to Christ and the church. A husband and wife who once spoke of “your problem” can now ask, “How will we face this together?” In verse 33, notice how Paul brings love and reverence into the same sentence.
+teach: Where Christians differ
+Some Christians emphasize the husband’s responsibility to lead and the wife’s call to submit in verses 22-24. Others understand verse 21 to call both spouses to submit to one another. Both readings call for love and respect. Neither gives a spouse permission to threaten or force the other.
+reflect: What have we treated as one person’s problem that we could face together?
+check: According to Ephesians 5:25, what example does Paul give a husband for loving his wife?
+- The way a husband expects his wife to treat him
+- The way other husbands in his community behave
+- Christ’s love for the church and his giving himself for it *
+explain: Paul writes, "Husbands, love your wives, even as Christ also loved the church, and gave himself for it" (Ephesians 5:25). Christ’s sacrifice sets the measure of that love.
+memorize: Ephesians 5:33
+act: Ask each other, “When did you feel especially loved or respected by me?” Listen without interrupting. Choose one thing from your spouse’s answer to do again this week.
+pray: Lord, help us see what you ask of each of us. Teach us to love and respect each other as we follow Christ. Amen.

@@ -554,6 +554,12 @@ try {
     await page.locator('.block').getByText('Saved', { exact: true }).waitFor();
     await page.reload();
     await page.waitForFunction(value => document.querySelector('textarea[aria-label="Your answer"]')?.value === value, response);
+    await page.goto(`${BASE}/studies/seeking-god-first-in-marriage/session/3`);
+    await page.locator('.block h2').filter({ hasText: 'Ephesians 5:21-33' }).waitFor();
+    await page.locator('.passage').filter({ hasText: 'the wife see that she reverence her husband' }).waitFor();
+    const verses = await page.locator('.passage .vnum').allTextContents();
+    if (verses.join(',') !== '21,22,23,24,25,26,27,28,29,30,31,32,33')
+      throw new Error('The marriage study should open all of Ephesians 5:21-33');
     if (await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth))
       throw new Error('The marriage study overflows the phone');
   });
