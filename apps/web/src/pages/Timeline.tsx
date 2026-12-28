@@ -7,7 +7,7 @@ import { useTimeline } from '../lib/timeline';
 import { useBible, verseTextOf } from '../lib/library';
 import { annals, crucifixion, documents, historyEvents } from '../lib/history';
 import { bySa, collection, extended, kingdoms, theo, type RecordItem } from '../atlas/chronology';
-import { AnswerLink, PassageLink, Source } from '../atlas/Links';
+import { AnswerLink, ChartLink, PassageLink, Source } from '../atlas/Links';
 import { useListReturn } from '../lib/listReturn';
 import { matchesRecord, shelves } from '../lib/witnesses';
 import { Evidence, questions } from '../atlas/Evidence';
@@ -15,6 +15,7 @@ import Chart from '../atlas/Chart';
 import Panorama from '../atlas/Panorama';
 import '../styles/history.css';
 
+const Adams = lazy(() => import('../atlas/AdamsView'));
 const Family = lazy(() => import('../atlas/FamilyView'));
 const eras: [number, string][] = [
   [-4004, 'Creation and the early world'], [-2348, 'After the Flood'], [-1921, 'Patriarchs and Egypt'],
@@ -28,6 +29,7 @@ const views = [
   ['bible', 'Bible', 'Bible events', 'Read the passages'],
   ['family', 'Families', 'Bible families', 'Generation by generation'],
   ['documents', 'Documents', 'Documents timeline', 'Manuscripts and discoveries'],
+  ['adams', 'Adams', 'Adams’ chart', 'Universal history · 1881'],
 ] as const;
 type Row = TimelineEvent | RecordItem | typeof extended[number];
 const isBible = (e: Row): e is TimelineEvent => 'v' in e;
@@ -152,10 +154,11 @@ function TimelineView() {
       <nav aria-label="Timeline views">{views.map(([key, label]) =>
         <Link key={key} aria-current={view === key ? 'page' : undefined} to={key === 'all' ? '/timeline' : `/timeline?view=${key}`}>{label}</Link>)}</nav>
     </div>
-    {family ? <Family /> : <>
+    {view === 'adams' ? <Adams /> : family ? <Family /> : <>
       {view === 'all' && timeline?.events.length && !q ? <>
         <p className="atlas-hint">Slide through history or choose a milestone. Tap a band to explore a life or kingdom. Bible dates follow Ussher.</p>
         <Chart events={timeline.events} today={today} focus={focus} />
+        <Link className="history-family-link" to="/timeline?view=adams">Explore Adams’ complete 1881 chart <ChevronRight size={16} aria-hidden /></Link>
         <Link className="history-family-link" to="/timeline?view=family&line=life">Who lived at the same time? · Adam to Joseph <ChevronRight size={16} aria-hidden /></Link>
         <Link className="history-family-link" to="/timeline?view=family&line=population">Three families after the Flood · Explore population growth <ChevronRight size={16} aria-hidden /></Link>
       </> : null}
@@ -219,6 +222,9 @@ function TimelineView() {
           {(q || topic || method || shelf) && <button className="btn small ghost" onClick={() => setParams({ view, ...(more ? {series:'extended'} : {}), ...(catalogOpen ? {catalog:'1'} : {}) }, { replace: true })}>Clear filters</button>}
           {pager}
         </div>
+        {view === 'all' && q.trim() && <Link className="history-family-link" to={'/timeline?view=adams&q=' + encodeURIComponent(q.trim())}>
+          Search Adams’ chart for “{q.trim()}” <ChevronRight size={16} aria-hidden />
+        </Link>}
         {needsBible && failed && !timeline && <p className="quiet">Connect once to load the Bible dates for offline reading.</p>}
         {needsBible && !timeline && !failed && <Lines n={4} />}
         {!rows.length && (!needsBible || timeline) && <p>No matches. Try a shorter name or clear the filters.</p>}
@@ -245,6 +251,7 @@ function TimelineView() {
                 <h3>{e.title}</h3>
                 {e.ref && <PassageLink reference={e.ref} />}
                 {item ? <>{item.detail && <p className="small">{item.detail}</p>}<div className="row wrap">
+                    {item.adams && <ChartLink stop={item.adams} />}
                     {item.answerId && <AnswerLink id={item.answerId} />}
                     <Source href={item.href}>{item.source}</Source>
                     {item.alternate && <Source href={item.alternate.href}>{item.alternate.label}</Source>}</div></> :

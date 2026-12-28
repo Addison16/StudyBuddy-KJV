@@ -117,6 +117,9 @@ importers:
       motion:
         specifier: ^14.14.0
         version: 14.14.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      openseadragon:
+        specifier: 6.1.1
+        version: 6.1.1
       pdfjs-dist:
         specifier: 6.5.438
         version: 6.5.438
@@ -2633,6 +2636,9 @@ packages:
         optional: true
       zod:
         optional: true
+
+  openseadragon@6.1.1:
+    resolution: {integrity: sha512-g4iKe2q8B642SaBT3+x4ZF3/8b1TxPPydyjmtrOLgDrlYWMKd9ZXM+1Cb/xa9DVySkvs/7l6HR1nHKfD5F3Tsw==}
 
   orderedmap@2.1.1:
     resolution: {integrity: sha512-TvAWxi0nDe1j/rtMcWcIj94+Ffe6n7zhow33h40SKxmsmozs6dz/e+EajymfoFcHd7sxNn8yHM8839uixMOV6g==}
@@ -5785,6 +5791,8 @@ snapshots:
   openai@7.68.0(zod@4.6.7):
     optionalDependencies:
       zod: 4.6.7
+
+  openseadragon@6.1.1: {}
 
   orderedmap@2.1.1: {}
 

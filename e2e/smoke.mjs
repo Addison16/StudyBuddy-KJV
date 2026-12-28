@@ -855,6 +855,37 @@ try {
     await page.locator('.answer-evidence a[href*="Matney_JBAA"]').waitFor();
   });
 
+  await step('find the Great Wall in world history and inspect the original Adams sheet', async () => {
+    await page.goto(BASE + '/timeline');
+    await page.getByLabel('Find an event, reference or document').fill('Great Wall of China');
+    const wall = page.locator('.tl-event').filter({ hasText: 'About 220 BC' });
+    await wall.getByText(/263–236 BC/).waitFor();
+    await wall.locator('a[href*="whc.unesco.org/en/list/438"]').waitFor();
+    const tile = page.waitForResponse(r => r.url().includes('/assets/adams-') && /\/1[56]\//.test(r.url()) && r.headers()['content-type'] === 'image/jpeg');
+    await wall.getByRole('link', { name: 'See the Great Wall on Adams’ chart' }).click();
+    await tile;
+    await page.locator('.adams-context h2', { hasText: 'Great Wall of China' }).waitFor();
+    await page.waitForSelector('.adams-sheet .adams-image canvas');
+    await page.waitForSelector('.adams-loading', { state: 'detached' });
+    await page.getByRole('button', { name: 'Full screen', exact: true }).click();
+    await page.locator('.adams-sheet:modal').waitFor();
+    await page.getByRole('button', { name: 'Zoom in', exact: true }).click();
+    await page.keyboard.press('Escape');
+    await page.locator('.adams-sheet:not(:modal)').waitFor();
+    const input = page.getByLabel('Search Adams’ chart');
+    await input.fill('London');
+    await page.locator('.adams-results button').filter({ hasText: 'Scan match' }).first().click();
+    await page.locator('.adams-mark').waitFor();
+    await input.fill('220 BC');
+    await input.press('Enter');
+    await page.getByRole('heading', { name: '220 BC', exact: true }).waitFor();
+    await page.getByLabel('Choose a chart stop').selectOption('end');
+    await page.locator('.adams-context h2', { hasText: 'Last entries' }).waitFor();
+    await page.getByRole('button', { name: 'Babel', exact: true }).click();
+    await page.getByRole('link', { name: 'Genesis 11:1-9' }).click();
+    await page.waitForURL('**/read/genesis/11/1?end=9');
+  });
+
   await step('open the document collections and go straight to Paul’s testimony', async () => {
     await page.goto(`${BASE}/timeline?view=documents`);
     await page.getByRole('button', { name: /Dead Sea Scrolls/ }).click();
@@ -1110,7 +1141,12 @@ try {
     await page.getByRole('button', { name: 'Zoom in', exact: true }).click();
     await page.waitForSelector('.atlas-needle:has-text("1491 BC")');
     const before = await page.locator('.atlas-paper').evaluate(el => el.clientWidth);
-    await page.locator('.atlas-detail .tl-ref').click();
+    const detail = page.locator('.atlas-detail');
+    await detail.getByRole('link', { name: 'Find 1491 BC on Adams’ chart' }).click();
+    await page.locator('.adams-context h2:text-is("1491 BC")').waitFor();
+    await page.goBack();
+    await detail.getByRole('link', { name: 'Exodus 3:2', exact: true }).click();
+    await page.waitForURL('**/read/exodus/3/2');
     await page.waitForSelector('article.scripture');
     await page.goBack();
     await page.waitForSelector('.atlas-needle:has-text("1491 BC")');

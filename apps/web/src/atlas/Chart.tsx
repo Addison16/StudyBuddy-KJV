@@ -5,11 +5,11 @@ import { fmtYear, type TimelineEvent } from '@sb/shared';
 import { useBible, verseTextOf } from '../lib/library';
 import { documents, historyEvents, patriarchs, type HistoryItem } from '../lib/history';
 import { axis, civil, extent, firstYear, kingdoms, periods } from './chronology';
-import { AnswerLink, PassageLink, Source } from './Links';
+import { AnswerLink, ChartLink, PassageLink, Source } from './Links';
 
 type Pin = {
   id: string; year: number; title: string; date: string; lane: 'Bible' | 'World' | 'Records' | 'Kingdoms' | 'Lifespan';
-  kind?: string; method?: string; alternate?: HistoryItem['alternate']; answerId?: string;
+  kind?: string; method?: string; alternate?: HistoryItem['alternate']; answerId?: string; adams?: HistoryItem['adams'];
   ref?: string; verse?: number; detail?: string; source?: string; href?: string;
 };
 const scales = [.23, .46, .92, 1.84, 3.68, 7.36];
@@ -224,6 +224,7 @@ export default function Chart({ events, today, focus }: { events: TimelineEvent[
       {pin.detail && <p className="small">{pin.detail}</p>}
       <div className="row wrap">
         {pin.ref && <PassageLink reference={pin.ref} />}
+        <ChartLink stop={pin.adams} year={pin.year} />
         {pin.answerId && <AnswerLink id={pin.answerId} />}
         {pin.lane === 'Lifespan' && <Link className="tl-ref" to={`/timeline?view=family&line=life&with=${pin.title}`}>Compare lifespans</Link>}
         {pin.alternate && <Source href={pin.alternate.href}>{pin.alternate.label}</Source>}

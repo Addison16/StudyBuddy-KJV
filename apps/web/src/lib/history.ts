@@ -1,3 +1,4 @@
+import { adamsRecord, greatWall } from './adamsRecord';
 import { qumran, testimony, witnesses, type Shelf } from './witnesses';
 
 // Ordering keys are signed civil years, not claims of precision. For a range
@@ -5,8 +6,8 @@ import { qumran, testimony, witnesses, type Shelf } from './witnesses';
 export type Method = 'Dated record' | 'Estimated' | 'Radiocarbon' | 'Printed date' | 'Historical event' | 'Conflicting dates';
 export interface HistoryItem {
   year: number; date: string; title: string; method: Method; detail: string;
-  kind?: string; shelves?: Shelf[]; alternate?: { label: string; href: string }; answerId?: string;
-  source: string; href: string; ref?: string; topic?: 'Hebrew Bible' | 'New Testament' | 'Islam' | 'Bible printing' | 'Ancient records' | 'Clay records' | 'Egyptian writing' | 'Bible manuscripts' | 'Judean Desert' | 'Early Christianity';
+  kind?: string; shelves?: Shelf[]; alternate?: { label: string; href: string }; answerId?: string; adams?: 'wall' | 'adam';
+  source: string; href: string; ref?: string; topic?: 'Hebrew Bible' | 'New Testament' | 'Islam' | 'Bible printing' | 'Ancient records' | 'Clay records' | 'Egyptian writing' | 'Bible manuscripts' | 'Judean Desert' | 'Early Christianity' | 'Historical charts';
 }
 
 export const annals = 'https://archive.org/details/AnnalsOfTheWorld';
@@ -129,6 +130,7 @@ export const documents: HistoryItem[] = [
   { year: 1782, date: 'AD 1782', shelves: ['english'], title: 'Robert Aitken’s Bible', method: 'Printed date', topic: 'Bible printing',
     detail: 'A Philadelphia printing of the English Bible during the American Revolution. The Library of Congress holds a copy of the edition.',
     source: locName, href: collection },
+  adamsRecord,
   ...witnesses,
 ];
 
@@ -141,6 +143,7 @@ export const historyEvents = [
   event(-701, '701 BC', 'Assyria campaigns against Judah', 'Hezekiah appears in both the Assyrian royal account and Kings. The prism that recounts the campaign was made years later.', prism, 'University of Chicago', '2 Kings 18:13'),
   event(-587, '587/586 BC', 'Babylon destroys the first Temple', 'This historical dating differs from Ussher’s 588 BC. Both entries refer to the same destruction.', levant, metName, '2 Kings 25:9'),
   event(-539, '539 BC', 'Cyrus enters Babylon', 'The Persian takeover ends the Neo-Babylonian kingdom. Compare the setting of Daniel 5 and the later return in Ezra.', persia, metName, 'Daniel 5:30'),
+  greatWall,
   event(-37, 'Late 1st century BC', 'Herod rules Judea', 'Rome supports Herod, whose building projects reshape Jerusalem.', levant, metName, 'Matthew 2:1'),
   event(70, 'AD 70', 'Rome destroys the second Temple', 'Titus leads the Roman forces. The Arch of Titus in Rome later commemorates the victory.', met + '/essays/jewish-art-in-late-antiquity-and-early-byzantium', metName, 'Luke 21:6'),
   event(325, 'AD 325', 'Council of Nicaea', 'The council states its teaching about the Father and the Son. The creed of 381 has a longer account of the Holy Spirit.', 'https://christianhistoryinstitute.org/magazine/article/which-creed-is-which', 'Christian History Institute', 'John 1:1'),

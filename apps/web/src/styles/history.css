@@ -212,3 +212,7 @@
   .doc-shelves button:last-child span:first-child { gap:8px; margin-bottom:0; }
 }
 @media(max-width:380px) { .doc-shelves button span:last-child { display:none; } }
+@media (max-width: 420px) {
+  .history-intro a { padding-inline:2px; font-size:12px; }
+  .history-intro nav { flex-wrap:wrap; }
+}
