@@ -107,7 +107,7 @@ export default function MapPage() {
       {places && (
         <>
           <p className="quiet">
-            {book && ch ? <>The places named in <Link state={{ lookup: true, fromStudy: true }} to={readerPath(vid(book.n, ch, 1))}>{book.name} {ch}</Link>.</> : 'The places the Bible names most often. Find any other by name.'}
+            {book && ch ? <>The places named in <Link state={{ lookup: true, fromStudy: true }} to={readerPath(vid(book.n, ch, 0))}>{book.name} {ch}</Link>.</> : 'The places the Bible names most often. Find any other by name.'}
           </p>
           <div className="map-find">
             <SearchIcon aria-hidden size={18} />

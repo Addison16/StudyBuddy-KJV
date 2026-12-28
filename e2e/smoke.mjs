@@ -29,6 +29,18 @@ const step = async (name, fn) => {
 };
 // Move inside the app the way a person does, so nothing reloads.
 const go = (path) => page.evaluate((p) => { history.pushState({}, '', p); dispatchEvent(new PopStateEvent('popstate')); }, path);
+// An offscreen verse is still "visible" to Playwright. Measure the start of the
+// verse without clicking it or letting the test scroll it into view.
+async function expectVerseInView(n) {
+  await page.waitForFunction(n => {
+    const number = document.querySelector(`#v${n} :is(.vnum, .chapter-num)`);
+    if (!number) return false;
+    const rect = number.getBoundingClientRect();
+    const top = Math.max(...['.topbar', '.reader-tools'].map(s => document.querySelector(s).getBoundingClientRect().bottom));
+    const tabs = document.querySelector('.tabbar').getBoundingClientRect();
+    return rect.top >= top && rect.bottom < (tabs.top > 0 ? tabs.top : innerHeight);
+  }, n, { timeout: 5000 });
+}
 // Read a chapter: scroll to its end and stay until the line after the chapter appears.
 async function readChapter(path) {
   await go(path);
@@ -611,6 +623,41 @@ try {
     await input.fill('John 3:17');
     await input.press('Enter');
     await page.waitForURL('**/read/john/3/17');
+    await expectVerseInView(17);
+  });
+
+  await step('a deep search result stays in view through late text reflow until the reader scrolls', async () => {
+    const phone = page.viewportSize();
+    for (const size of [phone, { width: 1366, height: 768 }]) {
+      await page.setViewportSize(size);
+      await page.goto(`${BASE}/search?q=lamp%20unto%20my%20feet`);
+      // Exercise the app's correction even on browsers with native scroll anchoring.
+      await page.addStyleTag({ content: 'html { overflow-anchor: none }' });
+      await page.locator('.verse-list a[href="/read/psalms/119/105"]').click();
+      await page.waitForSelector('#v105.flash');
+      await expectVerseInView(105);
+      const text = page.locator('article.scripture');
+      await text.evaluate(el => { el.style.fontSize = '28px'; });
+      await expectVerseInView(105);
+      await page.keyboard.press('Home');
+      await page.waitForFunction(() => scrollY < 2);
+      await text.evaluate(async el => {
+        el.style.removeProperty('font-size');
+        // Let resize observers and any queued correction run.
+        for (let frame = 0; frame < 3; frame++) await new Promise(requestAnimationFrame);
+      });
+      if (await page.evaluate(() => scrollY > 1)) throw new Error('The link pulled the reader back after manual scrolling');
+    }
+    await page.setViewportSize(phone);
+  });
+
+  await step('an explicit first verse opens separately from the chapter heading', async () => {
+    await page.goto(`${BASE}/search?q=John%203`);
+    await page.locator('.passage-preview a[href="/read/john/3"]').waitFor();
+    await page.locator('input[name=q]').fill('John 3:1');
+    await page.locator('.passage-preview a[href="/read/john/3/1"]').click();
+    await page.waitForSelector('#v1.flash');
+    await expectVerseInView(1);
   });
 
   await step('search keeps its scope and highlights a whole range', async () => {
@@ -630,6 +677,7 @@ try {
     await input.press('Enter');
     await page.waitForURL('**/read/john/3/16?end=18');
     await page.waitForFunction(() => [16, 17, 18].every(n => document.querySelector(`#v${n}.flash`)));
+    await expectVerseInView(16);
   });
 
   await step('a plan opens on day one and remembers the next reading', async () => {
@@ -699,6 +747,7 @@ try {
     await record.getByText('Spring 5 BC', { exact: true }).waitFor();
     await record.getByRole('link', { name: 'Matthew 2:9' }).click();
     await page.waitForURL('**/read/matthew/2/9');
+    await expectVerseInView(9);
     await page.click('#v9');
     await page.getByRole('button', { name: 'Reference for Matthew 2:9' }).click();
     await page.getByRole('link', { name: /Star of Bethlehem/ }).click();

@@ -135,7 +135,7 @@ function PrayerCard({ p, onEdit }: { p: Prayer & { id: string }; onEdit: () => v
   return (
     <li className={`card prayer ${p.answeredAt ? 'is-answered' : ''}`}>
       <p className="prayer-text">{p.text}</p>
-      {passage && <Link className="small" to={readerPath(passage.start)}>{formatPassage(passage)}</Link>}
+      {passage && <Link className="small" to={readerPath(passage)}>{formatPassage(passage)}</Link>}
       <p className="tiny quiet prayer-meta">
         {KINDS.find((k) => k.id === p.kind)?.label ?? ''}{p.kind ? ' · ' : ''}Added {new Date(p.createdAt).toLocaleDateString()}
         {p.prayed?.length ? ` · Prayed on ${p.prayed.length} ${p.prayed.length === 1 ? 'day' : 'days'}` : ''}
@@ -265,7 +265,7 @@ export function GroupPrayers() {
             return (
               <li key={p.id} className={`card prayer ${p.answeredAt ? 'is-answered' : ''}`}>
                 <p className="prayer-text">{p.text}</p>
-                {passage && <Link className="small" to={readerPath(passage.start)}>{formatPassage(passage)}</Link>}
+                {passage && <Link className="small" to={readerPath(passage)}>{formatPassage(passage)}</Link>}
                 <p className="tiny quiet prayer-meta">{p.mine ? 'You' : p.name} · {new Date(p.createdAt).toLocaleDateString()}{p.prayed ? ` · ${p.prayed} ${p.prayed === 1 ? 'person has' : 'people have'} prayed` : ''}</p>
                 {p.answeredAt && (
                   <div className="prayer-answer">

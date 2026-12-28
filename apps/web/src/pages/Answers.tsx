@@ -134,7 +134,7 @@ export function AnswerPage() {
           return (
             <div key={b.ref} className="mb">
               <blockquote className="pinned" style={{ marginBottom: 8 }}>
-                <Link className="ref" state={{ lookup: true }} to={p ? readerPath(p.start) : '/read'}>{b.ref}</Link>
+                <Link className="ref" state={{ lookup: true }} to={p ? readerPath(p) : '/read'}>{b.ref}</Link>
                 {text}{p && p.end - p.start > 5 && ' …'}
               </blockquote>
               <p className="small"><RefText text={b.note} /></p>

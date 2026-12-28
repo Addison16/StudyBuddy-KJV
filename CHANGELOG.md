@@ -8,6 +8,7 @@ To update a running server: make a backup (Admin, Storage and backups), then run
 
 - Open [Adams’ full 1881 chart](docs/releases/v0.5.18.md) from **Timeline → Adams**. Search the print, jump to a year, explore 116 locations and follow KJV passages. Keep the chart offline with a resumable download.
 - Find the Great Wall of China in **History**. Compare the caption on Adams’ drawing with the date UNESCO gives for joining earlier fortifications. A new **Documents** entry dates the printed chart.
+- Search results and Scripture links now bring the selected verse into view. A reference to John 3 opens the chapter heading, John 3:1 goes to verse one, and John 3:1–4 highlights the passage.
 
 ## 0.5.17
 

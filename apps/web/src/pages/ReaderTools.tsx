@@ -471,7 +471,7 @@ export function StudyPanel({ book, ch, verse, tab, onTab, onWord, onOpenNote }: 
           <div className="verse-list">
             {related?.map((r) => (
               <div key={r.ref} className="item">
-                <Link className="ref" state={{ lookup: true, fromStudy: true }} to={readerPath(r.start)}>{r.ref}</Link>
+                <Link className="ref" state={{ lookup: true, fromStudy: true }} to={readerPath(r)}>{r.ref}</Link>
                 <div className="text">{r.text}</div>
               </div>
             ))}
