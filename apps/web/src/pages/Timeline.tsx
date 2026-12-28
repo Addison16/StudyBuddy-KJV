@@ -8,6 +8,7 @@ import { useBible, verseTextOf } from '../lib/library';
 import { annals, crucifixion, documents, historyEvents } from '../lib/history';
 import { bySa, collection, extended, kingdoms, theo, type RecordItem } from '../atlas/chronology';
 import { AnswerLink, ChartLink, PassageLink, Source } from '../atlas/Links';
+import EraGuide from '../atlas/EraGuide';
 import { useListReturn } from '../lib/listReturn';
 import { matchesRecord, shelves } from '../lib/witnesses';
 import { Evidence, questions } from '../atlas/Evidence';
@@ -17,6 +18,8 @@ import '../styles/history.css';
 
 const Adams = lazy(() => import('../atlas/AdamsView'));
 const Family = lazy(() => import('../atlas/FamilyView'));
+const Churches = lazy(() => import('../atlas/ChurchView'));
+const Religions = lazy(() => import('../atlas/ReligionsView'));
 const eras: [number, string][] = [
   [-4004, 'Creation and the early world'], [-2348, 'After the Flood'], [-1921, 'Patriarchs and Egypt'],
   [-1491, 'Exodus and the judges'], [-1095, 'Kings and kingdoms'], [-700, 'Exile and return'],
@@ -28,6 +31,8 @@ const views = [
   ['all', 'History', 'Bible timeline', 'Creation to today'],
   ['bible', 'Bible', 'Bible events', 'Read the passages'],
   ['family', 'Families', 'Bible families', 'Generation by generation'],
+  ['church', 'Churches', 'Church history', 'From the apostles to today'],
+  ['religions', 'Religions', 'World religions', 'History and KJV comparisons'],
   ['documents', 'Documents', 'Documents timeline', 'Manuscripts and discoveries'],
   ['adams', 'Adams', 'Adams’ chart', 'Universal history · 1881'],
 ] as const;
@@ -85,6 +90,7 @@ function TimelineView() {
   const paged = docs || more || view === 'all';
   const needsBible = !docs && !family && !more;
   const rows = useMemo(() => {
+    if (view === 'church' || view === 'religions') return [];
     const all: Row[] = more ? [...extended] : docs ? [...(catalogOpen ? catalog : documents)]
       : [...(timeline?.events ?? []), ...(view === 'all' ? [...documents, ...historyEvents, ...kingdoms] : [])];
     const needle = q.toLowerCase().trim().replace(/['’]/g, '');
@@ -154,11 +160,15 @@ function TimelineView() {
       <nav aria-label="Timeline views">{views.map(([key, label]) =>
         <Link key={key} aria-current={view === key ? 'page' : undefined} to={key === 'all' ? '/timeline' : `/timeline?view=${key}`}>{label}</Link>)}</nav>
     </div>
-    {view === 'adams' ? <Adams /> : family ? <Family /> : <>
+    <EraGuide />
+    {view === 'adams' ? <Adams /> : family ? <Family /> : view === 'church' ? <Churches /> :
+      view === 'religions' ? <Religions /> : <>
       {view === 'all' && timeline?.events.length && !q ? <>
         <p className="atlas-hint">Slide through history or choose a milestone. Tap a band to explore a life or kingdom. Bible dates follow Ussher.</p>
         <Chart events={timeline.events} today={today} focus={focus} />
         <Link className="history-family-link" to="/timeline?view=adams">Explore Adams’ complete 1881 chart <ChevronRight size={16} aria-hidden /></Link>
+        <Link className="history-family-link" to="/timeline?view=church">How did the denominations develop? · Explore church history <ChevronRight size={16} aria-hidden /></Link>
+        <Link className="history-family-link" to="/timeline?view=religions">Islam and other religions · History and KJV comparisons <ChevronRight size={16} aria-hidden /></Link>
         <Link className="history-family-link" to="/timeline?view=family&line=life">Who lived at the same time? · Adam to Joseph <ChevronRight size={16} aria-hidden /></Link>
         <Link className="history-family-link" to="/timeline?view=family&line=population">Three families after the Flood · Explore population growth <ChevronRight size={16} aria-hidden /></Link>
       </> : null}
@@ -224,6 +234,12 @@ function TimelineView() {
         </div>
         {view === 'all' && q.trim() && <Link className="history-family-link" to={'/timeline?view=adams&q=' + encodeURIComponent(q.trim())}>
           Search Adams’ chart for “{q.trim()}” <ChevronRight size={16} aria-hidden />
+        </Link>}
+        {view === 'all' && q.trim() && <Link className="history-family-link" to={'/timeline?view=church&q=' + encodeURIComponent(q.trim())}>
+          Search church history for “{q.trim()}” <ChevronRight size={16} aria-hidden />
+        </Link>}
+        {view === 'all' && q.trim() && <Link className="history-family-link" to={'/timeline?view=religions&mode=date&q=' + encodeURIComponent(q.trim())}>
+          Search world religions for “{q.trim()}” <ChevronRight size={16} aria-hidden />
         </Link>}
         {needsBible && failed && !timeline && <p className="quiet">Connect once to load the Bible dates for offline reading.</p>}
         {needsBible && !timeline && !failed && <Lines n={4} />}
