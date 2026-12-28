@@ -4,6 +4,8 @@ Tap a verse in the reader and choose **Versions**. Select **NASB 1995**, **NASB 
 
 For example, open **2 Chronicles 22:2**, tap **Versions** and choose **LSB**. Switch the edition to **NASB 1995** or **NASB 2020** to check the same verse. Close the panel to return to your place in Study Buddy. Search, studies and AI references continue to use the KJV.
 
+Tap the **ⓘ** beside an edition to see its translators, source texts, purpose, dates and an example. When comparing passages, tap **About** below the online reader for either edition. The histories work offline. Opening one keeps your selection in place and sends no passage request. The links under **Sources** open external websites.
+
 ## What opens online
 
 All six options work without a server key. When you pick an edition, your browser opens [Bible Gateway](https://www.biblegateway.com/) in a panel. That site receives the passage reference and edition choices. Study Buddy sends no notes, login credentials or highlights and does not download the page into its Bible library. Bible Gateway controls its own content, footnotes and availability. If the panel is blank or a control does not work, choose **Open at Bible Gateway**.

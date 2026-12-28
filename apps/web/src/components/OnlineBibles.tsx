@@ -9,6 +9,7 @@ import {
   gatewayUrl, webReference, parsePersonalBible, savePersonalBible, type PersonalInfo,
 } from '../lib/modernBibles';
 import { useEditionOptions, type useReaderText } from '../lib/readerText';
+import { TranslationInfo, TranslationOptions } from './TranslationInfo';
 import '../styles/online-bibles.css';
 
 const label = (e: OnlineEdition) => e.id.startsWith('nasb') ? 'NASB ' + e.year : e.short;
@@ -49,12 +50,15 @@ export function OnlineBibles({ verse, selected, chapter, compare, onDone }: {
     {besideChoice}
     <p className="tiny quiet">Choose an edition to open Bible Gateway here. It receives the passage and editions you choose. Your notes stay in Study Buddy.</p>
     <div className="choice-list">
-      {ONLINE_EDITIONS.map(e => <button key={e.id} type="button" className="choice compact web-choice"
-        onClick={() => { if (beside === e.id) setBeside(''); setActive(e); }}>
-        <span className="grow"><strong>{label(e)}</strong>
-          <span className="tiny block">{e.name}</span></span>
-        <ChevronRight size={18} aria-hidden />
-      </button>)}
+      {ONLINE_EDITIONS.map(e => <div className="edition-option" key={e.id}>
+        <button type="button" className="choice compact web-choice"
+          onClick={() => { if (beside === e.id) setBeside(''); setActive(e); }}>
+          <span className="grow"><strong>{label(e)}</strong>
+            <span className="tiny block">{e.name}</span></span>
+          <ChevronRight size={18} aria-hidden />
+        </button>
+        <TranslationInfo id={e.id} />
+      </div>)}
     </div>
     <PersonalBible copies={personal} />
   </section>;
@@ -93,6 +97,7 @@ export function OnlineBibles({ verse, selected, chapter, compare, onDone }: {
     {/* A direct user-initiated visit to the provider's page. Never fetch, inspect, or store its contents. */}
     <iframe key={url} tabIndex={0} title={'Bible Gateway · ' + active.name + ' · ' + reference} src={url}
       sandbox="allow-scripts allow-forms allow-popups" referrerPolicy="no-referrer" />
+    <TranslationOptions first={active.id} second={beside || undefined} />
     {native && current === verse && <button className="btn small" onClick={() => {
       setPrefs({ edition: 'kjv', compare: active.id, preferredCompare: active.id });
       onDone();

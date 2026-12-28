@@ -184,6 +184,19 @@ try {
     if (!t?.includes('all things work together for good')) throw new Error(`Romans 8:28 reads "${t}"`);
   });
 
+  await step('even the online editions have offline translation histories', async () => {
+    await page.click('.edition-btn');
+    const picker = page.locator('.bible-picker');
+    await picker.getByRole('button', { name: 'Online', exact: true }).click();
+    await picker.getByRole('button', { name: 'About Legacy Standard Bible' }).click();
+    const history = page.getByRole('dialog', { name: /Translation history/ });
+    await history.getByText(/Yahweh/).waitFor();
+    await page.keyboard.press('Escape');
+    await history.waitFor({ state: 'detached' });
+    await page.keyboard.press('Escape');
+    await picker.waitFor({ state: 'detached' });
+  });
+
   await step('ancient texts and English study translations open offline', async () => {
     await go('/texts/14022002');
     await page.waitForSelector('.ot-source [lang="syr"]');

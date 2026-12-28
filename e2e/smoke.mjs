@@ -433,6 +433,44 @@ try {
     await page.waitForSelector('article.scripture.ed-kjv #v16');
   });
 
+  await step('preview Bible histories without changing editions or requesting an online passage', async () => {
+    await go('/read/john/3');
+    await page.waitForSelector('article.scripture.ed-kjv #v16');
+    await closeCards();
+    await page.click('.edition-btn');
+    const picker = page.locator('.bible-picker');
+    const history = page.getByRole('dialog', { name: /Translation history/ });
+    const external = [];
+    const watch = req => { if (req.url().includes('/bible/online/') || req.url().includes('biblegateway.com/passage/')) external.push(req.url()); };
+    page.on('request', watch);
+    const cambridge = picker.getByRole('button', { name: /About KJV – Cambridge/ });
+    await cambridge.click();
+    await history.getByText(/Cambridge printing/).waitFor();
+    await page.keyboard.press('Escape');
+    await history.waitFor({ state: 'detached' });
+    if (!await cambridge.evaluate(b => b === document.activeElement)) throw new Error('The info button lost focus.');
+    if (!await picker.locator('[role=radio][aria-checked=true]:has-text("King James Version")').count())
+      throw new Error('History changed the selected Bible.');
+    await picker.getByRole('button', { name: 'Online', exact: true }).click();
+    await picker.getByRole('button', { name: 'About Legacy Standard Bible' }).click();
+    await history.getByText(/Yahweh/).waitFor();
+    if (!await history.locator('a[href^="https://lsbible.org/"]').count()) throw new Error('LSB source missing.');
+    await history.getByRole('button', { name: 'Close' }).click();
+    await history.waitFor({ state: 'detached' });
+    await picker.getByRole('button', { name: 'About New American Standard Bible 1995' }).click();
+    await history.getByText(/26th edition/).waitFor();
+    await page.keyboard.press('Escape');
+    await history.waitFor({ state: 'detached' });
+    await picker.getByRole('button', { name: 'About New American Standard Bible 2020' }).click();
+    await history.getByText(/James 1:2/).waitFor();
+    await page.keyboard.press('Escape');
+    await history.waitFor({ state: 'detached' });
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('.sheet', { state: 'detached' });
+    page.off('request', watch);
+    if (external.length || !page.url().endsWith('/read/john/3')) throw new Error('History started a request or moved the reader.');
+  });
+
   await step('compare a selected verse online and keep the original reading place', async () => {
     await closeCards();
     await go('/read/2-chronicles/22/2');
@@ -456,6 +494,15 @@ try {
     await page.waitForSelector('.web-reader iframe[src$="KJV%3BNASB"]');
     await page.getByLabel('Online edition', { exact: true }).selectOption('lsb');
     await page.waitForSelector('.web-reader iframe[src$="KJV%3BLSB"]');
+    await page.frameLocator('.web-reader iframe').getByText('External reading page').waitFor();
+    const count = requests.length;
+    for (const name of [/About LSB/, /About KJV/]) {
+      await picker.getByRole('button', { name }).click();
+      await page.locator('.translation-history').waitFor();
+      await page.keyboard.press('Escape');
+      await page.locator('.translation-history').waitFor({ state: 'detached' });
+    }
+    if (requests.length !== count) throw new Error('Opening a history reloaded the comparison.');
     await page.getByRole('button', { name: 'Whole chapter' }).click();
     await page.waitForSelector('.web-reader iframe[src*="search=2+Chronicles+22&"]');
     await page.locator('.sheet-head button[aria-label="Close"]').click();
