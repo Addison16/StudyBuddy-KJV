@@ -11,6 +11,7 @@ import { createProvider, aiStatusFor } from '../ai/providers';
 import { HttpError, audit, bad, getSettings, now, parse, publicOrigin, saveSettings, sha256, userCount } from '../util';
 import { checkStopToken, mailOn, reminderPrefs, sendMail, setReminderPrefs } from '../mail';
 import { leaveOnDelete } from './group';
+import { enabledEditions } from '../onlineBibles';
 
 export const username = z.string().trim().min(3).max(32).regex(/^[A-Za-z0-9._-]+$/, 'use letters, numbers, dots, dashes or underscores');
 export const displayName = z.string().trim().min(1).max(60);
@@ -104,7 +105,7 @@ export async function accountRoutes(app: FastifyInstance) {
 
   app.get('/api/v1/auth/me', async (req) => {
     const u = requireUser(req);
-    return { user: publicUser(u), server: publicSettings(), ai: aiStatusFor(u) };
+    return { user: publicUser(u), server: { ...publicSettings(), onlineEditions: enabledEditions() }, ai: aiStatusFor(u) };
   });
 
   app.get('/api/v1/auth/invite/:code', async (req) => {

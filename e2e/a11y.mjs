@@ -24,6 +24,11 @@ const PAGES = [
   { name: 'home', path: '/' },
   { name: 'reader', path: '/read/john/3' },
   { name: 'verse-tools', path: '/read/john/3', open: async (p) => { await p.click('#v16'); await p.waitForSelector('.tools'); } },
+  { name: 'online-bibles', path: '/read/john/3', open: async (p) => {
+    await p.getByRole('button', { name: 'Compare online Bibles' }).click();
+    await p.locator('.web-choice').first().waitFor();
+    await p.locator('.personal-bible summary').click();
+  } },
   { name: 'compare', path: '/read/john/3', open: async (p) => {
     await p.click('.edition-btn');
     await p.getByRole('button', { name: 'Compare', exact: true }).click();

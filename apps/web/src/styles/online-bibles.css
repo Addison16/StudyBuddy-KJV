@@ -1,0 +1,26 @@
+.bible-picker .web-choice strong { color: var(--accent); font-size: 15px; }
+.bible-picker .web-choice svg { flex: none; color: var(--quiet); }
+.bible-picker .web-choice .block { font-size: 13px; margin-top: 2px; padding: 0; line-height: 1.35; }
+.bible-picker .online-scope button[aria-pressed=true] { background: var(--tint); color: var(--accent); border-color: var(--accent); }
+.bible-picker .online-scope button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.bible-picker .select, .personal-bible input { min-width: 0; max-width: 100%; }
+.personal-bible summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+.sheet:has(.web-reader) { height: 96dvh; max-height: 96dvh; }
+.sheet:has(.web-reader) .sheet-body { padding: 0 12px 10px; }
+.bible-picker:has(.web-reader) { height: 100%; gap: 4px; }
+.bible-picker:has(.web-reader) .pick-modes { display: none; }
+.bible-picker .web-reader { flex: 1; min-height: 390px; outline: none; }
+.web-reader .web-pair { gap: 4px; }
+.web-reader .web-pair > select, .web-reader .web-pair > label { flex: 1; min-width: 0; }
+.web-reader .web-pair select { padding-inline: 6px; }
+.web-reader iframe { width: 100%; flex: 1; min-height: 230px; border: 1px solid var(--line); border-radius: 10px; background: white; }
+.web-reader .btn { padding: 0 7px; }
+.web-reader .select { text-overflow: ellipsis; }
+.online-credit { margin-block: 8px; font: 400 13px/1.45 var(--sans); overflow-wrap: anywhere; }
+.online-credit strong { font-size: 14px; }
+@media (min-width: 640px) {
+  .sheet:has(.web-reader) { width: min(850px, 94vw); height: 100dvh; max-height: 100dvh; }
+}
+@media (max-width: 400px) {
+  .bible-picker .pick-modes button { padding: 0 2px; font-size: 13px; }
+}

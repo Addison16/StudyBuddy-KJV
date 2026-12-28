@@ -7,6 +7,7 @@ import { clearUploads, restoreUploads } from './uploads';
 
 export interface User { id: string; username: string; displayName: string; email: string | null; role: 'admin' | 'member'; trusted: boolean; avatarFileId: string | null; mustChangePassword?: boolean }
 export interface ServerInfo {
+  onlineEditions?: string[];
   serverName: string; welcome: string; joinMode: 'invite' | 'open' | 'approval'; version: string;
   /** Levels and achievements for everyone on the server. Missing on older servers, which means on. */
   levels?: boolean;

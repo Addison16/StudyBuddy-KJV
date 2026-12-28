@@ -5,9 +5,19 @@ import { requireUser } from '../auth';
 import { sendCompressed } from '../compressed';
 import { dict } from '../dict';
 import { library } from '../library';
+import { readOnlineChapter } from '../onlineBibles';
 import { bad, notFound } from '../util';
 
 export async function bibleRoutes(app: FastifyInstance) {
+  app.get('/api/v1/bible/online/:edition/:book/:chapter', {
+    config: { rateLimit: { max: 45, timeWindow: '1 minute' } },
+  }, async (req, reply) => {
+    requireUser(req);
+    const { edition, book, chapter } = req.params as { edition: string; book: string; chapter: string };
+    reply.header('cache-control', 'private, no-store');
+    return readOnlineChapter(edition, book, Number(chapter));
+  });
+
   app.get('/api/v1/bible/passage', async (req) => {
     requireUser(req);
     const { ref } = req.query as { ref?: string };

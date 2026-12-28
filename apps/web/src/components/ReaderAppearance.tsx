@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeftRight, Check, ChevronDown, ChevronLeft, ChevronRight, Columns2, Rows2, BookOpen, SquareSplitHorizontal, Languages } from 'lucide-react';
-import { EDITIONS, editionById, type Book, type Edition, type InterlinearPack } from '@sb/shared';
+import { ArrowLeftRight, Check, ChevronDown, ChevronLeft, ChevronRight, Columns2, Rows2, BookOpen, SquareSplitHorizontal, Languages, Globe } from 'lucide-react';
+import { editionById, type Book, type Edition, type InterlinearPack } from '@sb/shared';
+import { useEditionOptions } from '../lib/readerText';
 import { loadPack, plainError } from '../lib/library';
 import { setPrefs, usePrefs, type Prefs } from '../lib/prefs';
 import { Seg } from './ui';
@@ -49,6 +50,7 @@ export function CompareLayout() {
 
 export function ReaderAppearance() {
   const p = usePrefs();
+  const { editions } = useEditionOptions();
   return <div className="appearance stack">
     <section className="stack tight">
       <h2>Reader design</h2>
@@ -85,7 +87,7 @@ export function ReaderAppearance() {
           ...(p.compare ? { compare: e.target.value === p.edition ? '' : e.target.value } : {}),
         })}>
           <option value="interlinear">Hebrew / Greek interlinear</option>
-          {EDITIONS.filter(e => e.id !== p.edition).map(e => <option key={e.id} value={e.id}>{e.name}</option>)}
+          {editions.filter(e => e.id !== p.edition).map(e => <option key={e.id} value={e.id}>{e.name}</option>)}
           {p.preferredCompare === p.edition && <option value={p.edition} disabled>Choose another Bible</option>}
         </select>
       </label>
@@ -140,13 +142,15 @@ export function useInterlinear(testament?: Book['t']) {
   return { ...(result?.testament === testament ? result : {}), retry: () => setAttempt(i => i + 1) };
 }
 
-export function ParallelBar({ first, book }: { first: Edition; book: Book }) {
+export function ParallelBar({ first, book, onOnline }: { first: Edition; book: Book; onOnline: () => void }) {
   const p = usePrefs();
+  const { editions } = useEditionOptions();
   const parallel = !!p.compare && p.compare !== first.id;
   const original = p.compare === 'interlinear';
   const short = book.t === 'OT' ? 'Hebrew' : 'Greek';
   const alt = first.id === 'kjv' ? 'ylt' : 'kjv';
-  const preferred = p.preferredCompare === first.id ? alt : p.preferredCompare;
+  const preferred = p.preferredCompare !== first.id &&
+    (p.preferredCompare === 'interlinear' || editions.some(e => e.id === p.preferredCompare)) ? p.preferredCompare : alt;
   const choices = (b: boolean) => {
     const id = b ? p.compare : first.id;
     return <label className="parallel-choice">
@@ -156,7 +160,7 @@ export function ParallelBar({ first, book }: { first: Edition; book: Book }) {
         setPrefs(b ? { compare: value, preferredCompare: value } : { edition: value });
       }}>
         {b && <option value="interlinear">{short} interlinear</option>}
-        {EDITIONS.filter(e => e.id !== (b ? first.id : p.compare)).map(e => <option key={e.id} value={e.id}>{e.name}</option>)}
+        {editions.filter(e => e.id !== (b ? first.id : p.compare)).map(e => <option key={e.id} value={e.id}>{e.name}</option>)}
       </select>
     </label>;
   };
@@ -178,7 +182,8 @@ export function ParallelBar({ first, book }: { first: Edition; book: Book }) {
         <button className="icon-btn" aria-label="Stack verses" aria-pressed={p.compareLayout === 'stacked'} onClick={() => setPrefs({ compareLayout: 'stacked' })}><Rows2 /></button>
       </div>
     </>}
-    {!original && <button type="button" className="original-link" onClick={() => setPrefs({ compare: 'interlinear', preferredCompare: 'interlinear' })}>
+    <button type="button" className="parallel-link web-link" aria-label="Compare online Bibles" onClick={onOnline}><Globe aria-hidden />Online</button>
+    {!original && <button type="button" className="parallel-link original-link" onClick={() => setPrefs({ compare: 'interlinear', preferredCompare: 'interlinear' })}>
       <Languages aria-hidden />{short}<span> interlinear</span>
     </button>}
   </div>;

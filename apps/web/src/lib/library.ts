@@ -311,7 +311,7 @@ export function useEditionText(edition: Edition): { pack: BiblePack | null; erro
   const { bible, error } = useBible();
   const [other, setOther] = useState<{ id: string; pack?: BiblePack; error?: string }>({ id: '' });
   useEffect(() => {
-    if (edition.pack === 'kjv') return;
+    if (edition.gateway || edition.pack === 'kjv') return;
     let live = true;
     setOther((o) => (o.id === edition.pack ? o : { id: edition.pack }));
     loadPack<BiblePack>(edition.pack).then(

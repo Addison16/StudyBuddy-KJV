@@ -2,14 +2,16 @@
 // Everything else in the app (notes, highlights, studies, search, quotes and AI help) keeps using the
 // default text, so a verse id means the same verse whichever Bible is on screen.
 
-export type EditionId = 'kjv' | 'kjv-cambridge' | 'av1611' | 'geneva' | 'webster' | 'ylt' | 'darby' | 'dra' | 'asv' | 'web' | 'bsb';
+export type OnlineId = 'nasb1995' | 'nasb2020' | 'lsb' | 'nkjv' | 'nrsvue' | 'net';
+export type EditionId = 'kjv' | 'kjv-cambridge' | 'av1611' | 'geneva' | 'webster' | 'ylt' | 'darby' | 'dra' | 'asv' | 'web' | 'bsb' | OnlineId;
 
-export type EditionGroup = 'King James' | 'Older English Bibles' | 'Modern English';
+export type EditionGroup = 'King James' | 'Older English Bibles' | 'Modern English' | 'Online and personal copies';
 
 export interface Edition {
   id: EditionId;
-  /** The pack that holds its text. */
+  /** The pack that holds its text. Online editions never go through the shared pack loader. */
   pack: string;
+  gateway?: string;
   name: string;
   /** A few letters for the reader bar. */
   short: string;
@@ -106,10 +108,28 @@ export const EDITIONS: Edition[] = [
   },
 ];
 
-export const EDITION_GROUPS: EditionGroup[] = ['King James', 'Older English Bibles', 'Modern English'];
+function online(id: OnlineId, gateway: string, short: string, name: string, year: string, description: string) {
+  return {
+    id, gateway, short, name, year, description, pack: '', group: 'Online and personal copies',
+    kjvText: false, strongs: false, italics: false, redLetters: false, marginMarks: false, apocrypha: false, lang: 'en',
+  } as const satisfies Edition;
+}
+
+// These are catalogue entries only. Never build or distribute a Bible pack for one of these IDs.
+export const ONLINE_EDITIONS = [
+  online('nasb1995', 'NASB1995', 'NASB 95', 'New American Standard Bible 1995', '1995', 'The earlier NASB update, with traditional phrasing and close attention to word order.'),
+  online('nasb2020', 'NASB', 'NASB 20', 'New American Standard Bible 2020', '2020', 'The later NASB revision, with updated vocabulary and sentence structure.'),
+  online('lsb', 'LSB', 'LSB', 'Legacy Standard Bible', '2021', 'A revision of the NASB 1995 that uses Yahweh for the divine name.'),
+  online('nkjv', 'NKJV', 'NKJV', 'New King James Version', '1982', 'Modern English in the King James tradition, with variant readings in the notes.'),
+  online('nrsvue', 'NRSVUE', 'NRSVue', 'New Revised Standard Version Updated Edition', '2021', 'A revision of the NRSV that draws on recent manuscript and language research.'),
+  online('net', 'NET', 'NET', 'New English Translation', '2019', 'Open the web edition to read the translators’ explanations of manuscript differences.'),
+];
+export type OnlineEdition = typeof ONLINE_EDITIONS[number];
+export const onlineEdition = (id: string) => ONLINE_EDITIONS.find(e => e.id === id);
+export const EDITION_GROUPS: EditionGroup[] = ['King James', 'Older English Bibles', 'Modern English', 'Online and personal copies'];
 
 export const DEFAULT_EDITION: EditionId = 'kjv';
-export const editionById = (id: string | undefined): Edition => EDITIONS.find((e) => e.id === id) ?? EDITIONS[0];
+export const editionById = (id: string | undefined): Edition => EDITIONS.find((e) => e.id === id) ?? onlineEdition(id ?? '') ?? EDITIONS[0];
 
 // These deliberately have no Bible book number or testament. They cannot produce Bible verse IDs.
 export interface StudyWriting {

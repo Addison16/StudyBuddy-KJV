@@ -24,7 +24,8 @@ const CSP = [
   "default-src 'self'",
   "script-src 'self'",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
+  "img-src 'self' data: blob: https://fums.api.bible/f3",
+  "frame-src 'self' https://www.biblegateway.com/passage/",
   "font-src 'self' data:",
   // Human-voice recordings stream from archive.org, where LibriVox keeps them.
   "connect-src 'self' https://archive.org https://*.archive.org",

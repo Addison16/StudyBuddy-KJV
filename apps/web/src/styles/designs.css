@@ -152,17 +152,17 @@
 @media (max-width: 365px) { .appearance .seg button { padding: 0 7px; font-size: 13px; } }
 
 /* Both columns share the same verse row, including when one edition omits a verse. */
-.parallel-bar, .parallel-pair, .parallel-choice, .parallel-views, .read-switch, .read-switch button, .original-link { display: flex; align-items: center; }
+.parallel-bar, .parallel-pair, .parallel-choice, .parallel-views, .read-switch, .read-switch button, .parallel-link { display: flex; align-items: center; }
 .parallel-bar { flex-wrap: wrap; gap: 8px 14px; margin: 6px 0 18px; }
 .read-switch { background: var(--tint); border-radius: 12px; padding: 3px; }
-.read-switch button, .original-link {
+.read-switch button, .parallel-link {
   font: 600 14px/1.2 var(--sans); border: 0; border-radius: 10px; cursor: pointer;
   min-height: 38px; padding: 0 12px; gap: 7px; background: transparent; color: var(--quiet);
 }
 .read-switch button[aria-pressed=true] { color: var(--accent-ink); background: var(--accent); }
-.read-switch svg, .original-link svg { width: 17px; height: 17px; }
-.original-link { color: var(--accent); margin-left: auto; gap: 4px; padding: 0 5px; }
-.original-link:hover { background: var(--tint); }
+.read-switch svg, .parallel-link svg { width: 17px; height: 17px; }
+.parallel-link { color: var(--accent); margin-left: auto; gap: 4px; padding: 0 5px; }
+.parallel-link:hover { background: var(--tint); }
 .parallel-pair { gap: 4px; }
 .parallel-choice { position: relative; cursor: pointer; padding: 0 10px; font-weight: 600; font-size: 14px; gap: 6px; min-height: 40px; border-radius: 12px; border: 1px solid var(--line); background: var(--raised); }
 .parallel-choice select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
@@ -209,7 +209,8 @@
   .parallel-views { order: 3; }
   .parallel-bar:has(.parallel-pair)::after { content: ''; width: 100%; height: 0; order: 1; margin-bottom: -8px; }
   .parallel-bar .original-link span { display: none; }
-  .read-switch button, .original-link { padding: 0 9px; font-size: 13px; min-height: 36px; }
+  .read-switch button, .parallel-link { padding: 0 9px; font-size: 13px; min-height: 36px; }
+  .parallel-bar .parallel-link { padding: 0 4px; margin-left: 0; }
   .parallel-pair .parallel-choice { padding: 0 8px; min-height: 36px; font-size: 13px; }
   .reader .compare-head { gap: 8px; margin-bottom: 8px; padding-bottom: 9px; }
   .reader .compare-head .guide-help { display: none; }
@@ -262,4 +263,8 @@
   .no-print { display: none !important; }
   .compare-row { break-inside: avoid; }
   [data-design=daybreak] .chapter-banner ~ .reader { margin-top: 0; }
+}
+@media (max-width: 380px) {
+  .parallel-bar .read-switch button { padding-inline: 6px; }
+  .parallel-bar .read-switch svg { display: none; }
 }

@@ -10,7 +10,9 @@ import {
   type InterlinearPack, type DiffPart, type PartMark, type Segment, type Book, type Chapter, type Edition, type Token,
 } from '@sb/shared';
 import { fmtBytes } from '../lib/api';
-import { useBible, useEditionText, usePackState } from '../lib/library';
+import { useBible, usePackState } from '../lib/library';
+import { useReaderText } from '../lib/readerText';
+import { EditionStatus } from '../components/OnlineBibles';
 import { usePrefs, setPrefs } from '../lib/prefs';
 import { putRecord, useCollection } from '../lib/sync';
 import { usePlan } from '../lib/plan';
@@ -87,11 +89,9 @@ function BibleReader() {
   const { me } = useSession();
   const { bible, error } = useBible();
   const edition = editionById(prefs.edition);
-  const shown = useEditionText(edition);
   // A second Bible to compare with, verse by verse: any one other than the first.
   const interlinear = prefs.compare === 'interlinear';
   const compareEd = !interlinear && prefs.compare && prefs.compare !== edition.id ? editionById(prefs.compare) : null;
-  const second = useEditionText(compareEd ?? edition);
   const packs = usePackState();
   const wide = useMedia('(min-width: 1024px)');
   const last = useCollection<{ book: string; ch: number; verse?: number }>('reading');
@@ -116,6 +116,8 @@ function BibleReader() {
   }, [params.book, book, last, navigate]);
   const ch = Math.max(1, Math.min(book?.chapters ?? 1, Number(params.chapter) || 1));
   const focusVerse = Number(params.verse) || (rangeEnd ? 1 : 0);
+  const shown = useReaderText(edition, book, ch);
+  const second = useReaderText(compareEd ?? editionById('kjv'), book, ch);
   // The chapter as the chosen Bible prints it. Verse numbers, and so highlights and notes, are the same in every edition.
   const chapter: Chapter | undefined = shown.pack && book ? shown.pack.text[book.id]?.[ch - 1] : undefined;
   const chapterB: Chapter | undefined = compareEd && second.pack && book ? second.pack.text[book.id]?.[ch - 1] : undefined;
@@ -138,7 +140,7 @@ function BibleReader() {
   const [notePop, setNotePop] = useState<number | null>(null);
   const barRef = useRef<HTMLDivElement>(null);
   const [picker, setPicker] = useState(false);
-  const [biblePicker, setBiblePicker] = useState(false);
+  const [biblePicker, setBiblePicker] = useState<false | 'read' | 'online'>(false);
   const [wordsMode, setWordsMode] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const [fnote, setFnote] = useState<string | null>(null);
@@ -161,7 +163,8 @@ function BibleReader() {
     return m;
   }, [inChapter]);
   // Words picked with a long press or a drag, ready for a highlighter.
-  const { ranges: textSel, clear: clearTextSel } = useTextSelection(chapter, base);
+  // Word highlights store the selected text in sync. Keep private and streamed words off the server.
+  const { ranges: textSel, clear: clearTextSel } = useTextSelection(edition.gateway ? undefined : chapter, base);
   // Picking words closes the verse tools, so the highlighters for those words show.
   useEffect(() => {
     const id = textSel?.[0]?.v;
@@ -381,6 +384,8 @@ function BibleReader() {
     if (sel.length) void loadEditor().catch(() => undefined);
   }, [sel.length]);
   const selIds = sel.map((n) => base + n).sort((a, b) => a - b);
+  const onlineSelection = !sel.length && target === focusVerse && focusVerse > 0 && rangeEnd > focusVerse && rangeEnd <= (chapter?.v.length ?? 0)
+    ? Array.from({ length: rangeEnd - focusVerse + 1 }, (_, i) => base + focusVerse + i) : selIds;
   const panelVerse = target ? base + target : panelAt?.verse ?? base + 1;
   const { setPassage } = usePlan();
   const selectedPassage = base && (target || panelAt?.verse)
@@ -395,7 +400,7 @@ function BibleReader() {
   const showPanel = sideOk && prefs.panel;
   const popNotes = notePop ? (notes ?? []).filter((n) => noteOverlaps(n, base + notePop)).sort((a, b) => a.createdAt - b.createdAt) : [];
   // Anything open over the reader keeps its tools where they are.
-  const covered = tools || appearance || !!sel.length || !!(noteFor && !showPanel) || !!panel || !!word || !!fnote || !!picture || picker || biblePicker || popNotes.length > 0;
+  const covered = tools || appearance || !!sel.length || !!(noteFor && !showPanel) || !!panel || !!word || !!fnote || !!picture || picker || !!biblePicker || popNotes.length > 0;
   const [barHidden, showBar] = useAutoHide(barRef, prefs.readerBar !== 'pinned' && !!chapter, covered);
 
   /** The first verse that shows below the reader's tools: what a tool opens for when no verse is picked. */
@@ -443,6 +448,15 @@ function BibleReader() {
         )}
       </div>
     );
+  }
+  if (book && !chapter && shown.remote) {
+    return <div className="page">
+      <h2>{book.name} {ch}</h2>
+      <EditionStatus text={shown} verse={panelVerse} cancel={() => {
+        setBiblePicker(false);
+        setPrefs({ edition: compareEd && !compareEd.gateway ? compareEd.id : 'kjv', compare: '' });
+      }} />
+    </div>;
   }
   if (book && !chapter && (shown.error || (shown.pack && !shown.pack.text[book.id]))) {
     return (
@@ -504,7 +518,7 @@ function BibleReader() {
           <button className="chapter-btn" onClick={() => setPicker(true)} aria-label={`${book.name} ${ch}. Choose a book and chapter`}>
             <span>{compact && (book.name.length > 9 || !!paired) ? book.short : book.id === 'PSA' ? 'Psalm' : book.name}</span> {ch} <ChevronDown aria-hidden />
           </button>
-          <button className="edition-btn" onClick={() => setBiblePicker(true)} aria-label={`${edition.short}${paired ? ` + ${paired.short}` : ''}: reading the ${edition.name}${paired ? `, compared with the ${paired.name}` : ''}. Choose a Bible and notes`}>
+          <button className="edition-btn" onClick={() => setBiblePicker('read')} aria-label={`${edition.short}${paired ? ` + ${paired.short}` : ''}: reading the ${edition.name}${paired ? `, compared with the ${paired.name}` : ''}. Choose a Bible and notes`}>
             {edition.short}{paired ? ` + ${paired.short}` : ''} <ChevronDown aria-hidden />
           </button>
           <span className="spacer" style={{ flex: 1 }} />
@@ -574,12 +588,14 @@ function BibleReader() {
             </motion.button>
           )}
         </AnimatePresence>
-        <ParallelBar first={edition} book={book} />
+        <ParallelBar first={edition} book={book} onOnline={() => setBiblePicker('online')} />
+        <EditionStatus text={shown} verse={panelVerse} cancel={() => setPrefs({ edition: 'kjv', compare: '' })} />
+        <EditionStatus text={second} verse={panelVerse} cancel={() => setPrefs({ compare: '' })} />
         {chapter.s && <p className="chapter-contents">{chapter.s}</p>}
         {chapter.n && <p className="numbering-note">{chapter.n}</p>}
         {<OnTimeline book={book.n} ch={ch} />}
-        <Hint id="reader-tap">Tap a verse to highlight it, bookmark it or write a note. Tap more verses to mark several at once. To mark just a few words, press and hold (or drag across them) and pick a color.</Hint>
-        {paired ? (
+        <Hint id="reader-tap">Tap a verse to highlight it, bookmark it or write a note. Tap more verses to mark several at once.{!edition.gateway && ' To mark just a few words, press and hold (or drag across them) and pick a color.'}</Hint>
+        {paired && (!second.remote || chapterB) ? (
           <CompareText
             flashStart={flashStart} flashEnd={flashEnd}
             a={chapter}
@@ -661,7 +677,7 @@ function BibleReader() {
             onClose={() => setListening(false)}
           />
         )}
-        {textSel && (
+        {textSel && !edition.gateway && (
           <SelectionBar key="selbar" ranges={textSel} parts={partMap} chapter={chapter} base={base} onDone={clearTextSel} />
         )}
         {sel.length > 0 && (
@@ -673,7 +689,8 @@ function BibleReader() {
             parts={partMap}
             bookmarked={selIds.every((v) => bmSet.has(v))}
             aiEnabled={!!me && me.ai.mode !== 'off'}
-            edition={edition.id !== 'kjv' && shown.pack ? { pack: shown.pack, short: edition.short, strongs: edition.strongs } : undefined}
+            onOnline={() => setBiblePicker('online')}
+            edition={edition.id !== 'kjv' && shown.pack ? { pack: shown.pack, short: edition.short, strongs: edition.strongs, credit: shown.online?.credit } : undefined}
             onClose={clearSelection}
             onReference={() => void openTool('reference')}
             onNote={() => {
@@ -687,7 +704,7 @@ function BibleReader() {
               void openTool('related');
             }}
             onWords={() => void openTool('words')}
-            onPicture={(p) => {
+            onPicture={edition.gateway ? undefined : (p) => {
               setPicture(p);
               clearSelection();
             }}
@@ -699,7 +716,7 @@ function BibleReader() {
         <div className="add-menu">
           {DOCK.map(({id, label, Icon}) => <button key={id} onClick={() => void openTool(id)}><Icon aria-hidden /> {label}</button>)}
           {edition.strongs && prefs.tools === 'full' && <button aria-pressed={wordsMode} onClick={() => { setWordsMode(!wordsMode); setTools(false); }}>{wordsMode ? 'Stop word lookup' : 'Tap words for meanings'}</button>}
-          <button onClick={() => { setTools(false); setBiblePicker(true); }}>Choose or compare Bibles</button>
+          <button onClick={() => { setTools(false); setBiblePicker('read'); }}>Choose or compare Bibles</button>
         </div>
       </Sheet>
       <Sheet open={appearance} title="Reading appearance" onClose={() => setAppearance(false)}>
@@ -755,8 +772,8 @@ function BibleReader() {
       <Sheet open={picker} onClose={() => setPicker(false)} title="Go to" wide>
         <ChapterPicker current={book} ch={ch} edition={edition} onPick={target => { setPicker(false); navigate(readerPath(target)); }} />
       </Sheet>
-      <Sheet open={biblePicker} onClose={() => setBiblePicker(false)} title="Bible and notes">
-        <BiblePicker verse={panelVerse} onDone={() => setBiblePicker(false)} />
+      <Sheet open={!!biblePicker} onClose={() => setBiblePicker(false)} title="Bible and notes">
+        <BiblePicker verse={panelVerse} selected={onlineSelection} chapter={!sel.length && !target && !panelAt} online={biblePicker === 'online'} onDone={() => setBiblePicker(false)} />
       </Sheet>
     </div>
   );
@@ -808,7 +825,7 @@ function CompareText(p: {
       return { n: i + 1, ta, tb, xa: p.a.v[i]?.x, xb: p.b?.v[i]?.x, d: p.b && ta.trim() && tb ? diffWords(ta, tb) : null };
     });
   }, [p.a, p.b]);
-  const differ = rows.filter((r) => r.d && !r.d.same).length;
+  const differ = rows.filter(r => r.d ? !r.d.same : !!r.ta.trim() !== !!r.tb.trim()).length;
   const plain = (t: Token[] | undefined) => (t ? t.map(tokenText).join('').replace(/\s+/g, ' ').trim() : '');
   const extras = (key: 'd' | 'post') => {
     const ta = plain(p.a[key]);
