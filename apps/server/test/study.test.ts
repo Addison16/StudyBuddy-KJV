@@ -67,14 +67,37 @@ it('checks adjacent quotations in both orders with exact words, including curly 
   expect(render('John 11:35 (KJV) — "Jesus wept."').matched).toBe(1);
   expect(render("John 11:35 says 'Jesus wept.'").matched).toBe(1);
   expect(render('“Money is the root of all evil” (1 Timothy 6:10)').text).not.toContain('Money is');
-  expect(render('John 11:35\n> He cried').text).toContain('withheld');
-  expect(render('> He cried. (John 11:35)').text).toContain('withheld] (John 11:35)');
+  expect(render('John 11:35\n> He cried')).toMatchObject({
+    text: 'John 11:35\n> “Jesus wept.”', matched: 0, inserted: 1, corrected: ['John 11:35'], warnings: [],
+  });
+  expect(render('> He cried. (John 11:35)').text).toBe('> “Jesus wept.” (John 11:35)');
   expect(render('> Jesus wept. — John 11:35').matched).toBe(1);
   expect(render('> John 11:35 — Jesus wept.').matched).toBe(1);
   expect(render('> [[KJV:John 11:35]]').inserted).toBe(1);
   expect(render('“A long quotation without a citation”').warnings).toHaveLength(1);
   expect(matchesKjv('he', 'the')).toBe(false);
   expect(matchesKjv('Jesus … wept', 'Jesus wept.')).toBe(false);
+});
+
+it('uses the reader text for numbered verses, formatted requests and corrections in Ask', async () => {
+  const verse = library.verse(46007004)!;
+  expect(verse).toContain('The wife hath not power of her own body');
+  const { context, report } = await retrieve('Explain 1Cor 7:4', {}, defaultStudy, ctx);
+  expect(context).toContain(verse);
+  const generate = vi.fn().mockResolvedValue({
+    text: '1Cor 7:4\n> “[[KJV:1 Corinthians 7:4]]”\n\n“Incorrect wording” (1Cor 7:4)\n\nPaul is writing about married life.',
+    stop: 'done', toolsUsed: [], tokensIn: 7, tokensOut: 3,
+  });
+  const result = await answerStudy(context, report, generate, vi.fn(), new AbortController().signal);
+  expect(generate).toHaveBeenCalledTimes(1);
+  expect(report).toMatchObject({ inserted: 2, matched: 0, corrected: ['1 Corinthians 7:4'], warnings: [] });
+  expect(result.text.split(verse)).toHaveLength(3);
+  expect(result.text).not.toContain('Incorrect wording');
+  expect(result.text).toContain('Paul is writing about married life.');
+  expect(render('> 4 ' + verse.toLowerCase() + ' (1Cor 7:4)')).toMatchObject({ matched: 1, inserted: 0, warnings: [] });
+  const parenthesis = library.verse(4_012_003)!;
+  expect(parenthesis.startsWith('(')).toBe(true);
+  expect(render('“' + parenthesis.toLowerCase() + '” (Numbers 12:3)').text).toContain(parenthesis);
 });
 
 it('keeps review on the same harness, injects new cited text, counts both calls and discards the draft', async () => {
@@ -105,7 +128,10 @@ it('suggests a one-letter spelling difference without treating it as an exact qu
   const near = await retrieve('Where is “For God so lovved the world”?', {}, defaultStudy, ctx);
   expect(near.report.passages).toEqual([43003016]);
   expect(near.report.warnings.join()).toContain('differs by one letter');
-  expect(render('“For God so lovved the world” (John 3:16)').text).toContain('withheld');
+  const corrected = render('“For God so lovved the world” (John 3:16)');
+  expect(corrected.text).toContain(library.verse(43003016));
+  expect(corrected.text).not.toContain('lovved');
+  expect(corrected).toMatchObject({ matched: 0, corrected: ['John 3:16'] });
   const changed = await retrieve('Where is “For God so hated the world”?', {}, defaultStudy, ctx);
   expect(changed.report.passages).toEqual([]);
   const exact = await retrieve('Where is “For God so loved the world”?', {}, defaultStudy, ctx);

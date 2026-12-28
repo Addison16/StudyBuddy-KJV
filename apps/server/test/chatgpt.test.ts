@@ -353,13 +353,17 @@ it('preloads local Ollama without tool calls and never streams or saves an unche
   expect(JSON.stringify(inputs[0].messages)).toContain('Now faith is the substance');
   expect(JSON.stringify(inputs[1].messages)).toContain('For God so loved');
   expect(res.body).toContain('Jesus wept.');
-  expect(res.body).toContain('withheld');
+  expect(res.body).toContain('For God so loved the world');
+  expect(res.body).not.toContain('withheld');
   expect(res.body).not.toContain('Wrong wording');
   expect(res.body).not.toContain('Draft only');
   const [chat] = (await request('/chats')).json().chats;
   const history = await request('/chats/' + chat.id);
   expect(history.body).not.toContain('Wrong wording');
   expect(history.body).not.toContain('Draft only');
+  expect(history.json().messages[1].meta.report).toMatchObject({
+    inserted: 2, matched: 0, corrected: ['John 3:16'],
+  });
 });
 
 it('finishes and saves a reply after the reader leaves, shows it as running, and stops only when asked', async () => {
