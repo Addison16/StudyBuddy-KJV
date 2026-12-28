@@ -1,7 +1,7 @@
 {
   "name": "@sb/web",
   "private": true,
-  "version": "0.5.17",
+  "version": "0.5.18",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -23,6 +23,7 @@
     "fflate": "^0.8.3",
     "lucide-react": "^1.86.0",
     "motion": "^14.14.0",
+    "openseadragon": "6.1.1",
     "pdfjs-dist": "6.5.438",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

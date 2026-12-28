@@ -2,6 +2,14 @@
   "note": "Check each source for its terms. Local guides may point to copyrighted material hosted elsewhere. A checksum mismatch stops the fetch. Review any changed file before pinning a replacement. Sources in 'verify' are used only for checks.",
   "files": [
     {
+      "id": "adams-1881",
+      "file": "adams-1881.jpg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/7/71/Adams_Synchronological_Chart%2C_1881.jpg",
+      "sha256": "a9c5944e44c6a27725f1b1330825d8bce6b5337cb6f4cfcae897b59f087295a0",
+      "license": "Public domain in the United States. https://commons.wikimedia.org/wiki/File:Adams_Synchronological_Chart,_1881.jpg",
+      "credit": "Sebastian C. Adams, 1881. David Rumsey Map Collection, via Wikimedia Commons."
+    },
+    {
       "id": "step-Act-Rev",
       "file": "step-Act-Rev.txt",
       "url": "https://raw.githubusercontent.com/STEPBible/STEPBible-Data/5de0a47f35f0fc13dfe1430d104e5db8a4285f9c/Translators%20Amalgamated%20OT%2BNT/TAGNT%20Act-Rev%20-%20Translators%20Amalgamated%20Greek%20NT%20-%20STEPBible.org%20CC-BY.txt",

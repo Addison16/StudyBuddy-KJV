@@ -1,7 +1,7 @@
 {
   "name": "studybuddy-kjv",
   "private": true,
-  "version": "0.5.17",
+  "version": "0.5.18",
   "description": "A self-hosted KJV study Bible: reader, notes, highlights, studies, answers and optional AI help.",
   "license": "PolyForm-Noncommercial-1.0.0",
   "type": "module",
@@ -10,8 +10,9 @@
     "node": ">=22.13"
   },
   "scripts": {
-    "data": "pnpm data:fetch && pnpm data:bible && pnpm data:editions && pnpm data:translations && pnpm data:ot && pnpm data:interlinear && pnpm data:notes && pnpm data:dicts && pnpm data:audio && pnpm data:places && pnpm data:timeline && pnpm data:content",
+    "data": "pnpm data:fetch && pnpm data:adams && pnpm data:bible && pnpm data:editions && pnpm data:translations && pnpm data:ot && pnpm data:interlinear && pnpm data:notes && pnpm data:dicts && pnpm data:audio && pnpm data:places && pnpm data:timeline && pnpm data:content",
     "data:fetch": "tsx packages/bible-data/fetch.ts",
+    "data:adams": "node apps/server/build-adams.mjs",
     "data:bible": "tsx packages/bible-data/build-bible.ts",
     "data:content": "tsx packages/bible-data/build-content.ts",
     "verse": "tsx packages/bible-data/verse.ts",

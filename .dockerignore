@@ -14,6 +14,8 @@ packages/bible-data/.cache/*
 !packages/bible-data/.cache/step-*.txt
 # Keep the verified Douay-Rheims archive when the upstream copy changes.
 !packages/bible-data/.cache/engDRA_usfm.zip
+!packages/bible-data/.cache/adams-1881.jpg
+apps/web/public/assets/adams-*
 coverage
 test-results
 playwright-report

@@ -1,0 +1,50 @@
+.adams-reader { margin-top: 14px; }
+.adams-search, .adams-search label, .adams-picks, .adams-toolbar, .adams-save { display: flex; align-items:center; }
+.adams-search { border: 1px solid var(--line); background:var(--raised); padding:0 10px; border-radius:14px; min-height:46px; }
+.adams-search:focus-within, .adams-strip:focus-within { outline:2px solid var(--accent); outline-offset:2px; }
+.adams-search label { flex:1; min-width:0; color:var(--quiet); gap:8px; }
+.adams-search input { min-width:0; flex:1; padding:8px 0; background:none; border:none; color:var(--text); font-size:16px; outline:0; }
+.adams-search input::placeholder { color:var(--quiet); opacity:1; }
+.adams-search input::-webkit-search-cancel-button { display:none; }
+.adams-picks { gap:5px; margin:9px 0; flex-wrap:wrap; }
+.adams-picks button { background:var(--tint); border:0; font-size:13px; padding:8px 12px; min-height:38px; color:var(--accent); font-weight:650; cursor:pointer; border-radius:10px; }
+.adams-picks button[aria-pressed=true] { color:var(--accent-ink); background:var(--accent); }
+.adams-results { padding-top:10px; }
+.adams-results > button { border:0; border-bottom:1px solid var(--line); padding:9px 4px; background:none; width:100%; display:flex; text-align:left; align-items:center; justify-content:space-between; cursor:pointer; }
+.adams-results small { display:block; color:var(--quiet); }
+.adams-results > button:hover, .adams-toolbar button:hover { background:var(--tint); }
+.adams-select { display:block; width:100%; max-width:100%; font-size:16px; font-weight:600; margin:10px 0 8px; }
+.adams-sheet { position:static; margin:0; padding:0; width:100%; max-width:100%; max-height:none; border:1px solid var(--line); overflow:hidden; border-radius:16px; color:var(--text); background:var(--raised); }
+.adams-sheet[open] { display:flex; flex-direction:column; }
+.adams-sheet:modal { position:fixed; inset:0; width:100%; height:100dvh; border:0; border-radius:0; padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+body:has(.adams-sheet:modal) { overflow:hidden; }
+.adams-expanded-title { font-family:var(--serif); padding:8px 16px; text-align:center; }
+.adams-toolbar { padding:2px 4px; gap:2px; }
+.adams-toolbar span { flex:1; }
+.adams-toolbar button { flex:0 1 46px; min-width:0; min-height:44px; border:0; background:transparent; cursor:pointer; display:grid; place-items:center; color:var(--accent); border-radius:10px; padding:0; }
+.adams-toolbar button:disabled { opacity:.42; cursor:default; }
+.adams-toolbar svg { width:20px; height:20px; }
+.adams-viewport { position:relative; height:clamp(280px,43dvh,530px); background:#302721; }
+.adams-sheet:modal .adams-viewport { flex:1; min-height:0; }
+.adams-image { position:absolute; inset:0; }
+.adams-image .openseadragon-canvas:focus-visible { outline:3px solid #fff; outline-offset:-5px; }
+.adams-mark { outline:3px solid #0b5374; box-shadow:0 0 0 5px #fff; pointer-events:none; background:#fff49d33; }
+.adams-strip { position:relative; height:clamp(44px,5.8vw,76px); overflow:hidden; border-top:3px solid var(--raised); background:#764824; }
+.adams-strip img, .adams-strip input { position:absolute; inset:0; width:100%; height:100%; margin:0; }
+.adams-strip input { opacity:0; cursor:ew-resize; touch-action:none; }
+.adams-strip span { position:absolute; pointer-events:none; min-width:4px; min-height:4px; outline:2px solid white; background:#ffd2512e; box-shadow:0 0 0 3px #46281d,0 0 0 2000px #1c0f0577; }
+.adams-loading,.adams-warning { position:absolute; bottom:10px; left:12px; margin-right:12px; background:var(--raised); padding:6px 10px; border-radius:8px; font-size:14px; }
+.adams-hint { margin:8px 0 14px; }
+.adams-context { margin:16px 0; padding:16px; background:var(--raised); border-left:4px solid var(--warn); border-radius:0 13px 13px 0; font-size:15px; }
+.adams-context .eyebrow { color:var(--quiet); }
+.adams-context h2 { margin:4px 0; overflow-wrap:anywhere; }
+.adams-context p { margin:8px 0; }
+.adams-context .row, .adams-source .row { gap:6px 16px; font-size:14px; }
+.adams-save { flex-wrap:wrap; gap:10px; border-top:1px solid var(--line); padding:14px 0; }
+.adams-save progress { width:min(100%,280px); accent-color:var(--accent); }
+.adams-source { padding:14px 0; border-top:1px solid var(--line); }
+@media (max-width: 550px) {
+  .adams-picks { gap:4px; }
+  .adams-picks button { font-size:12px; padding:7px; flex:1 0 auto; }
+  .adams-reader { margin-top:10px; }
+}
