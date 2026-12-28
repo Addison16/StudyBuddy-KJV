@@ -3,7 +3,7 @@ import type { HistoryItem } from './history';
 export const shelves = [
   { id: 'scrolls', title: 'Dead Sea Scrolls', hint: 'Qumran and the Judean Desert', intro: 'The dates refer to individual copies. The first cave discovery came much later, in 1947. Compare Isaiah 53 and the Jewish hope of resurrection in 4Q521 with the New Testament.' },
   { id: 'received', title: 'Textus Receptus', hint: 'The Greek text and the KJV', intro: 'Follow the family of printed Greek New Testaments from Erasmus to Scrivener. The King James translators used earlier editions. The familiar name came from a preface printed in 1633.' },
-  { id: 'jesus', title: 'Jesus Christ', hint: 'Names, titles and inscriptions', intro: 'Compare two passages in Josephus. Book 18 describes the sentence under Pilate. Book 20 identifies James through his brother Jesus, called Christ. Tacitus uses the title Christus. The Greek inscription at Megiddo joins the name and title.' },
+  { id: 'jesus', title: 'Jesus Christ', hint: 'Birth, names and inscriptions', intro: 'Start with the Chinese sky record proposed as a clue to the Star of Bethlehem. It never names Jesus. Compare Josephus on Pilate and James, Tacitus on Christus and the Greek inscription at Megiddo naming Jesus Christ.' },
   { id: 'risen', title: 'The resurrection', hint: 'Testimony and surviving copies', intro: 'Start with Paul’s testimony in 1 Corinthians 15, then trace the words through surviving manuscripts. A later copy preserves the testimony of its writer. It does not add a new eyewitness.' },
   { id: 'english', title: 'English Bibles', hint: 'From Wycliffe to the KJV', intro: 'Trace the English translations and printings. The Greek editions behind the New Testament have their own Textus Receptus collection.' },
 ] as const;
@@ -120,7 +120,18 @@ function copy(year: number, date: string, title: string, ref: string, detail: st
   return { year, date, title, ref, detail, kind: 'Surviving copy', method: 'Estimated', topic: 'New Testament',
     source: 'Center for the Study of New Testament Manuscripts', href: manuscripts + id, shelves: testimony };
 }
+export const broomStar = {
+  year: -5, date: 'Spring 5 BC', title: 'Star of Bethlehem? A Chinese “broom star”',
+  kind: 'Recorded sighting', method: 'Dated record', topic: 'Ancient records', shelves: ['jesus'],
+  ref: 'Matthew 2:9', answerId: 'star-of-bethlehem',
+  detail: 'The Han Shu (Book of Han) reports a “broom star” in Qian Niu for more than 70 days. Mark Matney modeled how a comet could have appeared ahead of the wise men. The date marks the first sighting in China. The record neither mentions Jesus nor dates His birth.',
+  source: 'Han Shu · chapter 26 (Chinese)',
+  href: 'https://zh.wikisource.org/wiki/%E6%BC%A2%E6%9B%B8/%E5%8D%B7026#:~:text=%E5%BD%97%E6%98%9F%E5%87%BA%E7%89%BD%E7%89%9B%E4%B8%83%E5%8D%81%E9%A4%98%E6%97%A5',
+  alternate: { label: 'Matney · proposed path, fig. 6', href: 'https://britastro.org/wp-content/uploads/2025/12/387-407_Matney_JBAA_2025-1.pdf#page=10' },
+} satisfies HistoryItem;
+
 const christ: HistoryItem[] = [
+  broomStar,
   written(50, 'AD 50–60', '1 Thessalonians · Jesus raised from the dead', '1 Thessalonians 1:10', 'Paul describes converts waiting for Jesus, the Son God raised. In 4:14 he connects Jesus’ death and rising with the believer’s hope.', '1thessalonians'),
   { year: 55, date: 'Mid-AD 50s', title: '1 Corinthians · Witnesses to the risen Christ', kind: 'Composition', method: 'Estimated', topic: 'New Testament',
     ref: '1 Corinthians 15:3-8', detail: 'Paul passes on an earlier account of Christ’s death, burial, rising the third day and appearances. He names Cephas and James and includes his own encounter. The report of more than five hundred comes to us in one letter. Look for P46 below to see a surviving copy.',

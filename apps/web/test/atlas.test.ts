@@ -27,7 +27,7 @@ describe('the history chart', () => {
   });
 
   it('has individual museum links and keeps assigned dates distinct from inscribed or printed ones', () => {
-    expect(documents).toHaveLength(87);
+    expect(documents).toHaveLength(88);
     expect(collection).toHaveLength(433);
     expect(new Set(collection.map(e => e.href)).size).toBe(collection.length);
     for (const e of collection) {
@@ -70,7 +70,7 @@ describe('the history chart', () => {
       if (d.ref) expect(parseRef(d.ref), d.title + ' · ' + d.ref).not.toBeNull();
       if (d.method === 'Printed date') expect(d.date).toContain('AD ' + d.year);
     }
-    expect(shelves.map(s => documents.filter(d => d.shelves?.includes(s.id)).length)).toEqual([18,17,26,21,9]);
+    expect(shelves.map(s => documents.filter(d => d.shelves?.includes(s.id)).length)).toEqual([18,17,27,21,9]);
   });
   it('can find scrolls, Greek editions, names and resurrection testimony independent of case or spelling', () => {
     const find = (q: string) => documents.filter(e => matchesRecord(e, q));
@@ -82,6 +82,22 @@ describe('the history chart', () => {
     expect(find('risen').some(d => d.ref === '1 Corinthians 15:3-8' && d.kind === 'Composition' && d.year === 55)).toBe(true);
     expect(find('Jesus Christ').some(d => d.title.includes('Megiddo'))).toBe(true);
     expect(find('resurrection').some(d => /Tacitus|Josephus|Megiddo|4Q521/.test(d.title))).toBe(false);
+  });
+  it('dates the Han sighting and links its proposed explanation and the competing analysis', () => {
+    const entry = documents.find(d => matchesRecord(d, 'Han Shu'))!;
+    expect(entry).toMatchObject({
+      year: -5, kind: 'Recorded sighting', method: 'Dated record', shelves: ['jesus'],
+      ref: 'Matthew 2:9', answerId: 'star-of-bethlehem',
+    });
+    for (const term of ['Star of Bethlehem', 'broom star', '5 BC comet', 'Mark Matney', 'Matthew 2:9']) {
+      expect(matchesRecord(entry, term), term).toBe(true);
+    }
+    const study = questions.find(q => 'answerId' in q && q.answerId === entry.answerId)!;
+    expect(study.refs).toContain('Matthew 2:9-11');
+    expect(study.witnesses.map(([, url]) => url)).toEqual(expect.arrayContaining([
+      entry.href, entry.alternate?.href, 'https://www.nature.com/articles/s40494-026-03127-w',
+    ]));
+    expect(matchesRecord(entry, study.term)).toBe(true);
   });
   it('connects the disputed Pilate passage to both studies and keeps it separate from James', () => {
     const find = (q: string) => documents.filter(d => matchesRecord(d, q));

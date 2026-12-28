@@ -691,6 +691,27 @@ try {
     await page.waitForSelector('.tl-event:has-text("Birmingham")', { state: 'detached' });
   });
 
+  await step('compare the 5 BC sighting with Matthew and open the full Star of Bethlehem answer', async () => {
+    await page.goto(`${BASE}/timeline?view=documents`);
+    await page.getByRole('button', { name: /Jesus Christ/ }).click();
+    await page.getByLabel('Find an event, reference or document').fill('comet');
+    const record = page.locator('.tl-event').filter({ hasText: 'Han Shu' });
+    await record.getByText('Spring 5 BC', { exact: true }).waitFor();
+    await record.getByRole('link', { name: 'Matthew 2:9' }).click();
+    await page.waitForURL('**/read/matthew/2/9');
+    await page.click('#v9');
+    await page.getByRole('button', { name: 'Reference for Matthew 2:9' }).click();
+    await page.getByRole('link', { name: /Star of Bethlehem/ }).click();
+    await page.waitForSelector('.answer-part blockquote:has-text("stood over where the young child was")');
+    await page.getByRole('link', { name: 'See the Chinese record on the timeline' }).click();
+    await record.getByRole('link', { name: 'Read the full answer' }).waitFor();
+    await page.getByRole('link', { name: 'Compare', exact: true }).click();
+    await page.getByRole('link', { name: /Could a comet explain/ }).click();
+    await page.locator('.evidence article a[href*="s40494-026-03127-w"]').waitFor();
+    await page.getByRole('link', { name: 'Read the full answer' }).click();
+    await page.locator('.answer-evidence a[href*="Matney_JBAA"]').waitFor();
+  });
+
   await step('open the document collections and go straight to Paul’s testimony', async () => {
     await page.goto(`${BASE}/timeline?view=documents`);
     await page.getByRole('button', { name: /Dead Sea Scrolls/ }).click();

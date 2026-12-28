@@ -613,9 +613,9 @@ mark.part.ul { text-decoration: underline; text-decoration-color: var(--accent);
 .answer-part { margin-top: 28px; }
 .answer-part > h2 { font-size: 18px; margin-bottom: 10px; }
 .sentence { font-family: var(--serif); font-size: 21px; line-height: 1.5; border-left: 3px solid var(--accent); padding-left: 16px; margin: 16px 0; }
-.evidence { display: flex; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
-.evidence:last-child { border-bottom: 0; }
-.evidence .badge { flex: none; height: max-content; }
+.answer-evidence { display: flex; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.answer-evidence:last-child { border-bottom: 0; }
+.answer-evidence .badge { flex: none; height: max-content; }
 .say { font-family: var(--serif); font-size: 18px; line-height: 1.6; background: var(--tint); padding: 16px 18px; border-radius: 12px; }
 details.push { border: 1px solid var(--line); border-radius: 12px; padding: 0 14px; margin-bottom: 8px; background: var(--raised); }
 details.push summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; font-weight: 600; list-style: none; gap: 8px; }

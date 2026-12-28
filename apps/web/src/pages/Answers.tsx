@@ -34,7 +34,12 @@ export function Answers() {
   const { list, reload } = useAnswers();
   const [q, setQ] = useState('');
   const [adding, setAdding] = useState(false);
-  const shown = (list ?? []).filter((a) => !q || `${a.question} ${a.sentence} ${a.id === 'ahaziah' ? '2 Kings 8:26 Peshitta Syriac Septuagint LXX Lucianic Athaliah dynasty age' : ''}`.toLowerCase().includes(q.toLowerCase()));
+  const shown = (list ?? []).filter((a) => {
+    if (!q) return true;
+    const extra = a.id === 'ahaziah' ? '2 Kings 8:26 Peshitta Syriac Septuagint LXX Lucianic Athaliah dynasty age'
+      : a.id === 'star-of-bethlehem' ? 'Han Shu Book of Han China 5 BC comet wise men Magi NASA Adair nativity Luke 2 Micah 5:2' : '';
+    return `${a.question} ${a.sentence} ${extra}`.toLowerCase().includes(q.toLowerCase());
+  });
   const groups = [...new Set(shown.sort((a, b) => (a.number ?? 99) - (b.number ?? 99)).map((a) => a.group))];
   return (
     <div className="page">
@@ -139,6 +144,7 @@ export function AnswerPage() {
       </section>
       {a.id === 'ahaziah' && a.origin !== 'user' && <AhaziahStudy />}
       {a.id === 'contradictions' && <Link to="/answers/ahaziah">Case study · Was Ahaziah 22 or 42?</Link>}
+      {a.id === 'did-jesus-exist' && <Link to="/answers/star-of-bethlehem">Could a comet explain the Star of Bethlehem?</Link>}
       {!!a.thinking.length && (
         <section className="answer-part">
           <h2>Thinking it through</h2>
@@ -150,7 +156,7 @@ export function AnswerPage() {
           <h2>The evidence</h2>
           <p className="tiny quiet">Established: accepted across the field, including by scholars who are not Christians. Majority view: held by most specialists, with notable dissent. Debated: specialists are divided.</p>
           {a.evidence.map((e, i) => (
-            <div key={i} className="evidence">
+            <div key={i} className="answer-evidence">
               <span className={`badge ${e.label === 'Established' ? 'reviewed' : e.label === 'Debated' ? 'draft' : ''}`}>{e.label}</span>
               <div className="grow small">
                 {e.claim}
@@ -183,6 +189,7 @@ export function AnswerPage() {
       </section>
       <section className="answer-part">
         <h2>Go deeper</h2>
+        {a.id === 'star-of-bethlehem' && <p className="mb"><Link to="/timeline?view=documents&q=Han%20Shu">See the Chinese record on the timeline</Link></p>}
         {a.id === "canon" && <WritingsLink />}
         {study && <Link className="card link mb" to={`/studies/${study.id}`}><p className="eyebrow">Study</p><strong>{study.title}</strong></Link>}
         {!!a.deeper.read?.length && <p>Read <RefText text={a.deeper.read.join('; ')} /></p>}

@@ -5,7 +5,7 @@ import { qumran, testimony, witnesses, type Shelf } from './witnesses';
 export type Method = 'Dated record' | 'Estimated' | 'Radiocarbon' | 'Printed date' | 'Historical event' | 'Conflicting dates';
 export interface HistoryItem {
   year: number; date: string; title: string; method: Method; detail: string;
-  kind?: string; shelves?: Shelf[]; alternate?: { label: string; href: string };
+  kind?: string; shelves?: Shelf[]; alternate?: { label: string; href: string }; answerId?: string;
   source: string; href: string; ref?: string; topic?: 'Hebrew Bible' | 'New Testament' | 'Islam' | 'Bible printing' | 'Ancient records' | 'Clay records' | 'Egyptian writing' | 'Bible manuscripts' | 'Judean Desert' | 'Early Christianity';
 }
 
