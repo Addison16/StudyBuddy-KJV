@@ -6,6 +6,7 @@ import {
 } from '@sb/shared';
 import { loadPack, plainError, useBible, usePackState, verseTextOf } from '../lib/library';
 import { BackLink, useTitle } from '../components/ui';
+import { TranslationInfo } from '../components/TranslationInfo';
 import { ageGreek, antiochene, robker } from '../lib/antiochene';
 import { peshittaEnglish } from '../lib/peshitta';
 import { ceriani, etcbc, lagarde, Witnesses } from '../components/AhaziahStudy';
@@ -81,13 +82,13 @@ function Readings({ id, data }: { id: number; data: OTTexts | null }) {
   return <>
     <div className="ot-grid">
       {hasDraft && <article>
-        <h2>Lucianic Greek</h2>
+        <div className="translation-heading"><h2>Lucianic Greek</h2><TranslationInfo id="lucianic" /></div>
         <Source title="English from Lagarde" language="en" book={antiochene[b]} position={here} note={draft} />
         {ageGreek[id] && <div className="ot-source"><h3>Greek · {here}</h3><p lang="grc">{ageGreek[id]}</p></div>}
         {renderScans(b, c)}
       </article>}
       {(data || hasDraft) && <article>
-        <h2>Syriac Peshitta</h2>
+        <div className="translation-heading"><h2>Syriac Peshitta</h2><TranslationInfo id="peshitta" /></div>
         {hasDraft && <Source title="English from Syriac" language="en" book={peshittaEnglish[b]} position={here} note={draft} />}
         {data && <Source title="Syriac" language="syr" book={data.syriac[b]} position={heb} note="Suggested location by verse number. Syriac divisions can differ." />}
         {hasDraft && <p className="small">Ceriani’s Syriac facsimile · {b === '2KI'
@@ -97,13 +98,13 @@ function Readings({ id, data }: { id: number; data: OTTexts | null }) {
       </article>}
       {data && <>
         <article>
-          <h2>Masoretic tradition</h2>
+          <div className="translation-heading"><h2>Masoretic tradition</h2><TranslationInfo id="jps" short="JPS" /></div>
           <Source title="JPS 1917" language="en" book={data.jps[b]} position={here} note="Jewish Publication Society · English from Hebrew" />
           <Source title="Hebrew" language="he" book={data.hebrew[b]} position={heb} />
           <p className="tiny quiet">Public domain · eBible.org · <a href="https://ebible.org/engjps/" {...external}>English</a> · <a href="https://ebible.org/hbo/" {...external}>Hebrew</a></p>
         </article>
         <article>
-          <h2>Brenton’s Septuagint</h2>
+          <div className="translation-heading"><h2>Brenton’s Septuagint</h2><TranslationInfo id="brenton" /></div>
           <Source title="Brenton 1851" language="en" book={data.brenton[b]} position={gr} note="English from Greek · some names have Greek spellings" />
           <Source title="Greek" language="grc" book={data.greek[b]} position={gr} />
           <p className="tiny quiet">Public domain · eBible.org · <a href="https://ebible.org/eng-Brenton/" {...external}>English</a> · <a href="https://ebible.org/grcbrent/" {...external}>Greek</a></p>

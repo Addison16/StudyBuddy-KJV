@@ -24,6 +24,16 @@ const PAGES = [
   { name: 'home', path: '/' },
   { name: 'reader', path: '/read/john/3' },
   { name: 'verse-tools', path: '/read/john/3', open: async (p) => { await p.click('#v16'); await p.waitForSelector('.tools'); } },
+  { name: 'translation-history', path: '/read/john/3', open: async (p) => {
+    await p.click('.edition-btn');
+    await p.getByRole('button', { name: 'About King James Version', exact: true }).click();
+    const dialog = p.getByRole('dialog', { name: /Translation history/ });
+    await dialog.waitFor();
+    await p.waitForFunction(() => {
+      const rect = document.querySelector('.translation-history')?.closest('[role="dialog"]')?.getBoundingClientRect();
+      return rect && rect.top >= -1 && rect.bottom <= innerHeight + 1 && rect.left >= -1 && rect.right <= innerWidth + 1;
+    });
+  } },
   { name: 'online-bibles', path: '/read/john/3', open: async (p) => {
     await p.getByRole('button', { name: 'Compare online Bibles' }).click();
     await p.locator('.web-choice').first().waitFor();

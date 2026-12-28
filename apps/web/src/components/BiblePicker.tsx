@@ -7,6 +7,7 @@ import { Fragment, useEffect, useState } from 'react';
 import { Check, Minus, Globe } from 'lucide-react';
 import { EDITION_GROUPS, editionById, type Edition } from '@sb/shared';
 import { OnlineBibles } from './OnlineBibles';
+import { TranslationInfo, TranslationOptions } from './TranslationInfo';
 import { useEditionOptions } from '../lib/readerText';
 import { fmtBytes } from '../lib/api';
 import { getManifest, usePackState, type PackInfo } from '../lib/library';
@@ -68,19 +69,23 @@ export function BiblePicker({ onDone, verse, selected = [], chapter = false, onl
         </button>}
       {section === 'Read' && <section className="stack tight" aria-labelledby="bp-bible">
         <h3 id="bp-bible" className="picker-h">Bible</h3>
+        <p className="tiny quiet">Tap the info icon for the translators, sources and history of each Bible.</p>
         <div className="choice-list bible-list" role="radiogroup" aria-labelledby="bp-bible">
           {EDITION_GROUPS.map((g) => (
             <Fragment key={g}>
               <p className="picker-sub" aria-hidden>{g}</p>
               {editions.filter((e) => e.group === g).map((e) => (
-                <button key={e.id} type="button" role="radio" aria-checked={edition.id === e.id} className="choice compact" onClick={() => {
-                  setPrefs({ edition: e.id, ...(prefs.compare === e.id ? { compare: prefs.edition } : {}) });
-                  if (e.gateway) onDone();
-                }}>
-                  <span className="dot" aria-hidden />
-                  <span className="grow"><strong>{e.name}</strong> <span className="tiny quiet">{e.gateway ? personal.some(p => p.id === e.id) ? 'On device' : 'Online' : e.year}</span></span>
-                  <span className="badge" aria-hidden>{e.short}</span>
-                </button>
+                <div className="edition-option" key={e.id}>
+                  <button type="button" role="radio" aria-checked={edition.id === e.id} className="choice compact" onClick={() => {
+                    setPrefs({ edition: e.id, ...(prefs.compare === e.id ? { compare: prefs.edition } : {}) });
+                    if (e.gateway) onDone();
+                  }}>
+                    <span className="dot" aria-hidden />
+                    <span className="grow"><strong>{e.name}</strong> <span className="tiny quiet">{e.gateway ? personal.some(p => p.id === e.id) ? 'On device' : 'Online' : e.year}</span></span>
+                    <span className="badge" aria-hidden>{e.short}</span>
+                  </button>
+                  <TranslationInfo id={e.id} />
+                </div>
               ))}
             </Fragment>
           ))}
@@ -165,7 +170,9 @@ export function BiblePicker({ onDone, verse, selected = [], chapter = false, onl
 function CompareChoice({ editions }: { editions: Edition[] }) {
   const prefs = usePrefs();
   const others = editions.filter((e) => e.id !== prefs.edition);
-  const value = prefs.compare === 'interlinear' || others.some((e) => e.id === prefs.compare) ? prefs.compare : '';
+  const first = editionById(prefs.edition);
+  const second = others.find(e => e.id === prefs.compare);
+  const value = prefs.compare === 'interlinear' ? 'interlinear' : second?.id ?? '';
   return (
     <section className="stack tight" aria-labelledby="bp-compare">
       <h3 id="bp-compare" className="picker-h">Compare with</h3>
@@ -178,7 +185,8 @@ function CompareChoice({ editions }: { editions: Edition[] }) {
           </optgroup>
         ))}
       </select>
-      <p className="tiny quiet">{value === 'interlinear' ? 'See Hebrew in the Old Testament and Greek in the New Testament, with optional word meanings.' : value ? `Each verse shows in the ${editionById(prefs.edition).short} and the ${editionById(value).short}, with the words that differ marked.` : 'Show a second Bible under each verse, with the words that differ marked.'}</p>
+      <TranslationOptions first={first.id} second={second?.id} />
+      <p className="tiny quiet">{value === 'interlinear' ? 'See Hebrew in the Old Testament and Greek in the New Testament, with optional word meanings.' : value ? `Each verse shows in the ${first.short} and the ${second?.short}, with the words that differ marked.` : 'Show a second Bible under each verse, with the words that differ marked.'}</p>
     </section>
   );
 }

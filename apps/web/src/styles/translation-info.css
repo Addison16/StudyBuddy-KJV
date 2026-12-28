@@ -1,0 +1,32 @@
+/* Keep the reader and its current picker in place behind the history sheet. */
+.scrim:has(+ .sheet .translation-history) { z-index: 80; }
+.sheet.center:has(.translation-history) { z-index: 81; text-align: start; }
+@media (min-width: 640px) {
+  /* Keep centering separate from the sheet's animated scale transform. */
+  .sheet.center:has(.translation-history) { inset: 0; margin: auto; height: fit-content; transform: none; }
+}
+.bible-picker .edition-option { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.bible-picker .edition-option .choice { flex: 1; min-width: 0; gap: 8px; min-height: 46px; }
+.bible-picker .edition-option .badge { flex: none; }
+.icon-btn.translation-info, .btn.translation-about { color: var(--accent); }
+.icon-btn.translation-info svg { stroke-width: 1.9; }
+.translation-options { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.translation-heading { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.translation-history { color: var(--text); font: 400 15px/1.5 var(--sans); overflow-wrap: anywhere; }
+.translation-history header { border-bottom: 1px solid var(--line); padding: 4px 0 14px; }
+.translation-history h3 { margin: 0; font: 650 24px/1.25 var(--serif); text-wrap: balance; }
+.translation-history header div, .translation-history dt, .translation-history a { display: flex; align-items: center; gap: 8px; }
+.translation-history header div { margin-top: 8px; color: var(--quiet); font-size: 14px; }
+.translation-history svg { flex: none; width: 17px; height: 17px; }
+.translation-history dt, .translation-history h4 { margin: 16px 0 4px; font: 650 15px/1.4 var(--sans); }
+.translation-history dt svg, .translation-history aside h4 { color: var(--accent); }
+.translation-history dl, .translation-history dd { margin: 0; }
+.translation-history aside { background: var(--tint); margin-top: 16px; padding: 12px 14px; border-radius: 12px; }
+.translation-history aside h4 { margin-top: 0; }
+.translation-history a { justify-content: space-between; min-height: 42px; padding: 7px 0; font-size: 14px; }
+.translation-history a + a { border-top: 1px solid var(--line); }
+.translation-history a svg { width: 15px; height: 15px; }
+@media (max-width: 359px) {
+  .bible-picker .edition-option .choice { padding-inline: 8px; }
+  .bible-picker .edition-option .badge { display: none; }
+}
