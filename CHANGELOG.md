@@ -4,6 +4,12 @@ Every release of Study Buddy KJV, newest first. The Docker image for each one is
 
 To update a running server: make a backup (Admin, Storage and backups), then run `docker compose pull && docker compose up -d`. The database upgrades itself when the new version starts.
 
+## 0.5.20
+
+- Trace 69 entries in [church history](docs/history.md#church-history) by family tree or date. Open **BC, AD, BCE and CE** to compare the labels and their history.
+- Explore Islam and six other traditions in [Bible timeline → Religions](docs/history.md#world-religions). **Why we disagree** gives 18 KJV comparisons with sources and links to the passages in context.
+- Search **JW** in **Answers** for three comparisons with Jehovah’s Witness teachings. Follow the cited publications and video timestamps or start [four sessions in Deep Waters](content/studies/19-jehovahs-witnesses.md).
+
 ## 0.5.19
 
 - Compare the KJV with [NASB 1995, NASB 2020, LSB, NKJV, NRSVue or NET](docs/online-bibles.md). Tap a verse and choose **Versions**, or open **Online** for a chapter. The KJV remains the default.
