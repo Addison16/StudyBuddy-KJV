@@ -26,7 +26,8 @@ export function NoteBodyView({ body, openReference = false }: { body: NoteBody; 
             if (typeof r === 'string') return r;
             if (r[0] === 1) return <em key={j}>{r[1]}</em>;
             if (r[0] === 2) return <strong key={j}>{r[1]}</strong>;
-            return <Link key={j} className="reflink" state={{ lookup: true, fromStudy: true, openReference }} to={readerPath(r[2])} title={formatPassage({ start: r[2], end: r[3] })}>{r[1]}</Link>;
+            const passage = { start: r[2], end: r[3] };
+            return <Link key={j} className="reflink" state={{ lookup: true, fromStudy: true, openReference }} to={readerPath(passage)} title={formatPassage(passage)}>{r[1]}</Link>;
           })}
         </p>
       ))}

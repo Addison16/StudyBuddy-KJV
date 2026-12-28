@@ -226,10 +226,15 @@ export function findRefs(text: string): { index: number; length: number; text: s
   return out;
 }
 
-/** The URL path of a verse or chapter in the reader. */
-export function readerPath(id: number): string {
-  const b = bookByNumber(vBook(id));
+/** Keep an explicit verse 1. Only a chapter (verse 0) or whole chapters open at the heading. */
+export function readerPath(target: number | Passage): string {
+  const { start, end } = typeof target === 'number' ? { start: target, end: target } : target;
+  const b = bookByNumber(vBook(start));
   if (!b) return '/read';
-  const v = vVerse(id);
-  return `/read/${b.slug}/${vChapter(id)}${v > 1 ? `/${v}` : ''}`;
+  const chapter = `/read/${b.slug}/${vChapter(start)}`;
+  const verse = vVerse(start);
+  const sameBook = b.n === vBook(end);
+  if (!verse || (verse === 1 && sameBook && vVerse(end) === verseCount(b.n, vChapter(end)))) return chapter;
+  const range = end > start && sameBook && vChapter(start) === vChapter(end);
+  return `${chapter}/${verse}${range ? `?end=${vVerse(end)}` : ''}`;
 }

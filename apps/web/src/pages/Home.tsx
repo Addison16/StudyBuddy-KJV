@@ -109,7 +109,7 @@ export function Home() {
           <p className="eyebrow">Verse for today</p>
           <blockquote className="pinned" style={{ margin: 0 }}>
             {vodText || '…'}
-            <Link className="ref" style={{ marginTop: 8, marginBottom: 0 }} state={{ lookup: true }} to={vodP ? readerPath(vodP.start) : '/read'}>{vodRef}</Link>
+            <Link className="ref" style={{ marginTop: 8, marginBottom: 0 }} state={{ lookup: true }} to={vodP ? readerPath(vodP) : '/read'}>{vodRef}</Link>
           </blockquote>
         </section>
       )}

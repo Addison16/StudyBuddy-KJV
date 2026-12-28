@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, type RefObject, type UIEvent } from 'react'
 import { flushSync } from 'react-dom';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { Eye, EyeOff, History, LoaderCircle, Plus, RotateCcw, Trash2 } from 'lucide-react';
-import { BOOKS, chatBlocks, formatPassage, readerPath, vChapter, vVerse, type ChatPiece, type Passage } from '@sb/shared';
+import { BOOKS, chatBlocks, formatPassage, readerPath, type ChatPiece, type Passage } from '@sb/shared';
 import type { ChatSummary, Conversation } from '../lib/conversation';
 import { setPrefs, usePrefs } from '../lib/prefs';
 import { useAsk } from '../pages/Ask';
@@ -83,11 +83,7 @@ export function useChatLinks() {
     navigate(to, { state: { lookup: true } });
     toast(`Opened ${name}.`, { label: 'Back to chat', run: ask.reopen }, 12_000);
   };
-  return { page: go, passage: (p: Passage) => go(passagePath(p), formatPassage(p)) };
-}
-function passagePath(p: Passage) {
-  const range = p.end > p.start && vChapter(p.start) === vChapter(p.end);
-  return readerPath(p.start) + (range ? `${vVerse(p.start) === 1 ? '/1' : ''}?end=${vVerse(p.end)}` : '');
+  return { page: go, passage: (p: Passage) => go(readerPath(p), formatPassage(p)) };
 }
 type Links = ReturnType<typeof useChatLinks>;
 
@@ -95,7 +91,7 @@ function Pieces({ pieces, links }: { pieces: ChatPiece[]; links: Links }) {
   return <>{pieces.map((p, i) => {
     switch (p.type) {
       case 'text': return <span key={i}>{p.text}</span>;
-      case 'ref': return <Link key={i} className="reflink" title={`Open ${formatPassage(p.passage)}`} to={passagePath(p.passage)} onClick={e => { e.preventDefault(); links.passage(p.passage); }}>{p.text}</Link>;
+      case 'ref': return <Link key={i} className="reflink" title={`Open ${formatPassage(p.passage)}`} to={readerPath(p.passage)} onClick={e => { e.preventDefault(); links.passage(p.passage); }}>{p.text}</Link>;
       case 'link': return <Link key={i} to={p.to} onClick={e => { e.preventDefault(); links.page(p.to, p.text); }}>{p.text}</Link>;
       case 'bold': return <strong key={i}><Pieces pieces={p.pieces} links={links} /></strong>;
       case 'italic': return <em key={i}><Pieces pieces={p.pieces} links={links} /></em>;

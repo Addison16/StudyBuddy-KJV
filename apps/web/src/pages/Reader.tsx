@@ -1,12 +1,12 @@
 import { useMotionSettings } from '../lib/motion';
 // The reader: Scripture first. Tapping a verse opens a slim bar of highlighters and markers beside it;
 // a note opens over the text with its verse pinned on top.
-import { lazy, Suspense, Fragment, memo, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { lazy, Suspense, Fragment, memo, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useNavigationType, useParams } from 'react-router';
 import { AnimatePresence, motion } from 'motion/react';
 import { LayoutGrid, BookOpen, BookOpenText, ChevronDown, ChevronLeft, ChevronRight, Hourglass, Languages, MapPin, Network, NotebookPen, PanelRight, Pause, ScrollText, Tags, Volume2, AlignLeft, List } from 'lucide-react';
 import {
-  notePassages, noteOverlaps, type NoteRange, parseRef, vBook, vChapter, APOCRYPHA, BOOKS, BOOK_BY_ID, eventsInChapter, fmtYear, FLAG_ADD, FLAG_ND, FLAG_WJ, bookByNumber, diffWords, editionById, formatPassage, isPart, placePart, rawText, readerPath, segmentTokens, tokenText, vid, vVerse, verseText,
+  notePassages, noteOverlaps, type NoteRange, parseRef, type Passage, APOCRYPHA, BOOKS, BOOK_BY_ID, eventsInChapter, fmtYear, FLAG_ADD, FLAG_ND, FLAG_WJ, bookByNumber, diffWords, editionById, formatPassage, isPart, placePart, rawText, readerPath, segmentTokens, tokenText, vid, vVerse, verseText,
   type InterlinearPack, type DiffPart, type PartMark, type Segment, type Book, type Chapter, type Edition, type Token,
 } from '@sb/shared';
 import { fmtBytes } from '../lib/api';
@@ -18,6 +18,7 @@ import { useSession } from '../lib/session';
 import { Hint, Lines, Sheet, useMedia, useTitle } from '../components/ui';
 import { SelectionBar, StudyPanel, VerseNotes, VerseTools, WordCard, type Note, type PanelTab } from './ReaderTools';
 import { useTextSelection } from '../lib/selection';
+import { keepVerseInView } from '../lib/verseScroll';
 import { ChapterEnd } from '../components/ChapterEnd';
 import { ChapterBanner, CompareLayout, DesignPicker, ParallelBar, useInterlinear } from '../components/ReaderAppearance';
 import { BiblePicker } from '../components/BiblePicker';
@@ -114,7 +115,7 @@ function BibleReader() {
     navigate(`/read/${b.slug}/${l?.ch ?? 1}${l?.verse ? '/' + l.verse : ''}`, { replace: true });
   }, [params.book, book, last, navigate]);
   const ch = Math.max(1, Math.min(book?.chapters ?? 1, Number(params.chapter) || 1));
-  const focusVerse = Number(params.verse) || 0;
+  const focusVerse = Number(params.verse) || (rangeEnd ? 1 : 0);
   // The chapter as the chosen Bible prints it. Verse numbers, and so highlights and notes, are the same in every edition.
   const chapter: Chapter | undefined = shown.pack && book ? shown.pack.text[book.id]?.[ch - 1] : undefined;
   const chapterB: Chapter | undefined = compareEd && second.pack && book ? second.pack.text[book.id]?.[ch - 1] : undefined;
@@ -251,23 +252,19 @@ function BibleReader() {
   const flashStart = flashKey === location.key ? focusVerse : 0;
   const flashEnd = flashStart ? Math.max(flashStart, rangeEnd) : 0;
 
-  // Jump to a verse from a link, and let it glow for a moment.
-  useEffect(() => {
-    if (!chapter) return;
-    if (returning) {
-      window.scrollTo(0, returning.y);
+  // A different edition can load before the KJV. Wait for the reader itself to mount.
+  const ready = !!bible && !!chapter;
+  useLayoutEffect(() => {
+    if (!ready || !barRef.current) return;
+    if (returning || !focusVerse) {
+      window.scrollTo(0, returning?.y ?? 0);
       return;
     }
-    if (focusVerse) {
-      const el = document.getElementById(`v${focusVerse}`);
-      if (el) {
-        el.scrollIntoView({ block: 'center' });
-        setFlashKey(location.key);
-        const timer = setTimeout(() => setFlashKey(null), 1700);
-        return () => { clearTimeout(timer); setFlashKey(null); };
-      }
-    } else window.scrollTo(0, 0);
-  }, [chapter, focusVerse, rangeEnd, returning, location.key]);
+    const stop = keepVerseInView(barRef.current, focusVerse);
+    setFlashKey(location.key);
+    const timer = setTimeout(() => setFlashKey(null), 1700);
+    return () => { stop(); clearTimeout(timer); setFlashKey(null); };
+  }, [ready, base, focusVerse, rangeEnd, returning, location.key]);
 
   const go = useCallback(
     (dir: 1 | -1) => {
@@ -756,7 +753,7 @@ function BibleReader() {
         <p className="tiny quiet">The 1611 translators printed notes like this in the margin: other possible renderings, or the literal Hebrew or Greek.</p>
       </Sheet>
       <Sheet open={picker} onClose={() => setPicker(false)} title="Go to" wide>
-        <ChapterPicker current={book} ch={ch} edition={edition} onPick={(b, c, v) => { setPicker(false); navigate(`/read/${b.slug}/${c}${v ? '/' + v : ''}`); }} />
+        <ChapterPicker current={book} ch={ch} edition={edition} onPick={target => { setPicker(false); navigate(readerPath(target)); }} />
       </Sheet>
       <Sheet open={biblePicker} onClose={() => setBiblePicker(false)} title="Bible and notes">
         <BiblePicker verse={panelVerse} onDone={() => setBiblePicker(false)} />
@@ -1229,7 +1226,7 @@ function TokenView({ t, red, after, onNote, segs }: { t: Token; red: boolean; af
 
 // ---------------------------------------------------------------- book and chapter picker
 
-function ChapterPicker({ current, ch, edition, onPick }: { current: Book; ch: number; edition: Edition; onPick: (b: Book, c: number, v?: number) => void }) {
+function ChapterPicker({ current, ch, edition, onPick }: { current: Book; ch: number; edition: Edition; onPick: (target: number | Passage) => void }) {
   const game = useGame();
   const [book, setBook] = useState<Book | null>(null);
   // Small marks on chapters read, and a full mark on each finished book. They show even with the game off.
@@ -1243,7 +1240,7 @@ function ChapterPicker({ current, ch, edition, onPick }: { current: Book; ch: nu
         <h3 className="mt mb">{book.name}</h3>
         <div className="picker-chapters">
           {Array.from({ length: book.chapters }, (_, i) => (
-            <button key={i} className={`${book.id === current.id && i + 1 === ch ? 'current' : ''} ${map?.[book.id]?.[i] ? 'is-read' : ''}`} onClick={() => onPick(book, i + 1)}
+            <button key={i} className={`${book.id === current.id && i + 1 === ch ? 'current' : ''} ${map?.[book.id]?.[i] ? 'is-read' : ''}`} onClick={() => onPick(vid(book.n, i + 1, 0))}
               aria-label={`Chapter ${i + 1}${map?.[book.id]?.[i] ? ', read' : ''}`}>{i + 1}</button>
           ))}
         </div>
@@ -1253,7 +1250,7 @@ function ChapterPicker({ current, ch, edition, onPick }: { current: Book; ch: nu
   const list = BOOKS.filter(match);
   const passage = parseRef(q);
   const jump = () => {
-    if (passage) onPick(bookByNumber(vBook(passage.start))!, vChapter(passage.start), vVerse(passage.start));
+    if (passage) onPick(passage);
   };
   const groups = [...new Set(list.map((b) => `${b.t}|${b.group}`))];
   return (
@@ -1261,7 +1258,7 @@ function ChapterPicker({ current, ch, edition, onPick }: { current: Book; ch: nu
       <input className="input" placeholder="Book or reference, e.g. John 3:16" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Find a book"
         onKeyDown={(e) => {
           if (e.key === 'Enter' && passage) return jump();
-          if (e.key === 'Enter' && list[0]) (list[0].chapters === 1 ? onPick(list[0], 1) : setBook(list[0]));
+          if (e.key === 'Enter' && list[0]) (list[0].chapters === 1 ? onPick(vid(list[0].n, 1, 0)) : setBook(list[0]));
         }}
       />
       {passage && <button className="btn primary mt" onClick={jump}>Open {formatPassage(passage)}</button>}
@@ -1278,7 +1275,7 @@ function ChapterPicker({ current, ch, edition, onPick }: { current: Book; ch: nu
             <div className="picker-books">
               {list.filter((b) => `${b.t}|${b.group}` === g).map((b) => (
                 <button key={b.id} className={`${b.id === current.id ? 'current' : ''} ${finished?.has(b.id) ? 'is-done' : map?.[b.id]?.some(Boolean) ? 'is-started' : ''}`}
-                  onClick={() => (b.chapters === 1 ? onPick(b, 1) : setBook(b))} aria-label={`${b.name}${finished?.has(b.id) ? ', finished' : ''}`}>{b.name}</button>
+                  onClick={() => (b.chapters === 1 ? onPick(vid(b.n, 1, 0)) : setBook(b))} aria-label={`${b.name}${finished?.has(b.id) ? ', finished' : ''}`}>{b.name}</button>
               ))}
             </div>
           </div>

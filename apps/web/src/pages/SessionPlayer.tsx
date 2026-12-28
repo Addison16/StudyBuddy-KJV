@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { AnimatePresence, motion } from 'motion/react';
 import { BookOpen, Brain, Check, CircleHelp, Flag, HandHeart, Lightbulb, MessageSquareText, Footprints, ListChecks, FileText } from 'lucide-react';
-import { BLOCK_INFO, newId, parseRef, readerPath, vVerse, type Block, type Session } from '@sb/shared';
+import { BLOCK_INFO, newId, parseRef, readerPath, vVerse, type Block, type Passage, type Session } from '@sb/shared';
 import { passageVerses, useBible } from '../lib/library';
 import { userDb } from '../lib/db';
 import { getRecord, patchRecord, putRecord, useRecord } from '../lib/sync';
@@ -164,7 +164,7 @@ export function BlockView({ block: b, studyId, s, i, preview }: { block: Block; 
   const rid = `${studyId}:${s}:${i}`;
   const navigate = useNavigate();
   const state = { lookup: true, fromStep: b.type === 'reflect' ? 'reflection' : `step ${i + 1}` };
-  const onRef = (p: { start: number }) => navigate(readerPath(p.start), { state });
+  const onRef = (p: Passage) => navigate(readerPath(p), { state });
   const saved = useRecord<{ text?: string; choice?: number; done?: boolean }>('responses', preview ? undefined : rid);
 
   switch (b.type) {
@@ -175,7 +175,7 @@ export function BlockView({ block: b, studyId, s, i, preview }: { block: Block; 
       return (
         <div>
           <Label type="read" />
-          <div className="row between"><h2>{b.ref}</h2>{p && <Link className="btn small ghost" to={readerPath(p.start)} state={state}>Open in the reader</Link>}</div>
+          <div className="row between"><h2>{b.ref}</h2>{p && <Link className="btn small ghost" to={readerPath(p)} state={state}>Open in the reader</Link>}</div>
           {focus && <p className="small quiet">Look closely at {b.focus}.</p>}
           {!bible && <Lines n={6} />}
           <div className="passage mt">
