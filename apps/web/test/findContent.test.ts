@@ -18,6 +18,18 @@ it('finds studies and answers by their words, titles first', () => {
   expect(findContent(content, '"')).toEqual([]);
 });
 
+it('finds a comparison by its group and with either kind of apostrophe or none', () => {
+  const comparison = {
+    ...content,
+    studies: [{ ...content.studies[0], title: 'Jehovah’s Witnesses and the KJV' }],
+    answers: [{ ...content.answers[0], group: 'Comparing beliefs', question: "What do Jehovah's Witnesses teach?" }],
+  };
+  for (const query of ["Jehovah's Witnesses", 'Jehovah’s Witnesses', 'jehovahs witnesses', 'Jehovah Witnesses']) {
+    expect(findContent(comparison, query)).toHaveLength(2);
+  }
+  expect(findContent(comparison, 'comparing beliefs').map(r => r.to)).toEqual(['/answers/why']);
+});
+
 it('puts download problems in plain words', () => {
   expect(plainError(new TypeError('Failed to fetch'))).toContain('could not reach the server');
   expect(plainError(new SyntaxError('Unexpected end of JSON input'))).not.toContain('JSON');

@@ -9,6 +9,7 @@ import { ArrowRight, SlidersHorizontal, Check, Copy, Download, FileUp, Pencil, P
 import { DEPTHS, SHELVES, shelfForDepth, type StudyDoc, type StudySummary } from '@sb/shared';
 import { del, get, isOffline, post } from '../lib/api';
 import { useContent } from '../lib/library';
+import { librarySearchText } from '../lib/findContent';
 import { useMe } from '../lib/session';
 import { useCollection, useRecord } from '../lib/sync';
 import { startUpload } from '../lib/uploads';
@@ -161,10 +162,11 @@ export function Studies() {
   const [create, setCreate] = useState(false);
   const [filters, setFilters] = useState(false);
   const query = params.get('q') ?? '';
+  const search = librarySearchText(query);
   const continuing = useNextSessions(list);
   const resume = continuing[0];
   const matches = (s: StudySummary) => (!depth || s.depth === depth) &&
-    [s.title, s.author, s.promise, ...(s.tags ?? [])].join(' ').toLowerCase().includes(query.trim().toLowerCase());
+    librarySearchText([s.title, s.author, s.promise, ...(s.tags ?? [])].join(' ')).includes(search);
   const visible = (list ?? []).filter(matches);
   const [importing, setImporting] = useState(false);
   const builtin = visible.filter((s) => s.origin === 'builtin').sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
@@ -264,6 +266,7 @@ export function StudyPage() {
   const me = useMe();
   const navigate = useNavigate();
   const { study, summary, canEdit, error } = useStudy(id);
+  const comparisons = useContent()?.answers.filter(a => a.deeper.study === id && a.group === 'Comparing beliefs');
   const progress = useRecord<StudyProgress>('progress', id);
   const places = useCollection<SessionPlace>('reading');
   useTitle(study?.title ?? 'Study');
@@ -365,6 +368,20 @@ export function StudyPage() {
           })}
         </ol>
       </section>
+      {!!comparisons?.length && (
+        <section className="section">
+          <h2>Related answers and sources</h2>
+          <ul className="list">
+            {comparisons.map(a => (
+              <li key={a.id}>
+                <Link className="list-item" to={`/answers/${a.id}`}>
+                  <span className="grow">{a.question}</span><ArrowRight aria-hidden size={16} />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }

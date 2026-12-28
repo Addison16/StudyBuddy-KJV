@@ -26,7 +26,7 @@ pnpm verse "Romans 8:28"   # print a verse or passage, to copy a quote exactly
 - A quotation that does not match the KJV. Any text in double quotes of 8 or more characters, followed by a reference in parentheses, is checked word for word. Punctuation and capital letters are ignored. Use `...` where you leave words out.
 - A reference that does not exist, in a `read:`, `memorize:`, answer, introduction or "Go deeper" line.
 - A check question without at least two options and one marked as the answer.
-- An answer whose evidence has no source, or a label other than Established, Majority view or Debated.
+- An answer with a missing source or an unknown source label.
 - An answer's "In a sentence" over 40 words, or a "Go deeper" study id that does not exist.
 - A word helper entry whose example verse does not contain the word.
 - A book without an introduction.
@@ -146,8 +146,12 @@ read: 1 Corinthians 15; Luke 24
 | Established | Historians or scientists of every belief accept it. |
 | Majority view | Most specialists hold it, but some disagree. |
 | Debated | Specialists are divided. |
+| Teaching | Describe a belief in terms its adherents would recognise. Link to their own published explanation. |
+| Commentary | Name the interpreter and link to the discussion, with a timestamp for video. |
 
-Cite a book or paper someone could find. Do not cite a source you have not checked.
+Use the first three labels for claims about scholarly agreement. Teaching and Commentary appear in separate sections so readers can check an interpretation against both Scripture and the original publication. For a comparison, use the group **Comparing beliefs** and link each answer to its guided study with `study`. The study page links back to those answers.
+
+Cite a source a reader can find. Check each source before including it.
 
 ## Word helper: `content/glossary.md`
 

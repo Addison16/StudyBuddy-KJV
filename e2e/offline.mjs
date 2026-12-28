@@ -258,6 +258,25 @@ try {
     await page.waitForSelector('.wr-reading p:last-child:has-text("24")');
   });
 
+  await step('compare Jehovah’s Witness teachings and open the linked KJV study offline', async () => {
+    await go('/answers');
+    await page.getByRole('searchbox', { name: 'Find a question' }).fill("Jehovah's Witnesses");
+    await page.getByRole('heading', { name: 'Comparing beliefs' }).waitFor();
+    await page.locator('a[href="/answers/jehovahs-witnesses-thomas"]').click();
+    await page.locator('blockquote.pinned').filter({ hasText: 'My Lord and my God' }).waitFor();
+    await page.getByRole('heading', { name: 'Why we disagree' }).waitFor();
+    await page.locator('a[href="https://www.jw.org/en/library/bible/study-bible/books/john/20/"]').waitFor();
+    await page.locator('a[href$="sD394RalU1k&t=2071s"]').waitFor();
+    await page.locator('a[href="/studies/jehovahs-witnesses"]').click();
+    await page.getByRole('heading', { name: 'Related answers and sources' }).waitFor();
+    await page.locator('a[href="/answers/jehovahs-witnesses-spirit"]').click();
+    await page.locator('blockquote.pinned').filter({ hasText: 'lie to the Holy Ghost' }).waitFor();
+    await go('/studies?q=JW');
+    await page.locator('a.study-overview[href="/studies/jehovahs-witnesses"]').click();
+    await page.locator('.outline a[href$="/session/1"]').click();
+    await page.locator('.passage').filter({ hasText: 'the firstborn of every creature' }).waitFor();
+  });
+
   await step('search works offline', async () => {
     await go('/search?q=living%20water');
     await page.waitForSelector('text=John 4:10');

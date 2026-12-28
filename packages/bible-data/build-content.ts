@@ -5,7 +5,7 @@ import { mkdirSync, readdirSync, readFileSync, writeFileSync, existsSync } from 
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
-import { BOOKS, BOOK_BY_ID, parseRef, parseRefList, formatPassage, vid, verseText, STAGES, INCREASE, SEALS, finishPool, makeRound, roundRng, whereQuestion, wordQuestion, type GlossaryEntry, type PoolPassage, type AnswerDoc, type Block, type BiblePack, type Session, type StudyDoc, type TemplateDoc } from '../shared/src/index';
+import { ANSWER_SOURCE_LABELS, BOOKS, BOOK_BY_ID, parseRef, parseRefList, formatPassage, vid, verseText, STAGES, INCREASE, SEALS, finishPool, makeRound, roundRng, whereQuestion, wordQuestion, type GlossaryEntry, type PoolPassage, type AnswerDoc, type Block, type BiblePack, type Session, type StudyDoc, type TemplateDoc } from '../shared/src/index';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '../..');
@@ -231,7 +231,7 @@ for (const f of readdirSync(join(contentDir, 'answers')).filter((x) => x.endsWit
   });
   const evidence = items('the evidence').map((l) => {
     const [label, claim, source, url] = l.split('|').map((x) => x.trim());
-    if (!['Established', 'Majority view', 'Debated'].includes(label)) problems.push(`${f}: evidence label "${label}" must be Established, Majority view or Debated`);
+    if (!ANSWER_SOURCE_LABELS.some((allowed) => allowed === label)) problems.push(`${f}: unknown source label "${label}". Choose from ${ANSWER_SOURCE_LABELS.join(', ')}.`);
     if (!source) problems.push(`${f}: the claim "${claim}" has no source`);
     return { label: label as AnswerDoc['evidence'][number]['label'], claim, source, ...(url ? { url } : {}) };
   });
