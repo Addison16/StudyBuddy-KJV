@@ -88,6 +88,7 @@
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 /* Keeps a verse that is scrolled to, or reached with the keyboard, out from under the reader's tools. */
 html:has(.reader-tools) { scroll-padding-top: 150px; }
+html:has(.reader-tools .chapter-date) { scroll-padding-top: 186px; }
 body {
   margin: 0;
   background: var(--page);
@@ -361,6 +362,13 @@ a.list-item:hover { background: var(--tint); }
 .reader-tools.is-hidden:focus-within { transform: none; opacity: 1; pointer-events: auto; }
 .reader-dock { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 2px 0 2px; mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent); }
 .reader-dock::-webkit-scrollbar { display: none; }
+.chapter-date {
+  display: flex; align-items: center; gap: 6px; max-width: 100%; min-height: 32px; padding: 3px 6px;
+  border: 0; border-radius: 8px; cursor: pointer; background: transparent; color: var(--accent);
+  font: 600 13px/1.35 var(--sans); font-variant-numeric: tabular-nums; text-align: left;
+}
+.chapter-date svg { flex: none; }
+.chapter-date:hover { background: var(--tint); }
 .dock-btn {
   display: inline-flex; align-items: center; gap: 6px; flex: none; min-height: 36px; padding: 0 12px;
   border: 1px solid var(--line); border-radius: 999px; background: var(--raised); color: var(--text);

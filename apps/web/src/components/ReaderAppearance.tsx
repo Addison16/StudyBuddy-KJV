@@ -34,7 +34,7 @@ const effects = [
   ['animateArtwork', 'Chapter artwork'],
 ] as const;
 
-function Toggle({ id, label, disabled }: { id: (typeof effects)[number][0] | 'motion' | 'artwork' | 'glosses' | 'transliteration'; label: string; disabled?: boolean }) {
+function Toggle({ id, label, disabled }: { id: (typeof effects)[number][0] | 'motion' | 'artwork' | 'chapterDates' | 'glosses' | 'transliteration'; label: string; disabled?: boolean }) {
   const p = usePrefs();
   return <label className="setting">
     <span className="label grow">{label}</span>
@@ -61,6 +61,7 @@ export function ReaderAppearance() {
           items={[{ id: 'original', label: 'Original' }, { id: 'system', label: 'Auto' }, { id: 'light', label: 'Light' }, { id: 'dark', label: 'Dark' }]} />
       </div>
       <Toggle id="artwork" label="Show artwork in illustrated designs" />
+      <Toggle id="chapterDates" label="Show estimated chapter dates" />
       <div className="setting">
         <span className="label grow">Line spacing</span>
         <Seg label="Line spacing" value={p.spacing} onChange={spacing => setPrefs({ spacing })}

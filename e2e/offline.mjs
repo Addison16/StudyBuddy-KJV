@@ -180,6 +180,7 @@ try {
     // The previous chapter, John 1, also has a verse 28 while the route changes.
     const verse = page.getByRole('article', { name: 'Romans chapter 8' }).locator('#v28');
     await verse.waitFor();
+    await page.locator('.chapter-date').filter({ hasText: 'Letter · About AD 58' }).waitFor();
     const t = await verse.textContent();
     if (!t?.includes('all things work together for good')) throw new Error(`Romans 8:28 reads "${t}"`);
   });

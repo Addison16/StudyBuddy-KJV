@@ -25,6 +25,7 @@ export interface Prefs {
   font: 'literata' | 'atkinson' | 'garamond';
   layout: 'paragraph' | 'verse';
   redLetters: boolean;
+  chapterDates: boolean;
   tools: 'simple' | 'full';
   hints: boolean;
   welcomed: boolean;
@@ -72,6 +73,7 @@ const DEFAULTS: Prefs = {
   font: 'literata',
   layout: 'paragraph',
   redLetters: true,
+  chapterDates: true,
   tools: 'simple',
   hints: true,
   welcomed: false,
