@@ -1,6 +1,7 @@
-import { useLayoutEffect, useRef } from 'react';
-import { Link, useLocation, useSearchParams } from 'react-router';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { Link, useLocation, useNavigationType, useSearchParams } from 'react-router';
 import { ChevronRight, GitFork, ListOrdered } from 'lucide-react';
+import { useContent } from '../lib/library';
 import { PassageLink, Source } from './Links';
 import {
   byChurchId, byDate, childrenOf, churchRoot, dateOf, findChurches, milestonesOf,
@@ -37,6 +38,13 @@ function Tree({ item, ...index }: IndexProps & { item: ChurchEntry }) {
   </li>;
 }
 
+function WitnessStudy() {
+  const study = useContent()?.studies.find(s => s.id === 'jehovahs-witnesses');
+  return study ? <Link className="history-family-link" to={'/studies/' + study.id}>
+    Compare Jehovah’s Witness teachings with the KJV <ChevronRight size={16} aria-hidden />
+  </Link> : null;
+}
+
 function Reading({ item, to }: { item: ChurchEntry; to: IndexProps['to'] }) {
   const path = pathTo(item).slice(0, -1);
   const children = childrenOf(item);
@@ -59,6 +67,7 @@ function Reading({ item, to }: { item: ChurchEntry; to: IndexProps['to'] }) {
       <h3>{item.kind === 'New Testament' ? 'Read the account' : 'Compare with Scripture'}</h3>
       <div>{item.refs.map(reference => <PassageLink key={reference} reference={reference} />)}</div>
     </div>
+    {item.id === 'witnesses' && <WitnessStudy />}
     {item.sources.length > 0 && <div className="church-sources">
       <h3>Historical and teaching sources</h3>
       {item.sources.map(key => <Source key={key} href={sources[key][1]}>{sources[key][0]}</Source>)}
@@ -80,6 +89,12 @@ export default function ChurchView() {
   const [params, setParams] = useSearchParams();
   const dated = params.get('order') === 'date';
   const query = params.get('q') ?? '';
+  // Update the input synchronously while the router transitions between search results.
+  const [input, setInput] = useState(query);
+  const navigation = useNavigationType();
+  useLayoutEffect(() => {
+    if (navigation !== 'REPLACE') setInput(query);
+  }, [navigation, query]);
   const matches = query.trim() ? new Set(findChurches(query)) : undefined;
   const visible = matches && new Set([...matches].flatMap(pathTo));
   const branch = byChurchId.get(params.get('branch') ?? '');
@@ -98,6 +113,10 @@ export default function ChurchView() {
   }
   function to(item: ChurchEntry) {
     return url(dated, item, matches && !matches.has(item) ? '' : query);
+  }
+  function search(value: string) {
+    setInput(value);
+    setParams(url(dated, undefined, value), { replace: true });
   }
   function returnToIndex() {
     const row = index.current?.querySelector<HTMLElement>('[aria-current]') ?? index.current;
@@ -123,15 +142,15 @@ export default function ChurchView() {
 
   const props = { selected, matches, visible, to };
   return <section className="church-view" aria-label="Christian denominations">
-    <p>Start with Jesus and the apostles. Follow a branch or search by name, year or Bible passage. Lines show historical roots and influences. Some dates mark a debate, a union or a new name.</p>
+    <p>Follow a branch from Jesus and the apostles. Lines show historical roots and influences. Dates can mark a split, a union or a new name.</p>
     <nav className="history-tabs" aria-label="Browse church history">
       <Link to={url(false, branch)} aria-current={!dated ? 'page' : undefined}><GitFork size={16} aria-hidden /> Family tree</Link>
       <Link to={url(true, branch)} aria-current={dated ? 'page' : undefined}><ListOrdered size={17} aria-hidden /> By date</Link>
     </nav>
     <div className="row">
       <input type="search" className="input grow" aria-label="Search church history" placeholder="Try Lutheran, 380 or Acts 2"
-        value={query} onChange={e => setParams(url(dated, undefined, e.target.value), { replace: true })} />
-      {query && <button type="button" className="btn ghost" onClick={() => setParams(url(dated), { replace: true })}>Clear</button>}
+        value={input} onChange={e => search(e.target.value)} />
+      {input && <button type="button" className="btn ghost" onClick={() => search('')}>Clear</button>}
     </div>
     {matches ? <p role="status" className="small quiet mt">{matches.size === 0 ? 'No matches. Try another name or year.' :
       matches.size === 1 ? '1 match' : matches.size + ' matches'}{!dated && matches.size > 0 && ' · The tree includes their roots.'}</p> :

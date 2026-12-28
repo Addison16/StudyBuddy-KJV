@@ -28,6 +28,7 @@ describe('the church timeline', () => {
 
   it('distinguishes the imperial decree from a church founding or schism', () => {
     expect(findChurches('AD 380').map(e => e.id)).toContain('thessalonica');
+    expect(findChurches('380 C.E.')).toEqual(findChurches('A.D. 380'));
     expect(byChurchId.get('thessalonica')?.kind).toBe('Imperial policy');
     expect(milestonesOf(churchRoot).map(e => e.id)).toContain('thessalonica');
     expect(childrenOf(churchRoot).map(e => e.id)).toEqual(['east', 'oriental', 'orthodox', 'catholic']);

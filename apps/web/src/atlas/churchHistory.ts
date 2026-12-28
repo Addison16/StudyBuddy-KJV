@@ -460,6 +460,7 @@ export function pathTo(item: ChurchEntry): ChurchEntry[] {
 }
 
 const normalize = (value: string) => value.normalize('NFD').toLowerCase()
+  .replace(/\b(?:a\.?d|c\.?e)\b\.?/g, 'ad')
   .replace(/[\u0300-\u036f'’]/g, '').replace(/[^a-z0-9:]+/g, ' ').trim();
 
 // Search the dates as printed. Do not turn representative sort years into historical claims.

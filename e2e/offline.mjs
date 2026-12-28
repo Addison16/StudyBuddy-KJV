@@ -213,20 +213,26 @@ try {
     await page.getByText('4 BC = 4 BCE', { exact: true }).waitFor();
     await page.locator('.era-guide summary').click();
     const search = page.getByRole('searchbox', { name: 'Search church history' });
-    await search.fill('Lutheran');
+    await search.pressSequentially('Lutheran');
+    await page.locator('.church-view [role="status"]').filter({ hasText: '1 match' }).waitFor();
     await page.locator('.church-tree .church-entry').filter({ hasText: 'Lutheran churches' }).click();
     const reading = page.locator('.church-reading');
     await reading.getByRole('heading', { name: 'Lutheran churches' }).waitFor();
     await reading.getByRole('link', { name: 'Protestant Reformation', exact: true }).click();
     await reading.getByRole('heading', { name: 'Protestant Reformation' }).waitFor();
     await page.getByRole('link', { name: 'By date', exact: true }).click();
+    await page.locator('.church-dates').waitFor();
     await search.fill('380');
+    await page.locator('.church-view [role="status"]').filter({ hasText: '1 match' }).waitFor();
     await page.locator('.church-dates .church-entry').filter({ hasText: 'AD 380' }).click();
     await reading.getByText(/Edict of Thessalonica/).waitFor();
     await reading.getByRole('link', { name: 'Romans 1:7', exact: true }).waitFor();
     if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)) {
       throw new Error('Church history overflows the phone screen');
     }
+    await page.locator('.church-view').getByRole('button', { name: 'Clear', exact: true }).click();
+    await page.locator('.church-dates .church-entry').filter({ hasText: 'Jesus and the apostles' }).waitFor();
+    if (await search.inputValue()) throw new Error('Clear left a church search in place');
   });
 
   await step('the Bible places map opens offline', async () => {
