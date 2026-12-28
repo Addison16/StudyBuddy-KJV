@@ -76,7 +76,7 @@ async function downloadOnce(url: string): Promise<Buffer> {
     // Some networks only allow traffic through a proxy that curl honours and Node's fetch does not.
     console.warn(`  fetch failed (${(err as Error).message}), trying curl`);
     try {
-      return execFileSync('curl', ['-sSfL', '--max-time', String(downloadSeconds), url], { maxBuffer: 128 * 1024 * 1024 });
+      return execFileSync('curl', ['-sSfL', '--max-time', String(downloadSeconds), url], { maxBuffer: 256 * 1024 * 1024 });
     } catch (e) {
       // No curl (as in the Docker build): report the download's own error.
       if ((e as NodeJS.ErrnoException).code === 'ENOENT') throw err;

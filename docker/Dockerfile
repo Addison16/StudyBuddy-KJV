@@ -31,13 +31,14 @@ RUN if [ ! -f apps/server/library/kjv.json.gz ]; then pnpm data:fetch && pnpm da
  && if [ ! -f apps/server/library/timeline.json ]; then pnpm data:fetch && pnpm data:timeline; fi \
  && if [ ! -f apps/server/library/dict.json ]; then pnpm data:fetch && pnpm data:dicts; fi \
  && pnpm data:audio \
+ && pnpm data:adams \
  && pnpm data:content \
  && VITE_WINDOWS_HELPER=true pnpm build \
  && pnpm --filter @sb/server deploy --prod --legacy /out
 
 # ---------------------------------------------------------------- run
 FROM ${NODE_IMAGE}
-ARG APP_VERSION=0.5.17
+ARG APP_VERSION=0.5.18
 ENV NODE_ENV=production \
     DATA_DIR=/data \
     PORT=8080 \

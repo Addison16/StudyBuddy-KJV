@@ -154,6 +154,12 @@ try {
     await page.waitForSelector('.wr-reading');
     await go('/map');
     await page.waitForSelector('.place-map .pm-place');
+    await go('/timeline?view=adams&spot=wall');
+    await page.waitForSelector('.adams-image canvas');
+    await page.waitForFunction(async () => {
+      const chart = await caches.open('sb-adams');
+      return (await chart.keys()).some(k => /\/1[56]\/.+\.jpeg$/.test(k.url));
+    });
     await go('/read/john/1');
     await page.waitForSelector('article.scripture #v1');
   });
@@ -209,6 +215,18 @@ try {
     await go('/timeline?view=documents&q=comet');
     await page.getByRole('link', { name: 'Read the full answer' }).click();
     await page.locator('.answer-part blockquote').filter({ hasText: 'stood over where the young child was' }).waitFor();
+  });
+
+  await step('return to the Great Wall on Adams’ chart offline', async () => {
+    await go('/timeline?view=adams&spot=wall');
+    await page.locator('.adams-context h2', { hasText: 'Great Wall of China' }).waitFor();
+    await page.waitForSelector('.adams-image canvas');
+    await page.waitForSelector('.adams-loading', { state: 'detached' });
+    await page.waitForFunction(() => {
+      const el = document.querySelector('.adams-image canvas');
+      const data = el.getContext('2d').getImageData(el.width/2-20, el.height/2-20, 40, 40).data;
+      return new Set(data).size > 15;
+    });
   });
 
   await step('the study-only shelf and KJV comparison work offline', async () => {

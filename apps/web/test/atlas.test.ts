@@ -27,7 +27,7 @@ describe('the history chart', () => {
   });
 
   it('has individual museum links and keeps assigned dates distinct from inscribed or printed ones', () => {
-    expect(documents).toHaveLength(88);
+    expect(documents).toHaveLength(89);
     expect(collection).toHaveLength(433);
     expect(new Set(collection.map(e => e.href)).size).toBe(collection.length);
     for (const e of collection) {

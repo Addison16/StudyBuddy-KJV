@@ -2,6 +2,7 @@ node_modules/
 dist/
 .cache/
 apps/server/library/
+apps/web/public/assets/adams-*/
 data/
 *.log
 .DS_Store

@@ -4,6 +4,11 @@ Every release of Study Buddy KJV, newest first. The Docker image for each one is
 
 To update a running server: make a backup (Admin, Storage and backups), then run `docker compose pull && docker compose up -d`. The database upgrades itself when the new version starts.
 
+## 0.5.18
+
+- Open [Adams’ full 1881 chart](docs/releases/v0.5.18.md) from **Timeline → Adams**. Search the print, jump to a year, explore 116 locations and follow KJV passages. Keep the chart offline with a resumable download.
+- Find the Great Wall of China in **History**. Compare the caption on Adams’ drawing with the date UNESCO gives for joining earlier fortifications. A new **Documents** entry dates the printed chart.
+
 ## 0.5.17
 
 - Explore [the Star of Bethlehem and the comet of 5 BC](docs/releases/v0.5.17.md) in **Answers → Jesus**. Compare Matthew 2 with Micah 5 and Luke 2, and follow six sources from the Chinese record to the debate over the comet’s motion.

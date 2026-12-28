@@ -11,7 +11,26 @@ Open **Home → Bible timeline**. Start with **Jesus** to see the world of the G
 - **Tap a band** to see a lifetime or a kingdom. Look below the slider for the passage, source and context. Follow a verse and use Back to return to your place.
 - **Bible** opens a searchable list. Select **Ussher** for the 58 milestones used on the chart or **Extended** for 501 events in a second chronology. Choose an era or search for a name. A passage opens at its first verse.
 - **Families** follows people through their parents, spouses and children. Search by name or alias. When names repeat, use the verse beside each match to tell people apart. Choose a relative and use Back to retrace a branch.
-- **Documents** opens 88 highlights. Choose **All 521** to include 433 more museum objects. Tap a collection to see only those records, then search or narrow the dates within it. **Clear filters** resets the selection. **Compare** opens eleven studies pairing KJV passages with historical sources.
+- **Documents** opens 89 highlights. Choose **All 522** to include 433 more museum objects. Tap a collection to see only those records, then search or narrow the dates within it. **Clear filters** resets the selection. **Compare** opens eleven studies pairing KJV passages with historical sources.
+
+## Read Adams’ original chart
+
+Open **Timeline → Adams**. The full [1881 Synchronological Chart of Universal History](https://commons.wikimedia.org/wiki/File:Adams_Synchronological_Chart,_1881.jpg) by Sebastian C. Adams comes from the David Rumsey Map Collection via Wikimedia Commons. The scan includes the margins, maps, diagrams, national histories and portrait and reference tables beyond the last year. It preserves nineteenth-century views and language, including obsolete racial categories.
+
+- Choose **Great Wall**, **Babel** or **Bethlehem** for a direct look at the illustrations. Choose any of 116 stops from the list. Use the arrows to move between stops. Several include a link to a related KJV passage.
+- Pinch or use **+** and **−** for detail. Drag to pan, slide along the overview strip to cross centuries, or use the arrow keys while the image has focus. The square frame shows the whole sheet. The curved arrow returns to the selected location. Use **Full screen** to read small notes.
+- Enter a civil year such as **220 BC** or **AD 1611**. The marker approximates a position along the printed ruler using measured century lines. The transition runs from 1 BC to AD 1. The chart sometimes places an illustration beside the event to make room. A year jump locates the date. A named stop locates the illustration.
+- Try a single printed word such as **London**. The search includes 15,111 automatically recognized word locations. A border marks the match in the original scan. Names, broken type and the smallest print can be missed or misread. These matches help find a passage and carry no independent historical weight.
+
+### Two dates for the Great Wall
+
+In **History**, search for **Great Wall of China**. The [UNESCO account](https://whc.unesco.org/en/list/438/) describes earlier fortifications joined under Qin Shi Huang around 220 BC and further building into the Ming dynasty. Choose **See the Great Wall on Adams’ chart** to open the drawing low on the sheet, near the Chinese dynasties. Adams’ caption gives 263–236 BC. The timeline uses the approximate date for the Qin work. The **Documents** record dates the chart’s printing to AD 1881.
+
+### Image storage and source checks
+
+The study server supplies the images. On an installed HTTPS app, visited tiles are cached for reuse. Choose **Keep entire chart offline** to save all 657 tiles (about 110 MB) on this device. Keep the page open until it finishes or pause and resume. Storage is subject to the browser’s limits.
+
+The data build checks the [source JPEG](https://upload.wikimedia.org/wikipedia/commons/7/71/Adams_Synchronological_Chart%2C_1881.jpg) against the SHA-256 in `packages/bible-data/sources.json`. Run `pnpm data:adams` after `pnpm data:fetch` to regenerate the zoom levels with Sharp. The builder verifies the 50,195 × 5,347 dimensions and every expected tile. The checked-in word index uses English Tesseract 5 with sparse and block segmentation. Only maintainers rebuilding the search index need Tesseract and `node apps/server/index-adams.mjs`.
 
 ## Population after the Flood
 
