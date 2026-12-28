@@ -1,9 +1,9 @@
 import { Link, useSearchParams } from 'react-router';
 import { ArrowUpRight, BookOpen, Landmark } from 'lucide-react';
 import { isaiah, jehu, papyrus, pilate, quran, scrolls, sinai, tacitus } from '../lib/history';
-import { josephus, megiddo, paul, pliny, receivedHistory, resurrection, schmidt, testimonium } from '../lib/witnesses';
+import { broomStar, josephus, megiddo, paul, pliny, receivedHistory, resurrection, schmidt, testimonium } from '../lib/witnesses';
 import { metObject } from './chronology';
-import { PassageLink, Source } from './Links';
+import { AnswerLink, PassageLink, Source } from './Links';
 
 export const questions = [
   {
@@ -79,6 +79,15 @@ export const questions = [
     witnesses: [['History of the Greek editions', receivedHistory], ['King James Bible · Library of Congress', 'https://www.loc.gov/exhibits/bibles/other-bibles.html'], ['Scrivener’s reconstruction', 'https://ebible.org/grctr/INT01.htm']],
     result: 'The KJV New Testament draws on a family of Greek editions printed before 1611. The name Textus Receptus grew out of the 1633 Elzevir preface. Scrivener later reconstructed the underlying Greek readings from the English translation.',
     term: 'Textus Receptus',
+  }, {
+    question: 'Could a comet explain the Star of Bethlehem?', title: 'The wise men and the 5 BC sighting',
+    refs: ['Matthew 2:1-2', 'Micah 5:2', 'Matthew 2:4-6', 'Matthew 2:9-11', 'Luke 2:4-7'],
+    reading: 'Who named Bethlehem before the wise men left Jerusalem? As you read Matthew 2:9, picture the difference between seeing a light ahead on the road and seeing it stand over the place where the child was.',
+    witnesses: [[broomStar.source, broomStar.href], [broomStar.alternate.label, broomStar.alternate.href],
+      ['Adair · testing the motion, 2026', 'https://www.nature.com/articles/s40494-026-03127-w'],
+      ['Matney’s reply · Live Science', 'https://www.livescience.com/space/biblical-star-of-bethlehem-couldnt-have-been-a-real-object-physicist-claims-but-not-everyone-is-convinced']],
+    result: 'The Han Shu records a “broom star” for more than 70 days in 5 BC. In one orbit Mark Matney modeled, a comet could seem to pause high over Bethlehem. Aaron Adair found no orbit that met his tests for leading travelers and then stopping. The ancient report gives too little detail to settle the question. June 8 is a proposed day for the journey. It cannot establish when Jesus was born.',
+    term: 'Han Shu', answerId: broomStar.answerId,
   },
 ] as const;
 
@@ -102,7 +111,9 @@ export function Evidence() {
       <section><h4><Landmark size={16} aria-hidden />Check the sources</h4>
         {item.witnesses.map(([name, href]) => <Source key={href} href={href}>{name}</Source>)}
       </section>
-      <section><h4>What the evidence supports</h4><p>{item.result}</p></section>
+      <section><h4>What the evidence supports</h4><p>{item.result}</p>
+        {'answerId' in item && <AnswerLink id={item.answerId} />}
+      </section>
       <Link className="btn small" to={'/timeline?view=documents&' + ('shelf' in item ? 'shelf=' + item.shelf : 'q=' + encodeURIComponent(item.term))}>Find related records <ArrowUpRight aria-hidden /></Link>
     </article>
   </div>;

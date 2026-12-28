@@ -304,6 +304,8 @@ export function ReferenceNotes({ book, ch, verse }: { book: Book; ch: number; ve
   return (
     <div className="stack">
       <h3 className="small reference-heading">{here}</h3>
+      {ch === 2 && ((book.id === 'MAT' && vVerse(verse) <= 12) || (book.id === 'LUK' && vVerse(verse) <= 20)) &&
+        <Link className="small" to="/answers/star-of-bethlehem">Star of Bethlehem · The 5 BC comet theory</Link>}
       {book.t === 'OT' && <div className="row wrap small">
         <Link to={'/texts/' + verse}>Compare Hebrew, Greek and Syriac</Link>
         {((book.id === '2CH' && (ch === 21 || ch === 22)) || (book.id === '2KI' && ch === 8) || verse === 11022051) &&

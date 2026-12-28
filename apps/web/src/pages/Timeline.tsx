@@ -7,7 +7,7 @@ import { useTimeline } from '../lib/timeline';
 import { useBible, verseTextOf } from '../lib/library';
 import { annals, crucifixion, documents, historyEvents } from '../lib/history';
 import { bySa, collection, extended, kingdoms, theo, type RecordItem } from '../atlas/chronology';
-import { PassageLink, Source } from '../atlas/Links';
+import { AnswerLink, PassageLink, Source } from '../atlas/Links';
 import { useListReturn } from '../lib/listReturn';
 import { matchesRecord, shelves } from '../lib/witnesses';
 import { Evidence, questions } from '../atlas/Evidence';
@@ -213,7 +213,9 @@ function TimelineView() {
           </>}
         </div>
         <div className="row between wrap" id="results" tabIndex={-1} ref={resultHead}>
-          <span className="small quiet" role="status">{rows.length} {docs ? 'documents and collections' : 'entries'}</span>
+          <span className="small quiet" role="status">{rows.length} {docs
+            ? (rows.length === 1 ? 'record' : 'documents and collections')
+            : (rows.length === 1 ? 'entry' : 'entries')}</span>
           {(q || topic || method || shelf) && <button className="btn small ghost" onClick={() => setParams({ view, ...(more ? {series:'extended'} : {}), ...(catalogOpen ? {catalog:'1'} : {}) }, { replace: true })}>Clear filters</button>}
           {pager}
         </div>
@@ -242,7 +244,9 @@ function TimelineView() {
                 <span className="lane-label"><Icon size={14} aria-hidden />{scripture ? `Bible · ${ageOf(e.am).name}` : record ? `${item?.kind ?? 'Document'} · ${item?.topic}` : item ? 'World history' : 'Bible · Theographic'}</span>
                 <h3>{e.title}</h3>
                 {e.ref && <PassageLink reference={e.ref} />}
-                {item ? <>{item.detail && <p className="small">{item.detail}</p>}<div className="row wrap"><Source href={item.href}>{item.source}</Source>
+                {item ? <>{item.detail && <p className="small">{item.detail}</p>}<div className="row wrap">
+                    {item.answerId && <AnswerLink id={item.answerId} />}
+                    <Source href={item.href}>{item.source}</Source>
                     {item.alternate && <Source href={item.alternate.href}>{item.alternate.label}</Source>}</div></> :
                   bible && <p className="tl-text">{verseTextOf(bible, verse)}</p>}
               </div>

@@ -171,8 +171,10 @@ try {
     await page.reload();
     await page.waitForSelector('nav >> text=Read');
     await go('/read/romans/8');
-    await page.waitForSelector('article.scripture #v28');
-    const t = await page.textContent('#v28');
+    // The previous chapter, John 1, also has a verse 28 while the route changes.
+    const verse = page.getByRole('article', { name: 'Romans chapter 8' }).locator('#v28');
+    await verse.waitFor();
+    const t = await verse.textContent();
     if (!t?.includes('all things work together for good')) throw new Error(`Romans 8:28 reads "${t}"`);
   });
 
@@ -204,6 +206,9 @@ try {
     await page.waitForSelector('.pop-totals:has-text("0.839%")');
     await go('/timeline?view=documents&q=Nebuchadnezzar');
     await page.waitForSelector('a[href*="/art/collection/search/321524"]');
+    await go('/timeline?view=documents&q=comet');
+    await page.getByRole('link', { name: 'Read the full answer' }).click();
+    await page.locator('.answer-part blockquote').filter({ hasText: 'stood over where the young child was' }).waitFor();
   });
 
   await step('the study-only shelf and KJV comparison work offline', async () => {

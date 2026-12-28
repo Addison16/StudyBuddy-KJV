@@ -52,7 +52,7 @@ Read the KJV, mark it up, keep notes, work through guided studies, write your ow
 - **Verse pictures**: tap a verse, then Picture, to make an image of it to save or send, in six quiet backgrounds, three shapes and the reader's own fonts. It is drawn on the device, so it works offline.
 - [**Bible timeline**](docs/history.md) from Creation to today. Drag the chart, zoom in or choose a milestone. Follow Scripture alongside 27 periods of world history. Compare the 58 Ussher entries with a separate 501-event chronology.
 - **Bible families** with 3,066 searchable people, a chart comparing 23 lifetimes from Adam to Joseph, and verse links for both Gospel genealogies. Explore how population could grow from three families after the Flood in the [interactive study](docs/history.md#population-after-the-flood).
-- [**Documents timeline**](docs/history.md) with 87 highlights and 433 additional museum records. Explore the Dead Sea Scrolls, Textus Receptus, Jesus Christ, the resurrection and English Bibles. Compare ten questions against KJV passages and historical sources.
+- [**Documents timeline**](docs/history.md) with 88 highlights and 433 additional museum records. Explore the Dead Sea Scrolls, Textus Receptus, Jesus Christ, the resurrection and English Bibles. Compare eleven questions against KJV passages and historical sources, including [the Star of Bethlehem](docs/history.md#the-star-of-bethlehem).
 - [Private commentary imports](docs/private-commentary.md) with a file preview, verse ranges, downloadable examples and a CSV template. Each reader imports their own material on each device.
 - A **map of Bible places**: the study panel's Places tab maps every place named in the chapter, and the Bible places page finds any of 1,189 places by name with every KJV verse that names it. It is drawn from a bundled outline, so it works offline, and marks places whose location scholars still dispute. Data from OpenBible.info (CC BY 4.0) and Natural Earth.
 - A **prayer list** in My Study: add a prayer (or tap Pray on a verse), mark the days you prayed, and mark it answered with how God answered. Share one with the group page if you like, and others who joined can tell you they prayed.
@@ -69,7 +69,7 @@ Read the KJV, mark it up, keep notes, work through guided studies, write your ow
 - **Export and import** a study as a `.sbstudy` file to move it between Study Buddy servers. Pictures and PDFs travel with it, and every upload shows its progress so nobody closes the app mid-upload.
 
 ### Answer hard questions
-- The **21 questions people most often ask** about the Christian faith. Each answer gives what the Bible says, the reasoning step by step, sourced evidence (including science and history where it applies) labeled *Established*, *Majority view* or *Debated*, common pushbacks, and a short way to say it.
+- **22 questions about the Christian faith.** Each answer gives what the Bible says, the reasoning step by step, sourced evidence (including science and history where it applies) labeled *Established*, *Majority view* or *Debated*, common pushbacks, and a short way to say it.
 - A **practice mode** helps you put the answer in your own words.
 
 ### Ask (optional AI help)
