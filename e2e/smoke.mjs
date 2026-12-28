@@ -535,6 +535,35 @@ try {
     await page.waitForSelector('.passage');
   });
 
+  // Write a reflection only on the new test account. Leave existing answers untouched.
+  if (first) await step('find the marriage study, open its KJV reading and resume a reflection on a phone', async () => {
+    await go('/studies?q=marriage');
+    const shelf = page.locator('section.shelf').filter({ has: page.getByRole('heading', { name: 'Growing', exact: true }) });
+    await shelf.getByRole('link', { name: 'Seeking God First in Marriage', exact: true }).click();
+    await page.locator('.outline a[href$="/session/1"]').click();
+    await page.locator('.block a[href$="/builtin-marriage-kjv"]').waitFor();
+    const next = page.locator('.player-foot').getByRole('button', { name: 'Next', exact: true });
+    await next.click();
+    await page.locator('.passage').filter({ hasText: /Trust in the LORD with all thine heart/i }).waitFor();
+    await next.click();
+    await page.locator('.block .prose').waitFor();
+    await next.click();
+    const answer = page.getByRole('textbox', { name: 'Your answer' });
+    const response = 'Ask for direction before making a decision.';
+    await answer.fill(response);
+    await page.locator('.block').getByText('Saved', { exact: true }).waitFor();
+    await page.reload();
+    await page.waitForFunction(value => document.querySelector('textarea[aria-label="Your answer"]')?.value === value, response);
+    await page.goto(`${BASE}/studies/seeking-god-first-in-marriage/session/3`);
+    await page.locator('.block h2').filter({ hasText: 'Ephesians 5:21-33' }).waitFor();
+    await page.locator('.passage').filter({ hasText: 'the wife see that she reverence her husband' }).waitFor();
+    const verses = await page.locator('.passage .vnum').allTextContents();
+    if (verses.join(',') !== '21,22,23,24,25,26,27,28,29,30,31,32,33')
+      throw new Error('The marriage study should open all of Ephesians 5:21-33');
+    if (await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth))
+      throw new Error('The marriage study overflows the phone');
+  });
+
   await step('an answer page opens', async () => {
     await page.goto(`${BASE}/answers/resurrection`);
     await page.waitForSelector('text=The evidence');
