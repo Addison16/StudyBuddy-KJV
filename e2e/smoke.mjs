@@ -433,6 +433,100 @@ try {
     await page.waitForSelector('article.scripture.ed-kjv #v16');
   });
 
+  await step('compare a selected verse online and keep the original reading place', async () => {
+    await closeCards();
+    await go('/read/2-chronicles/22/2');
+    await page.waitForSelector('article.scripture.ed-kjv #v2');
+    const requests = [];
+    const reader = 'https://www.biblegateway.com/passage/**';
+    await page.route(reader, route => {
+      requests.push(new URL(route.request().url()));
+      return route.fulfill({ contentType: 'text/html', body: '<p>External reading page</p>' });
+    });
+    await page.click('#v2');
+    await page.getByRole('button', { name: 'Versions', exact: true }).click();
+    const picker = page.locator('.bible-picker');
+    await picker.locator('.choice-list .web-choice').first().waitFor();
+    if (requests.length || await picker.locator('.choice-list .web-choice').count() !== 6) throw new Error('Online editions must wait for the reader.');
+    await picker.locator('.choice-list .web-choice').filter({ hasText: 'NASB 1995' }).click();
+    await page.frameLocator('.web-reader iframe').getByText('External reading page').waitFor();
+    if (requests[0].searchParams.get('search') !== '2 Chronicles 22:2' || requests[0].searchParams.get('version') !== 'KJV;NASB1995')
+      throw new Error('The comparison must keep the selected verse and edition.');
+    await page.getByLabel('Online edition', { exact: true }).selectOption('nasb2020');
+    await page.waitForSelector('.web-reader iframe[src$="KJV%3BNASB"]');
+    await page.getByLabel('Online edition', { exact: true }).selectOption('lsb');
+    await page.waitForSelector('.web-reader iframe[src$="KJV%3BLSB"]');
+    await page.getByRole('button', { name: 'Whole chapter' }).click();
+    await page.waitForSelector('.web-reader iframe[src*="search=2+Chronicles+22&"]');
+    await page.locator('.sheet-head button[aria-label="Close"]').click();
+    await page.waitForSelector('.sheet', { state: 'detached' });
+    await page.getByRole('button', { name: 'Close tools' }).click();
+    await page.unroute(reader);
+    if (!page.url().endsWith('/read/2-chronicles/22/2')) throw new Error('Online reading moved the KJV location.');
+  });
+
+  await step('use a personal Bible for native comparison without downloading or uploading its text', async () => {
+    const sent = [];
+    const watch = req => { if ((req.method() === 'POST' && (req.postData() || '').includes('SAMPLE_PRIVATE_VERSE')) || req.url().includes('/api/v1/bible/online/')) sent.push(req.url()); };
+    page.on('request', watch);
+    await page.click('.edition-btn');
+    const picker = page.locator('.bible-picker');
+    await picker.getByRole('button', { name: 'Online', exact: true }).click();
+    await picker.locator('summary').click();
+    await picker.getByLabel('Personal Bible edition').selectOption('lsb');
+    await picker.locator('input[type=file]').setInputFiles({
+      name: 'sample.txt', mimeType: 'text/plain', buffer: Buffer.from('2 Chronicles 22:2 SAMPLE_PRIVATE_VERSE'),
+    });
+    await picker.getByRole('button', { name: 'Save on device' }).click();
+    await picker.getByText(/Saved on this device/).waitFor();
+    await picker.getByRole('button', { name: 'Compare', exact: true }).click();
+    await page.selectOption('#bp-compare + select', 'lsb');
+    await picker.getByRole('button', { name: 'Done' }).click();
+    await page.waitForSelector('#v2 .compare-b:has-text("SAMPLE_PRIVATE_VERSE")');
+    await page.getByRole('button', { name: 'Swap texts' }).click();
+    await page.waitForSelector('#v2 .compare-a:has-text("SAMPLE_PRIVATE_VERSE")');
+    await page.getByRole('button', { name: 'Swap texts' }).click();
+    await page.waitForSelector('#v2 .compare-b:has-text("SAMPLE_PRIVATE_VERSE")');
+    await page.click('text=Stop comparing');
+    await page.click('.edition-btn');
+    await picker.getByRole('button', { name: 'Online', exact: true }).click();
+    await picker.locator('summary').click();
+    await picker.getByLabel('Personal Bible edition').selectOption('lsb');
+    await picker.getByRole('button', { name: 'Remove', exact: true }).click();
+    await picker.getByRole('button', { name: 'Confirm removal' }).click();
+    await picker.getByText('Removed from this device.').waitFor();
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('.sheet', { state: 'detached' });
+    await page.waitForSelector('article.scripture.ed-kjv #v2');
+    page.off('request', watch);
+    if (sent.length) throw new Error('A private copy made a network request.');
+    await go('/read/john/3');
+    await page.waitForSelector('article.scripture.ed-kjv #v16');
+  });
+
+  await step('ask before fetching a chapter and keep the provider credit with it', async () => {
+    const endpoint = '**/api/v1/bible/online/net/JHN/3';
+    let calls = 0;
+    await page.route(endpoint, route => {
+      calls++;
+      const v = Array.from({ length: 36 }, (_, i) => ({ t: ['Sample verse ' + (i + 1)] }));
+      return route.fulfill({ json: { chapter: { v }, credit: 'Sample provider credit' } });
+    });
+    await page.click('.edition-btn');
+    await page.getByRole('radio', { name: /New English Translation/ }).click();
+    await page.getByRole('button', { name: 'Load chapters' }).waitFor();
+    if (calls) throw new Error('A chapter was requested before consent.');
+    await page.getByRole('button', { name: 'Load chapters' }).click();
+    await page.waitForSelector('article.scripture.ed-net #v16:has-text("Sample verse 16")');
+    await page.getByText(/Sample provider credit/).waitFor();
+    if (calls !== 1) throw new Error('Expected one chapter request.');
+    await page.unroute(endpoint);
+    await page.click('.edition-btn');
+    await page.click('.bible-picker [role=radio]:has-text("King James Version")');
+    await page.click('.bible-picker >> text=Done');
+    await page.waitForSelector('article.scripture.ed-kjv #v16');
+  });
+
   await step('read another translation, where it leaves a verse out, then back to the KJV', async () => {
     await closeCards();
     await page.click('.edition-btn');

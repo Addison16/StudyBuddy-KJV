@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { motion } from 'motion/react';
 import {
-  Ellipsis, Bookmark, Image as ImageIcon, HandHeart, Copy, Flag, NotebookPen, Share2, Sparkles, Trash2, Underline, X, Network, Languages, StickyNote, ScrollText,
+  Ellipsis, Bookmark, Image as ImageIcon, HandHeart, Copy, Flag, NotebookPen, Share2, Sparkles, Trash2, Underline, X, Network, Languages, StickyNote, ScrollText, Globe,
 } from 'lucide-react';
 import { HIGHLIGHT_COLORS, formatSelection, selectedPassages, editionById, partId, partsOverlapping, rawText, type Chapter, type PartMark, type NoteRange, noteReference, noteOverlaps, formatVerse, newId, readerPath, vBook, vChapter, vVerse, type BiblePack, type Book, type StrongsEntry } from '@sb/shared';
 import { bibleNow, passageVerses, relatedVerses, strongsEntry, useContent, verseTextOf } from '../lib/library';
@@ -29,13 +29,14 @@ export function VerseTools(props: {
   verses: number[]; activeVerse: number; hl: Map<number, Highlight>; bookmarked: boolean; aiEnabled: boolean;
   /** Highlights on part of a verse, by verse. */
   parts?: Map<number, PartMark[]>;
+  onOnline: () => void;
   onClose: () => void; onNote: () => void; onReference: () => void; onRelated: () => void; onWords: () => void;
   /** Opens the notes already written on the picked verse, when it has any. */
   onReadNote?: () => void;
   /** Make a picture of the verses: their words and their reference with the Bible's short name. */
   onPicture?: (p: { text: string; ref: string }) => void;
   /** The Bible on screen, when it is not the KJV: copy and share use its text and name. Word meanings need the KJV's Strong's numbers. */
-  edition?: { pack: BiblePack; short: string; strongs: boolean };
+  edition?: { pack: BiblePack; short: string; strongs: boolean; credit?: string };
 }) {
   const { verses, activeVerse, hl } = props;
   const { reduce, spring } = useMotionSettings('animatePanels');
@@ -117,7 +118,7 @@ export function VerseTools(props: {
     const from = props.edition?.pack ?? b;
     return selectedPassages(verses).map(run => passageVerses(from, run).map(v => v.text).join(' ')).join(' … ');
   }
-  const text = () => `${words()}\n${ref} ${props.edition?.short ?? 'KJV'}`;
+  const text = () => `${words()}\n${ref} ${props.edition?.short ?? 'KJV'}` + (props.edition?.credit ? '\n' + props.edition.credit : '');
   async function copy(withLink = false) {
     try {
       const link = withLink ? `\n${location.origin}${readerPath(verses[0])}` : '';
@@ -189,6 +190,7 @@ export function VerseTools(props: {
         <button className="tool" onClick={props.onNote}><NotebookPen aria-hidden />{props.onReadNote ? 'New note' : 'Note'}</button>
         <button className={`tool ${props.bookmarked ? 'on' : ''}`} aria-pressed={props.bookmarked} onClick={() => void toggleBookmark()}><Bookmark aria-hidden />Bookmark</button>
         <button className="tool" onClick={() => void copy()}><Copy aria-hidden />Copy</button>
+        <button className="tool" onClick={props.onOnline}><Globe aria-hidden />Versions</button>
         {!wide && <button className="tool" aria-expanded={more} onClick={() => setMore(!more)}><Ellipsis aria-hidden />{more ? 'Less' : 'More'}</button>}
         {(wide || more) && <>
         {props.onReadNote && <button className="tool" onClick={props.onReadNote}><StickyNote aria-hidden />My note</button>}

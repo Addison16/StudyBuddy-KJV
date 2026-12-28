@@ -17,6 +17,9 @@ services:
       PUBLIC_URL: ""
       # Set to true when a reverse proxy such as Caddy sits in front.
       TRUST_PROXY: "false"
+      # Optional, only for editions enabled for this server by API.Bible. See docs/online-bibles.md.
+      # API_BIBLE_KEY: "${API_BIBLE_KEY}"
+      # API_BIBLE_EDITIONS: "nasb1995,nasb2020,nkjv"
       TZ: America/Chicago
 
 volumes:

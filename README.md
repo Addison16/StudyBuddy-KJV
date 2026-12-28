@@ -25,7 +25,8 @@ Read the KJV, mark it up, keep notes, work through guided studies, write your ow
 ### Read
 - The full **King James Version** (1769 standard text), with paragraph or verse-by-verse layout, a book font or a plain one, Parchment, Sepia and Night themes, adjustable text size, and the words of Christ in red.
 - Tap a verse for **highlighters in six colors, underlines, bookmarks, notes, copy and share**. To mark just a few words, press and hold (or drag) across them and pick a color. A note keeps its verse pinned on top while you write.
-- **Other translations** to read and compare, all public domain: Geneva 1599, Webster 1833, Young's Literal, Darby, Douay-Rheims 1899, ASV 1901, World English Bible and Berean Standard Bible. The KJV stays the default.
+- **Downloadable translations** include Geneva 1599, Webster 1833, Young's Literal, Darby, Douay-Rheims 1899, ASV 1901, World English Bible and Berean Standard Bible. The KJV stays the default.
+- **[Online Bibles](docs/online-bibles.md)** include NASB 1995, NASB 2020, LSB, NKJV, NRSVue and NET. Tap a verse and choose **Versions** to compare it with the KJV, or open **Online** to read a chapter. An authorized personal file also works offline in the reader.
 - **[Four reader designs](docs/releases/v0.5.13.md)** in Settings → Appearance. Keep Classic or try Nightfall, Olive Press or Daybreak. Adjust artwork, colors, spacing and animations. Tap **Aa** to switch designs in a chapter.
 - **Compare two Bibles** verse by verse. Select two English editions, swap sides and show or hide differences. Choose columns or stacked pairs, including on phones.
 - **Hebrew and Greek interlinear** with English word meanings, optional transliteration and Strong’s links. Tap Hebrew or Greek in a chapter to download that testament for offline use. The KJV stays unchanged.

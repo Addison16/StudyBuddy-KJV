@@ -47,15 +47,19 @@ Third-party material that is not covered by the license above:
   in the public domain there; they may still be under copyright in some other countries.
 - Spurgeon's sermons are not copied: the app keeps each sermon's title, text and a link to read it at the
   Christian Classics Ethereal Library (ccel.org).
-- The main reader’s Bible texts, the Bible dictionaries and the other reference notes are in the public domain;
+- The bundled Bible texts, the Bible dictionaries and the other reference notes are in the public domain;
   see docs/kjv-accuracy.md.
 - The other English translations (Geneva 1599, Webster 1833, Young's Literal, Darby, Douay-Rheims 1899,
   ASV 1901, World English Bible, Berean Standard Bible) are in the public domain, from eBible.org's USFM
   files. Their words are shown unchanged; each is placed on the KJV's verse numbers, with its own number
   shown where it differs (docs/reports/translations-check.md). "World English Bible" is a trademark of
   eBible.org, and BSB Publishing asks that the Berean name be used only for its unchanged text.
-  The Legacy Standard Bible (LSB) is not included: it is copyrighted, and its terms allow no more than
-  1,000 verses in an app without written permission (lsbible.org/permission-to-quote-the-lsb).
+- Online editions are listed by name. The repository, Docker image and download packs do not include
+  their Bible texts. NASB 1995, NASB 2020 and LSB are copyrighted by The Lockman Foundation,
+  NKJV by Thomas Nelson, NRSVue by the National Council of Churches, and NET Bible by Biblical
+  Studies Press, L.L.C. Bible Gateway hosts its own reading pages and notices. The reader displays
+  attribution with chapters supplied by Bible.org or API.Bible. Personal files stay in the browser.
+  See docs/online-bibles.md for source, privacy and configuration details.
 - The separate files apps/web/src/atlas/families.json and events.json are adaptations of
   Robert Rouse’s Theographic Bible Metadata, https://github.com/robertrouse/theographic-bible-metadata.
   These data files remain under Creative Commons Attribution-ShareAlike 4.0 International
