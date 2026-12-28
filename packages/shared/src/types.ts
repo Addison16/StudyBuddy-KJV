@@ -315,6 +315,8 @@ export interface TemplateDoc {
 
 // ---------- Answers ----------
 
+export const ANSWER_SOURCE_LABELS = ['Established', 'Majority view', 'Debated', 'Teaching', 'Commentary'] as const;
+
 export interface AnswerDoc {
   id: string;
   number?: number;
@@ -323,7 +325,7 @@ export interface AnswerDoc {
   sentence: string;
   bible: { ref: string; note: string }[];
   thinking: string[];
-  evidence: { label: 'Established' | 'Majority view' | 'Debated'; claim: string; source: string; url?: string }[];
+  evidence: { label: typeof ANSWER_SOURCE_LABELS[number]; claim: string; source: string; url?: string }[];
   pushbacks: { objection: string; reply: string }[];
   differ?: string;
   say: string;

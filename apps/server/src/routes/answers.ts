@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { newId, parseRef, type AnswerDoc } from '@sb/shared';
+import { ANSWER_SOURCE_LABELS, newId, parseRef, type AnswerDoc } from '@sb/shared';
 import { requireUser, type SessionUser } from '../auth';
 import { all, one, run } from '../db';
 import { library } from '../library';
@@ -14,7 +14,7 @@ const answerSchema = z.object({
   sentence: s(400).min(5),
   bible: z.array(z.object({ ref: s(80), note: s(2000) })).max(20),
   thinking: z.array(s(3000)).max(20),
-  evidence: z.array(z.object({ label: z.enum(['Established', 'Majority view', 'Debated']), claim: s(2000), source: s(400), url: s(400).optional() })).max(20),
+  evidence: z.array(z.object({ label: z.enum(ANSWER_SOURCE_LABELS), claim: s(2000), source: s(400), url: s(400).optional() })).max(20),
   pushbacks: z.array(z.object({ objection: s(600), reply: s(4000) })).max(10),
   differ: s(4000).optional(),
   say: s(3000),

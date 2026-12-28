@@ -3,7 +3,8 @@ import { WritingsLink } from '../components/WritingsLink';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { Check, Flag, MessageCircleQuestion, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react';
-import { activityId, newId, parseRef, readerPath, type AnswerDoc } from '@sb/shared';
+import { ANSWER_SOURCE_LABELS, activityId, newId, parseRef, readerPath, type AnswerDoc } from '@sb/shared';
+import { librarySearchText } from '../lib/findContent';
 import { del, get, post, put } from '../lib/api';
 import { passageVerses, useBible, useContent } from '../lib/library';
 import { useMe } from '../lib/session';
@@ -34,11 +35,13 @@ export function Answers() {
   const { list, reload } = useAnswers();
   const [q, setQ] = useState('');
   const [adding, setAdding] = useState(false);
+  const query = librarySearchText(q);
   const shown = (list ?? []).filter((a) => {
-    if (!q) return true;
+    if (!query) return true;
     const extra = a.id === 'ahaziah' ? '2 Kings 8:26 Peshitta Syriac Septuagint LXX Lucianic Athaliah dynasty age'
-      : a.id === 'star-of-bethlehem' ? 'Han Shu Book of Han China 5 BC comet wise men Magi NASA Adair nativity Luke 2 Micah 5:2' : '';
-    return `${a.question} ${a.sentence} ${extra}`.toLowerCase().includes(q.toLowerCase());
+      : a.id === 'star-of-bethlehem' ? 'Han Shu Book of Han China 5 BC comet wise men Magi NASA Adair nativity Luke 2 Micah 5:2'
+      : a.deeper.study === 'jehovahs-witnesses' ? 'Jehovah Witnesses Watchtower' : '';
+    return librarySearchText([a.group, a.question, a.sentence, extra, ...a.evidence.map(e => e.source)].join(' ')).includes(query);
   });
   const groups = [...new Set(shown.sort((a, b) => (a.number ?? 99) - (b.number ?? 99)).map((a) => a.group))];
   return (
@@ -81,6 +84,23 @@ export function Answers() {
   );
 }
 
+function SourceList({ title, items }: { title: string; items: AnswerDoc['evidence'] }) {
+  if (!items.length) return null;
+  return (
+    <section className="answer-part">
+      <h2>{title}</h2>
+      {items.map((e, i) => (
+        <div key={i} className="answer-evidence">
+          <div className="grow small">
+            <p><RefText text={e.claim} /></p>
+            {e.url ? <a href={e.url} target="_blank" rel="noreferrer">{e.source}</a> : <span className="quiet">{e.source}</span>}
+          </div>
+        </div>
+      ))}
+    </section>
+  );
+}
+
 export function AnswerPage() {
   const { id } = useParams();
   const me = useMe();
@@ -97,6 +117,9 @@ export function AnswerPage() {
   if (!a) return <div className="page"><p>That answer was not found.</p><Link to="/answers">All answers</Link></div>;
   const study = a.deeper.study ? content?.studies.find((s) => s.id === a.deeper.study) : undefined;
   const mine = a.origin === 'user' && (me.user.role === 'admin' || a.authorId === me.user.id);
+  const teachings = a.evidence.filter(e => e.label === 'Teaching');
+  const commentary = a.evidence.filter(e => e.label === 'Commentary');
+  const evidence = a.evidence.filter(e => e.label !== 'Teaching' && e.label !== 'Commentary');
 
   return (
     <div className="page">
@@ -126,6 +149,7 @@ export function AnswerPage() {
         )}
       </div>
 
+      <SourceList title="Published teaching" items={teachings} />
       <section className="answer-part">
         <h2>What the Bible says</h2>
         {a.bible.map((b) => {
@@ -145,17 +169,20 @@ export function AnswerPage() {
       {a.id === 'ahaziah' && a.origin !== 'user' && <AhaziahStudy />}
       {a.id === 'contradictions' && <Link to="/answers/ahaziah">Case study · Was Ahaziah 22 or 42?</Link>}
       {a.id === 'did-jesus-exist' && <Link to="/answers/star-of-bethlehem">Could a comet explain the Star of Bethlehem?</Link>}
+      {a.id === 'trinity' && content?.studies.some(s => s.id === 'jehovahs-witnesses') && (
+        <Link to="/studies/jehovahs-witnesses">Compare the Trinity with the teachings of Jehovah’s Witnesses</Link>
+      )}
       {!!a.thinking.length && (
         <section className="answer-part">
-          <h2>Thinking it through</h2>
+          <h2>{a.group === 'Comparing beliefs' ? 'Why we disagree' : 'Thinking it through'}</h2>
           <ol className="steps">{a.thinking.map((t, i) => <li key={i}><RefText text={t} /></li>)}</ol>
         </section>
       )}
-      {!!a.evidence.length && (
+      {!!evidence.length && (
         <section className="answer-part">
           <h2>The evidence</h2>
           <p className="tiny quiet">Established: accepted across the field, including by scholars who are not Christians. Majority view: held by most specialists, with notable dissent. Debated: specialists are divided.</p>
-          {a.evidence.map((e, i) => (
+          {evidence.map((e, i) => (
             <div key={i} className="answer-evidence">
               <span className={`badge ${e.label === 'Established' ? 'reviewed' : e.label === 'Debated' ? 'draft' : ''}`}>{e.label}</span>
               <div className="grow small">
@@ -166,6 +193,7 @@ export function AnswerPage() {
           ))}
         </section>
       )}
+      <SourceList title="Commentary" items={commentary} />
       {!!a.pushbacks.length && (
         <section className="answer-part">
           <h2>Common pushbacks</h2>
@@ -293,7 +321,7 @@ function AnswerForm({ existing, onDone }: { existing?: AnswerDoc; onDone: () => 
       {area('sentence', 'In a sentence', 'The answer in under 30 words.', 2)}
       {area('bible', 'What the Bible says', 'One passage per line: Reference | why it matters. Only give the reference; the KJV text is shown for you.', 5)}
       {area('thinking', 'Thinking it through', 'One step of the reasoning per line.', 5)}
-      {area('evidence', 'The evidence', 'One claim per line: Established, Majority view or Debated | the claim | the source | a link (optional).', 4)}
+      {area('evidence', 'Sources', `Use one line per source (label | claim | source | optional link). Choose a label from ${ANSWER_SOURCE_LABELS.join(', ')}.`, 4)}
       {area('pushbacks', 'Common pushbacks', 'The objection on one line, the reply below it. A blank line between pushbacks.', 6)}
       {area('differ', 'Where Christians differ', 'Each view in words its own holders would accept.', 3)}
       {area('say', 'How to say it', 'A short spoken version.', 3)}
