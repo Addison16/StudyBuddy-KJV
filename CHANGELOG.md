@@ -4,6 +4,11 @@ Every release of Study Buddy KJV, newest first. The Docker image for each one is
 
 To update a running server: make a backup (Admin, Storage and backups), then run `docker compose pull && docker compose up -d`. The database upgrades itself when the new version starts.
 
+## 0.5.17
+
+- Explore [the Star of Bethlehem and the comet of 5 BC](docs/releases/v0.5.17.md) in **Answers → Jesus**. Compare Matthew 2 with Micah 5 and Luke 2, and follow six sources from the Chinese record to the debate over the comet’s motion.
+- Find **Spring 5 BC** under **Timeline → Documents → Jesus Christ**. The date marks the reported sighting. The existing dates for Christ’s birth and the wise men’s visit stay in place.
+
 ## 0.5.16
 
 - Added [Seeking God First in Marriage](docs/releases/v0.5.16.md) to **Studies → Growing**. Three 15-minute sessions pair nine KJV readings, including Ephesians 5:21-33, with private reflections, memory verses, prayer and practical ways to listen to each other.
