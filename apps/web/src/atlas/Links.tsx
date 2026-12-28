@@ -1,13 +1,11 @@
 import { Link } from 'react-router';
 import { ExternalLink } from 'lucide-react';
-import { parseRef, readerPath, vChapter, vVerse } from '@sb/shared';
+import { parseRef, readerPath } from '@sb/shared';
 
 export function PassageLink({ reference }: { reference: string }) {
   const passage = parseRef(reference);
   if (!passage) return null;
-  const range = passage.end > passage.start && vChapter(passage.start) === vChapter(passage.end);
-  return <Link className="tl-ref" state={{ lookup: true }} to={readerPath(passage.start) +
-    (range ? `${vVerse(passage.start) === 1 ? '/1' : ''}?end=${vVerse(passage.end)}` : '')}>{reference}</Link>;
+  return <Link className="tl-ref" state={{ lookup: true }} to={readerPath(passage)}>{reference}</Link>;
 }
 
 export function AnswerLink({ id }: { id: string }) {

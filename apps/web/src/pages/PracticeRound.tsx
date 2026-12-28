@@ -221,7 +221,7 @@ function Explain({ q, ok, nameOf }: { q: RoundQuestion; ok: boolean; nameOf: (n:
       {q.game !== 'order' && q.game !== 'words' && !ok && <p>The answer: <b>{q.right}</b></p>}
       {verse && ref && (
         <blockquote className="explain-verse">
-          {verse} {p ? <Link to={readerPath(p.start)} className="ref">{ref}</Link> : <span className="ref">{ref}</span>}
+          {verse} {p ? <Link to={readerPath(p)} className="ref">{ref}</Link> : <span className="ref">{ref}</span>}
         </blockquote>
       )}
     </div>

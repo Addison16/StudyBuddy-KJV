@@ -8,7 +8,9 @@ import { toast } from './ui';
 
 export function readingLink(id: string, day: number, part: number, reference: string) {
   const passage = parseRef(reference);
-  return passage ? `${readerPath(passage.start)}?plan=${encodeURIComponent(id)}&day=${day}&part=${part}` : '/me/plans';
+  if (!passage) return '/me/plans';
+  const path = readerPath(passage);
+  return `${path}${path.includes('?') ? '&' : '?'}plan=${encodeURIComponent(id)}&day=${day}&part=${part}`;
 }
 
 export type Plan = { done: number[]; skipped?: number[]; day?: number; part?: number };

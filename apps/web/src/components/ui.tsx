@@ -77,7 +77,7 @@ export function RefText({ text, onRef }: { text: string; onRef?: (p: Passage, la
     if (r.index < at) return;
     out.push(text.slice(at, r.index));
     out.push(
-      <button key={i} type="button" className="reflink" onClick={() => (onRef ? onRef(r.passage!, r.text) : navigate(readerPath(r.passage!.start), { state: { lookup: true } }))}>
+      <button key={i} type="button" className="reflink" onClick={() => (onRef ? onRef(r.passage!, r.text) : navigate(readerPath(r.passage!), { state: { lookup: true } }))}>
         {r.text}
       </button>,
     );

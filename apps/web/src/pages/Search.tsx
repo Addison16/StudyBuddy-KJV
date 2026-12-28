@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { BOOKS, noteReference, noteOverlaps, suggestRefs, suggestWords, topicFor, formatPassage, formatVerse, parseRef, readerPath, vVerse, vBook, vChapter, verseCount, type Passage } from '@sb/shared';
+import { BOOKS, noteReference, noteOverlaps, suggestRefs, suggestWords, topicFor, formatPassage, formatVerse, parseRef, readerPath } from '@sb/shared';
 import { BookOpen, ArrowRight, History } from 'lucide-react';
 import { useListReturn } from '../lib/listReturn';
 import { useMe } from '../lib/session';
@@ -9,12 +9,6 @@ import { findContent } from '../lib/findContent';
 import { useCollection } from '../lib/sync';
 import { Lines, Tabs, useDebounced, useTitle } from '../components/ui';
 import type { Note } from './ReaderTools';
-
-function passageLink(p: Passage) {
-  if (p.end <= p.start || vBook(p.start) !== vBook(p.end) || vChapter(p.start) !== vChapter(p.end) ||
-    (vVerse(p.start) === 1 && vVerse(p.end) === verseCount(vBook(p.start), vChapter(p.start)))) return readerPath(p.start);
-  return `${readerPath(p.start)}${vVerse(p.start) === 1 ? '/1' : ''}?end=${vVerse(p.end)}`;
-}
 
 function Mark({ text, q }: { text: string; q: string }) {
   const words = q.toLowerCase().replace(/"/g, ' ').split(/\s+/).filter((w) => w.length > 1);
@@ -100,7 +94,7 @@ export function Search() {
           const entered = parseRef(new FormData(e.currentTarget).get('q')?.toString() ?? '');
           if (entered) {
             rememberRef(formatPassage(entered));
-            navigate(passageLink(entered), { state: { lookup: true } });
+            navigate(readerPath(entered), { state: { lookup: true } });
           }
         }}
       >
@@ -111,7 +105,7 @@ export function Search() {
           <p className="eyebrow">KJV passage</p>
           <h2>{formatPassage(asRef)}</h2>
           <p className="passage">{preview.slice(0, 3).map(v => v.text).join(' ')}{preview.length > 3 ? ' …' : ''}</p>
-          <Link className="btn primary" state={{ lookup: true }} onClick={() => rememberRef(formatPassage(asRef))} to={passageLink(asRef)}>
+          <Link className="btn primary" state={{ lookup: true }} onClick={() => rememberRef(formatPassage(asRef))} to={readerPath(asRef)}>
             <BookOpen /> Open in reader <ArrowRight />
           </Link>
         </section>
@@ -127,7 +121,7 @@ export function Search() {
           {bible && topic.refs.map((ref) => {
             const p = parseRef(ref)!;
             return <div key={ref} className="item">
-              <Link className="ref" state={{ lookup: true }} onClick={() => rememberRef(ref)} to={passageLink(p)}>{ref}</Link>
+              <Link className="ref" state={{ lookup: true }} onClick={() => rememberRef(ref)} to={readerPath(p)}>{ref}</Link>
               <div className="text">{passageVerses(bible, p).map((v) => v.text).join(' ')}</div>
             </div>;
           })}

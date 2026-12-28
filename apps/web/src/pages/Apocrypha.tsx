@@ -176,12 +176,11 @@ function Scripture({ refs }: { refs: string[] }) {
       {error && <p role="alert">{error}</p>}
       {refs.map(ref => {
         const p = parseRef(ref)!;
-        const path = readerPath(p.start) + (p.end === p.start ? '' : `?end=${vVerse(p.end)}`);
         return (
           <details key={ref}>
             <summary>{ref}</summary>
             {bible ? <p>{passageVerses(bible, p).map(v => <span key={v.id}><sup>{vVerse(v.id)}</sup> {v.text} </span>)}</p> : !error && <Lines />}
-            <Link className="small" to={path} state={{ lookup: true }}>Open in Bible reader <ArrowRight size={14} aria-hidden /></Link>
+            <Link className="small" to={readerPath(p)} state={{ lookup: true }}>Open in Bible reader <ArrowRight size={14} aria-hidden /></Link>
           </details>
         );
       })}

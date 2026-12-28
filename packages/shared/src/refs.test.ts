@@ -1,7 +1,24 @@
 import { describe, expect, it } from 'vitest';
-import { notePassages, noteReference, noteOverlaps, formatPassage, formatSelection, selectedPassages, parseRef, parseRefList, vid } from './index';
+import { notePassages, noteReference, noteOverlaps, formatPassage, formatSelection, selectedPassages, parseRef, parseRefList, readerPath, vid } from './index';
 
 const fmt = (s: string) => parseRefList(s).map((p) => formatPassage(p));
+
+describe('readerPath', () => {
+  it('distinguishes a link to verse one from the start of a chapter', () => {
+    expect(readerPath(vid(43, 3, 1))).toBe('/read/john/3/1');
+    expect(readerPath(vid(43, 3, 0))).toBe('/read/john/3');
+    expect(readerPath(parseRef('John 3:1')!)).toBe('/read/john/3/1');
+    expect(readerPath(parseRef('John 3')!)).toBe('/read/john/3');
+    expect(readerPath(parseRef('John')!)).toBe('/read/john/1');
+  });
+
+  it('opens ranges at the first verse and highlights only within one chapter', () => {
+    expect(readerPath(parseRef('John 3:1-4')!)).toBe('/read/john/3/1?end=4');
+    expect(readerPath(parseRef('John 3:16-18')!)).toBe('/read/john/3/16?end=18');
+    expect(readerPath(parseRef('John 3:33-4:2')!)).toBe('/read/john/3/33');
+    expect(readerPath(parseRef('Psalm 119:105')!)).toBe('/read/psalms/119/105');
+  });
+});
 
 describe('parseRef', () => {
   it('reads common ways of writing a verse', () => {
