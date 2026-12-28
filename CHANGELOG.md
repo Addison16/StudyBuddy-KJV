@@ -4,6 +4,12 @@ Every release of Study Buddy KJV, newest first. The Docker image for each one is
 
 To update a running server: make a backup (Admin, Storage and backups), then run `docker compose pull && docker compose up -d`. The database upgrades itself when the new version starts.
 
+## 0.5.19
+
+- Compare the KJV with [NASB 1995, NASB 2020, LSB, NKJV, NRSVue or NET](docs/online-bibles.md). Tap a verse and choose **Versions**, or open **Online** for a chapter. The KJV remains the default.
+- Tap **ⓘ** beside a Bible or **About** in a comparison to read its [translation history](docs/releases/v0.5.19.md). All 21 entries work offline and include source links and examples.
+- Tap the [estimated chapter date](docs/chapter-dates.md) to see what it describes and where it came from. Hide dates under **Aa → Show estimated chapter dates**.
+
 ## 0.5.18
 
 - Open [Adams’ full 1881 chart](docs/releases/v0.5.18.md) from **Timeline → Adams**. Search the print, jump to a year, explore 116 locations and follow KJV passages. Keep the chart offline with a resumable download.
