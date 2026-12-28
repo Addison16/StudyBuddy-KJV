@@ -4,6 +4,11 @@ Every release of Study Buddy KJV, newest first. The Docker image for each one is
 
 To update a running server: make a backup (Admin, Storage and backups), then run `docker compose pull && docker compose up -d`. The database upgrades itself when the new version starts.
 
+## 0.5.14
+
+- Ask recognizes capitalization changes, verse numbers and formatted KJV quotation requests. Matching excerpts use the reader’s text.
+- When an AI quotation differs from a clear citation of up to five verses, Ask inserts the cited KJV passage and records the correction in the study report. Pasted replies still get an independent wording check. [Quotation checks](docs/ai-study.md#what-the-checks-mean)
+
 ## 0.5.13
 
 - Switch between Classic, Nightfall, Olive Press and Daybreak in **Settings → Appearance**. Adjust artwork, colors, spacing and individual animations.

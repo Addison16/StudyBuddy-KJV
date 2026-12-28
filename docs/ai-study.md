@@ -15,11 +15,13 @@ Choose **Scripture first**, **Dispensational** or **Compare views**. These chang
 ## What the checks mean
 
 - For a phrase of 5 to 32 words, search may offer a passage with a single letter difference if there is no exact hit. It flags the difference. Quotation checks still require the actual KJV words.
-- A **matched phrase** has the same contiguous words and capitalization as the adjacent passage. Punctuation and spacing may differ. For a mismatch, the app withholds the quoted words and shows a warning. Unmarked paraphrases, unusual quote formats and quotations without a nearby reference may escape this check. Always check the surrounding verses.
+- A **matched phrase** has the same consecutive whole words as its cited KJV passage. Capitalization, spacing, punctuation and verse numbers in the right places can vary. Ask uses the capitalization and wording from the reader. A spelling change or skipped words inside the phrase count as a mismatch.
+- When a quotation differs from a clear citation, Ask replaces it with the full cited KJV text. Expand the report under the answer to see which passages it corrected. Each correction counts toward the limit of 12 insertions per reply, each up to five verses. If the references conflict, the text is unavailable or a limit prevents correction, check the passage in the reader.
+- The check covers recognizable quotations near references. It can miss unmarked paraphrases or unusual formatting. The AI’s explanation still needs to be read alongside the passage.
 - A real reference or matching excerpt can still support a mistaken conclusion. For example, compare Job 4:7 with Job 42:7 and identify the speaker. A second pass uses the same model and can repeat the same error.
 - Research can use built-in study aids, including labeled drafts and their historical sources. It does not search the live web. Check primary records independently.
 - The topical index, dictionaries, commentary, study outlines, user corrections and noncanonical books are study aids. None replaces Scripture.
-- External chats opened through **Copy prompt** operate separately. Paste the reply into **Check a reply against the KJV** for a local check of recognized quotations and references.
+- External chats opened through **Copy prompt** operate separately. Paste the reply into **Check a reply against the KJV** for a local check of recognized quotations and references. This check flags mismatches and leaves the pasted reply unchanged.
 
 ## Books and corrections
 
