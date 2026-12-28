@@ -119,6 +119,8 @@ export interface StudyWriting {
   chapters: number;
   first: number;
   source: '1611' | 'other';
+  /** Printed chapter labels when sections do not run in a single numeric sequence. */
+  sections?: string[];
 }
 
 export const APOCRYPHA: StudyWriting[] = [
@@ -138,8 +140,17 @@ export const APOCRYPHA: StudyWriting[] = [
   { id: '2MA', name: '2 Maccabees', slug: '2-maccabees', chapters: 15, first: 1, source: '1611' },
 ];
 
+const odebergSections = Array.from({ length: 48 }, (_, i) => String(i + 1)).flatMap(n => {
+  if (n === '15') return ['15', '15B'];
+  if (n === '22') return ['22A', '22B', '22C'];
+  if (n === '48') return ['48A', '48B', '48C', '48D'];
+  return [n];
+});
+
 export const WRITINGS: StudyWriting[] = [...APOCRYPHA,
   { id: 'ENO', name: '1 Enoch', slug: '1-enoch', chapters: 108, first: 1, source: 'other' },
+  { id: '2EN', name: '2 Enoch', slug: '2-enoch', chapters: 68, first: 1, source: 'other' },
+  { id: '3EN', name: '3 Enoch', slug: '3-enoch', chapters: odebergSections.length, first: 1, source: 'other', sections: odebergSections },
   { id: 'JUB', name: 'Jubilees', slug: 'jubilees', chapters: 50, first: 1, source: 'other' },
   { id: 'JSH', name: 'Book of Jasher', slug: 'jasher', chapters: 91, first: 1, source: 'other' },
 ];

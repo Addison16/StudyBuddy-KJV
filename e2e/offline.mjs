@@ -211,6 +211,12 @@ try {
     await page.waitForSelector('.wr-excerpt:has-text("And behold!")');
     await page.locator('.wr-kjv summary').first().click();
     await page.waitForSelector('.wr-kjv p:has-text("Enoch")');
+    await go('/studies/apocrypha/2-enoch/22?v=9');
+    await page.waitForSelector('.wr-highlight:has-text("Michael did thus")');
+    await go('/studies/apocrypha/3-enoch');
+    await page.waitForSelector('.wr-excerpt:has-text("I am Enoch, the son of Jared")');
+    await go('/studies/apocrypha/3-enoch/48D');
+    await page.waitForSelector('.wr-reading p:last-child:has-text("Ended and finished")');
     await go('/studies/apocrypha/rest-of-esther/16');
     await page.waitForSelector('.wr-reading p:last-child:has-text("24")');
   });

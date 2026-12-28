@@ -388,7 +388,16 @@ try {
     if (await page.locator('.wr-entry').count() !== 14) throw new Error('Incomplete 1611 contents');
     await page.click('.wr-tabs a:has-text("Other books")');
     await page.waitForSelector('.wr-entry strong:has-text("1 Enoch")');
-    if (await page.locator('.wr-entry').count() !== 3) throw new Error('Mixed collections');
+    if (await page.locator('.wr-entry').count() !== 5) throw new Error('Mixed collections');
+    await page.fill('.wr-search input', 'Enoch');
+    await page.waitForSelector('.wr [role=status]:has-text("3 results")');
+    await page.fill('.wr-search input', '3 Enoch 22b:2');
+    await page.click('.wr a:has-text("Open 3 Enoch 22B:2")');
+    await page.waitForSelector('.wr-highlight:has-text("seraph")', { timeout: 60000 });
+    if (await page.locator('.wr-highlight').count() !== 2) throw new Error('Missing parallel reading');
+    await page.click('[aria-label="Next chapter"]');
+    await page.waitForSelector('h1:has-text("3 Enoch 22C")');
+    await go('/studies/apocrypha?view=other');
     await page.click('.wr-tabs a:has-text("Group study")');
     await page.waitForSelector('.wr-intro h2:has-text("Practice a gracious answer")');
     await page.fill('.wr-search input', 'Sirach');

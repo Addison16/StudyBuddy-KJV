@@ -41,7 +41,7 @@ describe('Study writings', () => {
     expect(BOOKS).toHaveLength(66);
     expect(APOCRYPHA).toHaveLength(14);
     expect(WRITINGS.filter(b => b.source === '1611')).toEqual(APOCRYPHA);
-    expect(new Set(WRITINGS.map(b => b.slug)).size).toBe(17);
+    expect(new Set(WRITINGS.map(b => b.slug)).size).toBe(19);
     for (const b of WRITINGS) {
       expect(b).not.toHaveProperty('n');
       expect(BOOKS.some(x => b.id === x.id || b.slug === x.slug)).toBe(false);

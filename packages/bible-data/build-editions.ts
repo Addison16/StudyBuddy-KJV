@@ -66,7 +66,8 @@ function readSnapshot(s: Source): WritingsPack {
 // Never ship a noncanonical book in a Bible pack. Keep the 1611 spelling, including u/v and i/j.
 const esther = src('esther-1611');
 const other = src('other-writings');
-const writings: WritingsPack = { ...readSnapshot(esther), ...readSnapshot(other) };
+const enoch = src('enoch-2-3');
+const writings: WritingsPack = { ...readSnapshot(esther), ...readSnapshot(other), ...readSnapshot(enoch) };
 for (const { id } of APOCRYPHA) {
   if (id === 'ESG') continue;
   writings[id] = avText.text[id].map(ch => ch.v.map(v => plainOf(v.t)));
@@ -97,9 +98,9 @@ for (const [pack, s] of [[camPack, cam], [avPack, av]] as const) {
 }
 manifest.packs.push({
   id: WRITINGS_PACK, name: 'Apocrypha & other writings', required: false,
-  description: 'Study only, outside the 66 books. All 14 parts of the 1611 Apocrypha, plus 1 Enoch, Jubilees and Jasher.',
-  ...writePack(WRITINGS_PACK, writings), license: av.license + ' ' + other.license,
-  credit: [av.credit, esther.credit, other.credit].join(' '),
+  description: 'Study only, outside the 66 books. All 14 parts of the 1611 Apocrypha, plus 1, 2 and 3 Enoch, Jubilees and Jasher.',
+  ...writePack(WRITINGS_PACK, writings), license: [av.license, other.license, enoch.license].join(' '),
+  credit: [av.credit, esther.credit, other.credit, enoch.credit].join(' '),
 } as { id: string });
 writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
 console.log(`  ${WRITINGS_PACK}.json.gz includes ${APOCRYPHA.length} Apocrypha texts and ${WRITINGS.length - APOCRYPHA.length} other works`);

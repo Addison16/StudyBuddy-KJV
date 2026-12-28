@@ -34,7 +34,7 @@ export function WritingsLink({ group = false }: { group?: boolean }) {
       <span>
         <span className="wr-label">{group ? 'Group study' : 'Study only'} · Outside the 66 books</span>
         <strong>Apocrypha &amp; other writings</strong>
-        <span className="wr-caption">Compare the 1611 KJB Apocrypha, Enoch, Jubilees and Jasher with Scripture.</span>
+        <span className="wr-caption">Compare the 1611 KJB Apocrypha, 1–3 Enoch, Jubilees and Jasher with Scripture.</span>
       </span>
       <ChevronRight size={20} aria-hidden />
     </Link>

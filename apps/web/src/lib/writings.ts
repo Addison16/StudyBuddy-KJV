@@ -12,6 +12,8 @@ export const sources = {
   av: 'https://doi.org/10.5281/zenodo.1285692',
   esther: 'https://en.wikisource.org/w/index.php?oldid=12366815',
   enoch: 'https://sacred-texts.com/book/the-book-of-enoch',
+  enoch2: 'https://en.wikisource.org/w/index.php?oldid=15868530',
+  enoch3: 'https://archive.org/details/3enochorhebrewbo00unse',
   jubilees: 'https://ccel.org/ccel/c/charles/otpseudepig/files/jubilee/index.htm',
   jasher: 'https://www.ccel.org/ccel/anonymous/jasher/home.html',
 };
@@ -20,7 +22,7 @@ export interface Guide {
   topic: 'Salvation' | 'Authority' | 'History' | 'Reading in context';
   question: string;
   aliases?: string;
-  // Chapters use the printed numbers. Enoch has its own inline numbering.
+  // Use the same chapter offsets as the reader. Labels for lettered sections come from the edition.
   passage: [chapter: number, start?: number, end?: number];
   observation: string;
   reading: string;
@@ -60,6 +62,24 @@ export const guides: Record<string, Guide> = {
     refs: ['Jude 1:14-15', 'Acts 17:28', 'Genesis 6:1-4'],
     discuss: 'What does Jude actually attribute to Enoch? What details about the angels would you be adding from elsewhere?',
     further: ['1 Enoch and Jubilees in the Ethiopian tradition', sources.ethiopia],
+  },
+  '2EN': {
+    topic: 'Reading in context', aliases: 'Michael heavens garments anointing ascent',
+    question: 'What happened when God took Enoch?', passage: [22, 8, 9],
+    observation: 'In 2 Enoch, God tells Michael to remove Enoch’s earthly garments. Michael anoints him and dresses him in garments of glory.',
+    reading: 'A reader might see the change of clothing as a picture of Enoch entering heaven. That gives a vivid setting to the short account in Genesis.',
+    answer: 'Genesis says Enoch walked with God and God took him. Hebrews says he pleased God and was translated by faith without seeing death. I can affirm those details from the KJV. Neither passage describes Michael changing his clothes.',
+    refs: ['Genesis 5:21-24', 'Hebrews 11:5-6'],
+    discuss: 'Which details about Enoch can you show from Genesis? What does Hebrews add, and which details come only from this story?',
+  },
+  '3EN': {
+    topic: 'Authority', aliases: 'Metatron Rabbi Ishmael heavenly halls',
+    question: 'Does the Bible call Enoch Metatron?', passage: [4, 1, 3],
+    observation: 'Rabbi Ishmael asks Metatron why he is called Youth. In his reply Metatron identifies himself as Enoch, the son of Jared.',
+    reading: 'Someone familiar with Genesis may recognize the family name and read this vision as an account of Enoch’s life after God took him.',
+    answer: 'Genesis identifies Enoch as Jared’s son, Hebrews describes his faith, and Jude records his prophecy. None of these passages calls him Metatron. I would keep that identification with the tradition that makes it.',
+    refs: ['Genesis 5:18-24', 'Hebrews 11:5', 'Jude 1:14-15'],
+    discuss: 'What does the name of Enoch’s father establish? What would we need to establish that Enoch received another name?',
   },
   SIR: {
     topic: 'Salvation', aliases: 'Sirach Ben Sira Jesus son of Sirach alms giving charity',
@@ -200,35 +220,68 @@ export const guides: Record<string, Guide> = {
 };
 
 export const catholicBook = (b: StudyWriting) => editionById('dra').apocryphaBooks?.includes(b.id);
+// Keep storage in reading order and expose only printed numbers in URLs and labels.
+export function chapterLabel(book: StudyWriting, chapter: number) {
+  return book.sections?.[chapter - book.first] ?? String(chapter);
+}
+export function writingChapter(book: StudyWriting, input: string): number | undefined {
+  const label = input.toUpperCase();
+  if (book.sections) {
+    const i = book.sections.findIndex(s => s === label || s === label + 'A');
+    return i < 0 ? undefined : book.first + i;
+  }
+  const n = Number(label);
+  if (/^\d{1,3}$/.test(label) && n >= book.first && n < book.first + book.chapters) return n;
+}
+
+// Odeberg keeps speakers and continuations in separate paragraphs, and 22B has
+// two readings numbered 1–4. Use the printed markers for both the reader and guide.
+export function odebergNumbers(rows: string[], chapter: number) {
+  let current = chapter === 7 ? 1 : 0; // the only section with a single unnumbered reading
+  return rows.map(row => {
+    const match = /^(\d+)\. /.exec(row);
+    if (match) current = Number(match[1]);
+    else if (row.startsWith('R. Ishmael said')) current = 0;
+    return current;
+  });
+}
 export function readingPath(book: StudyWriting, chapter = book.first, verse?: number, end?: number, group = false) {
   const query = new URLSearchParams();
   if (verse) query.set('v', String(verse));
   if (verse && end && end > verse) query.set('end', String(end));
   if (group) query.set('view', 'group');
-  return `${room}/${book.slug}/${chapter}` + (query.size ? `?${query}` : '');
+  return `${room}/${book.slug}/${chapterLabel(book, chapter)}` + (query.size ? `?${query}` : '');
 }
 export function labelFor(book: StudyWriting) {
   const [ch, start, end] = guides[book.id].passage;
-  return `${book.name} ${ch}` + (start ? `:${start}` + (end ? `–${end}` : '') : '');
+  return `${book.name} ${chapterLabel(book, ch)}` + (start ? `:${start}` + (end ? `–${end}` : '') : '');
 }
 export function studyRows(book: StudyWriting, text: string[][]) {
   const [chapter, start, end] = guides[book.id].passage;
   const lines = text[chapter - book.first];
+  if (book.id === '3EN' && start) {
+    const numbers = odebergNumbers(lines, chapter);
+    return lines.filter((_, i) => numbers[i] >= start && numbers[i] <= (end ?? start));
+  }
   const first = firstWritingsVerse(book, chapter);
   return start ? lines.slice(start - first, (end ?? start) - first + 1) : lines;
 }
 // Resolve only study references on this shelf. Never register these aliases with the Bible parser.
 const alternateTitles: Record<string, string[]> = {
-  ENO: ['enoch', 'book of enoch'], JSH: ['jasher', 'jashar'], JUB: ['book of jubilees'],
+  ENO: ['enoch', 'book of enoch', 'ethiopic enoch', '1enoch', 'i enoch', 'first enoch', 'first book of enoch'],
+  '2EN': ['2enoch', 'ii enoch', 'second enoch', 'second book of enoch', 'slavonic enoch', 'secrets of enoch', 'book of the secrets of enoch', 'the book of the secrets of enoch'],
+  '3EN': ['3enoch', 'iii enoch', 'third enoch', 'third book of enoch', 'hebrew enoch', 'hebrew book of enoch', 'sefer hekhalot'],
+  JSH: ['jasher', 'jashar'], JUB: ['book of jubilees'],
   SIR: ['sirach', 'ben sira'], TOB: ['tobias'], WIS: ['wisdom of solomon'], ESG: ['additions to esther'],
   MAN: ['prayer of manasseh'], S3Y: ['prayer of azariah'],
 };
 export function writingReference(q: string) {
-  const m = q.trim().toLowerCase().replace(/\s+/g, ' ').match(/^(.+?)\s+(\d{1,3})(?::(\d{1,3})(?:[-–](\d{1,3}))?)?$/);
+  const m = q.trim().toLowerCase().replace(/\s+/g, ' ').match(/^(.+?)\s+(\d{1,3}[a-z]?)(?::(\d{1,3})(?:[-–](\d{1,3}))?)?$/);
   if (!m) return;
   const book = WRITINGS.find(b => [b.name.toLowerCase(), b.id.toLowerCase(), ...(alternateTitles[b.id] ?? [])].includes(m[1]));
-  const ch = Number(m[2]);
-  if (!book || ch < book.first || ch >= book.first + book.chapters) return;
+  if (!book) return;
+  const ch = writingChapter(book, m[2]);
+  if (ch === undefined) return;
   const verse = m[3] ? Number(m[3]) : undefined;
   const end = m[4] ? Number(m[4]) : undefined;
   if (verse !== undefined && (verse < firstWritingsVerse(book, ch) || (end ?? verse) < verse)) return;
@@ -238,7 +291,11 @@ export function findWritings(query: string) {
   const ref = writingReference(query);
   if (ref) return [ref.book];
   const normalize = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-  const tokens = normalize(query).split(' ');
+  const term = normalize(query);
+  if (term === 'enoch') return WRITINGS.filter(b => b.name.endsWith(' Enoch'));
+  const exact = WRITINGS.find(b => normalize(b.name) === term || alternateTitles[b.id]?.includes(term));
+  if (exact) return [exact];
+  const tokens = term.split(' ');
   return WRITINGS.filter(b => {
     const g = guides[b.id];
     const terms = normalize([labelFor(b), b.id, ...(alternateTitles[b.id] ?? []), g.aliases, g.question, g.topic, g.observation, ...g.refs,

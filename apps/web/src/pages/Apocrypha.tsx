@@ -6,11 +6,11 @@ import {
 } from '@sb/shared';
 import { BackLink, Lines, toast, useTitle } from '../components/ui';
 import { Bookplate } from '../components/WritingsLink';
-import { loadPack, passageVerses, useBible } from '../lib/library';
+import { downloadPack, loadPack, passageVerses, useBible } from '../lib/library';
 import { useListReturn } from '../lib/listReturn';
 import { usePrefs } from '../lib/prefs';
 import { speak, stopSpeech } from '../lib/speech';
-import { catholicBook, findWritings, guides, labelFor, readingPath, room, sources, studyRows, writingReference } from '../lib/writings';
+import { catholicBook, chapterLabel, findWritings, guides, labelFor, odebergNumbers, readingPath, room, sources, studyRows, writingChapter, writingReference } from '../lib/writings';
 import '../styles/writings.css';
 
 const groupRoom = room + '?view=group';
@@ -19,6 +19,8 @@ const featured = ['TOB', '2MA', 'ENO', 'SIR', 'JSH', 'JUB'];
 const external = { target: '_blank', rel: 'noreferrer' };
 const editions: Record<string, [string, string]> = {
   ENO: ['R. H. Charles · 1917', sources.enoch],
+  '2EN': ['The Book of the Secrets of Enoch · The Forgotten Books of Eden', sources.enoch2],
+  '3EN': ['The Hebrew Book of Enoch · Hugo Odeberg, 1928', sources.enoch3],
   JUB: ['R. H. Charles · 1913', sources.jubilees],
   JSH: ['1840 translation · 1887 reprint', sources.jasher],
 };
@@ -56,7 +58,7 @@ function BookEntry({ book, group }: { book: StudyWriting; group: boolean }) {
     <li className="wr-entry">
       <Link className="wr-main-link" to={guidePath(book, group)}>
         <span className="wr-metadata">{group ? g.topic : book.source === 'other' ? 'Other writings' : '1611 KJB'}
-          <span> · {book.chapters === 1 ? '1 chapter' : `${book.chapters} chapters`}</span>
+          <span> · {book.sections ? `${book.chapters} sections` : book.chapters === 1 ? '1 chapter' : `${book.chapters} chapters`}</span>
         </span>
         <strong>{book.name}{book.id === 'SIR' && ' (Sirach)'}</strong>
         <span>{g.question}</span>
@@ -108,7 +110,7 @@ function Collection() {
       </nav>
       <div className="wr-search">
         <Search size={18} aria-hidden />
-        <input type="search" className="input" placeholder="Search all 17 books or topics" aria-label="Search all 17 books or topics"
+        <input type="search" className="input" placeholder={`Search all ${WRITINGS.length} books or topics`} aria-label={`Search all ${WRITINGS.length} books or topics`}
           value={query} onChange={e => filter(e.target.value)} />
       </div>
       {group ? (
@@ -119,7 +121,8 @@ function Collection() {
       ) : !filtering && (other ? (
         <section className="wr-intro">
           <h2>Other writings</h2>
-          <p>These three works were never part of the 1611 KJB Apocrypha. Each uses its own historical English translation.</p>
+          <p>These works are outside the 1611 KJB Apocrypha. Each has its own historical English translation.</p>
+          <p>The three books of Enoch tell different stories. <Link to={room + '/1-enoch'}>1 Enoch</Link> (Ethiopic) describes the Watchers. <Link to={room + '/2-enoch'}>2 Enoch</Link> (Slavonic) tells of Enoch’s journey through the heavens. In <Link to={room + '/3-enoch'}>3 Enoch</Link> (Hebrew), Rabbi Ishmael meets Metatron.</p>
         </section>
       ) : (
         <section className="wr-intro">
@@ -140,7 +143,7 @@ function Collection() {
         </div>
       )}
       {reference && <Link className="btn primary mb" to={readingPath(reference.book, reference.ch, reference.verse, reference.end, group)}>
-        <BookOpen /> Open {reference.book.name} {reference.ch}{reference.verse && `:${reference.verse}`}{reference.end && `–${reference.end}`}
+        <BookOpen /> Open {reference.book.name} {chapterLabel(reference.book, reference.ch)}{reference.verse && `:${reference.verse}`}{reference.end && `–${reference.end}`}
       </Link>}
       {results.length === 0 && <p>Try a title like “Sirach” or a topic like “purgatory”.</p>}
       <ul className="wr-grid">{results.map(book => <BookEntry key={book.id} book={book} group={group} />)}</ul>
@@ -158,6 +161,8 @@ function SourceNote({ book }: { book: StudyWriting }) {
       <span>{book.source === 'other' ? 'Outside the 1611 Apocrypha' : '1611 Apocrypha'} · {catholicBook(book) ? (addition ? 'Catholic OT addition' : 'In the Catholic OT') : 'Outside the Catholic canon'}</span>
       {book.id === 'ESG' && <span>The Rest of Esther begins at 10:4 and ends at 16:24.</span>}
       {book.id === 'ENO' && <span>Charles’s brackets and numbering are retained. In chapters 22, 27 and 32, E and Gg mark parallel Ethiopic and Greek readings.</span>}
+      {book.id === '2EN' && <span>Slavonic Enoch. This English edition has 68 chapters. Other versions can differ in length and numbering.</span>}
+      {book.id === '3EN' && <span>Hebrew Enoch. The 48 chapters include lettered sections. Letters such as A and B in the text identify manuscript readings. Section 22B gives two readings of verses 1–4.</span>}
       {book.id === 'JSH' && <span>This is the later Sefer haYashar. Its title does not establish a link to the lost source in Joshua 10:13.</span>}
     </div>
   );
@@ -220,7 +225,7 @@ function Comparison({ book, text, group }: ReadingProps) {
         <h2>{labelFor(book)}</h2>
         <SourceNote book={book} />
         {text && <div className="wr-excerpt">
-          {studyRows(book, text).map((line, i) => <p key={i}>{start && book.id !== 'ENO' && <sup>{start + i} </sup>}{line}</p>)}
+          {studyRows(book, text).map((line, i) => <p key={i}>{start && !['ENO', '3EN'].includes(book.id) && <sup>{start + i} </sup>}{line}</p>)}
         </div>}
         <div className="row wrap">
           <Link className="btn small" to={readingPath(book, chapter, start, end, group)}><BookOpen />Read in context</Link>
@@ -267,11 +272,14 @@ function Chapter({ book, text, group, chapter }: ReadingProps & { chapter: numbe
   // Match the printed marker, never a paragraph index masquerading as a verse.
   const inline = book.id === 'ENO' && chapter !== 1;
   const marker = new RegExp(`(?:^|\\s)${requested}[a-z]?(?:\\.|\\s)`);
-  const start = inline && requested && rows ? rows.findIndex(row => marker.test(row)) + 1 : requested;
+  const printed = book.id === '3EN' && rows ? odebergNumbers(rows, chapter) : undefined;
+  const start = requested && printed ? printed.indexOf(requested) + 1
+    : inline && requested && rows ? rows.findIndex(row => marker.test(row)) + 1 : requested;
+  const label = chapterLabel(book, chapter);
   const found = !!rows && Number.isInteger(start) && start >= first && start < first + rows.length;
   const last = book.first + book.chapters - 1;
   const path = (n: number) => readingPath(book, n, undefined, undefined, group);
-  const numbered = !['ENO', 'MAN'].includes(book.id);
+  const numbered = !['ENO', '3EN', 'MAN'].includes(book.id);
   useEffect(() => {
     if (!rows || !start || !focus.current) return;
     const frame = requestAnimationFrame(() => focus.current?.scrollIntoView({ block: 'center' }));
@@ -287,7 +295,7 @@ function Chapter({ book, text, group, chapter }: ReadingProps & { chapter: numbe
       setPlaying(false);
       return;
     }
-    const started = speak([{ n: 0, text: `Study only. ${book.name}, chapter ${chapter}.` },
+    const started = speak([{ n: 0, text: `Study only. ${book.name}, chapter ${label}.` },
       ...rows.map((text, i) => ({ n: first + i, text }))], { rate: speechRate, onDone: () => { ownSpeech.current = false; setPlaying(false); } });
     ownSpeech.current = started;
     setPlaying(started);
@@ -297,7 +305,7 @@ function Chapter({ book, text, group, chapter }: ReadingProps & { chapter: numbe
     <nav className="wr-nav" aria-label="Chapter navigation">
       <button className="btn" disabled={chapter === book.first} aria-label="Previous chapter" onClick={() => navigate(path(chapter - 1))}><ChevronLeft /></button>
       <select aria-label="Chapter" value={chapter} onChange={e => navigate(path(Number(e.target.value)))}>
-        {Array.from({ length: book.chapters }, (_, i) => <option key={i} value={i + book.first}>Chapter {i + book.first}</option>)}
+        {Array.from({ length: book.chapters }, (_, i) => <option key={i} value={i + book.first}>Chapter {chapterLabel(book, i + book.first)}</option>)}
       </select>
       <button className="btn" disabled={chapter === last} aria-label="Next chapter" onClick={() => navigate(path(chapter + 1))}><ChevronRight /></button>
     </nav>
@@ -305,7 +313,7 @@ function Chapter({ book, text, group, chapter }: ReadingProps & { chapter: numbe
   return (
     <>
       <div className="wr-heading">
-        <h1>{book.name} {chapter}</h1>
+        <h1>{book.name} {label}</h1>
         <SourceNote book={book} />
       </div>
       <div className="wr-controls">
@@ -316,14 +324,15 @@ function Chapter({ book, text, group, chapter }: ReadingProps & { chapter: numbe
       {rows && (
         <article className="wr-reading" lang={book.source === '1611' ? 'en-GB' : 'en'}>
           <div className="wr-running">
-            <span>Study only · {book.name} {chapter}</span>
+            <span>Study only · {book.name} {label}</span>
             <Link to={guidePath(book, group)}>Compare</Link>
           </div>
           {!!requested && !found && <p role="status" className="small quiet">This chapter has no matching verse number. Showing the full text.</p>}
           {rows.map((line, i) => {
             const n = first + i;
+            const match = printed ? printed[i] >= requested && printed[i] <= end : n >= start && n <= (inline ? start : end);
             return (
-              <p key={n} ref={start === n ? focus : undefined} className={found && n >= start && n <= (inline ? start : end) ? 'wr-highlight' : undefined}>
+              <p key={n} ref={start === n ? focus : undefined} className={found && match ? 'wr-highlight' : undefined}>
                 {numbered && <sup>{n} </sup>}{line}
               </p>
             );
@@ -332,7 +341,7 @@ function Chapter({ book, text, group, chapter }: ReadingProps & { chapter: numbe
       )}
       <div className="row between wrap mt">
         <Link className="btn" to={guidePath(book, group)}>KJV comparison</Link>
-        {chapter < last && <Link className="btn primary" to={path(chapter + 1)}>Chapter {chapter + 1} <ChevronRight /></Link>}
+        {chapter < last && <Link className="btn primary" to={path(chapter + 1)}>Chapter {chapterLabel(book, chapter + 1)} <ChevronRight /></Link>}
       </div>
     </>
   );
@@ -354,10 +363,13 @@ function Writing({ book, chapter, group }: { book: StudyWriting; chapter?: numbe
     <div className="page wr">
       <BackLink to={back}>{group ? 'Group study' : 'Apocrypha & other writings'}</BackLink>
       <Warning />
-      {error ? (
+      {error || (pack && !pack[book.id]) ? (
         <div className="card" role="alert">
           <p>The study text could not be loaded. Connect to your server to save these readings for offline use.</p>
-          <button className="btn" onClick={() => retry(a => a + 1)}>Try again</button>
+          <button className="btn" onClick={async () => {
+            if (pack) await downloadPack(WRITINGS_PACK);
+            retry(a => a + 1);
+          }}>Try again</button>
         </div>
       ) : !pack && <div role="status">Loading study texts…<Lines n={2} /></div>}
       {chapter === undefined ? <Comparison key={book.id + group} {...props} /> :
@@ -370,10 +382,10 @@ export default function Apocrypha() {
   const { book: slug, chapter } = useParams();
   const [params] = useSearchParams();
   const book = WRITINGS.find(b => b.slug === slug);
-  const ch = chapter === undefined ? undefined : Number(chapter);
+  const ch = book && chapter !== undefined ? writingChapter(book, chapter) : undefined;
   useTitle(book?.name ?? 'Apocrypha & other writings');
   if (!slug) return <Collection />;
-  if (!book || (ch !== undefined && (!Number.isInteger(ch) || ch < book.first || ch >= book.first + book.chapters))) {
+  if (!book || (chapter !== undefined && ch === undefined)) {
     return <div className="page"><BackLink to={room}>All writings</BackLink><h1>Reading unavailable</h1>
       <p>That study reference is outside this collection.</p>
       {book && <Link className="btn" to={readingPath(book)}>Read {book.name} from chapter {book.first}</Link>}</div>;
