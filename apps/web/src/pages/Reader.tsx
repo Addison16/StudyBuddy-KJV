@@ -4,9 +4,9 @@ import { useMotionSettings } from '../lib/motion';
 import { lazy, Suspense, Fragment, memo, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useNavigationType, useParams } from 'react-router';
 import { AnimatePresence, motion } from 'motion/react';
-import { LayoutGrid, BookOpen, BookOpenText, ChevronDown, ChevronLeft, ChevronRight, Hourglass, Languages, MapPin, Network, NotebookPen, PanelRight, Pause, ScrollText, Tags, Volume2, AlignLeft, List } from 'lucide-react';
+import { LayoutGrid, BookOpen, BookOpenText, ChevronDown, ChevronLeft, ChevronRight, Languages, MapPin, Network, NotebookPen, PanelRight, Pause, ScrollText, Tags, Volume2, AlignLeft, List } from 'lucide-react';
 import {
-  notePassages, noteOverlaps, type NoteRange, parseRef, type Passage, APOCRYPHA, BOOKS, BOOK_BY_ID, eventsInChapter, fmtYear, FLAG_ADD, FLAG_ND, FLAG_WJ, bookByNumber, diffWords, editionById, formatPassage, isPart, placePart, rawText, readerPath, segmentTokens, tokenText, vid, vVerse, verseText,
+  notePassages, noteOverlaps, type NoteRange, parseRef, type Passage, APOCRYPHA, BOOKS, BOOK_BY_ID, eventsInChapter, FLAG_ADD, FLAG_ND, FLAG_WJ, bookByNumber, diffWords, editionById, formatPassage, isPart, placePart, rawText, readerPath, segmentTokens, tokenText, vid, vVerse, verseText,
   type InterlinearPack, type DiffPart, type PartMark, type Segment, type Book, type Chapter, type Edition, type Token,
 } from '@sb/shared';
 import { fmtBytes } from '../lib/api';
@@ -22,6 +22,8 @@ import { SelectionBar, StudyPanel, VerseNotes, VerseTools, WordCard, type Note, 
 import { useTextSelection } from '../lib/selection';
 import { keepVerseInView } from '../lib/verseScroll';
 import { ChapterEnd } from '../components/ChapterEnd';
+import { ChapterDateButton, ChapterDateSheet, ChapterEvent } from '../components/ChapterDate';
+import { chapterDate } from '../lib/chapterDates';
 import { ChapterBanner, CompareLayout, DesignPicker, ParallelBar, useInterlinear } from '../components/ReaderAppearance';
 import { BiblePicker } from '../components/BiblePicker';
 import { useGame } from '../components/Game';
@@ -41,20 +43,6 @@ const NoteEditor = lazy(loadEditor);
 
 /** A highlight on a whole verse (id is the verse id), or on part of one (it also has from, to and text; see PartMark). */
 export interface Highlight { v: number; color?: string | null; underline?: boolean; from?: number; to?: number; text?: string; createdAt?: number }
-
-/** A line under the chapter heading when the timeline has an event told here. */
-function OnTimeline({ book, ch }: { book: number; ch: number }) {
-  const { timeline } = useTimeline();
-  const here = timeline ? eventsInChapter(timeline, book, ch) : [];
-  if (!here.length) return null;
-  const e = here[0];
-  return (
-    <p className="small on-timeline">
-      <Hourglass size={14} aria-hidden /> <Link to={`/timeline?v=${e.v}`}>{e.title}, {fmtYear(e.year)}</Link>
-      <span className="quiet"> (Ussher)</span>
-    </p>
-  );
-}
 
 // Redirect old bookmarks before mounting the Bible reader or touching reading progress.
 export function Reader() {
@@ -82,6 +70,8 @@ function BibleReader() {
   const lookup = !!location.state?.lookup || !!noteId || query.has('plan');
   const closeNote = useRef<NoteClose | null>(null);
   const [appearance, setAppearance] = useState(false);
+  const [dateOpen, setDateOpen] = useState(false);
+  const { timeline } = useTimeline();
   const [tools, setTools] = useState(false);
   const compact = useMedia('(max-width: 680px), (min-width: 1024px) and (max-width: 1160px)');
   const navigate = useNavigate();
@@ -193,6 +183,7 @@ function BibleReader() {
     setPanel(returning ? !sideOk : !!requested && !(sideOk && prefs.panel));
     setWord(null);
     setTools(false);
+    setDateOpen(false);
     setNotePop(null);
     setNoteFor(null);
     opened.current = '';
@@ -401,7 +392,10 @@ function BibleReader() {
   const popNotes = notePop ? (notes ?? []).filter((n) => noteOverlaps(n, base + notePop)).sort((a, b) => a.createdAt - b.createdAt) : [];
   // Anything open over the reader keeps its tools where they are.
   const covered = tools || appearance || !!sel.length || !!(noteFor && !showPanel) || !!panel || !!word || !!fnote || !!picture || picker || !!biblePicker || popNotes.length > 0;
-  const [barHidden, showBar] = useAutoHide(barRef, prefs.readerBar !== 'pinned' && !!chapter, covered);
+  // The scroll to a linked verse is automatic. Keep the chapter heading visible
+  // while the reader is marking that verse, even if the previous chapter was scrolled.
+  const showHeading = prefs.chapterDates && !!flashStart;
+  const [barHidden, showBar] = useAutoHide(barRef, prefs.readerBar !== 'pinned' && !!chapter && !showHeading, covered || dateOpen);
 
   /** The first verse that shows below the reader's tools: what a tool opens for when no verse is picked. */
   function verseInView(): number {
@@ -490,6 +484,8 @@ function BibleReader() {
     );
   }
   if (!book || !chapter) return <div className="page"><Lines /></div>;
+  const date = prefs.chapterDates ? chapterDate(book, ch) : null;
+  const event = timeline ? eventsInChapter(timeline, book.n, ch)[0] : undefined;
 
   return (
     <div className={`reader-wrap ${showPanel ? 'with-panel' : ''}`}>
@@ -561,6 +557,7 @@ function BibleReader() {
           ))}
           <button className={`dock-btn all-tools${(showPanel || panel) && !noteFor && !['related', 'words', 'notes', ...(wide ? ['reference'] : [])].includes(tab) ? ' on' : ''}`} onClick={() => setTools(true)}><LayoutGrid aria-hidden />Tools</button>
         </div>
+        {prefs.chapterDates && <ChapterDateButton date={date} onClick={() => setDateOpen(true)} />}
         </div>
         {reading && <div className="note-box mb row between wrap">
           <span className="grow small"><strong>{reading.plan.name}</strong><br />
@@ -593,7 +590,7 @@ function BibleReader() {
         <EditionStatus text={second} verse={panelVerse} cancel={() => setPrefs({ compare: '' })} />
         {chapter.s && <p className="chapter-contents">{chapter.s}</p>}
         {chapter.n && <p className="numbering-note">{chapter.n}</p>}
-        {<OnTimeline book={book.n} ch={ch} />}
+        {event && <ChapterEvent event={event} date={date} />}
         <Hint id="reader-tap">Tap a verse to highlight it, bookmark it or write a note. Tap more verses to mark several at once.{!edition.gateway && ' To mark just a few words, press and hold (or drag across them) and pick a color.'}</Hint>
         {paired && (!second.remote || chapterB) ? (
           <CompareText
@@ -719,6 +716,7 @@ function BibleReader() {
           <button onClick={() => { setTools(false); setBiblePicker('read'); }}>Choose or compare Bibles</button>
         </div>
       </Sheet>
+      <ChapterDateSheet open={dateOpen} onClose={() => setDateOpen(false)} date={date} book={book} ch={ch} event={event} />
       <Sheet open={appearance} title="Reading appearance" onClose={() => setAppearance(false)}>
         <div className="stack">
           <DesignPicker />
@@ -729,6 +727,7 @@ function BibleReader() {
           <div className="pick-modes">{(['paragraph','verse'] as const).map(layout =>
             <button key={layout} aria-pressed={prefs.layout === layout} onClick={() => setPrefs({ layout })}>{layout === 'paragraph' ? 'Paragraphs' : 'Verse by verse'}</button>)}</div>
           <label className="check"><input type="checkbox" checked={prefs.readerBar === 'pinned'} onChange={e => setPrefs({ readerBar: e.target.checked ? 'pinned' : 'auto' })} /> Keep tools visible</label>
+          <label className="check"><input type="checkbox" checked={prefs.chapterDates} onChange={e => setPrefs({ chapterDates: e.target.checked })} /> Show estimated chapter dates</label>
           <Link to="/settings?tab=appearance">Design, interlinear and animations</Link>
           <Link to="/settings">Font, theme and reading settings</Link>
         </div>

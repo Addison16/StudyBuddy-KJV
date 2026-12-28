@@ -23,6 +23,10 @@ const ONLY = process.env.A11Y_ONLY;
 const PAGES = [
   { name: 'home', path: '/' },
   { name: 'reader', path: '/read/john/3' },
+  { name: 'chapter-date', path: '/read/luke/2', open: async (p) => {
+    await p.click('.chapter-date');
+    await p.getByRole('dialog', { name: 'Luke 2 · Chapter date' }).waitFor();
+  } },
   { name: 'verse-tools', path: '/read/john/3', open: async (p) => { await p.click('#v16'); await p.waitForSelector('.tools'); } },
   { name: 'online-bibles', path: '/read/john/3', open: async (p) => {
     await p.getByRole('button', { name: 'Compare online Bibles' }).click();

@@ -4,6 +4,8 @@ Open **Home → Bible timeline**. Start with **Jesus** to see the world of the G
 
 ![The chart with Scripture, world events, records and overlapping historical periods](screenshots/desktop-history.jpg)
 
+You can also see [estimated chapter dates](chapter-dates.md) while you read. Tap the calendar under the chapter heading to see the source and open the timeline.
+
 ## Find your way
 
 - **History** shows one shared time scale. Swipe sideways, drag with a mouse, or move the slider. The label in the middle shows the year. Use **−** and **+** to zoom in six steps. The arrows move one milestone at a time. On a keyboard, focus the chart and use the left and right arrow keys.

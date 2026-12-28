@@ -816,8 +816,37 @@ try {
     if (await page.$('main > .error-box')) throw new Error('The damaged download still shows an error');
   });
 
+  await step('chapter dates explain ranges, stay out of the text and respect reading preferences', async () => {
+    await page.goto(`${BASE}/read/luke/2`);
+    const date = page.locator('.chapter-date');
+    await date.filter({ hasText: 'About 5 BC – AD 8' }).click();
+    await page.getByRole('dialog', { name: 'Luke 2 · Chapter date' }).getByText(/The Annals of the World/).waitFor();
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('.sheet', { state: 'detached' });
+    const setDates = async enabled => {
+      await page.click('[aria-label="Reading appearance"]');
+      const saved = page.waitForResponse(res => res.url().endsWith('/sync/push') && res.ok() &&
+        res.request().postDataJSON().changes.some(c => c.collection === 'prefs' && c.data?.chapterDates === enabled));
+      await page.getByLabel('Show estimated chapter dates').setChecked(enabled);
+      await saved;
+      await page.keyboard.press('Escape');
+      await page.waitForSelector('.sheet', { state: 'detached' });
+    };
+    await setDates(false);
+    await page.reload();
+    await page.waitForSelector('article.scripture #v1');
+    if (await date.count()) throw new Error('The chapter date did not stay hidden');
+    await setDates(true);
+    await date.waitFor();
+    await go('/read/john/3/16');
+    await page.locator('.reader-tools:not(.is-hidden) .chapter-date').filter({ hasText: 'About AD 30' }).waitFor();
+    await expectVerseInView(16);
+    if (await page.locator('article.scripture .chapter-date').count()) throw new Error('A study date was put inside Scripture');
+  });
+
   await step('the timeline opens at a chapter\'s event', async () => {
     await page.goto(`${BASE}/read/exodus/14`);
+    await page.locator('.chapter-date').filter({ hasText: 'About 1491 BC' }).waitFor();
     await page.click('.on-timeline a');
     await page.waitForSelector('.tl-event.on >> text=1491 BC');
     await page.waitForSelector('.tl-event >> text=4004 BC');
