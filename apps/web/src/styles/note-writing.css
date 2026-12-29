@@ -1,0 +1,17 @@
+.note-writing { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; border-top: 1px solid var(--line); padding: 10px 12px; }
+.note-writing-source { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; }
+.note-writing-source strong { flex: none; }
+.note-writing-source span { color: var(--quiet); overflow-wrap: anywhere; text-align: end; }
+.note-writing-source select { min-width: 0; max-width: 64%; border: 1px solid var(--line); border-radius: 8px; color: var(--text); background: var(--raised); padding: 6px; text-overflow: ellipsis; }
+.note-writing-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.note-writing-actions .btn { flex: 1; padding-inline: 10px; min-height: 42px; }
+.note-writing .btn { color: var(--accent); }
+.note-writing p, .note-edit-preview p { margin: 0; }
+.note-edit-preview { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; overflow-wrap: anywhere; }
+.note-edit-preview section { padding: 14px; border: 1px solid var(--line); border-radius: 12px; }
+.note-edit-preview section p { white-space: pre-wrap; font: 400 16px/1.55 var(--sans); }
+.note-edit-preview h3 { font: 650 14px/1.4 var(--sans); margin: 0 0 6px; color: var(--quiet); }
+.note-edit-preview .note-suggestion { background: var(--tint); border-color: transparent; }
+.note-edit-preview .note-suggestion h3 { color: var(--accent); }
+.note-edit-preview mark { background: color-mix(in srgb, var(--accent) 14%, transparent); color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.note-edit-preview .note-suggestion mark { background: color-mix(in srgb, var(--ok) 17%, transparent); }

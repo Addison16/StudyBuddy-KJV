@@ -80,6 +80,7 @@ Read the KJV, mark it up, keep notes, work through guided studies, write your ow
 
 ### Ask (optional AI help)
 
+- In a verse note, [proofread or rewrite](docs/releases/v0.5.21.md) the selected words or the whole note. Review the suggestion before applying it. Writing help works independently of Ask and its research settings.
 - [ChatGPT inside Study Buddy](docs/chatgpt.md) lets readers with an eligible plan move the floating chat button, attach a KJV verse and return to the conversation after following a reference.
 - Off until an admin turns it on. Works with **OpenRouter, Anthropic, OpenAI, Google, xAI, Mistral, DeepSeek**, or a local **Ollama** or **LM Studio**. See [AI help](#ai-help-optional).
 - The assistant looks verses up in the KJV on your own server rather than quoting from memory, and can read a person's own notes only when they allow it.

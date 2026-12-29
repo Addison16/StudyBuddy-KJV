@@ -12,11 +12,12 @@ function words(text: string): string[] {
 }
 
 /** Marks the words of each text that the other does not have, by a longest common subsequence of words. */
-export function diffWords(a: string, b: string): { a: DiffPart[]; b: DiffPart[]; same: boolean } {
-  const wa = words(a);
-  const wb = words(b);
-  const ka = wa.map(key);
-  const kb = wb.map(key);
+export function diffWords(a: string, b: string, exact = false): { a: DiffPart[]; b: DiffPart[]; same: boolean } {
+  // Proofreading also needs to show changes in case, punctuation and spacing.
+  const wa = exact ? a.match(/\S+\s*|\s+/g) ?? [] : words(a);
+  const wb = exact ? b.match(/\S+\s*|\s+/g) ?? [] : words(b);
+  const ka = exact ? wa : wa.map(key);
+  const kb = exact ? wb : wb.map(key);
   const n = wa.length;
   const m = wb.length;
   // lcs[i][j]: length of the longest common run of wa[i..] and wb[j..].

@@ -4,6 +4,11 @@ Every release of Study Buddy KJV, newest first. The Docker image for each one is
 
 To update a running server: make a backup (Admin, Storage and backups), then run `docker compose pull && docker compose up -d`. The database upgrades itself when the new version starts.
 
+## 0.5.21
+
+- In a verse note, use [Proofread or Rewrite](docs/releases/v0.5.21.md) on a selection or the whole note. Compare both versions before applying an edit, keep the original or undo an accepted change.
+- Writing help uses the AI connection shown in the editor. It skips research and chat history, and leaves block quotes, links, tags and reminders alone.
+
 ## 0.5.20
 
 - Trace 69 entries in [church history](docs/history.md#church-history) by family tree or date. Open **BC, AD, BCE and CE** to compare the labels and their history.

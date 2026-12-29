@@ -14,9 +14,10 @@ export function planError(status?: number, code?: string | null) {
   return new HttpError(502, 'chatgpt_unavailable', 'ChatGPT could not finish this response. Try again in a moment.');
 }
 
-export async function planModels(access: string) {
+export async function planModels(access: string, signal?: AbortSignal) {
+  const timeout = AbortSignal.timeout(15_000);
   const res = await fetch(resource + '/models', { headers: { authorization: 'Bearer ' + access },
-    redirect: 'error', signal: AbortSignal.timeout(15_000) }).catch(() => { throw planError(); });
+    redirect: 'error', signal: signal ? AbortSignal.any([signal, timeout]) : timeout }).catch(() => { throw planError(); });
   if (!res.ok) throw planError(res.status);
   const catalog = z.object({ models: z.array(z.unknown()) }).safeParse(await res.json().catch(() => null));
   if (!catalog.success) throw planError();
@@ -38,21 +39,26 @@ const planRules = [
 
 export async function planChat(access: string, model: string, history: ChatTurn[], context: string,
   handlers: StreamHandlers, signal: AbortSignal, study: string): Promise<GatewayResult> {
+  const input = history.map(({ role, content }, i) => ({
+    role, content: i === history.length - 1 && context ? context + '\n\n' + content : content,
+  }));
+  return planResponse(access, model, input, planRules + '\n' + study, signal, handlers);
+}
+
+export async function planResponse(access: string, model: string, input: ChatTurn[], instructions: string,
+  signal: AbortSignal, handlers?: StreamHandlers): Promise<GatewayResult> {
   // No inherited API key, project or proxy base URL. Never retry as a billed API request.
   const client = new OpenAI({ apiKey: access, baseURL: resource, organization: null, project: null,
     maxRetries: 0, timeout: 120_000, fetch: (url, options) => fetch(url, { ...options, redirect: 'error' }) });
   let text = '';
   let refused = false;
   try {
-    const input = history.map(({ role, content }, i) => ({
-      role, content: i === history.length - 1 && context ? context + '\n\n' + content : content,
-    }));
-    const stream = await client.responses.create({ model, instructions: planRules + "\n" + study, input, store: false, stream: true }, { signal });
+    const stream = await client.responses.create({ model, instructions, input, store: false, stream: true }, { signal });
     for await (const event of stream) {
       if (event.type === 'response.output_text.delta' || event.type === 'response.refusal.delta') {
         if (event.type === 'response.refusal.delta') refused = true;
         text += event.delta;
-        handlers.text(event.delta);
+        handlers?.text(event.delta);
       } else if (event.type === 'response.completed') {
         const usage = event.response.usage;
         return { text, stop: text && !refused ? 'done' : 'refused', tokensIn: usage?.input_tokens ?? 0,
