@@ -139,13 +139,17 @@ async function runAnthropic(p: ResolvedProvider, model: string, system: string, 
   return { text, tokensIn, tokensOut, stop: 'done', toolsUsed };
 }
 
-async function runOpenAI(p: ResolvedProvider, model: string, system: string, history: ChatTurn[], ctx: ToolCtx, h: StreamHandlers, useTools: boolean, signal: AbortSignal): Promise<GatewayResult> {
+export function openAIClient(p: ResolvedProvider, maxRetries: number) {
   const headers: Record<string, string> = {};
   if (p.row.kind === 'openrouter') {
     headers['X-Title'] = 'Study Buddy';
     if (process.env.PUBLIC_URL) headers['HTTP-Referer'] = process.env.PUBLIC_URL;
   }
-  const client = new OpenAI({ apiKey: p.apiKey || 'not-needed', baseURL: p.baseUrl, defaultHeaders: headers, maxRetries: 2 });
+  return new OpenAI({ apiKey: p.apiKey || 'not-needed', baseURL: p.baseUrl, defaultHeaders: headers, maxRetries });
+}
+
+async function runOpenAI(p: ResolvedProvider, model: string, system: string, history: ChatTurn[], ctx: ToolCtx, h: StreamHandlers, useTools: boolean, signal: AbortSignal): Promise<GatewayResult> {
+  const client = openAIClient(p, 2);
   const tools: OpenAI.Chat.Completions.ChatCompletionTool[] = useTools
     ? TOOLS.filter((t) => !t.personal || ctx.allowNotes).map((t) => ({
         type: 'function' as const,

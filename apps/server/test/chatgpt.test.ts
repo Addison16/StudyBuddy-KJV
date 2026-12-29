@@ -170,6 +170,21 @@ it('serializes renewal, filters the model list, revokes the latest token and sto
   expect((await db()).one('SELECT credentials FROM chatgpt_accounts')?.credentials).toBeNull();
 });
 
+it('edits through the active personal plan without saving a conversation or adding study instructions', async () => {
+  const account = await connect();
+  const body = { mode: 'proofread', chatgptAccount: account, parts: ['read John 3:16.'] };
+  expect((await request('/note-edit', body, other)).statusCode).toBe(409);
+  const result = await request('/note-edit', body);
+  expect(result.json()).toEqual({ parts: ['Read John 3:16.'] });
+  expect(inputs).toHaveLength(1);
+  expect(inputs[0]).toMatchObject({ model: 'test', store: false, input: [{ role: 'user', content: body.parts[0] }] });
+  expect(inputs[0].instructions).toContain('copy editor');
+  expect(inputs[0].instructions).not.toContain('study helper');
+  expect((await request('/chats?account=' + account)).json().chats).toEqual([]);
+  fail = true;
+  expect((await request('/note-edit', body)).statusCode).toBe(429);
+});
+
 it('streams with the selected KJV passage, keeps history separate and never falls back to a paid key', async () => {
   const id = await connect();
   const body = { chatgptAccount:id, model:'test', message:'Explain', context:{ref:'John 3:16'} };

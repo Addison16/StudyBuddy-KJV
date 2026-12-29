@@ -975,6 +975,85 @@ try {
     await page.waitForSelector('article.scripture');
   });
 
+  await step('proofread a selection, review, apply and undo without sending the rest of the note', async () => {
+    const tab = await context.newPage();
+    tab.on('pageerror', e => errors.push(e.message));
+    tab.setDefaultTimeout(15000);
+    try {
+      const calls = [];
+      const original = 'I thnik I need to be patient.';
+      const corrected = 'I think I need to be patient.';
+      const privateText = 'Keep this part out of the suggestion.';
+      await tab.route('**/api/v1/auth/me', async route => {
+        const response = await route.fetch();
+        const json = await response.json();
+        json.ai = { ...json.ai, mode: 'shared', enabled: true, providers: [
+          { id: 'team', label: 'Church', scope: 'server', shared: true },
+          { id: 'mine', label: 'Local', scope: 'user', shared: false },
+        ] };
+        await route.fulfill({ response, json });
+      });
+      await tab.route('**/api/v1/ai/chatgpt', route => route.fulfill({ json: { accounts: [] } }));
+      await tab.route('**/api/v1/ai/note-edit', route => {
+        const body = route.request().postDataJSON();
+        calls.push(body);
+        return route.fulfill({ json: { parts: body.parts.map(t => t === original ? corrected : t) } });
+      });
+      await tab.goto(BASE + '/read/romans/12');
+      await tab.waitForSelector('article.scripture #v5');
+      await tab.click('#v5');
+      await tab.locator('.tools').getByRole('button', { name: 'Note', exact: true }).click();
+      const note = tab.locator('.ProseMirror[contenteditable=true]');
+      const proofread = tab.getByRole('button', { name: 'Proofread', exact: true });
+      await note.click();
+      await tab.keyboard.insertText(privateText);
+      await tab.keyboard.press('Enter');
+      await tab.keyboard.press('Control+b');
+      await tab.keyboard.insertText(original);
+      // Selecting by line can include part of the preceding paragraph on small screens.
+      await note.locator('strong').evaluate(el => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+      });
+      await tab.locator('.note-writing').getByText(/Only your selection/).waitFor();
+      if (await tab.evaluate(() => getSelection()?.toString()) !== original)
+        throw new Error('Expected only the bold sentence to be selected.');
+      if (calls.length) throw new Error('Typing sent a request.');
+      await proofread.click();
+      const preview = tab.locator('.note-edit-preview');
+      await preview.locator('.note-suggestion').waitFor();
+      if (calls.length !== 1 || calls[0].mode !== 'proofread' || calls[0].providerId !== 'mine' ||
+          JSON.stringify(calls[0].parts) !== JSON.stringify([original]) || Object.keys(calls[0]).length !== 3)
+        throw new Error('Writing help shared the wrong text or used the wrong connection.');
+      if (await note.locator('strong').innerText() !== original) throw new Error('Preview changed the note.');
+      await preview.getByText('Keep original').click();
+      if (await note.locator('strong').innerText() !== original) throw new Error('Discard lost the note.');
+      await proofread.click();
+      await preview.getByText('Use suggestion').click();
+      await note.locator('strong').filter({ hasText: corrected }).waitFor();
+      if (!(await note.innerText()).includes(privateText)) throw new Error('Edit changed surrounding text.');
+      await tab.getByRole('button', { name: 'Undo edit' }).click();
+      await note.locator('strong').filter({ hasText: original }).waitFor();
+      await note.click();
+      await tab.keyboard.press('Control+End');
+      await tab.locator('.note-writing').getByText(/Select a phrase/).waitFor();
+      await tab.getByLabel('Writing help connection').selectOption('team');
+      await tab.getByRole('button', { name: 'Rewrite', exact: true }).click();
+      await preview.locator('.note-suggestion').waitFor();
+      const last = calls.at(-1);
+      if (last.mode !== 'rewrite' || last.providerId !== 'team' || last.parts.join('|') !== [privateText,original].join('|'))
+        throw new Error('The whole-note request was incorrect.');
+      await tab.keyboard.press('Escape');
+      await preview.waitFor({ state: 'detached' });
+      if (await note.locator('strong').innerText() !== original) throw new Error('Escape replaced the original.');
+    } finally {
+      await tab.close();
+    }
+  });
+
   await step('show the dot only for a personal AI connection and remember the choice through sign-in', async () => {
     const tab = await context.newPage();
     tab.on('pageerror', e => errors.push(e.message));

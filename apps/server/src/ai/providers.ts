@@ -172,6 +172,13 @@ export function pickProvider(u: SessionUser, providerId?: string): ResolvedProvi
   return resolve(chosen.row, chosen.shared);
 }
 
+export function checkSharedLimit(u: SessionUser, provider: ResolvedProvider) {
+  const { dailyLimit } = getSettings().ai;
+  if (provider.shared && u.role !== 'admin' && usageToday(u.id) >= dailyLimit) {
+    throw new HttpError(429, 'ai_limit', `You have used today's ${dailyLimit} AI questions on the shared key. It resets tomorrow, or you can add your own key in Settings.`);
+  }
+}
+
 export function recordUsage(userId: string, shared: boolean, tokensIn: number, tokensOut: number) {
   const day = new Date().toISOString().slice(0, 10);
   run(

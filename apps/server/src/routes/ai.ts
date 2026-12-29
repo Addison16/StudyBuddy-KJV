@@ -1,6 +1,7 @@
 import { chatgptAuth, planAccess, planUser, rejectPlanAccess } from '../ai/chatgpt-auth';
 import { planChat, planError, planModels } from '../ai/chatgpt';
 import { openRouterRoutes } from '../ai/openrouter';
+import { editNote, noteEditSchema } from '../ai/note-edit';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { newId } from '@sb/shared';
@@ -12,7 +13,7 @@ import { renderAppLinks } from '../ai/library-aids';
 import { MODE_HINTS, runChat } from '../ai/gateway';
 import { checkReferences } from '../ai/tools';
 import {
-  aiStatusFor, createProvider, listModels, pickProvider, publicProvider, recordUsage, resolve, usageToday, type ProviderRow,
+  aiStatusFor, checkSharedLimit, createProvider, listModels, pickProvider, publicProvider, recordUsage, resolve, type ProviderRow,
 } from '../ai/providers';
 import { HttpError, audit, forbidden, getSettings, notFound, now, parse, saveSettings } from '../util';
 
@@ -148,6 +149,22 @@ export async function aiRoutes(app: FastifyInstance) {
     return { ok: true };
   });
 
+  // Writing help is a one-off edit. It never creates a chat or loads study material.
+  app.post('/api/v1/ai/note-edit', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, async (req, reply) => {
+    const user = requireUser(req);
+    const body = parse(noteEditSchema, req.body);
+    if (body.chatgptAccount) planUser(req);
+    reply.header('Cache-Control', 'no-store');
+    const cancel = new AbortController();
+    const abort = () => cancel.abort();
+    reply.raw.once('close', abort);
+    try {
+      return await editNote(user, body, AbortSignal.any([cancel.signal, AbortSignal.timeout(90_000)]));
+    } finally {
+      reply.raw.off('close', abort);
+    }
+  });
+
   app.post('/api/v1/ai/chat', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, async (req, reply) => {
     const u = requireUser(req);
     const body = parse(
@@ -178,9 +195,7 @@ export async function aiRoutes(app: FastifyInstance) {
     const provider = account ? null : pickProvider(u, body.providerId);
     const access = account ? await planAccess(planUser(req).id, account) : null;
     const s = getSettings().ai;
-    if (provider?.shared && u.role !== 'admin' && usageToday(u.id) >= s.dailyLimit) {
-      throw new HttpError(429, 'ai_limit', `You have used today's ${s.dailyLimit} AI questions on the shared key. It resets tomorrow, or you can add your own key in Settings.`);
-    }
+    if (provider) checkSharedLimit(u, provider);
     const model = body.model || (provider ? provider.row.default_model || s.defaultModel : undefined);
     if (!model) throw new HttpError(400, 'no_model', 'Choose a model for this AI connection in Settings.');
 

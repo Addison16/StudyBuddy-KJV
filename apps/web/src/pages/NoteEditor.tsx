@@ -10,6 +10,7 @@ import { userDb } from '../lib/db';
 import { toast } from '../components/ui';
 import { logFirst } from '../lib/game';
 import { safeNoteHtml, type Note } from './ReaderTools';
+import { NoteWritingHelp } from '../components/NoteWritingHelp';
 
 export type NoteClose = () => Promise<boolean>;
 
@@ -228,6 +229,7 @@ export default function NoteEditor({ target, onClose, inline, closeRef }: {
           )}
         </div>
         <EditorContent editor={editor} />
+        {editor && <NoteWritingHelp editor={editor} />}
       </div>
       <label className="field mt">
         <span>Tags</span>
