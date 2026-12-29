@@ -1010,8 +1010,17 @@ try {
       await tab.keyboard.press('Enter');
       await tab.keyboard.press('Control+b');
       await tab.keyboard.insertText(original);
-      await tab.keyboard.press('Control+Shift+ArrowUp');
+      // Selecting by line can include part of the preceding paragraph on small screens.
+      await note.locator('strong').evaluate(el => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+      });
       await tab.locator('.note-writing').getByText(/Only your selection/).waitFor();
+      if (await tab.evaluate(() => getSelection()?.toString()) !== original)
+        throw new Error('Expected only the bold sentence to be selected.');
       if (calls.length) throw new Error('Typing sent a request.');
       await proofread.click();
       const preview = tab.locator('.note-edit-preview');
@@ -1029,6 +1038,8 @@ try {
       await tab.getByRole('button', { name: 'Undo edit' }).click();
       await note.locator('strong').filter({ hasText: original }).waitFor();
       await note.click();
+      await tab.keyboard.press('Control+End');
+      await tab.locator('.note-writing').getByText(/Select a phrase/).waitFor();
       await tab.getByLabel('Writing help connection').selectOption('team');
       await tab.getByRole('button', { name: 'Rewrite', exact: true }).click();
       await preview.locator('.note-suggestion').waitFor();
