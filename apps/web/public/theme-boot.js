@@ -9,6 +9,7 @@ try {
     t = (p.tone === 'system' ? matchMedia('(prefers-color-scheme: dark)').matches : p.tone === 'dark') ? 'night' : 'parchment';
   }
   document.documentElement.dataset.design = design;
+  document.documentElement.dataset.artwork = p.artwork === false ? 'off' : 'on';
   document.documentElement.dataset.motion = p.motion === false ? 'off' : 'on';
   document.documentElement.dataset.theme = t;
   if (p.font) document.documentElement.dataset.font = p.font;

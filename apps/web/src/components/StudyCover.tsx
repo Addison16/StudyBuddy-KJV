@@ -1,15 +1,9 @@
 // Local vector covers stay available offline and do not compete with the study text.
-const palettes = [
-  ['#edb379', '#ffdfa4', '#ba694c', '#8d4240', '#542735'],
-  ['#79afb4', '#ffe5ac', '#559195', '#2c626c', '#153b4a'],
-  ['#929cc7', '#ffe2bb', '#686f9a', '#424d77', '#242f50'],
-  ['#d2b678', '#fff0be', '#96a16c', '#5c754d', '#2b4e45'],
-];
-
 export function StudyCover({ id }: { id: string }) {
   const index = id === 'meet-jesus' ? 1 : Array.from(id).reduce((n, c) => n * 31 + c.charCodeAt(0), 0) & 3;
-  const [sky, light, far, mid, close] = palettes[index];
-  return <svg className="study-cover" aria-hidden="true" viewBox="0 0 84 112">
+  const sky = 'var(--cover-sky)', light = 'var(--cover-light)', far = 'var(--hill-far)';
+  const mid = 'var(--hill-mid)', close = 'var(--hill-near)';
+  return <svg className="study-cover" data-variant={index} aria-hidden="true" viewBox="0 0 84 112">
     <rect width="84" height="112" fill={sky} />
     {[16, 22, 28, 34].map(r => <circle key={r} cx="54" cy="32" r={r} fill="none" stroke={light} opacity=".42" />)}
     <circle cx="54" cy="32" r="13" fill={light} />

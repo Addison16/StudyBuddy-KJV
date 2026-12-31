@@ -2,7 +2,7 @@
 .wr .btn { white-space: normal; text-align: center; }
 .wr-hero { display: flex; align-items: center; gap: 12px; padding: 24px; margin-top: 6px; }
 .wr-hero h1 { font-size: clamp(24px, 4vw, 32px); margin: 5px 0 8px; text-wrap: balance; }
-.wr-hero p { font-size: 15px; line-height: 1.55; margin: 0; color: #f6e6d8; }
+.wr-hero p { font-size: 15px; line-height: 1.55; margin: 0; }
 .wr-hero svg { flex: none; width: 22%; max-width: 136px; }
 .wr-info { padding: 4px 0; font-size: 15px; }
 .wr summary { cursor: pointer; color: var(--accent); font-weight: 600; padding: 12px 2px; }
@@ -42,7 +42,7 @@
 .wr-heading { margin-bottom: 18px; }
 .wr-heading h1 { text-wrap: balance; margin-top: 4px; }
 .wr-primary, .wr-kjv, .wr-response { padding: 18px; }
-.wr-primary { box-shadow: inset 0 3px 0 #bd9051; }
+.wr-primary { box-shadow: inset 0 3px 0 var(--accent); }
 .wr-source { display: grid; gap: 3px; font-size: 13px; color: var(--quiet); line-height: 1.45; margin-top: 7px; }
 .wr-source > a { width: fit-content; }
 .wr-excerpt { font: 400 var(--text-size)/1.65 var(--scripture); margin: 14px 0; }

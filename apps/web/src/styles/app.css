@@ -178,7 +178,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 20px 0; }
 
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  min-height: 44px; padding: 0 18px; border-radius: 999px;
+  min-height: 44px; padding: 0 18px; border-radius: var(--r-button, 999px);
   border: 1px solid var(--line); background: var(--raised); color: var(--text);
   font-weight: 550; font-size: 15px; text-decoration: none; cursor: pointer; white-space: nowrap;
   transition: transform 120ms var(--ease), background 120ms, border-color 120ms;
@@ -246,7 +246,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 20px 0; }
 .seg button { min-height: 38px; padding: 0 14px; border: 0; border-radius: 19px; background: transparent; cursor: pointer; font-weight: 550; font-size: 14px; color: var(--quiet); }
 .seg button[aria-pressed='true'] { background: var(--raised); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,0.12); }
 /* In night, --raised is darker than the gold-tinted track, so the picked option looked sunk in. */
-[data-theme='night'] .seg button[aria-pressed='true'] { background: #343a46; box-shadow: 0 1px 3px rgba(0,0,0,0.4); }
+[data-theme='night'] .seg button[aria-pressed='true'] { background: color-mix(in srgb, var(--text) 14%, var(--raised)); box-shadow: 0 1px 3px rgba(0,0,0,0.4); }
 
 .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 20px; overflow-x: auto; scrollbar-width: none; }
 .tabs::-webkit-scrollbar { display: none; }
@@ -653,7 +653,7 @@ details.push > div { padding: 0 0 14px 22px; }
 .ai-handoff .btn { flex-basis: 130px; }
 .ai-handoff textarea[readonly] { font-size: 16px; }
 .msg { max-width: 92%; }
-.msg.me { align-self: flex-end; background: var(--tint); padding: 10px 14px; border-radius: 14px 14px 4px 14px; }
+.msg.me { align-self: flex-end; background: var(--tint); padding: 10px 14px; border-radius: var(--r-card) var(--r-card) 4px var(--r-card); }
 .msg.ai { align-self: flex-start; }
 .msg.ai .prose { font-size: 16px; }
 .msg .status { font-size: 13px; color: var(--quiet); display: flex; align-items: center; gap: 6px; }

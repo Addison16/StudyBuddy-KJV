@@ -7,7 +7,7 @@ import { setPrefs, usePrefs, type Prefs } from '../lib/prefs';
 import { Seg } from './ui';
 
 const designs = [
-  ['classic', 'Classic', 'Original reader'],
+  ['classic', 'Classic', 'Paper and ink'],
   ['nightfall', 'Nightfall', 'Blue and gold'],
   ['olive', 'Olive Press', 'Botanical print'],
   ['daybreak', 'Daybreak', 'Sunrise cards'],
@@ -15,7 +15,7 @@ const designs = [
 
 export function DesignPicker() {
   const p = usePrefs();
-  return <div className="design-picker" role="group" aria-label="Reader design">
+  return <div className="design-picker" role="group" aria-label="App design">
     {designs.map(([id, label, description]) => (
       <button key={id} type="button" className={`design-option preview-${id}`} aria-pressed={p.design === id}
         onClick={() => setPrefs({ design: id })}>
@@ -31,7 +31,7 @@ const effects = [
   ['animatePanels', 'Menus, panels and toolbars'],
   ['animateVerses', 'Verse highlights'],
   ['animateControls', 'Buttons and switches'],
-  ['animateArtwork', 'Chapter artwork'],
+  ['animateArtwork', 'Banner artwork'],
 ] as const;
 
 function Toggle({ id, label, disabled }: { id: (typeof effects)[number][0] | 'motion' | 'artwork' | 'chapterDates' | 'glosses' | 'transliteration'; label: string; disabled?: boolean }) {
@@ -53,14 +53,15 @@ export function ReaderAppearance() {
   const { editions } = useEditionOptions();
   return <div className="appearance stack">
     <section className="stack tight">
-      <h2>Reader design</h2>
+      <h2>App design</h2>
+      <p className="hint">The same design follows you from Home to the Bible, studies and chat.</p>
       <DesignPicker />
       <div className="setting">
         <div className="grow"><div className="label">Colors</div><div className="hint">Auto follows this device’s light and dark settings.</div></div>
         <Seg label="Colors" value={p.tone} onChange={tone => setPrefs({ tone })}
           items={[{ id: 'original', label: 'Original' }, { id: 'system', label: 'Auto' }, { id: 'light', label: 'Light' }, { id: 'dark', label: 'Dark' }]} />
       </div>
-      <Toggle id="artwork" label="Show artwork in illustrated designs" />
+      <Toggle id="artwork" label="Show banner artwork and study covers" />
       <Toggle id="chapterDates" label="Show estimated chapter dates" />
       <div className="setting">
         <span className="label grow">Line spacing</span>
@@ -115,7 +116,7 @@ export function ReaderAppearance() {
 export function ChapterBanner({ book, ch, pick, go }: { book: Book; ch: number; pick: () => void; go: (dir: -1 | 1) => void }) {
   const p = usePrefs();
   if (p.design === 'classic' || !p.artwork) return null;
-  return <header key={`${book.id}-${ch}-${p.design}`} className="chapter-banner no-print">
+  return <header key={`${book.id}-${ch}-${p.design}`} className="chapter-banner design-banner no-print">
     <div>
       <span>{book.t === 'OT' ? 'Old' : 'New'} Testament</span>
       <h1><button onClick={pick}>{book.id === 'PSA' ? 'Psalm' : book.name} {ch}<ChevronDown aria-hidden /></button></h1>

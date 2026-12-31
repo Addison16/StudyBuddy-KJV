@@ -10,6 +10,7 @@ import { bySa, collection, extended, kingdoms, theo, type RecordItem } from '../
 import { AnswerLink, ChartLink, PassageLink, Source } from '../atlas/Links';
 import EraGuide from '../atlas/EraGuide';
 import { useListReturn } from '../lib/listReturn';
+import { usePrefs } from '../lib/prefs';
 import { matchesRecord, shelves } from '../lib/witnesses';
 import { Evidence, questions } from '../atlas/Evidence';
 import Chart from '../atlas/Chart';
@@ -76,6 +77,7 @@ function TimelineView() {
   const compare = docs && params.has('case');
   const { timeline, failed } = useTimeline();
   const { bible } = useBible();
+  const { design, artwork } = usePrefs();
   const remember = useListReturn();
   useTitle(title);
   const focus = Number(params.get('v')) || 0;
@@ -153,8 +155,8 @@ function TimelineView() {
     <button className="btn" aria-label="Next page" disabled={page === pages} onClick={() => filter('page',String(page + 1),'results')}><ChevronRight /></button>
   </div>;
   return <div className="page wide timeline-page" onClickCapture={remember}>
-    <div className="history-intro">
-      <Panorama />
+    <div className="history-intro design-banner">
+      {design === 'classic' && artwork && <Panorama />}
       <div className="eyebrow">{eyebrow}</div>
       <h1>{title}</h1>
       <nav aria-label="Timeline views">{views.map(([key, label]) =>

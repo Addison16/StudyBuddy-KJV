@@ -413,10 +413,10 @@ export function Logo({ size = 48 }: { size?: number }) {
   );
   return (
     <svg className="logo-mark" width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
-      <rect width="64" height="64" rx="14" fill="#7B2D26" />
-      <path d="M14 18c7-3 13-2 18 2v28c-5-4-11-5-18-2z" fill="#FAF6EE" />
-      <path d="M50 18c-7-3-13-2-18 2v28c5-4 11-5 18-2z" fill="#F0E6CF" />
-      <path d="M32 20v28" stroke="#7B2D26" strokeWidth="1.5" />
+      <rect width="64" height="64" rx="14" fill="var(--accent)" />
+      <path d="M14 18c7-3 13-2 18 2v28c-5-4-11-5-18-2z" fill="var(--page)" />
+      <path d="M50 18c-7-3-13-2-18 2v28c5-4 11-5 18-2z" fill="var(--page)" opacity=".9" />
+      <path d="M32 20v28" stroke="var(--accent)" strokeWidth="1.5" />
     </svg>
   );
 }

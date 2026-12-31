@@ -123,13 +123,19 @@ darkScheme?.addEventListener?.('change', () => {
 
 export const motionScale = (p: Prefs) => p.speed === 'slow' ? 1.5 : p.speed === 'fast' ? 0.65 : 1;
 
+export function resolvedTheme(p: Prefs, dark = darkScheme?.matches): Prefs['theme'] {
+  if (p.tone === 'original') {
+    if (p.design === 'classic') return p.theme;
+    return p.design === 'nightfall' ? 'night' : 'parchment';
+  }
+  return (p.tone === 'system' ? dark : p.tone === 'dark') ? 'night' : 'parchment';
+}
+
 export function applyPrefs(p: Prefs = prefs) {
   const root = document.documentElement;
-  const original = p.design === 'classic' ? p.theme : p.design === 'nightfall' ? 'night' : 'parchment';
-  const theme = p.tone === 'original' ? original :
-    (p.tone === 'system' ? darkScheme?.matches : p.tone === 'dark') ? 'night' : 'parchment';
+  const theme = resolvedTheme(p);
   Object.assign(root.dataset, {
-    theme, design: p.design, spacing: p.spacing, motion: p.motion ? 'on' : 'off',
+    theme, design: p.design, artwork: p.artwork ? 'on' : 'off', spacing: p.spacing, motion: p.motion ? 'on' : 'off',
     chapters: p.animateChapters, panels: p.animatePanels, verses: p.animateVerses,
     controls: p.animateControls, scenery: p.animateArtwork,
   });

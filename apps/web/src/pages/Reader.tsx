@@ -719,6 +719,7 @@ function BibleReader() {
       <ChapterDateSheet open={dateOpen} onClose={() => setDateOpen(false)} date={date} book={book} ch={ch} event={event} />
       <Sheet open={appearance} title="Reading appearance" onClose={() => setAppearance(false)}>
         <div className="stack">
+          <div className="small quiet">Your design applies throughout Study Buddy.</div>
           <DesignPicker />
           <CompareLayout />
           <label className="field">Text size · {prefs.textSize}px
