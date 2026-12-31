@@ -22,7 +22,8 @@ export function Home() {
   const reading = useCollection<{ book: string; ch: number; verse?: number }>('reading');
   const { list } = useStudyList();
   const current = useNextSessions(list);
-  const edition = editionById(usePrefs().edition);
+  const prefs = usePrefs();
+  const edition = editionById(prefs.edition);
   const notes = useCollection<NoteRange & { text: string }>('notes');
   const followups = useCollection<{ text: string; ref?: string; done: boolean; createdAt: number; noteId?: string }>('followups');
   const plans = useCollection<Plan>('plans');
@@ -56,19 +57,19 @@ export function Home() {
 
       <div className="home-grid">
       <div>
-      <section className="reading-hero">
-        <svg viewBox="0 0 358 160" aria-hidden preserveAspectRatio="xMaxYMax slice">
-          <circle cx="283" cy="54" r="24" fill="#ffe2a6" />
-          {[31,40,49,58].map(r => <circle key={r} cx="283" cy="54" r={r} fill="none" stroke="#ffdead" opacity=".26" />)}
-          <path fill="#c3875e" d="M70 160L247 55L287 74L315 58L338 66L359 42V160Z" />
-          <path fill="#a3533e" d="M0 160L187 86L225 94L285 74L327 95L359 68V160Z" />
-          <path fill="#883632" d="M70 160Q165 100 202 108T359 80V160Z" />
-          <path fill="#591f24" d="M140 160Q222 118 263 128T359 95V160Z" />
-          {[0,1,2,3,4].map(i => <path key={i} transform={`translate(0 ${i*5})`} fill="none" stroke="#d9935c" d="M225 164Q270 140 305 135T360 115" opacity=".55"/>)}
-        </svg>
+      <section className="reading-hero design-banner">
+        {prefs.design === 'classic' && prefs.artwork && <svg viewBox="0 0 358 160" aria-hidden preserveAspectRatio="xMaxYMax slice">
+          <circle cx="283" cy="54" r="24" fill="currentColor" />
+          {[31,40,49,58].map(r => <circle key={r} cx="283" cy="54" r={r} fill="none" stroke="currentColor" opacity=".26" />)}
+          <path fill="var(--hill-far)" d="M70 160L247 55L287 74L315 58L338 66L359 42V160Z" />
+          <path fill="var(--hill-mid)" d="M0 160L187 86L225 94L285 74L327 95L359 68V160Z" />
+          <path fill="var(--banner-base)" d="M70 160Q165 100 202 108T359 80V160Z" />
+          <path fill="var(--hill-near)" d="M140 160Q222 118 263 128T359 95V160Z" />
+          {[0,1,2,3,4].map(i => <path key={i} transform={`translate(0 ${i*5})`} fill="none" stroke="currentColor" d="M225 164Q270 140 305 135T360 115" opacity=".45"/>)}
+        </svg>}
         <p className="eyebrow">{firstTime ? 'Start here' : 'Continue reading'}</p>
         <h2>{firstTime ? 'Meet Jesus' : lastBook ? `${lastBook.name} ${last!.ch}${last!.verse ? ':' + last!.verse : ''}` : 'Open the Bible'}</h2>
-        <Link className="btn" to={firstTime ? '/studies/meet-jesus/session/1' : '/read'}>
+        <Link className="btn primary" to={firstTime ? '/studies/meet-jesus/session/1' : '/read'}>
           <BookOpen aria-hidden />{firstTime ? 'Begin with John 1' : `Resume in ${edition.short}`} <ArrowRight aria-hidden />
         </Link>
       </section>

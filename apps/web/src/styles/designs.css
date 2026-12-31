@@ -7,16 +7,25 @@
   --night-art: url('./reader/night.webp');
   --olive-art: url('./reader/olive.webp');
   --dawn-art: url('./reader/dawn.webp');
+  --display: var(--serif);
+  --display-weight: 600;
+  --banner-base: var(--accent);
+  --banner-ink: var(--accent-ink);
+  --banner-label: #ffe2a6;
   --motion-scale: 1;
   --quick: calc(165ms * var(--motion-scale));
   --glide: calc(280ms * var(--motion-scale));
 }
 [data-spacing=compact] { --leading: 1.45; }
 [data-spacing=roomy] { --leading: 1.95; }
+[data-design=classic][data-theme=night] {
+  --banner-base: var(--raised); --banner-ink: var(--text); --banner-label: var(--accent);
+}
 [data-design=nightfall] {
   --page: #f2f5f9; --raised: #fff; --text: #182738; --quiet: #4f6176;
   --line: #d5dde6; --accent: #704307; --accent-ink: white; --tint: #f3e8d6; --secondary: #156669;
-  --banner: var(--night-art); --display: Cormorant, Georgia, serif; --r-card: 16px;
+  --banner: var(--night-art); --banner-base: #091628; --banner-ink: white; --banner-label: #f9d59d;
+  --display: Cormorant, Georgia, serif; --display-weight: 700; --r-card: 16px;
 }
 [data-design=nightfall][data-theme=night] {
   --page: #0c1422; --raised: #111d2d; --text: #f5f2eb; --quiet: #acbbcf;
@@ -25,20 +34,35 @@
 [data-design=olive] {
   --page: #fcfaf3; --raised: #fffef9; --text: #263429; --quiet: #556456;
   --line: #dbded1; --accent: #265d47; --accent-ink: white; --tint: #e6eee2; --secondary: #86511b;
-  --display: Cormorant, Georgia, serif; --r-card: 7px;
+  --banner: var(--olive-art); --banner-base: #f7f5e9; --banner-ink: #1d4938; --banner-label: var(--accent);
+  --display: Cormorant, Georgia, serif; --display-weight: 700; --r-card: 7px;
 }
 [data-design=olive][data-theme=night] {
   --page: #15221d; --raised: #1c2c25; --text: #faf5e6; --quiet: #b1c5b7;
   --line: #354b40; --accent: #b6dfbd; --accent-ink: #10271e; --tint: #2a3e34; --secondary: #ecc68a;
+  --banner-base: var(--raised); --banner-ink: var(--text);
 }
 [data-design=daybreak] {
   --page: #f3f2fa; --raised: white; --text: #2d2843; --quiet: #645d78;
   --line: #e3dff0; --accent: #6444be; --accent-ink: white; --tint: #ece7fc; --secondary: #884364;
-  --banner: var(--dawn-art); --display: Fraunces, Georgia, serif; --r-card: 20px;
+  --banner: var(--dawn-art); --banner-base: #291c50; --banner-ink: white; --banner-label: #fff5e5;
+  --display: Fraunces, Georgia, serif; --display-weight: 400; --r-card: 20px;
 }
 [data-design=daybreak][data-theme=night] {
   --page: #191629; --raised: #241f38; --text: #faf5ff; --quiet: #c3bbda;
   --line: #423858; --accent: #c6b3ff; --accent-ink: #211831; --tint: #38304d; --secondary: #ffbab5;
+}
+
+/* Keep headings distinct from the user's Scripture typeface. */
+[data-design]:not([data-design=classic]) {
+  --r-sheet: var(--r-card);
+  --r-button: var(--r-card);
+  --line-2: color-mix(in srgb, var(--quiet) 36%, var(--line));
+  --tint-2: color-mix(in srgb, var(--accent) 21%, transparent);
+}
+.page h1, .sheet-head h2, .topbar .brand, .reading-hero h2, .section-head h2,
+.shelf-head h2, .study-heading h3, .study-resume h2, .appearance h2, .plan-intro h3 {
+  font-family: var(--display); font-weight: var(--display-weight);
 }
 
 /* Settings and Aa shortcut */
@@ -52,7 +76,7 @@
 .design-picker { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(134px, 46%),1fr)); gap: 12px; }
 .design-option {
   display: flex; flex-direction: column; text-align: start; min-width: 0;
-  padding: 5px 5px 12px; background: var(--raised); border-radius: 14px;
+  padding: 5px 5px 12px; background: var(--raised); border-radius: var(--r-card);
   border: 1px solid var(--line); cursor: pointer; gap: 1px;
 }
 .design-option[aria-pressed=true] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
@@ -68,35 +92,46 @@
 .preview-nightfall .design-sample { color: white; background: linear-gradient(90deg,#081427ba,transparent), var(--night-art) 67% center/cover; }
 .preview-daybreak .design-sample { font: 29px Fraunces, serif; color: white; background: linear-gradient(90deg,#241536a6,transparent), var(--dawn-art) 58% center/cover; }
 
+/* One illustration and foreground palette for Home, chapters and the timeline. */
+.design-banner {
+  isolation: isolate; position: relative; overflow: hidden;
+  background: var(--banner-base); color: var(--banner-ink);
+}
+.design-banner::before, .design-banner::after {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+}
+.design-banner::before { background: var(--banner, none) center 51%/cover no-repeat; }
+.design-banner::after {
+  background: linear-gradient(90deg, var(--banner-base), color-mix(in srgb, var(--banner-base) 74%, transparent) 38%, transparent 78%);
+}
+.design-banner .eyebrow, .chapter-banner span { color: var(--banner-label); }
+[data-artwork=on] .design-banner :is(h1,h2) { text-shadow: 0 1px 4px var(--banner-base); }
+[data-design=olive] .design-banner { border-block: 4px double var(--line); }
+[data-design=olive] .design-banner::before { background-position: right center; background-size: auto 108%; mix-blend-mode: multiply; }
+[data-design=olive][data-theme=night] .design-banner::before { filter: invert(1) hue-rotate(185deg); mix-blend-mode: screen; }
+[data-artwork=off] .design-banner {
+  --banner-base: var(--raised); --banner-ink: var(--text); --banner-label: var(--accent);
+  border: 1px solid var(--line);
+}
+[data-artwork=off] .design-banner::before, [data-artwork=off] .design-banner::after { content: none; }
+
 /* Chapter navigation remains separate from the sticky reader toolbar. */
 .chapter-banner {
-  isolation: isolate; position: relative; overflow: hidden; grid-column: 1/-1;
+  grid-column: 1/-1;
   display: flex; align-items: center; justify-content: space-between; gap: 14px;
   min-height: clamp(154px, 14vw, 245px); padding: 22px clamp(20px, 4vw, 72px);
-  background: #102034; color: #fff;
 }
-.chapter-banner::before, .chapter-banner::after { content: ''; position: absolute; inset: 0; z-index: -1; }
-.chapter-banner::before { background: var(--banner) center 51%/cover no-repeat; }
-.chapter-banner::after { background: linear-gradient(90deg, #07101fe6, #08132280 36%, transparent 72%, #060d195e); }
-.chapter-banner span { font: 650 12px/1.5 var(--sans); letter-spacing: .18em; text-transform: uppercase; color: #f9d59d; }
-.chapter-banner h1 { margin: 3px 0 0 -2px; font: 700 clamp(46px, 5.2vw, 86px)/1.05 var(--display); letter-spacing: -.025em; }
+.chapter-banner span { font: 650 12px/1.5 var(--sans); letter-spacing: .18em; text-transform: uppercase; }
+.chapter-banner h1 { margin: 3px 0 0 -2px; font: var(--display-weight) clamp(46px, 5.2vw, 86px)/1.05 var(--display); letter-spacing: -.025em; }
 .chapter-banner h1 button { font: inherit; cursor: pointer; background: none; border: none; text-align: left; padding: 0; letter-spacing: inherit; }
 .chapter-banner h1 svg { margin-left: .22em; width: .44em; height: .44em; stroke-width: 1.5; }
 .chapter-banner :focus-visible { outline-color: currentColor; }
 .banner-nav { display: flex; gap: 10px; }
-.banner-nav button { color: white; background: #0c152679; border: 1px solid #ffffff82; backdrop-filter: blur(10px); }
-.banner-nav button:hover { color: #141721; background: white; }
+.banner-nav button { color: inherit; background: color-mix(in srgb, var(--banner-base) 80%, transparent); border: 1px solid color-mix(in srgb, currentColor 48%, transparent); backdrop-filter: blur(10px); }
+.banner-nav button:hover { color: var(--banner-base); background: var(--banner-ink); }
 .banner-nav button:disabled { opacity: .5; }
-[data-design=olive] .chapter-banner { color: #1d4938; background: #f7f5e9; border-block: 4px double #c6cbb6; }
-[data-design=olive] .chapter-banner::before { background: var(--olive-art) 88% center/auto 108% no-repeat; mix-blend-mode: multiply; }
-[data-design=olive] .chapter-banner::after { background: linear-gradient(90deg, #f7f5e9 10%, #f7f5e9ca 32%, transparent 62%); }
-[data-design=olive] .chapter-banner span { color: inherit; }
-[data-design=olive] .banner-nav button { color: inherit; background: #fcfaf3ea; border-color: #a4b2a1; }
-[data-design=olive][data-theme=night] .chapter-banner { filter: invert(1) hue-rotate(185deg); }
-[data-design=daybreak] .chapter-banner { padding-bottom: 74px; min-height: clamp(195px, 17vw, 270px); background-color: #493575; }
-[data-design=daybreak] .chapter-banner::after { background: linear-gradient(90deg, #24194cdd, #351d5977 38%, transparent 75%); }
-[data-design=daybreak] .chapter-banner h1 { font-weight: 400; font-size: clamp(40px,4.6vw,74px); }
-[data-design=daybreak] .chapter-banner span { color: #fff5e5; }
+[data-design=daybreak] .chapter-banner { padding-bottom: 74px; min-height: clamp(195px, 17vw, 270px); }
+[data-design=daybreak] .chapter-banner h1 { font-size: clamp(40px,4.6vw,74px); }
 :root:is([data-design=nightfall],[data-design=olive],[data-design=daybreak]) .navlink.active { background: var(--tint); }
 :root:is([data-design=nightfall],[data-design=olive],[data-design=daybreak]) .reader { padding-top: 0; max-width: 48em; }
 :root:is([data-design=nightfall],[data-design=olive],[data-design=daybreak]) .reader:has(.compare) { max-width: 76em; }
@@ -136,15 +171,17 @@
   [data-design=daybreak] .topbar .pill { max-width: calc(50vw - 460px); overflow: hidden; }
 }
 @media (max-width: 680px) {
-  .chapter-banner { min-height: 125px; gap: 4px; padding: 18px 16px; }
-  .chapter-banner h1, [data-design=daybreak] .chapter-banner h1 { font-size: clamp(30px,8.3vw,44px); }
+  .chapter-banner { min-height: 125px; gap: 4px; padding: 18px 16px; flex-wrap: wrap; }
+  .chapter-banner h1, [data-design=daybreak] .chapter-banner h1 { font-size: clamp(25px,8.3vw,44px); }
   .chapter-banner span { font-size: 10px; letter-spacing: .13em; }
-  .chapter-banner::before { background-position: 63% center; }
-  .chapter-banner::after { background: linear-gradient(90deg,#0b1222de,#0a102286 48%,transparent); }
-  .banner-nav { gap: 6px; align-self: flex-end; }
+  .design-banner::before { background-position: 63% center; }
+  .design-banner::after {
+    background: linear-gradient(90deg, var(--banner-base), color-mix(in srgb, var(--banner-base) 76%, transparent) 45%,
+      color-mix(in srgb, var(--banner-base) 48%, transparent) 72%, transparent 94%);
+  }
+  .banner-nav { gap: 6px; align-self: flex-end; margin-inline-start: auto; }
   .banner-nav button { width: 36px; height: 36px; }
-  [data-design=olive] .chapter-banner::before { background-position: right center; background-size: auto 85%; }
-  [data-design=olive] .chapter-banner::after { background: linear-gradient(90deg, #f7f5e9 5%, #f7f5e9d9 42%, transparent 85%); }
+  [data-design=olive] .design-banner::before { background-size: auto 85%; }
   [data-design=daybreak] .chapter-banner { min-height: 165px; padding-bottom: 66px; }
   .design-picker { gap: 9px; }
   .appearance .seg button { padding: 0 10px; }
@@ -236,7 +273,7 @@
   [data-motion=on][data-chapters=true] .scripture.compare,
   [data-motion=on][data-panels=true] .side-panel,
   [data-motion=on][data-panels=true] .appearance section { animation: sb-arrive var(--glide) var(--ease) both; }
-  [data-motion=on][data-scenery=true] .chapter-banner::before { animation: sb-pan calc(1500ms * var(--motion-scale)) var(--ease) both; }
+  [data-motion=on][data-scenery=true] .design-banner::before { animation: sb-pan calc(1500ms * var(--motion-scale)) var(--ease) both; }
   [data-motion=on][data-controls=true] :is(.design-option,.parallel-bar button,.parallel-choice,.icon-btn,.dock-btn,.navlink,.seg button,.btn,.term,.banner-nav button) {
     transition: color var(--quick), background-color var(--quick), box-shadow var(--quick), border-color var(--quick), transform var(--quick) var(--ease);
   }

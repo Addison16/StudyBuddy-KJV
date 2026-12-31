@@ -4,6 +4,11 @@ Every release of Study Buddy KJV, newest first. The Docker image for each one is
 
 To update a running server: make a backup (Admin, Storage and backups), then run `docker compose pull && docker compose up -d`. The database upgrades itself when the new version starts.
 
+## 0.5.22
+
+- Home now follows your [reading design](docs/releases/v0.5.22.md). Choose a design once in **Settings → Appearance** or **Aa**. The timeline, study cards, navigation, menus and AI chat use the same colors.
+- Turn off **Show banner artwork and study covers** to hide illustrations while keeping the reading shortcut on Home. Classic now shows the active theme in Settings when Auto follows your device.
+
 ## 0.5.21
 
 - In a verse note, use [Proofread or Rewrite](docs/releases/v0.5.21.md) on a selection or the whole note. Compare both versions before applying an edit, keep the original or undo an accepted change.

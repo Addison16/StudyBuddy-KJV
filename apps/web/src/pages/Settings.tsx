@@ -10,12 +10,12 @@ import { Download, FileText, Trash2, Smartphone, LogOut, Play } from 'lucide-rea
 import { api, del, fmtBytes, fmtDate, get, patch, post, put } from '../lib/api';
 import { downloadPack, refreshPackStates, removePack, usePackState, type PackInfo } from '../lib/library';
 import { downloadNotesSource, refreshNotesState, removeNotesSource, useNotesDownloads } from '../lib/notes';
-import { setPrefs, usePrefs } from '../lib/prefs';
+import { resolvedTheme, setPrefs, usePrefs } from '../lib/prefs';
 import { keptBytes, removeKeptAudio, useKeepState } from '../lib/audio';
 import { betterVoiceTip, chooseVoice, currentVoice, isNatural, preview, stopSpeech, useChosenVoice, useVoices, voiceScore } from '../lib/speech';
 import { newPasswordProblem, type NotesSource } from '@sb/shared';
 import { useSession, useMe, type AiProvider } from '../lib/session';
-import { ErrorBox, Seg, Tabs, toast, useTitle } from '../components/ui';
+import { ErrorBox, Seg, Tabs, toast, useMedia, useTitle } from '../components/ui';
 import { useGame } from '../components/Game';
 import { NewPasswordFields } from '../components/PasswordFields';
 import { clearHistory, setGamePrefs, type GameMode } from '../lib/game';
@@ -97,12 +97,16 @@ export function Settings() {
 
 function Reading() {
   const p = usePrefs();
+  const dark = useMedia('(prefers-color-scheme: dark)');
   return (
     <div>
-      <Row label="Reader design" hint="Choose a look, comparison layout and animations.">
+      <Row label="App design" hint="Choose colors and artwork for all of Study Buddy.">
         <Link className="btn small" to="/settings?tab=appearance">Appearance</Link>
       </Row>
-      {p.design === 'classic' && <Row label="Theme"><Seg label="Theme" value={p.theme} onChange={(theme) => setPrefs({ theme, tone: 'original' })} items={[{ id: 'parchment', label: 'Parchment' }, { id: 'sepia', label: 'Sepia' }, { id: 'night', label: 'Night' }]} /></Row>}
+      {p.design === 'classic' && <Row label="Theme" hint={p.tone === 'system' ? 'Following this device. Choosing a theme turns off Auto.' : undefined}>
+        <Seg label="Theme" value={resolvedTheme(p, dark)} onChange={(theme) => setPrefs({ theme, tone: 'original' })}
+          items={[{ id: 'parchment', label: 'Parchment' }, { id: 'sepia', label: 'Sepia' }, { id: 'night', label: 'Night' }]} />
+      </Row>}
       <Row label="Text size" hint={`${p.textSize} px`}>
         <div className="row">
           <button className="btn small" aria-label="A− (smaller text)" onClick={() => setPrefs({ textSize: Math.max(14, p.textSize - 1) })}>A−</button>

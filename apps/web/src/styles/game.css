@@ -26,13 +26,10 @@
 [data-theme='night'] {
   --line-2: #454b59;
   --tint-2: rgba(224, 184, 102, 0.24);
-  --tree-wood: #ede6da;
   --tree-leaf-1: #8fd19e;
   --tree-leaf-2: #74b885;
   --tree-leaf-3: #5e9f70;
-  --tree-fruit: #e0b866;
   --tree-water: #6f9cc0;
-  --tree-soil: #a69f94;
   --tree-seed: #c9a568;
 }
 

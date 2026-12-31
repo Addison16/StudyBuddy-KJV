@@ -357,16 +357,64 @@ try {
     await page.waitForSelector('article.scripture:not(.compare) #v16');
   });
 
-  await step('switch reader designs and compare with original languages', async () => {
-    await page.click('[aria-label="Reading appearance"]');
+  await step('keep Home and chapters on the same design', async () => {
+    // Leaving John 3 can reveal awards earned by the earlier note and highlight steps.
+    const celebration = page.locator('.cel-go');
+    await page.addLocatorHandler(celebration, closeCards);
+    const banner = el => ({
+      image: getComputedStyle(el, '::before').backgroundImage,
+      ink: getComputedStyle(el).color,
+      heading: getComputedStyle(el.querySelector('h1,h2')).fontFamily,
+    });
+    const artworkByDesign = new Set();
     for (const design of ['nightfall', 'olive', 'daybreak', 'classic']) {
+      await page.click('[aria-label="Reading appearance"]');
       await page.click(`.sheet .preview-${design}`);
       await page.waitForSelector(`html[data-design="${design}"]`);
       if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1))
         throw new Error(`Horizontal overflow with ${design}`);
+      await page.keyboard.press('Escape');
+      await page.waitForSelector('.sheet', { state: 'detached' });
+      const chapter = design === 'classic' ? null : await page.locator('.chapter-banner').evaluate(banner);
+      await page.click('.navlink[href="/"]');
+      const home = await page.locator('.reading-hero').evaluate(banner);
+      if (chapter) {
+        if (home.image === 'none' || home.image !== chapter.image || home.ink !== chapter.ink || home.heading !== chapter.heading)
+          throw new Error(`Home no longer matches ${design}`);
+        if (artworkByDesign.has(home.image)) throw new Error(`Unexpected repeated artwork for ${design}`);
+        artworkByDesign.add(home.image);
+      } else if (home.image !== 'none' || !await page.locator('.reading-hero > svg').isVisible()) {
+        throw new Error('Classic Home lost its mountains');
+      }
+      await go('/read/john/3');
+      await page.waitForSelector('article.scripture #v16');
     }
-    await page.keyboard.press('Escape');
-    await page.waitForSelector('.sheet', { state: 'detached' });
+    await go('/settings?tab=appearance');
+    await page.click('.preview-olive');
+    const artwork = page.getByRole('checkbox', { name: 'Show banner artwork and study covers' });
+    await artwork.uncheck();
+    await go('/');
+    if (await page.locator('.reading-hero').evaluate(el => getComputedStyle(el, '::before').content !== 'none'))
+      throw new Error('Home artwork remained visible');
+    await page.click('.reading-hero .btn');
+    await page.waitForSelector('article.scripture');
+    if (await page.locator('.chapter-banner').count()) throw new Error('Chapter artwork remained visible');
+    await go('/studies');
+    await page.waitForSelector('.study-card');
+    if (await page.locator('.study-cover:visible').count()) throw new Error('Study covers remained visible');
+    await go('/settings?tab=appearance');
+    await artwork.check();
+    await page.click('.preview-classic');
+    await page.locator('[aria-label="Colors"]').getByRole('button', { name: 'Dark' }).click();
+    await go('/settings');
+    await page.waitForSelector('html[data-theme="night"] [aria-label="Theme"] button[aria-pressed="true"]:has-text("Night")');
+    await page.getByRole('button', { name: 'Parchment', exact: true }).click();
+    await go('/read/john/3');
+    await page.waitForSelector('article.scripture #v16');
+    await page.removeLocatorHandler(celebration);
+  });
+
+  await step('compare with original languages', async () => {
     await page.click('.original-link');
     await page.waitForSelector('#v16 [lang="grc"] .term[title="G25"]', { timeout: 60000 });
     await page.click('[aria-label="Swap texts"]');
