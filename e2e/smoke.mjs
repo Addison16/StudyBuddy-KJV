@@ -358,6 +358,9 @@ try {
   });
 
   await step('keep Home and chapters on the same design', async () => {
+    // Leaving John 3 can reveal awards earned by the earlier note and highlight steps.
+    const celebration = page.locator('.cel-go');
+    await page.addLocatorHandler(celebration, closeCards);
     const banner = el => ({
       image: getComputedStyle(el, '::before').backgroundImage,
       ink: getComputedStyle(el).color,
@@ -408,6 +411,7 @@ try {
     await page.getByRole('button', { name: 'Parchment', exact: true }).click();
     await go('/read/john/3');
     await page.waitForSelector('article.scripture #v16');
+    await page.removeLocatorHandler(celebration);
   });
 
   await step('compare with original languages', async () => {
