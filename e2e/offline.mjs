@@ -342,6 +342,10 @@ try {
     await sources.locator('a[href$="hRNK6ypze2U&t=94s"]').waitFor();
     await sources.getByRole('link', { name: 'Practice answering' }).click();
     await page.getByRole('textbox', { name: 'Your answer' }).fill('Jesus grew in wisdom. Read Luke 2:52.');
+    // An award can arrive after leaving practice. Tap Next or Continue for each
+    // card, including when the next card immediately replaces its button.
+    const award = page.locator('.cel-overlay .cel-go');
+    await page.addLocatorHandler(award, () => award.click(), { noWaitAfter: true });
     await page.getByRole('button', { name: 'Compare', exact: true }).click();
     await page.getByRole('heading', { name: 'A gentle way to say it' }).waitFor();
   });
