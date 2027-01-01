@@ -36,6 +36,9 @@ const builtins: Record<string, CoverPreset> = {
   'seeking-god-first-in-marriage': 'marriage',
   'jehovahs-witnesses': 'bible',
   'yahweh-and-baal': 'jerusalem',
+  'ruckman-genesis': 'creation',
+  'ruckman-kings': 'jerusalem',
+  'ruckman-gospels': 'galilee',
 };
 
 export function defaultCover(id?: string): { preset: CoverPreset } {

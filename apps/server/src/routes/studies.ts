@@ -3,7 +3,7 @@ import { readFileSync, rmSync } from 'node:fs';
 import type { FastifyInstance } from 'fastify';
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import { z } from 'zod';
-import { COVER_FILE_ID, COVER_PRESETS, COVER_TONES, defaultCover, newId, parseRef, shelfForDepth, type StudyDoc, type StudySummary } from '@sb/shared';
+import { STUDY_BOOK_KEYS, COVER_FILE_ID, COVER_PRESETS, COVER_TONES, defaultCover, newId, parseRef, shelfForDepth, type StudyDoc, type StudySummary } from '@sb/shared';
 import { requireAdmin, requireUser, type SessionUser } from '../auth';
 import { all, one, run, tx } from '../db';
 import { library } from '../library';
@@ -61,6 +61,7 @@ const position = z.number().int().min(0).max(100).optional();
 const framing = { x: position, y: position, zoom: z.number().int().min(100).max(250).optional(), tone: z.enum(COVER_TONES).optional() };
 export const studySchema = z.object({
   format: z.literal(1).default(1),
+  sourceBook: z.enum(STUDY_BOOK_KEYS).optional(),
   cover: z.union([
     z.strictObject({ preset: z.enum(COVER_PRESETS), ...framing }),
     z.strictObject({ fileId: z.string().regex(COVER_FILE_ID), ...framing }),

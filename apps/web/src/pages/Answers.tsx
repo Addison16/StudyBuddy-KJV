@@ -166,7 +166,12 @@ export function AnswerPage() {
           );
         })}
       </section>
-      {a.id === 'ahaziah' && a.origin !== 'user' && <AhaziahStudy />}
+      {a.id === 'ahaziah' && a.origin !== 'user' && <>
+        <AhaziahStudy />
+        {content?.studies.some(s => s.id === 'ruckman-kings') && (
+          <Link to="/studies/ruckman-kings/session/7">Study Dr. Peter S. Ruckman’s explanation of the two ages</Link>
+        )}
+      </>}
       {a.id === 'contradictions' && <Link to="/answers/ahaziah">Case study · Was Ahaziah 22 or 42?</Link>}
       {a.id === 'did-jesus-exist' && <Link to="/answers/star-of-bethlehem">Could a comet explain the Star of Bethlehem?</Link>}
       {a.id === 'trinity' && content?.studies.some(s => s.id === 'jehovahs-witnesses') && (

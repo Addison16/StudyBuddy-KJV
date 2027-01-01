@@ -765,6 +765,24 @@ try {
       throw new Error('The marriage study overflows the phone');
   });
 
+  await step('Ruckman companions credit the book before the sessions and link to the publisher', async () => {
+    for (const slug of ['genesis', 'kings', 'gospels']) {
+      await go('/studies/ruckman-' + slug);
+      const intro = page.locator('aside[aria-label="Study material"]');
+      await page.locator(`a[href="/studies/ruckman-${slug}/session/1"]`).first().waitFor();
+      await intro.getByText('The “Errors” in the King James Bible', { exact: true }).first().waitFor();
+      await intro.getByText(/Dr\. Peter S\. Ruckman · 1999 revision/).waitFor();
+      const buy = intro.getByRole('link', { name: /Buy at Bible Baptist Bookstore/ });
+      if (await buy.getAttribute('href') !== 'https://kjv1611.org/products/the-errors-in-the-king-james-bible'
+        || await buy.getAttribute('target') !== '_blank') throw new Error('Missing purchase link');
+      if (!await intro.evaluate(el => el.nextElementSibling?.querySelector('h2')?.textContent === 'Sessions'))
+        throw new Error('Expected the book credit at the end of the introduction');
+    }
+    await go('/answers/ahaziah');
+    await page.locator('a[href="/studies/ruckman-kings/session/7"]').click();
+    await page.getByText('Was Ahaziah of Judah twenty-two or forty-two?', { exact: true }).first().waitFor();
+  });
+
   await step('an answer page opens', async () => {
     await page.goto(`${BASE}/answers/resurrection`);
     await page.waitForSelector('text=The evidence');

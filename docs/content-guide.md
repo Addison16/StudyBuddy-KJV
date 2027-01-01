@@ -75,6 +75,7 @@ Front matter:
 |---|---|
 | `id` | A short name used in links. Never change it once a study ships, or people lose their progress. |
 | `order` | Where it sits in the list. |
+| `sourceBook` | Optional book key, currently `ruckman-errors`. The introduction shows the credit, the bookstore link and links to other studies of that book. Cite the printed pages in each lesson. The app controls the purchase URL. |
 | `title` | The study's name. No quotes needed, even with a colon. |
 | `promise` | One sentence on what the reader will gain. |
 | `depth` | 1 Ankle deep (new to the Bible), 2 Knee deep, 3 Waist deep, 4 Waters to swim in. Depth 1 is shelved under First Steps, 2 under Growing, and 3 and 4 under Deep Waters. |
