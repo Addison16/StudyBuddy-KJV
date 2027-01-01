@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useListReturn } from '../lib/listReturn';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { motion } from 'motion/react';
-import { ArrowRight, SlidersHorizontal, Check, Copy, Download, FileUp, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ArrowRight, SlidersHorizontal, Check, Copy, Download, ExternalLink, FileUp, Pencil, Plus, Trash2 } from 'lucide-react';
 import { DEPTHS, SHELVES, shelfForDepth, type StudyDoc, type StudySummary } from '@sb/shared';
 import { del, get, isOffline, post } from '../lib/api';
 import { useContent } from '../lib/library';
@@ -283,7 +283,9 @@ export function StudyPage() {
   const me = useMe();
   const navigate = useNavigate();
   const { study, summary, canEdit, error } = useStudy(id);
-  const comparisons = useContent()?.answers.filter(a => a.deeper.study === id && a.group === 'Comparing beliefs');
+  const content = useContent();
+  const companions = study?.sourceBook && content?.studies.filter(s => s.sourceBook === study.sourceBook && s.id !== id);
+  const comparisons = content?.answers.filter(a => a.deeper.study === id && a.group === 'Comparing beliefs');
   const progress = useRecord<StudyProgress>('progress', id);
   const places = useCollection<SessionPlace>('reading');
   useTitle(study?.title ?? 'Study');
@@ -380,6 +382,17 @@ export function StudyPage() {
         </div>
       )}
       {id === 'genesis' && <Link className="btn mt" to="/timeline?view=family&line=population">Explore population after the Flood <ArrowRight aria-hidden /></Link>}
+      {study.sourceBook === 'ruckman-errors' && (
+        <aside className="note-box mt" aria-label="Study material">
+          <h2 className="eyebrow">Study material</h2>
+          <h3><cite>The “Errors” in the King James Bible</cite></h3>
+          <p>Dr. Peter S. Ruckman · 1999 revision</p>
+          <p className="small">These original Study Buddy lessons include the KJV readings. For Dr. Ruckman’s full discussion, follow the page references in each lesson. The book is optional.</p>
+          <a href="https://kjv1611.org/products/the-errors-in-the-king-james-bible" target="_blank" rel="noopener noreferrer">
+            Buy at Bible Baptist Bookstore&nbsp;<ExternalLink size={15} aria-hidden />
+          </a>
+        </aside>
+      )}
       <section className="section">
         <h2>Sessions</h2>
         {study.sessions.length === 0 && <Empty title="No sessions yet" />}
@@ -401,6 +414,15 @@ export function StudyPage() {
           })}
         </ol>
       </section>
+      {id === 'ruckman-kings' && <Link to="/answers/ahaziah">Compare Ahaziah’s family lines and the reign totals</Link>}
+      {!!companions?.length && (
+        <section className="section">
+          <h2>More in this series</h2>
+          {companions.map(s => <Link className="list-item" key={s.id} to={`/studies/${s.id}`}>
+            <span className="grow">{s.title}</span><ArrowRight size={16} aria-hidden />
+          </Link>)}
+        </section>
+      )}
       {!!comparisons?.length && (
         <section className="section">
           <h2>Related answers and sources</h2>

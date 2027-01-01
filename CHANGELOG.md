@@ -4,6 +4,11 @@ Every release of Study Buddy KJV, newest first. The Docker image for each one is
 
 To update a running server: make a backup (Admin, Storage and backups), then run `docker compose pull && docker compose up -d`. The database upgrades itself when the new version starts.
 
+## 0.5.25
+
+- Work through [24 KJV questions](docs/releases/v0.5.25.md) in three new studies on Genesis through Joshua, Israel’s kings, and the Gospels and Acts. Each lesson cites Dr. Peter S. Ruckman’s *The “Errors” in the King James Bible* by printed page.
+- Find the optional bookstore link at the end of each introduction. Follow the Ahaziah study to the family lines and reign totals, or open the lesson from the existing answer about his age.
+
 ## 0.5.24
 
 - [Edit study covers](docs/releases/v0.5.24.md) with 12 offline illustrations or your own photos. Zoom, drag and adjust the colors, or restore the default artwork.

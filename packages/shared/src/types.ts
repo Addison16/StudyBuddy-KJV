@@ -259,7 +259,11 @@ export interface Session {
   blocks: Block[];
 }
 
+// A study file can refer to a known book, but cannot supply a store URL.
+export const STUDY_BOOK_KEYS = ['ruckman-errors'] as const;
+
 export interface StudyDoc {
+  sourceBook?: (typeof STUDY_BOOK_KEYS)[number];
   cover?: StudyCoverSpec;
   format: 1;
   id?: string;

@@ -23,6 +23,26 @@ it.skipIf(!existsSync(content))('keeps the guided studies and their handouts on 
     const files = (pack.studies as StudyDoc[]).flatMap(s => s.sessions.flatMap(session => session.blocks.flatMap(b =>
       b.type === 'teach' ? b.media?.map(m => m.fileId) ?? [] : [])));
     expect(new Set(Object.keys(pack.handouts))).toEqual(new Set(files));
+    const companions = (pack.studies as StudyDoc[]).filter(s => s.sourceBook === 'ruckman-errors');
+    expect(companions.map(s => s.id)).toEqual(['ruckman-genesis', 'ruckman-kings', 'ruckman-gospels']);
+    for (const study of companions) {
+      expect(study.sessions).toHaveLength(8);
+      expect(checkStudyRefs(study)).toEqual([]);
+      for (const { blocks } of study.sessions) {
+        expect(blocks.some(b => b.type === 'teach' &&
+          /Dr\. Peter S\. Ruckman, The “Errors” in the King James Bible, pp?\. \d+/.test(b.text))).toBe(true);
+        expect(blocks.filter(b => b.type === 'check' && b.explain)).toHaveLength(1);
+      }
+      const base = '/api/v1/studies/' + study.id;
+      const copy = await app.inject({ url: base + '/copy', method: 'POST', headers });
+      for (const url of [base + '/export', '/api/v1/studies/' + copy.json().id + '/export?draft=1']) {
+        const files = unpackStudyFile((await get(url)).rawPayload);
+        expect(Object.keys(files)).toEqual(['study.json']);
+        const exported = JSON.parse(new TextDecoder().decode(files['study.json'])).study;
+        expect(studySchema.parse(exported).sourceBook).toBe('ruckman-errors');
+        expect(studySchema.safeParse({ ...exported, sourceBook: 'https://example.org/' }).success).toBe(false);
+      }
+    }
     const paperUrl = '/api/v1/study-papers/';
     expect((await app.inject({ method: 'POST', url: paperUrl + 'day', headers: { 'x-sb': '1' } })).statusCode).toBe(401);
     expect((await app.inject({ method: 'POST', url: paperUrl + 'other', headers })).statusCode).toBe(404);

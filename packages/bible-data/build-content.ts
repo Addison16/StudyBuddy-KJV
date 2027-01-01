@@ -5,7 +5,7 @@ import { mkdirSync, readdirSync, readFileSync, writeFileSync, existsSync } from 
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
-import { ANSWER_SOURCE_LABELS, BOOKS, BOOK_BY_ID, parseRef, parseRefList, formatPassage, vid, verseText, STAGES, INCREASE, SEALS, finishPool, makeRound, roundRng, whereQuestion, wordQuestion, type GlossaryEntry, type PoolPassage, type AnswerDoc, type Block, type BiblePack, type Session, type StudyDoc, type TemplateDoc } from '../shared/src/index';
+import { ANSWER_SOURCE_LABELS, STUDY_BOOK_KEYS, BOOKS, BOOK_BY_ID, parseRef, parseRefList, formatPassage, vid, verseText, STAGES, INCREASE, SEALS, finishPool, makeRound, roundRng, whereQuestion, wordQuestion, type GlossaryEntry, type PoolPassage, type AnswerDoc, type Block, type BiblePack, type Session, type StudyDoc, type TemplateDoc } from '../shared/src/index';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '../..');
@@ -172,8 +172,11 @@ const studies: (StudyDoc & { id: string; order: number })[] = [];
 for (const f of readdirSync(join(contentDir, 'studies')).filter((x) => x.endsWith('.md')).sort()) {
   const { meta, body } = frontMatter(readFileSync(join(contentDir, 'studies', f), 'utf8'), f);
   const sessions = parseSessions(body, f);
+  const sourceBook = STUDY_BOOK_KEYS.find(key => key === meta.sourceBook);
+  if (meta.sourceBook !== undefined && !sourceBook) problems.push(`${f}: unknown study book "${meta.sourceBook}"`);
   studies.push({
     format: 1,
+    sourceBook,
     id: String(meta.id),
     order: Number(meta.order ?? studies.length + 1),
     title: String(meta.title),
