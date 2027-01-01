@@ -1,4 +1,4 @@
-import { CompareStudy, Handout } from '../components/StudyDocuments';
+import { CompareStudy, Handout, SessionAnswers } from '../components/StudyDocuments';
 import { useMotionSettings } from '../lib/motion';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
@@ -143,6 +143,7 @@ export function Player({ initial = 0, version = 1, studyId, title, session, inde
         )}
       </div>
       {!preview && <button className="btn ghost small" disabled={finishing} onClick={() => navigate(`/studies/${studyId}`)}>Leave for now. Your answers are saved.</button>}
+      {!preview && <SessionAnswers id={studyId} session={index + 1} />}
     </div>
   );
 }
