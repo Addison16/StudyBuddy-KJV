@@ -13,7 +13,7 @@ import { library } from '../library';
 import { HttpError, forbidden, getSettings, notFound, now } from '../util';
 
 const TUS = { 'Tus-Resumable': '1.0.0' };
-const PURPOSES = ['note', 'study', 'avatar', 'import'] as const;
+const PURPOSES = ['note', 'study', 'avatar', 'import', 'cover'] as const;
 type Purpose = (typeof PURPOSES)[number];
 
 // Built-in handouts live in the image and never enter a user's upload quota.
@@ -24,7 +24,30 @@ export function studyFile(id: string) {
     if (!existsSync(path)) return undefined;
     return { path, name: id.slice('builtin-'.length), size: statSync(path).size, mime: 'application/pdf', visibility: 'builtin', owner_id: null };
   }
-  return one<{ owner_id: string; mime: string; path: string; name: string; visibility: string; size: number }>('SELECT * FROM files WHERE id = ?', id);
+  return one<{ owner_id: string; purpose: Purpose; mime: string; path: string; name: string; visibility: string; size: number }>('SELECT * FROM files WHERE id = ?', id);
+}
+
+export function coverFile(ownerId: string | undefined, fileId: string) {
+  const f = studyFile(fileId);
+  return f && 'purpose' in f && f.purpose === 'cover' && f.owner_id === ownerId && existsSync(f.path) ? f : undefined;
+}
+
+// A cover stays private unless this very file is on the current, shared
+// version of the owner's study. A draft edit never changes that version.
+function sharedCover(studyId: string, ownerId: string, fileId: string) {
+  return one(`SELECT 1 FROM studies s JOIN study_versions v ON v.study_id = s.id AND v.version = s.current_version
+    WHERE s.id = ? AND s.owner_id = ? AND s.visibility = 'public' AND s.status = 'published'
+    AND json_extract(v.data, '$.cover.fileId') = ?`, studyId, ownerId, fileId);
+}
+
+function checkStorage(ownerId: string, length: number) {
+  const s = getSettings();
+  if (length > s.uploadLimitMb * 1024 * 1024) {
+    throw new HttpError(413, 'too_large', `That file is larger than this server's limit of ${s.uploadLimitMb} MB.`);
+  }
+  const limitMb = one<{ storage_limit_mb: number | null }>('SELECT storage_limit_mb FROM users WHERE id = ?', ownerId)?.storage_limit_mb ?? s.storageMb;
+  const used = one<{ n: number }>('SELECT COALESCE(SUM(size), 0) AS n FROM files WHERE owner_id = ?', ownerId)?.n ?? 0;
+  if (used + length > limitMb * 1024 * 1024) throw new HttpError(413, 'quota', `This would go past your storage allowance of ${limitMb} MB.`);
 }
 
 function sniff(buf: Buffer): 'jpeg' | 'png' | 'webp' | 'pdf' | 'zip' | null {
@@ -43,14 +66,17 @@ export async function storeFileFromBuffer(ownerId: string, buf: Buffer, name: st
   if (kind === 'zip' && purpose !== 'import') throw new HttpError(415, 'bad_type', 'Study files can only be imported from the Studies page.');
   if (purpose === 'import' && kind !== 'zip') throw new HttpError(415, 'bad_type', 'That is not a study file.');
   if (purpose === 'avatar' && (kind === 'pdf' || kind === 'zip')) throw new HttpError(415, 'bad_type', 'A profile picture must be a picture.');
+  if (purpose === 'cover' && kind === 'pdf') throw new HttpError(415, 'bad_type', 'Choose a JPEG, PNG or WebP picture for the cover.');
   let out: Buffer = buf;
   let mime = kind === 'pdf' ? 'application/pdf' : kind === 'zip' ? 'application/zip' : 'image/webp';
   if (kind === 'jpeg' || kind === 'png' || kind === 'webp') {
     // Re-encoding strips location data and anything hidden in the file.
-    const size = purpose === 'avatar' ? 512 : 2400;
+    const size = purpose === 'avatar' ? 512 : purpose === 'cover' ? 1200 : 2400;
     out = await sharp(buf, { limitInputPixels: 80_000_000 }).rotate().resize({ width: size, height: size, fit: 'inside', withoutEnlargement: true }).webp({ quality: 82 }).toBuffer();
     mime = 'image/webp';
   }
+  // Covers can also arrive through Copy and adapt or a .sbstudy import.
+  if (purpose === 'cover') checkStorage(ownerId, out.length);
   const id = newId();
   const dir = join(paths.uploads, id.slice(-2));
   mkdirSync(dir, { recursive: true });
@@ -58,7 +84,7 @@ export async function storeFileFromBuffer(ownerId: string, buf: Buffer, name: st
   writeFileSync(file, out);
   run(
     'INSERT INTO files(id, owner_id, upload_id, purpose, mime, size, name, path, visibility, created_at) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-    id, ownerId, uploadId ?? null, purpose, mime, out.length, name.slice(0, 200), file, purpose === 'note' || purpose === 'import' ? 'owner' : 'members', now(),
+    id, ownerId, uploadId ?? null, purpose, mime, out.length, name.slice(0, 200), file, purpose === 'study' || purpose === 'avatar' ? 'members' : 'owner', now(),
   );
   return { id, mime, size: out.length };
 }
@@ -99,13 +125,7 @@ export async function uploadRoutes(app: FastifyInstance) {
     const meta = parseMetadata(req.headers['upload-metadata'] as string | undefined);
     const purpose = (meta.purpose ?? 'note') as Purpose;
     if (!PURPOSES.includes(purpose)) throw new HttpError(400, 'bad_purpose', 'Unknown upload purpose.');
-    const s = getSettings();
-    if (length > s.uploadLimitMb * 1024 * 1024) {
-      throw new HttpError(413, 'too_large', `That file is larger than this server's limit of ${s.uploadLimitMb} MB.`);
-    }
-    const limitMb = one<{ storage_limit_mb: number | null }>('SELECT storage_limit_mb FROM users WHERE id = ?', u.id)?.storage_limit_mb ?? s.storageMb;
-    const used = one<{ n: number }>('SELECT COALESCE(SUM(size), 0) AS n FROM files WHERE owner_id = ?', u.id)?.n ?? 0;
-    if (used + length > limitMb * 1024 * 1024) throw new HttpError(413, 'quota', `This would go past your storage allowance of ${limitMb} MB.`);
+    checkStorage(u.id, length);
     const id = newId();
     run('INSERT INTO uploads(id, owner_id, length, offset, metadata, created_at) VALUES(?, ?, ?, 0, ?, ?)', id, u.id, length, JSON.stringify(meta), now());
     writeFileSync(join(paths.incoming, id), Buffer.alloc(0));
@@ -204,13 +224,17 @@ export async function uploadRoutes(app: FastifyInstance) {
     const { id } = req.params as { id: string };
     const f = studyFile(id);
     if (!f || !existsSync(f.path)) throw notFound('That file');
-    if (f.visibility === 'owner' && f.owner_id !== u.id) throw forbidden();
+    const cover = 'purpose' in f && f.purpose === 'cover';
+    if (f.visibility === 'owner' && f.owner_id !== u.id) {
+      const { study } = req.query as { study?: string };
+      if (!cover || typeof study !== 'string' || !sharedCover(study, f.owner_id, id)) throw forbidden();
+    }
     const safeName = (f.name || 'file').replace(/[^\w. -]+/g, '_');
     reply.headers({
       'content-type': f.mime,
       'content-length': String(f.size),
       'x-content-type-options': 'nosniff',
-      'cache-control': f.visibility === 'builtin' ? 'private, no-cache' : 'private, max-age=31536000, immutable',
+      'cache-control': cover ? 'private, no-store' : f.visibility === 'builtin' ? 'private, no-cache' : 'private, max-age=31536000, immutable',
       'content-disposition': f.mime === 'application/pdf' ? `attachment; filename="${safeName.replace(/\.\w+$/, '')}.pdf"` : 'inline',
       'content-security-policy': "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox",
     });

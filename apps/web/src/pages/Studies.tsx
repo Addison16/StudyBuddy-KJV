@@ -1,7 +1,8 @@
 import { useMotionSettings } from '../lib/motion';
 import { WritingsLink } from '../components/WritingsLink';
 import { StudyDocuments } from '../components/StudyDocuments';
-import { StudyCover } from '../components/StudyCover';
+import { coverKey, StudyCover, usePersonalCover } from '../components/StudyCover';
+import { StudyCoverEditor } from '../components/StudyCoverEditor';
 import { useEffect, useMemo, useState } from 'react';
 import { useListReturn } from '../lib/listReturn';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
@@ -12,7 +13,7 @@ import { del, get, isOffline, post } from '../lib/api';
 import { useContent } from '../lib/library';
 import { librarySearchText } from '../lib/findContent';
 import { useMe } from '../lib/session';
-import { useCollection, useRecord } from '../lib/sync';
+import { deleteRecord, putRecord, useCollection, useRecord } from '../lib/sync';
 import { startUpload } from '../lib/uploads';
 import { TakedownBanner } from '../components/Notices';
 import { BackLink, DepthMeter, Empty, ErrorBox, Lines, Prose, ReviewBadge, Seg, Sheet, toast, useTitle } from '../components/ui';
@@ -60,7 +61,7 @@ export function useStudyList() {
     () =>
       content
         ? content.studies.map((s) => ({
-            id: s.id, title: s.title, promise: s.promise, depth: s.depth, shelf: shelfForDepth(s.depth), sessions: s.sessions.length,
+            id: s.id, cover: s.cover, title: s.title, promise: s.promise, depth: s.depth, shelf: shelfForDepth(s.depth), sessions: s.sessions.length,
             minutes: s.minutes ?? 15, tags: s.tags ?? [], origin: 'builtin', author: 'Study Buddy', visibility: 'public', status: 'published',
             review: s.review?.status ?? 'draft', version: 1, order: s.order,
           }))
@@ -127,6 +128,7 @@ function nextAction(action?: string) {
 }
 
 function StudyCard({ s, next, i }: { s: StudySummary; next?: ReturnType<typeof useNextSessions>[number]; i: number }) {
+  const personal = usePersonalCover(s.id);
   const progress = useRecord<StudyProgress>('progress', s.id);
   const done = progress?.done?.length ?? 0;
   const step = next?.place;
@@ -136,7 +138,7 @@ function StudyCard({ s, next, i }: { s: StudySummary; next?: ReturnType<typeof u
     <motion.div initial={reduce ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: duration(Math.min(i, 12) * 0.03), duration: duration(0.2) }}>
       <div className="card link study-card" style={{ height: '100%' }}>
         <div className="study-heading">
-          <StudyCover id={s.id} />
+          <StudyCover id={s.id} cover={personal ?? s.cover} />
           <div>
             <DepthMeter depth={s.depth} />
             <h3><Link className="study-overview" to={`/studies/${s.id}`}>{s.title}</Link></h3>
@@ -276,6 +278,8 @@ export function Studies() {
 
 export function StudyPage() {
   const { id } = useParams();
+  const [editingCover, setEditingCover] = useState(false);
+  const personal = usePersonalCover(id);
   const me = useMe();
   const navigate = useNavigate();
   const { study, summary, canEdit, error } = useStudy(id);
@@ -318,8 +322,23 @@ export function StudyPage() {
       <BackLink to="/studies">Studies</BackLink>
       <TakedownBanner takedown={summary?.takedown} live={summary?.visibility !== 'private'} mine={!!canEdit} />
       <div className="hero">
-        <div className="row wrap"><DepthMeter depth={study.depth} /><ReviewBadge status={review.status} by={review.by} at={review.at} /></div>
-        <h1>{study.title}</h1>
+        <div className="study-intro">
+          <button className="cover-link" type="button" onClick={() => canEdit
+            ? navigate(`/studies/${id}/edit`, { state: { editCover: true } }) : setEditingCover(true)}>
+            <StudyCover id={id} cover={personal ?? study.cover} />
+            <span><Pencil size={13} aria-hidden />Edit cover</span>
+          </button>
+          <div className="grow">
+            <div className="row wrap"><DepthMeter depth={study.depth} /><ReviewBadge status={review.status} by={review.by} at={review.at} /></div>
+            <h1>{study.title}</h1>
+          </div>
+        </div>
+        {editingCover && id && <StudyCoverEditor key={id} id={id} personal original={study.cover} value={personal ?? undefined}
+          onSave={async cover => {
+            if (cover) await putRecord('prefs', coverKey(id), cover);
+            else await deleteRecord('prefs', coverKey(id));
+            toast(cover ? 'Your cover is saved.' : 'Original cover restored.');
+          }} onClose={() => setEditingCover(false)} />}
         <p className="promise">{study.promise}</p>
         <p className="small quiet">
           {study.sessions.length} session{study.sessions.length === 1 ? '' : 's'} · about {study.minutes ?? 15} minutes each · by {summary?.author ?? study.author?.name ?? 'Study Buddy'}

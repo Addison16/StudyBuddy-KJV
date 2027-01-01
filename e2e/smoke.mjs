@@ -1428,6 +1428,25 @@ try {
     };
     const button = name => page.getByRole('button', { name, exact: true });
 
+    await step('personalize a built-in cover, reload it and restore the original', async () => {
+      await go('/studies/meet-jesus');
+      await button('Edit cover').click();
+      await button('Dove').click();
+      await page.getByLabel('Cover zoom').fill('150');
+      await button('Warm').click();
+      await button('Save cover').click();
+      await page.waitForSelector('.cover-link [data-tone="warm"]');
+      await page.reload();
+      await page.waitForSelector('.cover-link [data-tone="warm"]');
+      await button('Edit cover').click();
+      if (await button('Dove').getAttribute('aria-pressed') !== 'true' || await page.getByLabel('Cover zoom').inputValue() !== '150') {
+        throw new Error('Saved image or framing was lost');
+      }
+      await button('Restore default').click();
+      await button('Save cover').click();
+      await page.waitForSelector('.cover-link .study-cover:not([data-tone])');
+    });
+
     await step('recover edits and block publishing after a rejected save', async () => {
       const { id } = await post('studies', { study: { format: 1, title: 'My first draft', depth: 1, promise: 'One line',
         sessions: [{ title: 'First session', blocks: [{ type: 'read', ref: 'John 3:16' }] }] } });

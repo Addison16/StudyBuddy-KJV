@@ -36,7 +36,7 @@ function setItem(id: string, patch: Partial<UploadView>) {
 }
 
 /** Start uploading a file. The promise settles when the server has stored it. */
-export async function startUpload(file: File | Blob, purpose: 'note' | 'study' | 'avatar' | 'import', name = (file as File).name ?? 'file'): Promise<StoredFile> {
+export async function startUpload(file: File | Blob, purpose: 'note' | 'study' | 'avatar' | 'import' | 'cover', name = (file as File).name ?? 'file'): Promise<StoredFile> {
   const id = newId();
   const row: UploadRow = { id, name, size: file.size, type: file.type, purpose, blob: file, status: 'queued', sent: 0, createdAt: Date.now() };
   await userDb().uploads.put(row);
@@ -110,6 +110,14 @@ function run(id: string, blob: Blob) {
         text = JSON.parse(msg ?? '').error.message;
       } catch {
         /* keep the library's message */
+      }
+      // A cover is only attached by its open editor. Let that editor retry
+      // instead of leaving Save pending behind the upload tray.
+      if (item.purpose === 'cover') {
+        waiters.get(id)?.forEach(w => w.reject(new Error(navigator.onLine ? text : 'Reconnect to save a new photo.')));
+        waiters.delete(id);
+        void cancel(id);
+        return;
       }
       setItem(id, { status: 'error', error: navigator.onLine ? text : 'Waiting for a connection.' });
       if (!navigator.onLine) window.addEventListener('online', () => resume(id), { once: true });
