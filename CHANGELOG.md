@@ -4,6 +4,11 @@ Every release of Study Buddy KJV, newest first. The Docker image for each one is
 
 To update a running server: make a backup (Admin, Storage and backups), then run `docker compose pull && docker compose up -d`. The database upgrades itself when the new version starts.
 
+## 0.5.24
+
+- [Edit study covers](docs/releases/v0.5.24.md) with 12 offline illustrations or your own photos. Zoom, drag and adjust the colors, or restore the default artwork.
+- Personal covers for built-in studies and other authors’ studies sync across your devices. Covers you set on your own studies travel with them when you publish or export.
+
 ## 0.5.23
 
 - Study [Was Yahweh a Canaanite storm god?](docs/releases/v0.5.23.md) in five KJV sessions. Follow links from the Gene Kim study on the desert-god claim and return to your saved step.
