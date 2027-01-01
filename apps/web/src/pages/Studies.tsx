@@ -1,5 +1,6 @@
 import { useMotionSettings } from '../lib/motion';
 import { WritingsLink } from '../components/WritingsLink';
+import { StudyDocuments } from '../components/StudyDocuments';
 import { StudyCover } from '../components/StudyCover';
 import { useEffect, useMemo, useState } from 'react';
 import { useListReturn } from '../lib/listReturn';
@@ -66,42 +67,54 @@ export function useStudyList() {
         : null,
     [content],
   );
-  return { list: list ?? fallback, reload: () => setTick((t) => t + 1) };
+  // A saved server list can predate an offline library update.
+  const available = useMemo(() => {
+    if (!list || !fallback) return list ?? fallback;
+    const ids = new Set(list.map(s => s.id));
+    return [...list, ...fallback.filter(s => !ids.has(s.id))];
+  }, [list, fallback]);
+  return { list: available, reload: () => setTick((t) => t + 1) };
 }
 
-export function useStudy(id: string | undefined, draft = false) {
+type StudyResult = { study: StudyDoc; summary?: StudySummary; canEdit: boolean; isDraft: boolean };
+
+export function useStudy(id: string | undefined, draft = false): Partial<StudyResult> & { error?: unknown } {
   const content = useContent();
   const me = useMe();
   // Kept per account, and used only when the server cannot be reached.
   const cacheKey = `sb-study-${me.user.id}-${id}${draft ? '-draft' : ''}`;
-  const [state, setState] = useState<{ study: StudyDoc; summary?: StudySummary; canEdit: boolean; isDraft: boolean } | null>(null);
-  const [error, setError] = useState<unknown>();
+  const builtin = content?.studies.find(s => s.id === id);
+  const [state, setState] = useState<{ key: string; result?: StudyResult; error?: unknown }>();
   useEffect(() => {
     if (!id) return;
-    const builtin = content?.studies.find((s) => s.id === id);
-    if (builtin && !state) setState({ study: builtin, canEdit: false, isDraft: false });
-    get<{ study: StudyDoc; summary: StudySummary; canEdit: boolean; isDraft: boolean }>(`/studies/${id}${draft ? '?draft=1' : ''}`).then(
-      (r) => {
-        setState(r);
+    let live = true;
+    get<StudyResult>(`/studies/${id}${draft ? '?draft=1' : ''}`).then(
+      (result) => {
+        if (!live) return;
+        setState({ key: cacheKey, result });
         try {
-          localStorage.setItem(cacheKey, JSON.stringify(r));
+          localStorage.setItem(cacheKey, JSON.stringify(result));
         } catch {
           /* storage full or blocked: the study still shows */
         }
       },
-      (e) => {
-        let cached: string | null = null;
+      (error) => {
+        if (!live || builtin) return;
         try {
-          if (isOffline(e)) cached = localStorage.getItem(cacheKey);
+          const cached = isOffline(error) && localStorage.getItem(cacheKey);
+          if (cached) return setState({ key: cacheKey, result: JSON.parse(cached) });
         } catch {
-          /* storage blocked */
+          /* missing or unreadable personal cache */
         }
-        if (cached) setState(JSON.parse(cached));
-        else if (!builtin && content) setError(e);
+        if (content) setState({ key: cacheKey, error });
       },
     );
-  }, [id, content, draft]); // eslint-disable-line react-hooks/exhaustive-deps
-  return { ...state, error };
+    return () => { live = false; };
+  }, [id, content, draft, builtin, cacheKey]);
+  // Comparisons can change the route without unmounting the overview.
+  const current = state?.key === cacheKey ? state : undefined;
+  const local = builtin && { study: builtin, canEdit: false, isDraft: false };
+  return { ...(current?.result ?? local), error: current?.error };
 }
 
 function nextAction(action?: string) {
@@ -329,6 +342,7 @@ export function StudyPage() {
           )}
         </div>
       </div>
+      <StudyDocuments key={id} study={study} />
       {(study.learn?.length || study.before?.length) && (
         <div className="cards mt">
           {!!study.learn?.length && (

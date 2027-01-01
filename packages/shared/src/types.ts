@@ -230,7 +230,7 @@ export function suggestDepth(minutesPerSession: number, blockTypes: string[]): n
 
 export type Block =
   | { type: 'read'; ref: string; focus?: string }
-  | { type: 'teach'; text: string; media?: { fileId: string; name: string; kind: 'image' | 'pdf' }[] }
+  | { type: 'teach'; text: string; compare?: { study: string; session: number }; media?: { fileId: string; name: string; kind: 'image' | 'pdf' }[] }
   | { type: 'reflect'; prompt: string }
   | { type: 'check'; prompt: string; options: string[]; answer: number; explain?: string }
   | { type: 'memorize'; ref: string }

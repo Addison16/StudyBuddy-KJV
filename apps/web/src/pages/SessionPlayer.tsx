@@ -1,8 +1,9 @@
+import { CompareStudy, Handout } from '../components/StudyDocuments';
 import { useMotionSettings } from '../lib/motion';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { AnimatePresence, motion } from 'motion/react';
-import { BookOpen, Brain, Check, CircleHelp, Flag, HandHeart, Lightbulb, MessageSquareText, Footprints, ListChecks, FileText } from 'lucide-react';
+import { BookOpen, Brain, Check, CircleHelp, Flag, HandHeart, Lightbulb, MessageSquareText, Footprints, ListChecks } from 'lucide-react';
 import { BLOCK_INFO, newId, parseRef, readerPath, vVerse, type Block, type Passage, type Session } from '@sb/shared';
 import { passageVerses, useBible } from '../lib/library';
 import { userDb } from '../lib/db';
@@ -19,10 +20,16 @@ const ICONS: Record<Block['type'], typeof BookOpen> = {
 
 export function SessionPlayer() {
   const { id, n } = useParams();
+  // Dexie keeps the last query result while the next record loads. Start a
+  // fresh subscription before the player writes its first position.
+  return <StudySession key={id + '/' + n} id={id!} n={Number(n)} />;
+}
+
+function StudySession({ id, n }: { id: string; n: number }) {
   const { study, summary, error } = useStudy(id);
   const me = useMe();
-  const idx = Math.max(0, Number(n) - 1);
-  const place = useRecord<SessionPlace | { completed: true; version: number }>('reading', sessionKey(id!, idx));
+  const idx = Math.max(0, n - 1);
+  const place = useRecord<SessionPlace | { completed: true; version: number }>('reading', sessionKey(id, idx));
   useTitle(study ? `${study.title}, session ${idx + 1}` : 'Session');
   if (error) return <div className="page"><ErrorBox error={error} /></div>;
   if (!study || place === undefined) return <div className="page"><Lines /></div>;
@@ -32,7 +39,7 @@ export function SessionPlayer() {
   const own = summary ? summary.ownerId === me.user.id : false;
   const version = summary?.version ?? 1;
   const initial = place && !('completed' in place) && place.version === version && place.title === session.title && place.steps === session.blocks.length && place.step >= 0 && place.step < place.steps ? place.step : 0;
-  return <Player version={version} initial={initial} key={`${id}-${idx}-${version}`} studyId={id!} title={study.title} session={session} index={idx} total={study.sessions.length} depth={study.depth} minutes={session.minutes ?? study.minutes ?? 0} own={own} />;
+  return <Player version={version} initial={initial} key={`${id}-${idx}-${version}`} studyId={id} title={study.title} session={session} index={idx} total={study.sessions.length} depth={study.depth} minutes={session.minutes ?? study.minutes ?? 0} own={own} />;
 }
 
 export function Player({ initial = 0, version = 1, studyId, title, session, index, total, preview, depth = 1, minutes = 0, own = false }: {
@@ -202,9 +209,10 @@ export function BlockView({ block: b, studyId, s, i, preview }: { block: Block; 
                 <img src={`/api/v1/files/${m.fileId}`} alt={m.name} loading="lazy" style={{ borderRadius: 12 }} />
               </figure>
             ) : (
-              <a key={m.fileId} className="btn" href={`/api/v1/files/${m.fileId}`} target="_blank" rel="noreferrer"><FileText /> {m.name}</a>
+              <Handout key={m.fileId} media={m} />
             )
           ))}
+          {!preview && b.compare && <CompareStudy id={b.compare.study} session={b.compare.session} />}
         </div>
       );
     case 'reflect':

@@ -11,6 +11,7 @@ import { packBytes, savePack, shared, type PackRow } from './db';
 
 export interface PackInfo { id: string; name: string; required: boolean; edition?: string; description: string; bytes: number; raw: number; sha256: string; license: string; credit: string; url?: string }
 export interface Content {
+  handouts?: Record<string, string>;
   generated: string;
   studies: (StudyDoc & { id: string; order: number })[];
   answers: AnswerDoc[];
@@ -131,9 +132,9 @@ export function loadPack<T>(id: string): Promise<T> {
           if (packState[id].stale && navigator.onLine) {
             // A new study shelf can add books to an existing offline download.
             // Use the updated copy on the first visit, keeping older books available on failure.
-            if (id === WRITINGS_PACK) {
+            if (id === WRITINGS_PACK || id === 'content') {
               try {
-                return await unpack({ blob: await download(info!), gzip: true });
+                return await unpack({ blob: await download(info!), gzip: id !== 'content' });
               } catch (e) {
                 packState[id] = { status: 'ready', stale: true, error: plainError(e) };
                 emit();

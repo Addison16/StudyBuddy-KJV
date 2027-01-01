@@ -19,7 +19,15 @@ it.skipIf(!existsSync(content))('keeps the guided studies and their handouts on 
     const cookies = setup.headers['set-cookie']!;
     const headers = { cookie: (Array.isArray(cookies) ? cookies[0] : cookies).split(';')[0], 'x-sb': '1' };
     const get = (url: string) => app.inject({ method: 'GET', url, headers });
+    const pack = (await get('/api/v1/library/content')).json();
+    const files = (pack.studies as StudyDoc[]).flatMap(s => s.sessions.flatMap(session => session.blocks.flatMap(b =>
+      b.type === 'teach' ? b.media?.map(m => m.fileId) ?? [] : [])));
+    expect(new Set(Object.keys(pack.handouts))).toEqual(new Set(files));
+    const paperUrl = '/api/v1/study-papers/';
+    expect((await app.inject({ method: 'POST', url: paperUrl + 'day', headers: { 'x-sb': '1' } })).statusCode).toBe(401);
+    expect((await app.inject({ method: 'POST', url: paperUrl + 'other', headers })).statusCode).toBe(404);
     for (const { id, sessions, blockCount, handouts } of [
+      { id: 'yahweh-and-baal', sessions: 5, blockCount: 61, handouts: 5 },
       { id: 'jehovah-and-yhwh', sessions: 6, blockCount: 80, handouts: 7 },
       { id: 'is-jesus-god', sessions: 7, blockCount: 108, handouts: 1 },
       { id: 'seeking-god-first-in-marriage', sessions: 3, blockCount: 47, handouts: 1 },
@@ -35,6 +43,14 @@ it.skipIf(!existsSync(content))('keeps the guided studies and their handouts on 
         expect(checks).toHaveLength(1);
         expect(checks[0].explain).toBeTruthy();
       }
+      const links = study.sessions.flatMap((s, i) => s.blocks.flatMap(b =>
+        b.type === 'teach' && b.compare ? [[i + 1, b.compare.study, b.compare.session]] : []));
+      if (id === 'jehovah-and-yhwh') expect(links).toEqual([
+        [5, 'yahweh-and-baal', 5], [6, 'yahweh-and-baal', 4], [6, 'yahweh-and-baal', 2],
+      ]);
+      if (id === 'yahweh-and-baal') expect(links).toEqual([
+        [1, 'jehovah-and-yhwh', 2], [2, 'jehovah-and-yhwh', 6], [4, 'jehovah-and-yhwh', 6], [5, 'jehovah-and-yhwh', 5],
+      ]);
       const media = blocks.flatMap(b => b.type === 'teach' ? b.media ?? [] : []);
       expect(new Set(media.map(m => m.fileId)).size).toBe(handouts);
 
@@ -46,6 +62,7 @@ it.skipIf(!existsSync(content))('keeps the guided studies and their handouts on 
         const file = await get(url);
         expect(file.headers['content-type']).toBe('application/pdf');
         expect(file.rawPayload.toString('ascii', 0, 5)).toBe('%PDF-');
+        expect(file.rawPayload.equals(Buffer.from(pack.handouts[m.fileId], 'base64'))).toBe(true);
         for (const files of [original, draft]) expect(file.rawPayload.equals(files['files/' + m.fileId + '.pdf'])).toBe(true);
       }
       expect((await app.inject({ url: '/api/v1/files/' + media[0].fileId })).statusCode).toBe(401);

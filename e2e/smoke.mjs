@@ -742,7 +742,7 @@ try {
     const shelf = page.locator('section.shelf').filter({ has: page.getByRole('heading', { name: 'Growing', exact: true }) });
     await shelf.getByRole('link', { name: 'Seeking God First in Marriage', exact: true }).click();
     await page.locator('.outline a[href$="/session/1"]').click();
-    await page.locator('.block a[href$="/builtin-marriage-kjv"]').waitFor();
+    await page.locator('.block a[data-handout="builtin-marriage-kjv"][href^="blob:"]').waitFor();
     const next = page.locator('.player-foot').getByRole('button', { name: 'Next', exact: true });
     await next.click();
     await page.locator('.passage').filter({ hasText: /Trust in the LORD with all thine heart/i }).waitFor();
