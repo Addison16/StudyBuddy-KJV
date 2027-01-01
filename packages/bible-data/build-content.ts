@@ -89,6 +89,13 @@ function parseSessions(body: string, where: string): Session[] {
     }
     if (!s) continue;
     const kv = line.match(/^(\w+):\s*(.*)$/);
+    if (kv?.[1] === 'compare') {
+      const match = kv[2].match(/^([a-z0-9-]{1,80})\/([1-9]\d{0,2})$/);
+      if (!match || last?.type !== 'teach' || last.compare) {
+        problems.push(`${where}: expected compare: study-id/session-number after teaching`);
+      } else last.compare = { study: match[1], session: Number(match[2]) };
+      continue;
+    }
     if (kv?.[1] === 'handout') {
       const match = kv[2].match(/^([a-z0-9-]{1,32})\s*\|\s*(.+)$/);
       if (last?.type !== 'teach' || !match || !match[2].trim() || match[2].length > 200 || (last.media?.length ?? 0) >= 12) {
@@ -181,6 +188,16 @@ for (const f of readdirSync(join(contentDir, 'studies')).filter((x) => x.endsWit
     author: { name: 'Study Buddy' },
     review: { status: (meta.review as 'draft' | 'reviewed') ?? 'draft' },
   });
+}
+
+// Resolve cross-study links after every study has been compiled. Do not add a
+// step to the source lesson, since saved responses are keyed by block index.
+for (const study of studies) for (const session of study.sessions) for (const block of session.blocks) {
+  if (block.type !== 'teach' || !block.compare) continue;
+  const { study: target, session: n } = block.compare;
+  if (!studies.find(s => s.id === target)?.sessions[n - 1]) {
+    problems.push(`${study.id} / ${session.title}: unknown comparison ${target}/${n}`);
+  }
 }
 
 // ---------------------------------------------------------------- templates
@@ -407,7 +424,11 @@ if (problems.length) {
   process.exit(1);
 }
 
-const content = { generated: new Date().toISOString(), studies, answers, templates, glossary, intros, plans, memorySets, verseOfDay, practice };
+// The signed-in device saves this pack atomically. Include each built-in PDF
+// once so a cold offline start needs neither a prior file visit nor a public
+// service-worker cache for signed-in file routes. User uploads never enter it.
+const offlineHandouts = Object.fromEntries([...handouts].map(([id, pdf]) => [id, pdf.toString('base64')]));
+const content = { handouts: offlineHandouts, generated: new Date().toISOString(), studies, answers, templates, glossary, intros, plans, memorySets, verseOfDay, practice };
 const handoutDir = join(dirname(out), 'handouts');
 mkdirSync(handoutDir, { recursive: true });
 for (const [id, pdf] of handouts) writeFileSync(join(handoutDir, `${id}.pdf`), pdf);

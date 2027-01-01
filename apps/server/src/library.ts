@@ -10,6 +10,7 @@ import {
 import { config } from './config';
 
 export interface Content {
+  handouts?: Record<string, string>;
   generated: string;
   studies: (StudyDoc & { id: string; order: number })[];
   answers: AnswerDoc[];
@@ -79,8 +80,8 @@ export function loadLibrary() {
   manifest.packs = manifest.packs.filter((p) => p.id !== 'content');
   manifest.packs.push({
     id: 'content', name: 'Studies and answers', required: true,
-    description: 'The built-in studies, answers, templates, word helper and reading plans.',
-    bytes: contentBytes, raw: contentBytes, sha256: createHash('sha256').update(contentFile).digest('hex'), license: 'Original writing, PolyForm Noncommercial 1.0.0', credit: 'Study Buddy contributors',
+    description: 'Studies with offline PDFs, answers, templates, word help and reading plans.',
+    bytes: contentBytes, raw: contentBytes, sha256: createHash('sha256').update(contentFile).digest('hex'), license: 'PolyForm Noncommercial 1.0.0 · Kennedy paper CC BY-NC-SA 4.0', credit: 'Study Buddy contributors and Titus Kennedy (2019)',
   });
 }
 

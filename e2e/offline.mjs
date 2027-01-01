@@ -330,6 +330,36 @@ try {
     await page.locator('.passage').filter({ hasText: 'the firstborn of every creature' }).waitFor();
   });
 
+  await step('Gene Kim comparisons and all five included PDFs work on first use offline', async () => {
+    const kim = '/studies/jehovah-and-yhwh';
+    const baal = '/studies/yahweh-and-baal';
+    await go(kim);
+    await page.locator('a[href="' + baal + '"]').click();
+    await page.getByRole('heading', { name: 'Was Yahweh a Canaanite storm god?', exact: true }).waitFor();
+    await page.locator('summary').filter({ hasText: 'Study documents' }).click();
+    await page.waitForFunction(() => document.querySelectorAll('details a[data-handout][href^="blob:"]').length === 5);
+    // Save through Chromium's own download path. The app does not allow fetch() of blob URLs.
+    for (const link of await page.locator('details a[data-handout]').all()) {
+      await link.evaluate(a => { a.download = 'offline.pdf'; });
+      const [file] = await Promise.all([page.waitForEvent('download'), link.click()]);
+      const bytes = readFileSync(await file.path());
+      if (bytes.toString('ascii', 0, 5) !== '%PDF-') throw new Error('Missing offline study PDF');
+      await file.delete();
+    }
+    await page.locator('a[href="' + kim + '"]').click();
+    await page.getByRole('heading', { name: 'Jehovah and the desert-god claim', exact: true }).waitFor();
+    await go(kim + '/session/6');
+    const next = page.locator('.player-foot').getByRole('button', { name: 'Next', exact: true });
+    for (let i = 0; i < 6; i++) await next.click();
+    const toSoleb = page.locator('.block a[href="' + baal + '/session/4"]');
+    await toSoleb.click();
+    await page.getByRole('heading', { name: 'What did the Egyptians record at Soleb?' }).waitFor();
+    for (let i = 0; i < 5; i++) await next.click();
+    await page.locator('.block a[data-handout="builtin-kennedy-soleb"][href^="blob:"]').waitFor();
+    await page.locator('.block a[href="' + kim + '/session/6"]').click();
+    await toSoleb.waitFor(); // Returning restores the step without overwriting the other study.
+  });
+
   await step('search works offline', async () => {
     await go('/search?q=living%20water');
     await page.waitForSelector('text=John 4:10');

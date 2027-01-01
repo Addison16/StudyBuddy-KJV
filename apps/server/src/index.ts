@@ -15,6 +15,7 @@ import { answerRoutes } from './routes/answers';
 import { noticeRoutes } from './notices';
 import { bibleRoutes } from './routes/bible';
 import { studyRoutes } from './routes/studies';
+import { studyPaperRoutes } from './routes/studyPapers';
 import { syncRoutes, pruneTombstones } from './routes/sync';
 import { groupRoutes } from './routes/group';
 import { uploadRoutes, pruneUploads } from './routes/uploads';
@@ -81,6 +82,7 @@ export async function buildApp(opts: { logger?: boolean } = {}) {
   await app.register(noticeRoutes);
   await app.register(bibleRoutes);
   await app.register(studyRoutes);
+  await app.register(studyPaperRoutes);
   await app.register(syncRoutes);
   await app.register(groupRoutes);
   await app.register(uploadRoutes);

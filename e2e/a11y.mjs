@@ -76,6 +76,10 @@ const PAGES = [
     open: async (p) => { await p.click('.wr-kjv summary'); await p.click('.wr-response button'); } },
   { name: 'study-reading', path: '/studies/apocrypha/rest-of-esther/10?v=5', wait: '.wr-highlight' },
   { name: 'study', path: '/studies/meet-jesus' },
+  { name: 'study-documents', path: '/studies/yahweh-and-baal', open: async (p) => {
+    await p.locator('summary').filter({ hasText: 'Study documents' }).click();
+    await p.locator('details a[data-handout][href^="blob:"]').first().waitFor();
+  } },
   // A returning reader may be on a reflection or question. Wait for the active lesson block.
   { name: 'session', path: '/studies/meet-jesus/session/1', wait: '.block .block-label' },
   { name: 'builder', path: '/studies/new' },

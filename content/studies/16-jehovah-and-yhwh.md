@@ -6,7 +6,7 @@ promise: Defend the KJV name Jehovah and answer the claim that Israel worshipped
 summary: Six KJV sessions on Jehovah, Yahweh and the four Hebrew letters YHWH. Each session includes a short reading, a check with an explanation, a reflection and a printable page with links to the evidence. The sixth includes a conversation guide. Allow extra time to watch Dr. Gene Kim’s video.
 depth: 3
 minutes: 13
-tags: Jehovah, Yahweh, YHWH, KJV, apologetics, Hebrew, Moab, desert god
+tags: Jehovah, Yahweh, YHWH, KJV, apologetics, Hebrew, Moab, desert god, Gene Kim, Baal, Soleb
 learn:
 - Explain why the KJV uses JEHOVAH and why LORD and GOD also appear in capitals.
 - Test five arguments from Dr. Gene Kim against the historical record.
@@ -149,6 +149,7 @@ teach: Start with the names in Scripture
 In 2 Kings 3:4-5, Mesha is king of Moab and rebels against Israel. In 1 Kings 11:7, Solomon builds a high place for Chemosh, identified with Moab. In Judges 11:24, Jephthah distinguishes Chemosh from the LORD. Read the two halves of that verse aloud. Who is “thy god,” and who is “our God”?
 teach: Now read the other side
 The Mesha Stele, also called the Moabite Stone, is a ninth-century BC inscription discovered in 1868 at Dhiban, Jordan. It gives the victor’s account. In lines 14-18, Mesha describes taking Nebo from Israel and bringing objects associated with YHWH before Kamosh, the name rendered Chemosh in the KJV. He treats the two as distinct.
+compare: yahweh-and-baal/5
 teach: What the stone cannot tell us
 The stone records the four consonants of Israel’s divine name. A translator who supplies vowels makes a choice about how to read them. A Moabite king could mention the God of his opponents without adopting him. Also, Gesenius published in 1815, 53 years before this stone came to light. It could not have supplied his original proposal.
 teach: Check the sources
@@ -182,6 +183,7 @@ read: Judges 5:4-5
 read: Habakkuk 3:3
 teach: Give the historical argument a fair hearing
 Some historians propose that Israel learned to worship YHWH through peoples to its south. They consider Moses’ ties to Midian, references to Sinai, Seir and Paran, and Egyptian lists mentioning Shasu and a name often written Yhw. Fleming argues that Yhw identifies a group of people. The lists give no account of its worship. Even if worship spread from the south, that would not prove a separate desert deity named Yahweh.
+compare: yahweh-and-baal/4
 read: 1 Kings 20:23-28
 focus: 1 Kings 20:28
 read: Psalms 90:2
@@ -200,6 +202,7 @@ teach: A reply you can practice
 “I use Jehovah because that is the name I read in Psalm 83:18 in my King James Bible. When you say Yahweh, do you mean the God of Abraham? Both forms refer back to the Hebrew letters YHWH. God spoke to Moses in the wilderness, but Exodus 3:6 identifies him as the God of the patriarchs. Psalm 83:18 says he is Most High over all the earth. Where he appeared does not limit where he rules.”
 Listen for the question your friend actually wants answered. If you are uncertain about a source, offer to read it together.
 handout: jehovah-discussion | Quiz and conversation guide
+compare: yahweh-and-baal/2
 check: Which passage directly answers the idea that God’s power stops at a geographic boundary?
 - 1 Kings 20:23-28, where the Syrians contrast hills and valleys. *
 - 1 Kings 22:41, which dates the reign of Jehoshaphat.

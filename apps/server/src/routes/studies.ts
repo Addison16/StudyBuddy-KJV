@@ -46,7 +46,9 @@ export function unpackStudyFile(data: Uint8Array): Record<string, Uint8Array> {
 const text = (max: number) => z.string().max(max);
 const blockSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('read'), ref: text(120), focus: text(400).optional() }),
-  z.object({ type: z.literal('teach'), text: text(20000), media: z.array(z.object({ fileId: z.string().max(40), name: text(200), kind: z.enum(['image', 'pdf']) })).max(12).optional() }),
+  z.object({ type: z.literal('teach'), text: text(20000),
+    compare: z.object({ study: z.string().regex(/^[a-z0-9-]{1,80}$/), session: z.number().int().min(1).max(120) }).optional(),
+    media: z.array(z.object({ fileId: z.string().max(40), name: text(200), kind: z.enum(['image', 'pdf']) })).max(12).optional() }),
   z.object({ type: z.literal('reflect'), prompt: text(2000) }),
   z.object({ type: z.literal('check'), prompt: text(2000), options: z.array(text(400)).min(2).max(6), answer: z.number().int().min(0).max(5), explain: text(2000).optional() }),
   z.object({ type: z.literal('memorize'), ref: text(120) }),
