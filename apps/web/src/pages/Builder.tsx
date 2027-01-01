@@ -1,6 +1,6 @@
 // The study builder: the same eight blocks the built-in studies use, a template to start from, and a student preview.
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { ArrowDown, ArrowUp, Eye, FileText, ImagePlus, Plus, Trash2, Upload, Globe, Lock, Download } from 'lucide-react';
 import { BLOCK_INFO, DEPTHS, parseRef, suggestDepth, type Block, type BlockType, type Session, type StudyDoc } from '@sb/shared';
 import { useMe } from '../lib/session';
@@ -8,6 +8,8 @@ import { get, post, put, ApiError } from '../lib/api';
 import { useContent } from '../lib/library';
 import { startUpload } from '../lib/uploads';
 import { BackLink, ErrorBox, Lines, Sheet, toast, useTitle } from '../components/ui';
+import { StudyCover } from '../components/StudyCover';
+import { StudyCoverEditor } from '../components/StudyCoverEditor';
 import { Player } from './SessionPlayer';
 import { logFirst } from '../lib/game';
 
@@ -53,7 +55,12 @@ function issues(doc: StudyDoc) {
 
 export default function Builder() {
   const { id } = useParams();
+  const location = useLocation();
+  const [editingCover, setEditingCover] = useState(!!location.state?.editCover);
   const navigate = useNavigate();
+  useEffect(() => {
+    if (location.state?.editCover) navigate(location.pathname, { replace: true, state: null });
+  }, [location, navigate]);
   const content = useContent();
   const owner = useMe().user.id;
   const key = (studyId?: string) => `sb-draft:${owner}:${studyId ?? 'new'}`;
@@ -232,6 +239,16 @@ export default function Builder() {
       </div>}
       {!!error && !conflict && <button className="btn small mb" onClick={() => void save()}>Retry save</button>}
       {stage === 0 && <section className="card stack">
+        <div className="builder-cover">
+          <StudyCover id={sid} cover={doc.cover} />
+          <div className="stack tight">
+            <strong>Study cover</strong>
+            <button className="btn small" type="button" onClick={() => setEditingCover(true)}><ImagePlus />Edit cover</button>
+          </div>
+        </div>
+        {editingCover && <StudyCoverEditor id={sid} value={doc.cover}
+          onSave={cover => change(d => ({ ...d, cover }))}
+          onClose={() => setEditingCover(false)} />}
         <label className="field"><span>Title</span><input className="input" value={doc.title} maxLength={120} onChange={(e) => change((d) => ({ ...d, title: e.target.value }))} placeholder="Walking with God in Genesis" /></label>
         <label className="field"><span>What will readers learn?</span><input className="input" value={doc.promise} maxLength={240} onChange={e => change(d => ({ ...d, promise: e.target.value }))} placeholder="Describe it in one line" /></label>
         <div className="editor-columns">
@@ -275,7 +292,7 @@ export default function Builder() {
       </section>}
 
       {stage === 2 && <section className="card stack">
-        <h2>{doc.title || 'Untitled study'}</h2>
+        <div className="study-heading"><StudyCover id={sid} cover={doc.cover} /><h2>{doc.title || 'Untitled study'}</h2></div>
         <p>{doc.promise}</p>
         {problems.length > 0 && <ul className="error-box">{problems.map(p => <li key={p}>{p}</li>)}</ul>}
         {doc.sessions.map((session,i) => <button className="btn" key={i} onClick={() => setPreview(i)}><Eye /> Preview {i+1} · {session.title}</button>)}

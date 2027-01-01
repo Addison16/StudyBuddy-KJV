@@ -1,3 +1,5 @@
+import type { StudyCoverSpec } from './studyCovers';
+
 // ---------- Bible pack ----------
 
 /** A token is plain text, or [text, strongs, flags]. Flags: 1 = supplied word (italic), 2 = words of Christ, 4 = divine name. */
@@ -258,6 +260,7 @@ export interface Session {
 }
 
 export interface StudyDoc {
+  cover?: StudyCoverSpec;
   format: 1;
   id?: string;
   title: string;
@@ -275,6 +278,7 @@ export interface StudyDoc {
 }
 
 export interface StudySummary {
+  cover?: StudyCoverSpec;
   id: string;
   title: string;
   promise: string;

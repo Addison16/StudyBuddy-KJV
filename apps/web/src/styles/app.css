@@ -334,14 +334,14 @@ a.list-item:hover { background: var(--tint); }
 .sheet-body, .side-panel { overflow-y: auto; overscroll-behavior: contain; padding: 4px 20px 20px; }
 .sheet-body { flex: 1; min-height: 0; }
 /* These dialogs open over a picker or note sheet without moving the reader. */
-.scrim:has(+ .sheet :is(.translation-history, .note-edit-preview)) { z-index: 80; }
-.sheet.center:has(:is(.translation-history, .note-edit-preview)) { z-index: 81; text-align: start; }
+.scrim:has(+ .sheet :is(.translation-history, .note-edit-preview, .cover-editor)) { z-index: 80; }
+.sheet.center:has(:is(.translation-history, .note-edit-preview, .cover-editor)) { z-index: 81; text-align: start; }
 @media (min-width: 640px) {
   .sheet { left: auto; top: 0; bottom: 0; width: min(440px, 92vw); max-height: none; border-radius: var(--r-sheet) 0 0 var(--r-sheet); }
   .sheet .grab { display: none; }
   .sheet.center { top: 50%; left: 50%; right: auto; bottom: auto; transform: translate(-50%, -50%); border-radius: var(--r-sheet); max-height: 86dvh; width: min(560px, 92vw); }
   /* Keep centering separate from the animated scale transform. */
-  .sheet.center:has(:is(.translation-history, .note-edit-preview)) { inset: 0; margin: auto; height: fit-content; transform: none; }
+  .sheet.center:has(:is(.translation-history, .note-edit-preview, .cover-editor)) { inset: 0; margin: auto; height: fit-content; transform: none; }
 }
 
 .pinned { border-left: 3px solid var(--accent); padding: 10px 14px; margin: 0 0 16px; background: var(--tint); border-radius: 0 10px 10px 0; font-family: var(--scripture); font-size: 17px; line-height: 1.55; }

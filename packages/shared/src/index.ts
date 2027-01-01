@@ -16,6 +16,7 @@ export * from './picture';
 export * from './export';
 export * from './timeline';
 export * from './study';
+export * from './studyCovers';
 export * from './day';
 export * from './topics';
 export * from './chat-text';

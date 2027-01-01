@@ -1,26 +1,46 @@
-// Local vector covers stay available offline and do not compete with the study text.
-export function StudyCover({ id }: { id: string }) {
-  const index = id === 'meet-jesus' ? 1 : Array.from(id).reduce((n, c) => n * 31 + c.charCodeAt(0), 0) & 3;
-  const sky = 'var(--cover-sky)', light = 'var(--cover-light)', far = 'var(--hill-far)';
-  const mid = 'var(--hill-mid)', close = 'var(--hill-near)';
-  return <svg className="study-cover" data-variant={index} aria-hidden="true" viewBox="0 0 84 112">
-    <rect width="84" height="112" fill={sky} />
-    {[16, 22, 28, 34].map(r => <circle key={r} cx="54" cy="32" r={r} fill="none" stroke={light} opacity=".42" />)}
-    <circle cx="54" cy="32" r="13" fill={light} />
-    <path d="M0 50 18 29 29 43 37 37 61 58 84 32V112H0Z" fill={far} />
-    <path d="M0 54Q30 42 54 65L84 48V112H0Z" fill={mid} />
-    <path d="M0 69Q46 64 84 72V112H0Z" fill={close} />
-    <path d="M10 18q4-2 7 2 2-4 7-4M24 26q3-1 5 2 1-3 5-3" stroke={close} fill="none" strokeWidth="1.3" />
-    {index === 1 ? <>
-      <path d="M0 67H84V112H0Z" fill={far} />
-      <path d="M0 73h36m19 0h29M0 80h17m8 0h40m12 0h7M5 92h51m6 0h26M15 102h64" stroke={light} opacity=".5" />
-      <path d="M26 69q20 4 36-1l-7 8H33ZM44 44h1v27h-1Z" fill={close} />
-      <path d="M42 45 28 66l14-1ZM47 50l11 15H47Z" fill={light} />
-      <path d="M0 84Q17 85 39 109L84 99V112H0Z" fill={close} />
-    </> : <>
-      <path d="M51 66Q5 81 48 88T26 112H59Q86 86 50 84T51 66" fill={light} opacity=".8" />
-      {[12, 21, 73].map((x, i) => <path key={x} transform={`translate(${x} ${66 + i * 6})`} d="M-1 8v-9h-6l4-9h-2l5-17 5 17H3l4 9H1v9Z" fill={close} />)}
-      <path d="M0 85q11 2 25 14M0 93l18 10m66-24-15 5" fill="none" stroke={mid} strokeWidth="1.6" />
-    </>}
-  </svg>;
+import '../styles/covers.css';
+import { useEffect, useState } from 'react';
+import { COVER_FILE_ID, COVER_PRESETS, defaultCover, type CoverPreset, type StudyCoverSpec } from '@sb/shared';
+import { useRecord } from '../lib/sync';
+
+export const presetNames: Record<CoverPreset, string> = {
+  calvary: 'Calvary', galilee: 'Sea of Galilee', lamp: 'Oil lamp', bible: 'Open Bible',
+  jerusalem: 'Jerusalem', dove: 'Dove', olive: 'Olive tree', scroll: 'Scroll',
+  creation: 'Creation', path: 'The narrow way', marriage: 'Marriage', tomb: 'Empty tomb',
+};
+
+export const coverKey = (id: string) => `study-cover:${id}`;
+export function usePersonalCover(id?: string) {
+  return useRecord<StudyCoverSpec>('prefs', id && coverKey(id));
+}
+
+function art(preset: CoverPreset) {
+  return new URL(`../styles/covers/${preset}.webp`, import.meta.url).href;
+}
+
+// The shelf, overview and editor all use the same 3:4 frame. Keeping the
+// object position and zoom origin together prevents gaps at the edges.
+export function StudyCover({ id, cover, preview }: { id?: string; cover?: StudyCoverSpec; preview?: string }) {
+  const [failed, setFailed] = useState('');
+  const fallback = defaultCover(id);
+  const spec: StudyCoverSpec = cover ?? fallback;
+  const preset = 'preset' in spec && COVER_PRESETS.includes(spec.preset) ? spec.preset : fallback.preset;
+  const photo = 'fileId' in spec && COVER_FILE_ID.test(spec.fileId)
+    ? `/api/v1/files/${spec.fileId}?study=${encodeURIComponent(id ?? '')}` : undefined;
+  const source = preview ?? photo ?? art(preset);
+  useEffect(() => {
+    if (!failed) return;
+    const retry = () => setFailed('');
+    window.addEventListener('online', retry);
+    return () => window.removeEventListener('online', retry);
+  }, [failed]);
+  const frame = source === failed ? undefined : spec;
+  const position = `${frame?.x ?? 50}% ${frame?.y ?? 50}%`;
+  return (
+    <span className="study-cover" data-tone={frame?.tone} aria-hidden="true">
+      <img alt="" draggable={false} src={source === failed ? art(fallback.preset) : source}
+        onError={() => setFailed(source)}
+        style={{ objectPosition: position, transformOrigin: position, transform: `scale(${(frame?.zoom ?? 100) / 100})` }} />
+    </span>
+  );
 }

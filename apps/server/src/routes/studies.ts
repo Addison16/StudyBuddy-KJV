@@ -3,12 +3,12 @@ import { readFileSync, rmSync } from 'node:fs';
 import type { FastifyInstance } from 'fastify';
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import { z } from 'zod';
-import { newId, parseRef, shelfForDepth, type StudyDoc, type StudySummary } from '@sb/shared';
+import { COVER_FILE_ID, COVER_PRESETS, COVER_TONES, defaultCover, newId, parseRef, shelfForDepth, type StudyDoc, type StudySummary } from '@sb/shared';
 import { requireAdmin, requireUser, type SessionUser } from '../auth';
 import { all, one, run, tx } from '../db';
 import { library } from '../library';
 import { HttpError, audit, bad, forbidden, getSettings, notFound, now, parse, saveSettings, type ServerSettings } from '../util';
-import { storeFileFromBuffer, studyFile } from './uploads';
+import { coverFile, storeFileFromBuffer, studyFile } from './uploads';
 
 // Limits for unpacking an imported study file.
 const IMPORT_MAX_ENTRIES = 500;
@@ -57,8 +57,14 @@ const blockSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('followup'), prompt: text(2000) }),
 ]);
 
+const position = z.number().int().min(0).max(100).optional();
+const framing = { x: position, y: position, zoom: z.number().int().min(100).max(250).optional(), tone: z.enum(COVER_TONES).optional() };
 export const studySchema = z.object({
   format: z.literal(1).default(1),
+  cover: z.union([
+    z.strictObject({ preset: z.enum(COVER_PRESETS), ...framing }),
+    z.strictObject({ fileId: z.string().regex(COVER_FILE_ID), ...framing }),
+  ]).optional(),
   title: z.string().trim().min(1).max(120),
   promise: text(240).default(''),
   summary: text(4000).optional(),
@@ -72,6 +78,12 @@ export const studySchema = z.object({
   credit: text(300).optional(),
   review: z.object({ status: z.enum(['draft', 'reviewed']), by: text(80).optional(), at: text(40).optional() }).optional(),
 });
+
+function checkCover(doc: StudyDoc, ownerId: string) {
+  if (doc.cover && 'fileId' in doc.cover && !coverFile(ownerId, doc.cover.fileId)) {
+    throw bad('That cover is unavailable. Choose another image or restore the default cover.');
+  }
+}
 
 // The exact JSON persisted by the save is the only document a publish can select.
 function draftRevision(draft: string) {
@@ -124,6 +136,7 @@ function builtinSummaries(): StudySummary[] {
   const rv = reviews();
   return library.content().studies.map((s) => ({
     id: s.id,
+    cover: s.cover ?? defaultCover(s.id),
     title: s.title,
     promise: s.promise,
     depth: s.depth,
@@ -146,6 +159,7 @@ function rowSummary(r: StudyRow, doc: StudyDoc, viewer: SessionUser): StudySumma
   const seesTakedown = r.takedown && (viewer.id === r.owner_id || viewer.role === 'admin');
   return {
     id: r.id,
+    cover: doc.cover,
     title: doc.title,
     promise: doc.promise,
     depth: doc.depth,
@@ -185,13 +199,19 @@ export function loadStudy(u: SessionUser, id: string, wantDraft = false) {
   const builtin = library.content().studies.find((s) => s.id === id);
   if (builtin) {
     const rv = reviews()[`study:${id}`];
-    return { doc: { ...builtin, review: rv ?? builtin.review }, summary: builtinSummaries().find((s) => s.id === id)!, canEdit: false, draft: false };
+    const summary = builtinSummaries().find((s) => s.id === id)!;
+    return { doc: { ...builtin, cover: summary.cover, review: rv ?? builtin.review }, summary, canEdit: false, draft: false };
   }
   const r = getRow(id);
   if (!r || !canSee(u, r)) throw notFound('That study');
   const mine = r.owner_id === u.id;
   const draft = mine && (wantDraft || !r.current_version);
   const doc = draft ? (JSON.parse(r.draft) as StudyDoc) : publishedDoc(r) ?? (JSON.parse(r.draft) as StudyDoc);
+  // Review access to a non-public study must not grant access to its
+  // author's private upload through the document, a copy or an export.
+  if (!mine && (r.visibility !== 'public' || r.status !== 'published') && doc.cover && 'fileId' in doc.cover) {
+    delete doc.cover;
+  }
   doc.id = r.id;
   doc.author = { name: r.owner_name ?? 'A member', id: r.owner_id };
   return { doc, summary: rowSummary(r, doc, u), canEdit: mine, draft };
@@ -241,6 +261,7 @@ export async function studyRoutes(app: FastifyInstance) {
   app.post('/api/v1/studies', async (req) => {
     const u = requireUser(req);
     const doc = parse(studySchema, (req.body as { study?: unknown })?.study) as StudyDoc;
+    checkCover(doc, u.id);
     const id = newId();
     run(
       'INSERT INTO studies(id, owner_id, title, depth, draft, created_at, updated_at) VALUES(?, ?, ?, ?, ?, ?, ?)',
@@ -258,6 +279,7 @@ export async function studyRoutes(app: FastifyInstance) {
       throw new HttpError(409, 'draft_changed', 'Another edit was saved. Review the newer draft before replacing it.');
     }
     const doc = parse(studySchema, (req.body as { study?: unknown })?.study) as StudyDoc;
+    checkCover(doc, u.id);
     run('UPDATE studies SET title = ?, depth = ?, draft = ?, updated_at = ? WHERE id = ?', doc.title, doc.depth, JSON.stringify(doc), now(), id);
     return { ok: true, revision: draftRevision(JSON.stringify(doc)), problems: checkStudyRefs(doc) };
   });
@@ -274,6 +296,7 @@ export async function studyRoutes(app: FastifyInstance) {
       throw new HttpError(409, 'draft_changed', 'The draft changed after you saved. Reload and review the latest version before publishing.');
     }
     const doc = JSON.parse(r.draft) as StudyDoc;
+    checkCover(doc, u.id);
     const problems = checkStudyRefs(doc);
     if (problems.length) throw new HttpError(400, 'bad_refs', 'Fix the Bible references first.', problems);
     if (!doc.sessions.length) throw bad('Add at least one session before publishing.');
@@ -327,6 +350,12 @@ export async function studyRoutes(app: FastifyInstance) {
     const { id } = req.params as { id: string };
     const s = loadStudy(u, id);
     const doc: StudyDoc = structuredClone(s.doc);
+    // A member's copy must keep working if the original is made private.
+    if (doc.cover && 'fileId' in doc.cover && s.summary.ownerId !== u.id) {
+      const f = coverFile(s.summary.ownerId, doc.cover.fileId);
+      if (f) doc.cover.fileId = (await storeFileFromBuffer(u.id, readFileSync(f.path), 'cover.webp', 'cover')).id;
+      else delete doc.cover;
+    }
     const original = s.summary.author;
     doc.credit = `Adapted from "${s.doc.title}" by ${original}`;
     doc.title = `${doc.title} (my copy)`;
@@ -347,6 +376,11 @@ export async function studyRoutes(app: FastifyInstance) {
     const s = loadStudy(u, id, (req.query as { draft?: string }).draft === '1');
     const doc: StudyDoc = structuredClone(s.doc);
     const files: Record<string, Uint8Array> = {};
+    if (doc.cover && 'fileId' in doc.cover) {
+      const f = coverFile(s.summary.ownerId, doc.cover.fileId);
+      if (f) files[`files/${doc.cover.fileId}.webp`] = readFileSync(f.path);
+      else delete doc.cover;
+    }
     for (const sess of doc.sessions) {
       for (const b of sess.blocks) {
         if (b.type !== 'teach' || !b.media) continue;
@@ -383,6 +417,19 @@ export async function studyRoutes(app: FastifyInstance) {
     }
     const doc = parse(studySchema, manifest.study) as StudyDoc;
     const problems = checkStudyRefs(doc);
+    // File IDs in a bundle are only archive keys, never references to this server.
+    if (doc.cover && 'fileId' in doc.cover) {
+      const bytes = entries[`files/${doc.cover.fileId}.webp`];
+      if (!bytes) delete doc.cover;
+      else {
+        try {
+          doc.cover.fileId = (await storeFileFromBuffer(u.id, Buffer.from(bytes), 'cover.webp', 'cover')).id;
+        } catch (e) {
+          if (e instanceof HttpError && e.status === 413) throw e;
+          delete doc.cover;
+        }
+      }
+    }
     // Pictures and handouts come along, re-checked and re-encoded like any upload.
     for (const sess of doc.sessions) {
       for (const b of sess.blocks) {

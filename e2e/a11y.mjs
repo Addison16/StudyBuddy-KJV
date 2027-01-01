@@ -76,6 +76,10 @@ const PAGES = [
     open: async (p) => { await p.click('.wr-kjv summary'); await p.click('.wr-response button'); } },
   { name: 'study-reading', path: '/studies/apocrypha/rest-of-esther/10?v=5', wait: '.wr-highlight' },
   { name: 'study', path: '/studies/meet-jesus' },
+  { name: 'cover-editor', path: '/studies/meet-jesus', open: async (p) => {
+    await p.getByRole('button', { name: 'Edit cover' }).click();
+    await p.waitForSelector('.cover-presets');
+  } },
   { name: 'study-documents', path: '/studies/yahweh-and-baal', open: async (p) => {
     await p.locator('summary').filter({ hasText: 'Study documents' }).click();
     await p.locator('details a[data-handout][href^="blob:"]').first().waitFor();

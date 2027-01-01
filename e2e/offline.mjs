@@ -330,6 +330,17 @@ try {
     await page.locator('.passage').filter({ hasText: 'the firstborn of every creature' }).waitFor();
   });
 
+  await step('all study cover presets load offline', async () => {
+    await go('/studies/meet-jesus');
+    await page.getByRole('button', { name: 'Edit cover' }).click();
+    await page.waitForFunction(() => {
+      const images = [...document.querySelectorAll('.cover-presets img')];
+      return new Set(images.map(i => i.src)).size === 12 && images.every(i => i.naturalWidth);
+    });
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('.cover-editor', { state: 'detached' });
+  });
+
   await step('Gene Kim comparisons and all five included PDFs work on first use offline', async () => {
     const kim = '/studies/jehovah-and-yhwh';
     const baal = '/studies/yahweh-and-baal';

@@ -177,28 +177,6 @@
 .card.link.study-card { display: flex; padding: 16px; gap: 12px; }
 .study-heading { display: grid; grid-template-columns: 68px minmax(0,1fr); align-items: center; gap: 14px; }
 .study-heading h3 { margin: 5px 0 2px; text-wrap: balance; }
-.study-cover {
-  width: 100%; border-radius: 5px 10px 10px 5px; box-shadow: 0 3px 7px var(--tint-2);
-  --cover-tone: var(--accent);
-  --cover-light: var(--raised);
-  --cover-shadow: var(--text);
-  --cover-sky: color-mix(in srgb, var(--cover-tone) 43%, var(--cover-light));
-  --hill-far: color-mix(in srgb, var(--cover-tone) 72%, var(--cover-light));
-  --hill-mid: color-mix(in srgb, var(--cover-tone) 77%, var(--cover-shadow));
-  --hill-near: color-mix(in srgb, var(--cover-tone) 26%, var(--cover-shadow));
-}
-.study-cover[data-variant="1"] { --cover-tone: var(--secondary, var(--ok)); }
-.study-cover[data-variant="2"] { --cover-tone: color-mix(in srgb, var(--accent), var(--quiet)); }
-.study-cover[data-variant="3"] { --cover-tone: color-mix(in srgb, var(--accent), var(--secondary, var(--warn))); }
-[data-theme=night] .study-cover {
-  --cover-shadow: var(--page); --cover-light: var(--text);
-  --cover-sky: color-mix(in srgb, var(--cover-tone) 56%, var(--page));
-  --hill-far: color-mix(in srgb, var(--cover-tone) 46%, var(--page));
-  --hill-mid: color-mix(in srgb, var(--cover-tone) 32%, var(--page));
-  --hill-near: var(--page);
-}
-[data-artwork=off] .study-heading { grid-template-columns: minmax(0,1fr); }
-[data-artwork=off] .study-cover { display: none; }
 .study-card .meta { align-items: center; gap: 6px; }
 .study-cta { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px solid var(--line); padding-top: 11px; color: var(--accent); font-size: 14px; font-weight: 650; }
 .cards:has(.study-card) { grid-template-columns: repeat(auto-fill, minmax(min(298px, 100%), 1fr)); gap: 16px; }
