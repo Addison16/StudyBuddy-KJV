@@ -141,7 +141,9 @@ read: 1 Corinthians 15; Luke 24
 - Author, Title (Publisher, Year)
 ```
 
-`study` is the id of the study suggested at the end. Evidence labels mean:
+`study` is the id of the study suggested at the end. For an answer about one particular lesson, put `session: 2` after `study` in the front matter, using the one-based session number. The build checks the destination. The lesson links to that answer, its practice screen and any online Commentary sources. The answer links back to the lesson.
+
+Evidence labels mean:
 
 | Label | Use it when |
 |---|---|

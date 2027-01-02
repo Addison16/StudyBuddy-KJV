@@ -280,7 +280,8 @@ for (const f of readdirSync(join(contentDir, 'answers')).filter((x) => x.endsWit
     pushbacks,
     differ: para('where christians differ') || undefined,
     say: para('how to say it'),
-    deeper: { study: meta.study ? String(meta.study) : undefined, read, further },
+    deeper: { study: meta.study ? String(meta.study) : undefined,
+      session: meta.session === undefined ? undefined : Number(meta.session), read, further },
     status: (meta.review as 'draft' | 'reviewed') ?? 'draft',
     origin: 'builtin',
   };
@@ -288,7 +289,11 @@ for (const f of readdirSync(join(contentDir, 'answers')).filter((x) => x.endsWit
     checkQuotes(v, `${f} ${k}`);
   }
   if (a.sentence.split(/\s+/).length > 40) problems.push(`${f}: "In a sentence" should be 40 words or fewer`);
-  if (a.deeper.study && !studies.some((s) => s.id === a.deeper.study)) problems.push(`${f}: go-deeper study "${a.deeper.study}" does not exist`);
+  const target = studies.find(s => s.id === a.deeper.study);
+  if (a.deeper.study && !target) problems.push(`${f}: go-deeper study "${a.deeper.study}" does not exist`);
+  if (a.deeper.session !== undefined && !target?.sessions[a.deeper.session - 1]) {
+    problems.push(`${f}: session must name an existing session in the linked study`);
+  }
   answers.push(a);
 }
 

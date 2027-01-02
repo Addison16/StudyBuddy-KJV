@@ -26,7 +26,13 @@ function useAnswers() {
       localStorage.setItem(key, JSON.stringify(r.answers));
     }, () => undefined);
   }, [tick, key]);
-  return { list: list ?? content?.answers ?? null, reload: () => setTick((t) => t + 1) };
+  // A newer offline pack may link to answers missing from the last server list.
+  const available = useMemo(() => {
+    if (!list || !content) return list ?? content?.answers ?? null;
+    const ids = new Set(list.map(a => a.id));
+    return [...list, ...content.answers.filter(a => !ids.has(a.id))];
+  }, [list, content]);
+  return { list: available, reload: () => setTick((t) => t + 1) };
 }
 
 export function Answers() {
@@ -41,7 +47,7 @@ export function Answers() {
     const extra = a.id === 'ahaziah' ? '2 Kings 8:26 Peshitta Syriac Septuagint LXX Lucianic Athaliah dynasty age'
       : a.id === 'star-of-bethlehem' ? 'Han Shu Book of Han China 5 BC comet wise men Magi NASA Adair nativity Luke 2 Micah 5:2'
       : a.deeper.study === 'jehovahs-witnesses' ? 'Jehovah Witnesses Watchtower' : '';
-    return librarySearchText([a.group, a.question, a.sentence, extra, ...a.evidence.map(e => e.source)].join(' ')).includes(query);
+    return librarySearchText([a.group, a.question, a.sentence, extra, ...a.bible.map(b => b.ref), ...a.evidence.map(e => e.source)].join(' ')).includes(query);
   });
   const groups = [...new Set(shown.sort((a, b) => (a.number ?? 99) - (b.number ?? 99)).map((a) => a.group))];
   return (
@@ -116,6 +122,7 @@ export function AnswerPage() {
   if (!list) return <div className="page"><Lines /></div>;
   if (!a) return <div className="page"><p>That answer was not found.</p><Link to="/answers">All answers</Link></div>;
   const study = a.deeper.study ? content?.studies.find((s) => s.id === a.deeper.study) : undefined;
+  const session = study && a.deeper.session ? study.sessions[a.deeper.session - 1] : undefined;
   const mine = a.origin === 'user' && (me.user.role === 'admin' || a.authorId === me.user.id);
   const teachings = a.evidence.filter(e => e.label === 'Teaching');
   const commentary = a.evidence.filter(e => e.label === 'Commentary');
@@ -224,7 +231,10 @@ export function AnswerPage() {
         <h2>Go deeper</h2>
         {a.id === 'star-of-bethlehem' && <p className="mb"><Link to="/timeline?view=documents&q=Han%20Shu">See the Chinese record on the timeline</Link></p>}
         {a.id === "canon" && <WritingsLink />}
-        {study && <Link className="card link mb" to={`/studies/${study.id}`}><p className="eyebrow">Study</p><strong>{study.title}</strong></Link>}
+        {study && <Link className="card link mb" to={`/studies/${study.id}${session ? '/session/' + a.deeper.session : ''}`}>
+          <p className="eyebrow">{session ? `${study.title} · Session ${a.deeper.session}` : 'Study'}</p>
+          <strong>{session?.title ?? study.title}</strong>
+        </Link>}
         {!!a.deeper.read?.length && <p>Read <RefText text={a.deeper.read.join('; ')} /></p>}
         {!!a.deeper.further?.length && <ul className="small">{a.deeper.further.map((f) => <li key={f}>{f}</li>)}</ul>}
       </section>

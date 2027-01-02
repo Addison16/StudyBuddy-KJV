@@ -285,7 +285,7 @@ export function StudyPage() {
   const { study, summary, canEdit, error } = useStudy(id);
   const content = useContent();
   const companions = study?.sourceBook && content?.studies.filter(s => s.sourceBook === study.sourceBook && s.id !== id);
-  const comparisons = content?.answers.filter(a => a.deeper.study === id && a.group === 'Comparing beliefs');
+  const relatedAnswers = content?.answers.filter(a => a.deeper.study === id && (a.deeper.session || a.group === 'Comparing beliefs'));
   const progress = useRecord<StudyProgress>('progress', id);
   const places = useCollection<SessionPlace>('reading');
   useTitle(study?.title ?? 'Study');
@@ -423,11 +423,11 @@ export function StudyPage() {
           </Link>)}
         </section>
       )}
-      {!!comparisons?.length && (
+      {!!relatedAnswers?.length && (
         <section className="section">
           <h2>Related answers and sources</h2>
           <ul className="list">
-            {comparisons.map(a => (
+            {relatedAnswers.map(a => (
               <li key={a.id}>
                 <Link className="list-item" to={`/answers/${a.id}`}>
                   <span className="grow">{a.question}</span><ArrowRight aria-hidden size={16} />

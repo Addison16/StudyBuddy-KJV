@@ -330,6 +330,26 @@ try {
     await page.locator('.passage').filter({ hasText: 'the firstborn of every creature' }).waitFor();
   });
 
+  await step('open a Dinx objection, check its source and practise an answer offline', async () => {
+    await go('/studies?q=Dinx');
+    await page.locator('a.study-overview[href="/studies/questions-christians-hear"]').waitFor();
+    await page.locator('a.study-overview[href="/studies/does-jesus-have-to-be-god"]').click();
+    await page.locator('a[href="/answers/son-and-hour"]').click();
+    await page.locator('blockquote.pinned').filter({ hasText: 'neither the Son, but the Father' }).waitFor();
+    await page.locator('a[href="/studies/does-jesus-have-to-be-god/session/2"]').click();
+    await page.locator('.passage').filter({ hasText: 'neither the Son, but the Father' }).waitFor();
+    const sources = page.getByRole('complementary', { name: 'Answer and sources' });
+    await sources.locator('a[href$="hRNK6ypze2U&t=94s"]').waitFor();
+    await sources.getByRole('link', { name: 'Practice answering' }).click();
+    await page.getByRole('textbox', { name: 'Your answer' }).fill('Jesus grew in wisdom. Read Luke 2:52.');
+    // An award can arrive after leaving practice. Tap Next or Continue for each
+    // card, including when the next card immediately replaces its button.
+    const award = page.locator('.cel-overlay .cel-go');
+    await page.addLocatorHandler(award, () => award.click(), { noWaitAfter: true });
+    await page.getByRole('button', { name: 'Compare', exact: true }).click();
+    await page.getByRole('heading', { name: 'A gentle way to say it' }).waitFor();
+  });
+
   await step('all study cover presets load offline', async () => {
     await go('/studies/meet-jesus');
     await page.getByRole('button', { name: 'Edit cover' }).click();

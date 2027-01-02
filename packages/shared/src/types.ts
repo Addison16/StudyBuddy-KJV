@@ -337,7 +337,7 @@ export interface AnswerDoc {
   pushbacks: { objection: string; reply: string }[];
   differ?: string;
   say: string;
-  deeper: { study?: string; read?: string[]; further?: string[] };
+  deeper: { study?: string; session?: number; read?: string[]; further?: string[] };
   status: 'draft' | 'reviewed';
   reviewedBy?: string;
   reviewedAt?: string;

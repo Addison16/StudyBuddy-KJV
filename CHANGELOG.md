@@ -4,6 +4,11 @@ Every release of Study Buddy KJV, newest first. The Docker image for each one is
 
 To update a running server: make a backup (Admin, Storage and backups), then run `docker compose pull && docker compose up -d`. The database upgrades itself when the new version starts.
 
+## 0.5.26
+
+- Search **Dinx** in Studies or Answers for [12 new KJV lessons](docs/releases/v0.5.26.md). Explore six objections to the deity of Christ and six more questions about faith and daily life.
+- Practice a reply, compare it with the KJV passages, and follow a timestamp to hear Dinx the Puppet’s answer. The lessons and practice exercises work offline once your library updates.
+
 ## 0.5.25
 
 - Work through [24 KJV questions](docs/releases/v0.5.25.md) in three new studies on Genesis through Joshua, Israel’s kings, and the Gospels and Acts. Each lesson cites Dr. Peter S. Ruckman’s *The “Errors” in the King James Bible* by printed page.

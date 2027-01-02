@@ -219,6 +219,7 @@ read: Isaiah 45:21-23
 read: Philippians 2:5-11
 teach: Why does Jesus call the Father his God?
 John records both statements in the same chapter. The Son who was with God and was God took the form of a servant. As a real man he obeyed his Father even to death. Christians confess one God, Father, Son and Holy Ghost. The Son is distinct from the Father and fully God.
+compare: does-jesus-have-to-be-god/5
 teach: Whose name brings every knee to the ground?
 In Isaiah 45:22-23 the speaker says he alone is God, then says that every knee will bow to him. In Philippians 2:10-11 every knee bows at the name of Jesus. Whom does that glorify? Paul’s answer brings the Son and the Father together in worship.
 Ehrman reads Philippians 2 as describing Christ as divine before his human life, with equality granted at his exaltation. The KJV places the phrase "equal with God" (Philippians 2:6) before the Son takes the servant’s place in verse 7. Read that order beside John 1:1 and John 17:5. We understand his glory with the Father to reach back before creation.

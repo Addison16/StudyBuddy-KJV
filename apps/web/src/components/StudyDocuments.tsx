@@ -47,6 +47,26 @@ export function CompareStudy({ id, session }: { id: string; session?: number }) 
   </Link>;
 }
 
+// Use the downloaded answer as the single source for the lesson's commentary links.
+export function SessionAnswers({ id, session }: { id: string; session: number }) {
+  const answers = useContent()?.answers.filter(a => a.deeper.study === id && a.deeper.session === session);
+  if (!answers?.length) return null;
+  return <aside className="note-box mt" aria-label="Answer and sources">
+    {answers.map(a => <div key={a.id}>
+      <Link to={`/answers/${a.id}`}><strong>{a.question}</strong></Link>
+      <div className="row wrap mt">
+        <Link className="btn small" to={`/answers/${a.id}/practice`}>Practice answering</Link>
+      </div>
+      {a.evidence.map(e => e.label === 'Commentary' && e.url && (
+        <a key={e.url} className="list-item small" href={e.url} target="_blank" rel="noreferrer">
+          <span className="grow">{e.source}<br /><span className="tiny quiet">Online commentary</span></span>
+          <ExternalLink size={16} aria-hidden />
+        </a>
+      ))}
+    </div>)}
+  </aside>;
+}
+
 const paperSize = (studyPapers.reduce((total, p) => total + p.bytes, 0) / 1_000_000).toFixed(1);
 const paperKey = (paper: Paper) => 'study-pdf:' + paper.sha256;
 
